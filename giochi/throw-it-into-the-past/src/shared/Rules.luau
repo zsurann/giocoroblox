@@ -6,7 +6,8 @@ local EconomyMath = require("./EconomyMath")
 
 export type Find = { size: number, copies: number }
 -- Uno scambio accettato ma non ancora chiuso: decide il registro del server.
-export type Pending = { id: string, give: { string }, get: { [string]: Find } }
+export type Pending = { id: string, at: number, with: number, give: { string }, get: { [string]: Find } }
+export type PastTrade = { at: number, with: number, gave: { [string]: Find }, got: { [string]: Find } }
 export type Save = {
 	cash: number,
 	lastSeen: number,
@@ -15,13 +16,15 @@ export type Save = {
 	finds: { [string]: Find },
 	rebirths: number,
 	pending: Pending?,
+	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
+export type Side = { userId: number, save: Save, offer: { string } }
 export type Aim = { era: number, years: number, perfect: boolean }
 
 local Rules = {}
 
 function Rules.newSave(): Save
-	return { cash = 0, lastSeen = 0, reach = 0, objects = { seed = true }, finds = {}, rebirths = 0 }
+	return { cash = 0, lastSeen = 0, reach = 0, objects = { seed = true }, finds = {}, rebirths = 0, history = {} }
 end
 
 function Rules.key(objectId: string, eraId: string): string
@@ -82,6 +85,9 @@ function Rules.repair(save: Save)
 	save.finds = repairFinds(save.finds)
 	if save.pending then
 		save.pending.get = repairFinds(save.pending.get)
+	end
+	for _, past in save.history do
+		past.gave, past.got = repairFinds(past.gave), repairFinds(past.got)
 	end
 end
 
@@ -287,19 +293,21 @@ end
 
 -- Lo scambio ha due tempi. Qui si controllano entrambi i lati e si scrive l'intenzione nei due salvataggi,
 -- senza spostare nulla: finché `pending` c'è, i reperti non vanno toccati.
-function Rules.prepareTrade(id: string, a: Save, offerA: { string }, b: Save, offerB: { string }): boolean
-	if a == b or a.pending or b.pending or not canGive(a, b, offerA) or not canGive(b, a, offerB) then
+function Rules.prepareTrade(id: string, at: number, a: Side, b: Side): boolean
+	if a.save == b.save or a.save.pending or b.save.pending then
 		return false
 	end
-	local function copyFinds(save: Save, offer: { string }): { [string]: Find }
-		local copy: { [string]: Find } = {}
-		for _, key in offer do
-			copy[key] = table.clone(save.finds[key])
-		end
-		return copy
+	if not canGive(a.save, b.save, a.offer) or not canGive(b.save, a.save, b.offer) then
+		return false
 	end
-	a.pending = { id = id, give = table.clone(offerA), get = copyFinds(b, offerB) }
-	b.pending = { id = id, give = table.clone(offerB), get = copyFinds(a, offerA) }
+	local function intent(me: Side, other: Side): Pending
+		local get: { [string]: Find } = {}
+		for _, key in other.offer do
+			get[key] = table.clone(other.save.finds[key])
+		end
+		return { id = id, at = at, with = other.userId, give = table.clone(me.offer), get = get }
+	end
+	a.save.pending, b.save.pending = intent(a, b), intent(b, a)
 	return true
 end
 
@@ -311,12 +319,26 @@ function Rules.finishTrade(save: Save, done: boolean)
 	if not pending or not done then
 		return
 	end
+	local gave: { [string]: Find } = {}
 	for _, key in pending.give do
+		gave[key] = save.finds[key]
 		save.finds[key] = nil
 	end
 	for key, find in pending.get do
 		Rules.record(save, key, find.size, find.copies)
 	end
+	table.insert(save.history, 1, { at = pending.at, with = pending.with, gave = gave, got = pending.get })
+	save.history[Config.trade.historySize + 1] = nil
+end
+
+-- Quanto tempo fa, in breve.
+function Rules.ago(seconds: number): string
+	for _, unit in { { 86400, "d" }, { 3600, "h" }, { 60, "m" } } :: { { any } } do
+		if seconds >= unit[1] then
+			return `{seconds // unit[1]}{unit[2]} ago`
+		end
+	end
+	return "just now"
 end
 
 return Rules

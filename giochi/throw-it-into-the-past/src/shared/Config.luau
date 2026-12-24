@@ -79,7 +79,7 @@ Config.events = {
 	},
 } :: { Event }
 
-Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60, saveTries = 4 }
+Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60, saveTries = 4, historySize = 20 }
 
 Config.offline = { maxHours = 8, efficiency = 0.5 }
 

@@ -7,6 +7,7 @@
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
 --   Threw(Throw): a tutti, a ogni lancio valido
 --   Notice(testo): un avviso da mostrare
+--   History({ Rules.PastTrade }): gli ultimi scambi, all'ingresso e dopo ogni scambio
 --   TradeAsk(userId): qualcuno vuole scambiare
 --   Trade(TradeView?): lo scambio in corso visto da un lato, nil quando finisce
 
@@ -54,6 +55,7 @@ return {
 	State = remote("State"),
 	Threw = remote("Threw"),
 	Notice = remote("Notice"),
+	History = remote("History"),
 	TradeAsk = remote("TradeAsk"),
 	Trade = remote("Trade"),
 }

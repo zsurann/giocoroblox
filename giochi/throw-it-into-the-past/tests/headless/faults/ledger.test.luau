@@ -50,7 +50,9 @@ local function write(index, save)
 end
 local function newSave(key)
 	local finds = { [key] = { size = 2, copies = 3 } }
-	return { cash = 0, lastSeen = 0, reach = 0, objects = { seed = true, coin = true }, finds = finds, rebirths = 0 }
+	local save = require(rs.Shared.Rules).newSave()
+	save.objects.coin, save.finds = true, finds
+	return save
 end
 local function finds(index)
 	return headless.client(current[index], "return _G.save").finds
@@ -123,6 +125,10 @@ check(true, "caduta dopo la decisione")
 
 -- 3) Server caduto prima della decisione, con una sola intenzione salvata: non è successo nulla.
 leave()
+for index = 1, 2 do
+	local history = disk(index).history
+	assert(#history == 1 and history[1].with == ids[3 - index], "lo storico non segue lo scambio ritrovato al rientro")
+end
 trades:RemoveAsync(id)
 write(1, before[1])
 write(2, newSave("coin_grandpa"))

@@ -37,7 +37,9 @@ local function sync(player: Player, session: Session, offline: number?)
 	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
 	session.income.Value = `${EconomyMath.formatNumber(Rules.income(session.save, session.friends))}`
-	Net.State:FireClient(player, session.save, session.friends, offline)
+	local state = table.clone(session.save)
+	state.history, state.pending = {}, nil -- lo storico pesa e cambia di rado: viaggia da solo
+	Net.State:FireClient(player, state, session.friends, offline)
 end
 
 -- Il posto nel museo mostra sempre ciò che c'è nel salvataggio in questo momento.
@@ -143,6 +145,7 @@ local function onPlayerAdded(player: Player)
 		refresh(session, key)
 	end
 	sync(player, session, offline)
+	Net.History:FireClient(player, save.history)
 
 	player.RespawnLocation = plot.spawn
 	player.CharacterAdded:Connect(function(character)
@@ -296,7 +299,9 @@ local function commitTrade(a: Player, offerA: { string }, b: Player, offerB: { s
 		return false
 	end
 	local saveA, saveB = parties[a].save, parties[b].save
-	if not Rules.prepareTrade(id, saveA, offerA, saveB, offerB) then
+	local sideA: Rules.Side = { userId = a.UserId, save = saveA, offer = offerA }
+	local sideB: Rules.Side = { userId = b.UserId, save = saveB, offer = offerB }
+	if not Rules.prepareTrade(id, os.time(), sideA, sideB) then
 		return false
 	end
 	local gave = {
@@ -322,6 +327,7 @@ local function commitTrade(a: Player, offerA: { string }, b: Player, offerB: { s
 				end
 			end
 			sync(player, session)
+			Net.History:FireClient(player, session.save.history)
 		end
 	end
 	return done

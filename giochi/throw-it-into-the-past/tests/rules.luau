@@ -166,8 +166,16 @@ local function trader(keys: { [string]: { number } }): Rules.Save
 	end
 	return new
 end
+local function prepare(id: string, x: Rules.Save, offerX: { string }, y: Rules.Save, offerY: { string }): boolean
+	return Rules.prepareTrade(
+		id,
+		100,
+		{ userId = 1, save = x, offer = offerX },
+		{ userId = 2, save = y, offer = offerY }
+	)
+end
 local function swap(x: Rules.Save, offerX: { string }, y: Rules.Save, offerY: { string }, done: boolean): boolean
-	if not Rules.prepareTrade("id", x, offerX, y, offerY) then
+	if not prepare("id", x, offerX, y, offerY) then
 		return false
 	end
 	Rules.finishTrade(x, done)
@@ -197,18 +205,29 @@ assert(
 	"uno scambio annullato ha spostato reperti"
 )
 -- finché uno scambio è in sospeso non se ne apre un altro; chiuderlo due volte non cambia nulla
-assert(Rules.prepareTrade("1", a, { "seed_grandpa" }, b, { "coin_pirate" }) and untouched())
-assert(not Rules.prepareTrade("2", a, { "coin_castle" }, b, { "seed_grandpa" }))
+assert(prepare("1", a, { "seed_grandpa" }, b, { "coin_pirate" }) and untouched())
+assert(not prepare("2", a, { "coin_castle" }, b, { "seed_grandpa" }))
 for _, save in { a, b, a, b } do
 	Rules.repair(save) -- come dopo un rientro
 	Rules.finishTrade(save, true)
 end
 assert(not a.finds.seed_grandpa and a.finds.coin_pirate.size == 2 and a.finds.coin_pirate.copies == 5)
 assert(not b.finds.coin_pirate and b.finds.seed_grandpa.size == 4 and b.finds.seed_grandpa.copies == 5)
+-- nello storico c'è solo lo scambio riuscito, una volta, e non cambia se il reperto cresce dopo
+assert(#a.history == 1 and #b.history == 1 and a.history[1].with == 2 and b.history[1].with == 1)
+Rules.record(a, "coin_pirate", 4, 10)
+Rules.rebirth(a)
+Rules.repair(a)
+assert(a.history[1].gave.seed_grandpa.copies == 3 and a.history[1].got.coin_pirate.copies == 5)
+assert(Rules.ago(5) == "just now" and Rules.ago(7300.5) == "2h ago" and Rules.ago(90000) == "1d ago")
 -- lo stesso reperto da entrambi i lati si scambia davvero
 local c, d = trader({ seed_grandpa = { 3, 1 } }), trader({ seed_grandpa = { 1, 7 } })
 assert(swap(c, { "seed_grandpa" }, d, { "seed_grandpa" }, true))
 assert(
 	c.finds.seed_grandpa.copies == 7 and d.finds.seed_grandpa.size == 3 and c.finds.seed_grandpa ~= d.finds.seed_grandpa
 )
+for _ = 1, Config.trade.historySize + 5 do
+	assert(swap(c, { "seed_grandpa" }, d, { "seed_grandpa" }, true))
+end
+assert(#c.history == Config.trade.historySize, "lo storico cresce senza limite")
 print("regole ok")

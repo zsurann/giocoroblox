@@ -45,8 +45,107 @@ local function fill(cell: Instance, item: Net.TradeItem)
 	end
 end
 
+-- I due lati di uno scambio: a sinistra ciò che do, a destra ciò che ricevo.
+local function makeSides(panel: Frame, y: number, h: number): { Frame }
+	local sides: { Frame } = {}
+	for side = 1, 2 do
+		sides[side] = Ui.make("Frame", {
+			Name = `Side{side}`,
+			Position = UDim2.fromScale(0.02 + (side - 1) * 0.49, y),
+			Size = UDim2.fromScale(0.47, h),
+			BackgroundColor3 = Ui.GREY,
+		}, panel)
+	end
+	return sides
+end
+
+local function drawSide(frame: Frame, title: string, items: { Net.TradeItem }, color: Color3)
+	frame:ClearAllChildren()
+	Ui.round(frame, 0.06)
+	frame.BackgroundColor3 = color
+	Ui.text(frame, 0.03, 0.02, 0.94, 0.17).Text = title
+	for index, item in items do
+		local cell: Frame = Ui.make("Frame", {
+			Position = UDim2.fromScale(0.02 + (index - 1) * 0.245, 0.21),
+			Size = UDim2.fromScale(0.225, 0.75),
+			BackgroundColor3 = Ui.DARK,
+		}, frame)
+		Ui.round(cell, 0.1)
+		fill(cell, item)
+	end
+end
+
+local history: { Rules.PastTrade } = {}
+Net.History.OnClientEvent:Connect(function(new: { Rules.PastTrade })
+	history = new
+end)
+
+local names: { [number]: string } = {}
+local function nameOf(userId: number): string
+	local known = names[userId]
+	if known then
+		return known
+	end
+	local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
+	if ok then
+		names[userId] = name
+	end
+	return if ok then name else "a player"
+end
+
+-- Uno scambio per pagina: si legge bene anche sul telefono e i modelli 3D restano pochi.
+local function openHistory()
+	local panel = Ui.panel("HistoryPanel", "YOUR TRADES")
+	local trades = history
+	if #trades == 0 then
+		Ui.text(panel, 0.1, 0.4, 0.8, 0.14).Text = "No trades yet. Your finds will show up here!"
+		return
+	end
+	local header = Ui.text(panel, 0.04, 0.14, 0.92, 0.1)
+	local sides = makeSides(panel, 0.27, 0.55)
+	local counter = Ui.text(panel, 0.35, 0.87, 0.3, 0.09)
+	local page = 1
+	local arrows: { TextButton } = {}
+
+	local function items(finds: { [string]: Rules.Find }): { Net.TradeItem }
+		local list: { Net.TradeItem } = {}
+		for key, find in finds do
+			table.insert(list, { key = key, size = find.size, copies = find.copies })
+		end
+		return list
+	end
+	local function show()
+		local past, shown = trades[page], page
+		local ago = Rules.ago(workspace:GetServerTimeNow() - past.at)
+		header.Text = ago
+		drawSide(sides[1], "YOU GAVE", items(past.gave), Ui.GREY)
+		drawSide(sides[2], "YOU GOT", items(past.got), Ui.GREEN)
+		counter.Text = `{page} / {#trades}`
+		arrows[1].Visible, arrows[2].Visible = page > 1, page < #trades
+		task.spawn(function()
+			local name = nameOf(past.with)
+			if page == shown then -- può aver già girato pagina
+				header.Text = `With {name}, {ago}`
+			end
+		end)
+	end
+	for index, name in { "Newer", "Older" } do
+		local x = if index == 1 then 0.02 else 0.7
+		arrows[index] = Ui.button(panel, name, UDim2.fromScale(x, 0.855), UDim2.fromScale(0.28, 0.125), Ui.PURPLE)
+		Ui.text(arrows[index], 0.06, 0.15, 0.88, 0.7).Text = if index == 1 then "< NEWER" else "OLDER >"
+		arrows[index].Activated:Connect(function()
+			page = math.clamp(page + (if index == 1 then -1 else 1), 1, #trades)
+			show()
+		end)
+	end
+	show()
+end
+
 local function openPlayers()
 	local panel = Ui.panel("PlayersPanel", "TRADE WITH...")
+	local past = Ui.button(panel, "History", UDim2.fromScale(0.015, 0.015), UDim2.fromScale(0.2, 0.11), Ui.GOLD)
+	Ui.text(past, 0.06, 0.15, 0.88, 0.7).Text = "HISTORY"
+	past.Activated:Connect(openHistory)
 	if player:GetAttribute("CanTrade") ~= true then
 		Ui.text(panel, 0.1, 0.4, 0.8, 0.14).Text = "Trading isn't available on this account"
 		return
@@ -121,16 +220,7 @@ local function openDeal(first: Net.TradeView)
 	end)
 	closeDeal = close
 
-	local sides: { Frame } = {}
-	for side = 1, 2 do
-		sides[side] = Ui.make("Frame", {
-			Name = `Side{side}`,
-			Position = UDim2.fromScale(0.02 + (side - 1) * 0.49, 0.14),
-			Size = UDim2.fromScale(0.47, 0.37),
-			BackgroundColor3 = Ui.GREY,
-		}, panel)
-		Ui.round(sides[side], 0.06)
-	end
+	local sides = makeSides(panel, 0.14, 0.37)
 
 	Ui.text(panel, 0.02, 0.52, 0.96, 0.06).Text = "Tap your finds to add or remove them"
 	local strip = scroller(panel, 0.59, 0.25, Enum.FillDirection.Horizontal)
@@ -156,26 +246,13 @@ local function openDeal(first: Net.TradeView)
 		Net.Trade:FireServer("ready", not view.meReady)
 	end)
 
-	local function drawSide(frame: Frame, title: string, items: { Net.TradeItem }, isReady: boolean)
-		frame:ClearAllChildren()
-		Ui.round(frame, 0.06)
-		frame.BackgroundColor3 = if isReady then Ui.GREEN else Ui.GREY
-		Ui.text(frame, 0.03, 0.02, 0.94, 0.17).Text = if isReady then `{title} - READY` else title
-		for index, item in items do
-			local cell: Frame = Ui.make("Frame", {
-				Position = UDim2.fromScale(0.02 + (index - 1) * 0.245, 0.21),
-				Size = UDim2.fromScale(0.225, 0.75),
-				BackgroundColor3 = Ui.DARK,
-			}, frame)
-			Ui.round(cell, 0.1)
-			fill(cell, item)
-		end
-	end
-
 	draw = function(new: Net.TradeView)
 		view = new
-		drawSide(sides[1], "YOU GIVE", new.mine, new.meReady)
-		drawSide(sides[2], "YOU GET", new.theirs, new.theyReady)
+		local function drawReady(side: Frame, title: string, items: { Net.TradeItem }, isReady: boolean)
+			drawSide(side, if isReady then `{title} - READY` else title, items, if isReady then Ui.GREEN else Ui.GREY)
+		end
+		drawReady(sides[1], "YOU GIVE", new.mine, new.meReady)
+		drawReady(sides[2], "YOU GET", new.theirs, new.theyReady)
 		for _, stroke in strokes do
 			stroke.Color = Ui.DARK
 		end
