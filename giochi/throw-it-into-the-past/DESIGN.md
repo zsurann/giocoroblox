@@ -53,3 +53,7 @@ PC, tablet e telefono alla pari: interfaccia in proporzione allo schermo, solo o
 ## Fuori da questa versione
 
 Acquisti in Robux e classifica globale.
+
+## Gioco di prova su Roblox
+
+Privato, creato il 24/12/2026: universo `10793933079`, place `130249087637231`. Si aggiorna con `PATCH https://apis.roblox.com/assets/v1/assets/<place>` (chiave Open Cloud nell'ambiente), solo dopo il sì dell'utente. Da impostare ancora: nome e 6 giocatori per server.
