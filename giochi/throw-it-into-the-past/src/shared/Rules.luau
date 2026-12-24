@@ -123,7 +123,7 @@ end
 function Rules.show(era: number, isNew: boolean): Show
 	local timing = if isNew then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * era
-	local landAt = Config.show.flight + tunnel + timing.reveal
+	local landAt = Config.show.windup + Config.show.flight + tunnel + timing.reveal
 	return { tunnel = tunnel, reveal = timing.reveal, landAt = landAt, total = landAt + timing.land }
 end
 

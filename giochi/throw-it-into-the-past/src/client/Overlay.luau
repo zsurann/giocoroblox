@@ -61,9 +61,10 @@ flash.Size = UDim2.fromScale(1, 1)
 flash.BackgroundTransparency = 1
 flash.ZIndex = 5
 
-function Overlay.flash(color: Color3, seconds: number)
+-- `strength` da 0 a 1: quanto copre all'inizio.
+function Overlay.flash(color: Color3, seconds: number, strength: number?)
 	flash.BackgroundColor3 = color
-	flash.BackgroundTransparency = 0
+	flash.BackgroundTransparency = 1 - (strength or 1)
 	TweenService:Create(flash, TweenInfo.new(seconds), { BackgroundTransparency = 1 }):Play()
 end
 

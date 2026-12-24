@@ -21,6 +21,7 @@ local STAGE = CFrame.new(0, 4000, 2000)
 local SECTION = 150 -- lunghezza di un'epoca nella galleria
 local RADIUS = 34
 local RAYS = 12
+local LEAKS = 16
 local FOV = 70
 
 local Cinematic = {}
@@ -73,6 +74,12 @@ local function buildTunnel()
 				)
 			end
 		end
+		for hour = 1, 12 do -- ogni porta è un quadrante d'orologio
+			local long = hour % 3 == 0
+			local turn = CFrame.Angles(0, 0, hour * math.pi / 6)
+			local size = Vector3.new(if long then 1.8 else 1, if long then 7 else 4, 1)
+			block(size, start * turn * CFrame.new(0, RADIUS - size.Y / 2 - 3, 0), color:Lerp(WHITE, 0.7), true)
+		end
 		for _ = 1, 6 do
 			local turn = CFrame.Angles(0, 0, random:NextNumber(0, math.pi * 2))
 			local streak = start * turn * CFrame.new(0, RADIUS - 3, -random:NextNumber(20, SECTION - 40))
@@ -93,8 +100,18 @@ local function buildTunnel()
 	block(Vector3.new(RADIUS * 3, RADIUS * 3, 2), TUNNEL * CFrame.new(0, 0, -#Config.eras * SECTION), WHITE, true)
 end
 
+-- Le lancette che precedono l'oggetto e corrono all'indietro
+local hands: { { part: BasePart, speed: number } } = {}
+for index, length in { 20, 13 } do
+	local hand = block(Vector3.new(1.5, length, 0.6), TUNNEL, WHITE, true)
+	hand.Transparency = 0.25
+	hands[index] = { part = hand, speed = if index == 1 then 13 else 2.6 }
+end
+
 local wheel = Instance.new("Model")
+local pedestal = Instance.new("Model")
 local rays: { BasePart } = {}
+local leaks: { BasePart } = {}
 local backdrop: BasePart
 local confettiSpot = STAGE * CFrame.new(0, 14, 2)
 local function buildStage()
@@ -118,6 +135,13 @@ local function buildStage()
 	local top = block(Vector3.new(3, 16.6, 16.6), STAGE * CFrame.new(0, -1.5, 0) * lay, Color3.fromHex("6A3DF0"))
 	for _, disc in { rim, top } do
 		(disc :: Part).Shape = Enum.PartType.Cylinder
+		disc.Parent = pedestal
+	end
+	pedestal.WorldPivot = STAGE
+	pedestal.Parent = scenery
+	for index = 1, LEAKS do -- la luce che filtra dalla sagoma prima della rivelazione
+		leaks[index] = block(Vector3.one, STAGE, WHITE, true)
+		leaks[index].Transparency = 1
 	end
 	local lamp = Instance.new("PointLight")
 	lamp.Range, lamp.Brightness = 60, 2.5
@@ -170,15 +194,40 @@ function Cinematic.restore(frame: CFrame)
 	end
 end
 
+-- La camera parte accanto alle mani, si lancia dietro l'oggetto, gli gira attorno mentre il tempo rallenta
+-- davanti allo squarcio e ci si tuffa dentro con lui.
 local function flight(throw: Net.Throw, start: CFrame)
-	Sound.play("zoom")
+	local color = Color3.fromHex(Config.eras[throw.era].color)
+	Sound.play("zoom", 1.1)
 	Overlay.bars(true)
+	Effects.tintRift(color, 7)
+	local slowed, dived = false, false
 	Effects.fly(throw, function(position, direction, progress)
-		local chase = CFrame.lookAt(position - direction * 17 + Vector3.new(0, 5, 0), position + direction * 24)
-		shoot(start:Lerp(chase, smooth(progress / 0.45)), FOV + 35 * progress)
-		Overlay.lines(progress)
+		local slow = smooth((progress - 0.38) / 0.22) * (1 - smooth((progress - 0.74) / 0.12))
+		local dive = smooth((progress - 0.76) / 0.24)
+		local heading = CFrame.lookAt(position, position + direction)
+		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - 0.85 * slow, 0)
+		local eye = (heading * orbit * CFrame.new(0, 3.5 - 1.5 * slow, 15 - 3 * slow + 6 * dive)).Position
+		local look = position:Lerp(Effects.core.Position, 0.25 - 0.15 * slow + 0.4 * dive)
+		local roll = CFrame.Angles(0, 0, 0.22 * slow - 0.5 * dive)
+		local chase = CFrame.lookAt(eye, look) * roll
+		shoot(
+			start:Lerp(chase, smooth(progress / 0.2)),
+			48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive
+		)
+		Overlay.lines((1 - slow) * 0.8 + dive * 0.2)
+		if slow > 0.5 and not slowed then
+			slowed = true
+			Sound.play("riser", 3.2, 0.6)
+		elseif dive > 0.05 and not dived then
+			dived = true
+			Sound.play("zoom", 1.6, 0.7)
+			Effects.shake = 1
+		end
 	end)
+	Effects.tintRift(nil)
 	Sound.play("boom")
+	Sound.buzz("hit")
 end
 
 -- Si attraversano davvero tutte le epoche fino a quella raggiunta: più lontano è il lancio, più lungo il viaggio.
@@ -194,19 +243,35 @@ local function tunnel(throw: Net.Throw, seconds: number, onMove: (number, number
 	object.Parent = scenery
 	local length = throw.era * SECTION - 60
 	local passed = 0
+	local kick, kickAt = 0, 0 -- a ogni porta: strattone della camera e balzo dell'oggetto
 	Effects.shake = 1
 	Effects.animate(seconds, function(progress, time)
 		local depth = length * (0.35 * progress + 0.65 * smooth(progress))
 		local sway = CFrame.new(math.sin(time * 5) * 4, math.cos(time * 4) * 3, 0)
-		local roll = CFrame.Angles(0, 0, math.sin(time * 2.6) * 0.5)
-		shoot(TUNNEL * CFrame.new(0, 0, -depth) * sway * roll, 105 - 20 * smooth(progress))
+		local since = math.exp(-5 * (time - kickAt))
+		local roll = CFrame.Angles(0, 0, math.sin(time * 2.6) * 0.5 + kick * since * 0.6)
+		shoot(TUNNEL * CFrame.new(0, 0, -depth) * sway * roll, 105 - 20 * smooth(progress) + 14 * since)
 		local ahead = CFrame.new(math.sin(time * 6) * 2, math.cos(time * 7) * 1.5 - 2, -depth - 17)
+		object:ScaleTo(1 + 0.55 * since)
 		object:PivotTo(TUNNEL * ahead * CFrame.Angles(time * 9, time * 7, 0))
+		for _, hand in hands do
+			local turn = CFrame.Angles(0, 0, time * hand.speed)
+			hand.part.CFrame = TUNNEL
+				* CFrame.new(0, 0, -depth - 52)
+				* turn
+				* CFrame.new(0, hand.part.Size.Y / 2 - 1.5, 0)
+		end
 		local era = math.min(math.floor((depth + 45) / SECTION) + 1, throw.era)
 		if era > passed then
 			passed = era
 			Sound.play("era", 0.8 + era * 0.12)
 			Effects.shake = math.max(Effects.shake, 0.7)
+			kick, kickAt = if era % 2 == 0 then 1 else -1, time
+			local gate = object:GetPivot()
+			local eraColor = Color3.fromHex(Config.eras[era].color)
+			Effects.stars(gate.Position, eraColor, 2.5)
+			Effects.shockwave(CFrame.new(gate.Position) * CFrame.Angles(math.pi / 2, 0, 0), eraColor, 26, 0.5)
+			Sound.buzz("tap")
 			onMove(era, throw.years ^ progress, true)
 		else
 			onMove(era, throw.years ^ progress, false)
@@ -249,17 +314,60 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	model.Parent = scenery
 
 	local middle = STAGE.Position + Vector3.new(0, extents.Y * 0.45, 0)
-	local suspense = seconds * 0.42
+	local suspense = seconds * 0.45
 	Sound.play("riser", 2.4 / suspense)
-	local function film(zoom: number, height: number, fov: number)
-		shoot(CFrame.lookAt(middle + Vector3.new(0, height, distance * zoom), middle), fov)
+	local function film(zoom: number, height: number, fov: number, side: number?)
+		shoot(CFrame.lookAt(middle + Vector3.new(side or 0, height, distance * zoom), middle), fov)
 	end
+	-- Tre battiti: a ogni battito il palco può salire di rarità. Chi trova un COLOSSAL lo vede crescere.
+	local beat, beatAt, level = 0, 0, 1
 	Effects.animate(suspense, function(progress, time)
-		Effects.shake = 0.15 + progress * (0.25 + throw.size * 0.12)
-		model:PivotTo(STAGE * CFrame.Angles(0, (1 - progress) ^ 2 * -math.pi * 5, 0))
+		if beat < 3 and progress > 0.16 + beat * 0.26 then
+			beat += 1
+			beatAt = time
+			Effects.shake = 0.5 + beat * 0.15
+			Sound.buzz("tap")
+			if throw.size > beat then
+				level = beat + 1
+				local rare = Color3.fromHex(Config.sizes[level].color)
+				paint(rare:Lerp(Color3.fromHex("12082E"), 0.82), rare:Lerp(Color3.fromHex("12082E"), 0.68))
+				Overlay.flash(rare, 0.25, 0.4)
+				Effects.shockwave(STAGE * CFrame.new(0, 0.3, 0), rare, 22, 0.5)
+				Sound.play("era", 1 + beat * 0.3, 1.3)
+			else
+				Sound.play("boom", 1.5 + beat * 0.15, 0.35)
+			end
+		end
+		local throb = if beat > 0 then math.exp(-7 * (time - beatAt)) else 0
+		local rise =
+			TweenService:GetValue(math.min(progress / 0.22, 1), Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		local lift = CFrame.new(0, (rise - 1) * 16, 0)
+		pedestal:PivotTo(STAGE * lift)
+		local jitter = math.noise(time * 26, 3) * progress * 0.5
+		model:ScaleTo(1 + 0.16 * throb)
+		model:PivotTo(
+			STAGE * lift * CFrame.new(jitter, 0, 0) * CFrame.Angles(0, (1 - progress) ^ 2 * -math.pi * 5, jitter * 0.12)
+		)
 		wheel:PivotTo(STAGE * CFrame.new(0, 5, -42) * CFrame.Angles(0, 0, time * (0.4 + progress)))
-		film(1.55 - 0.6 * smooth(progress), 3, 50 - 6 * progress)
+		local glow = if level > 1 then Color3.fromHex(Config.sizes[level].color) else eraColor
+		for index, leak in leaks do
+			local shown = math.clamp(progress * 1.5 - index / LEAKS * 0.9, 0, 1)
+			local length = extents.Magnitude * (0.55 + 0.35 * math.sin(index * 2.4 + time * 3)) * shown + 0.1
+			local turn = CFrame.Angles(0, 0, index * 2.399 + time * 0.8)
+			leak.Transparency = 1 - shown * 0.6
+			leak.Color = glow:Lerp(WHITE, 0.55)
+			leak.Size = Vector3.new(0.12 + shown * 0.22, length, 0.1)
+			leak.CFrame = CFrame.new(middle - Vector3.new(0, 0, extents.Z / 2 + 0.5))
+				* turn
+				* CFrame.new(0, length / 2, 0)
+		end
+		film(1.6 - 0.62 * smooth(progress) - 0.05 * throb, 3, 50 - 8 * progress, 5 * (1 - smooth(progress * 1.4)))
 	end)
+	for _, leak in leaks do
+		leak.Transparency = 1
+	end
+	model:ScaleTo(1)
+	pedestal:PivotTo(STAGE)
 
 	for _, look in looks do
 		look.part.Color, look.part.Material, look.part.Transparency = look.color, look.material, look.transparency
@@ -271,13 +379,21 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	Effects.confetti(confettiSpot.Position, 0.7)
 	Effects.stars(confettiSpot.Position, bright, 1.6 + throw.size * 0.4)
 	Effects.shockwave(STAGE * CFrame.new(0, 5, -6) * CFrame.Angles(math.pi / 2, 0, 0), WHITE, 60, 0.7)
+	Effects.shockwave(STAGE * CFrame.new(0, 0.3, 0), bright, 34, 0.8)
 	Sound.play("boom", 1.2)
+	Sound.buzz("boom")
 	Sound.play(if throw.size >= 3 then "jackpot" elseif throw.isNew then "found" else "copy")
 	if throw.isNew then
 		Sound.play("sparkle")
 	end
 	onReveal()
 
+	-- Più è raro, più stelline gli girano attorno.
+	local moons: { BasePart } = {}
+	for index = 1, (throw.size - 1) * 4 do
+		moons[index] = block(Vector3.one * 0.7, STAGE, if index % 2 == 0 then WHITE else sizeColor, true)
+	end
+	local width = math.max(extents.X, extents.Z) * 0.5 + 2.5
 	local again = 0
 	Effects.animate(seconds - suspense, function(progress, time)
 		local pop = TweenService:GetValue(math.min(time / 0.5, 1), Enum.EasingStyle.Elastic, Enum.EasingDirection.Out)
@@ -293,8 +409,21 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 				Effects.confetti(confettiSpot.Position + Vector3.new(math.sin(time * 9) * 14, 0, 0), 0.8)
 			end
 		end
-		film(1.12 - 0.17 * pop - progress * 0.05, 3 + progress, 44)
+		for index, moon in moons do
+			local turn = time * 2.4 + index / #moons * math.pi * 2
+			local radius = width * math.min(time * 4, 1)
+			moon.Position = middle
+				+ Vector3.new(
+					math.cos(turn) * radius,
+					math.sin(turn * 2 + index) * extents.Y * 0.2,
+					math.sin(turn) * radius
+				)
+		end
+		film(1.12 - 0.17 * pop - progress * 0.05, 3 + progress, 44, math.sin(time * 0.9) * 2)
 	end)
+	for _, moon in moons do
+		moon:Destroy()
+	end
 	model:Destroy()
 	Overlay.flash(bright:Lerp(WHITE, 0.5), 0.35)
 end
@@ -331,6 +460,7 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 		return
 	end
 	local start = camera.CFrame
+	Effects.awaiting = if throw.isNew then Rules.key(throw.object, Config.eras[throw.era].id) else nil
 	local home = back or start
 	local ok, problem = pcall(function()
 		flight(throw, start)
@@ -342,6 +472,7 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 			landing(throw, show.total - show.landAt, home)
 		end
 	end)
+	Effects.awaiting = nil
 	Overlay.lines(0)
 	Overlay.bars(false)
 	Cinematic.restore(home) -- qualunque cosa succeda

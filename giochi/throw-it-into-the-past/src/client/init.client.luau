@@ -58,9 +58,9 @@ local function throw()
 	if os.clock() - aimedAt < SETTLE then
 		return
 	end
-	Net.Throw:FireServer(Hud.selected(), workspace:GetServerTimeNow())
-	Hud.setMode("show")
-	Aim.throw()
+	local pressedAt = workspace:GetServerTimeNow()
+	Net.Throw:FireServer(Hud.selected(), pressedAt)
+	Aim.charge(Hud.strike(pressedAt))
 	local sentAt = os.clock()
 	waiting = sentAt
 	task.delay(NO_ANSWER, function()
@@ -91,8 +91,9 @@ end)
 
 local function reveal(result: Net.Throw)
 	revealing = true
-	Hud.setMode("show", result.perfect)
-	Cinematic.play(result, Aim.release(), {
+	Aim.charged()
+	Hud.setMode("show")
+	Cinematic.play(result, Aim.release(true), {
 		onTravel = Hud.travel,
 		onReveal = function()
 			Hud.showCard(result)

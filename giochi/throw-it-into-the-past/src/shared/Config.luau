@@ -85,12 +85,13 @@ Config.offline = { maxHours = 8, efficiency = 0.5 }
 
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
--- Lo spettacolo di un lancio, in secondi: volo, viaggio (più lungo per le epoche lontane), rivelazione, caduta nel museo.
+-- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), rivelazione, caduta nel museo.
 -- Per le copie è breve: si lancia spesso e non deve stancare.
 Config.show = {
-	flight = 0.8,
-	new = { tunnel = 0.9, perEra = 0.22, reveal = 2.4, land = 1.3 },
-	copy = { tunnel = 0.45, perEra = 0.12, reveal = 1.2, land = 0.1 },
+	windup = 0.4,
+	flight = 1.1,
+	new = { tunnel = 0.9, perEra = 0.22, reveal = 2.7, land = 1.3 },
+	copy = { tunnel = 0.4, perEra = 0.1, reveal = 1.1, land = 0.1 },
 }
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6

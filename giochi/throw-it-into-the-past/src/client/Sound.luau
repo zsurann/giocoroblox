@@ -35,14 +35,33 @@ for name, clip in CLIPS do
 	sources[name] = source
 end
 
--- Ogni suono parte da una copia, così due uguali possono sovrapporsi. `pitch` moltiplica la velocità.
-function Sound.play(name: string, pitch: number?)
+-- Ogni suono parte da una copia, così due uguali possono sovrapporsi. `pitch` moltiplica la velocità, `loud` il volume.
+function Sound.play(name: string, pitch: number?, loud: number?)
 	local sound = sources[name]:Clone()
 	sound.PlaybackSpeed *= pitch or 1
+	sound.Volume *= loud or 1
 	sound.PlayOnRemove = false
 	sound.Parent = SoundService
 	sound:Play()
 	task.delay(8, sound.Destroy, sound)
+end
+
+-- La vibrazione di telefoni e controller, nei momenti forti. Chi non ce l'ha non sente nulla.
+local haptics: { [string]: HapticEffect } = {}
+local kinds: { [string]: Enum.HapticEffectType } = {
+	tap = Enum.HapticEffectType.UIClick,
+	hit = Enum.HapticEffectType.GameplayCollision,
+	boom = Enum.HapticEffectType.GameplayExplosion,
+}
+for name, kind in kinds do
+	local effect = Instance.new("HapticEffect")
+	effect.Name = name
+	effect.Type = kind
+	effect.Parent = workspace
+	haptics[name] = effect
+end
+function Sound.buzz(name: "tap" | "hit" | "boom")
+	haptics[name]:Play()
 end
 
 local music = Instance.new("Sound")

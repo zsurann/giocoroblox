@@ -14,6 +14,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
+local TimeBar = require(script.Parent.TimeBar)
 local Ui = require(script.Parent.Ui)
 
 local make, round, text, title, button, icon = Ui.make, Ui.round, Ui.text, Ui.title, Ui.button, Ui.icon
@@ -69,37 +70,16 @@ local launchArea: TextButton = make("TextButton", {
 	ZIndex = 0,
 }, aimPanel)
 local yearsLabel = title(aimPanel, 0.15, -0.05, 0.7, 0.16) -- appena sopra l'area sicura: al centro è libero
-local zoneLabel = text(aimPanel, 0.25, 0.595, 0.5, 0.075)
+local tipLabel = text(aimPanel, 0.25, 0.115, 0.5, 0.065)
+tipLabel.Text = "Hit the bright center for bigger finds!"
+local strikeLabel = title(aimPanel, 0.15, 0.41, 0.7, 0.18)
+strikeLabel.ZIndex = 3
 local launchLabel = title(aimPanel, 0.2, 0.855, 0.6, 0.13)
 launchLabel.TextColor3 = GOLD
 local backButton = button(aimPanel, "Back", UDim2.fromScale(0.008, 0.02), UDim2.fromScale(0.09, 0.16), Ui.RED)
 make("UIAspectRatioConstraint", {}, backButton)
 title(backButton, 0.2, 0.15, 0.6, 0.68).Text = "X"
-local bar: Frame = make("Frame", {
-	Name = "Timeline",
-	Position = UDim2.fromScale(0.1, 0.7),
-	Size = UDim2.fromScale(0.8, 0.13),
-	BackgroundColor3 = DARK,
-}, aimPanel)
-round(bar, 0.3, 4)
-local bandsFrame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, bar)
-local marker: Frame = make("Frame", {
-	Name = "Marker",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0, 0.5),
-	Size = UDim2.fromScale(0.012, 1.4),
-	BackgroundColor3 = WHITE,
-	ZIndex = 5,
-}, bar)
-round(marker, 0.5, 2.5)
-local knob: Frame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0),
-	Size = UDim2.fromScale(2.6, 2.6),
-	SizeConstraint = Enum.SizeConstraint.RelativeXX,
-	BackgroundColor3 = Ui.PINK,
-}, marker)
-round(knob, 0.5, 2.5)
+TimeBar.mount(aimPanel)
 
 -- Il pulsante che porta alla mira
 local hintLabel = text(main, 0.2, 0.68, 0.6, 0.065)
@@ -192,12 +172,6 @@ for era in Config.eras do
 	round(dot, 0.5, 2.5)
 	dots[era] = dot
 end
-local perfectLabel = title(gui, 0.2, 0.32, 0.6, 0.24)
-perfectLabel.Text = "PERFECT!"
-perfectLabel.TextColor3 = GOLD
-perfectLabel.Rotation = -6
-perfectLabel.Visible = false
-
 local card: Frame = make("Frame", {
 	Name = "Card",
 	Visible = false,
@@ -294,33 +268,6 @@ local function hint(current: Rules.Save, cash: number): string
 	return "Stop on the white zone of an age for bigger finds!"
 end
 
-local function drawBands(current: Rules.Save)
-	bandsFrame:ClearAllChildren()
-	local reach = Rules.reach(current.reach)
-	local hot = Rules.hotEra(workspace:GetServerTimeNow())
-	for era = 1, math.ceil(reach - 1e-9) do
-		local info = Config.eras[era]
-		local width = math.min(1, reach - (era - 1)) / reach
-		local band = make("Frame", {
-			Position = UDim2.fromScale((era - 1) / reach, 0),
-			Size = UDim2.fromScale(width, 1),
-			BackgroundColor3 = Color3.fromHex(info.color),
-			BorderSizePixel = 0,
-		}, bandsFrame)
-		round(band, 0.3)
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromHex("B9B3D9")) }, band)
-		make("Frame", { -- zona PERFECT
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.fromScale(Config.perfectZone, 1),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.35,
-			BorderSizePixel = 0,
-		}, band)
-		text(band, 0.03, 0.17, 0.94, 0.66).Text = if era == hot then `🍀 {info.name}` else info.name
-	end
-end
-
 local shownIcon = ""
 local function drawSlots(current: Rules.Save)
 	for _, object in Config.objects do
@@ -350,7 +297,6 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	if not newSave.objects[selected] then -- dopo una rinascita
 		selected = "seed"
 	end
-	drawBands(newSave)
 	drawSlots(newSave)
 	local found, needed = Rules.discoveries(newSave), Rules.rebirthFinds(newSave.rebirths)
 	rebirthCount.Text = `{math.min(found, needed)}/{needed}`
@@ -372,7 +318,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	elseif newSave.reach > old.reach then
 		Sound.play("buy")
 		Effects.celebrate(GREEN)
-		Ui.pop(bandsFrame, 0.9)
+		Ui.pop(reachButton, 1.3)
 	elseif newSave.objects[selected] and not old.objects[selected] then
 		Sound.play("found")
 		Effects.celebrate(GOLD)
@@ -533,25 +479,39 @@ bookButton.Activated:Connect(function()
 end)
 
 -- "home" la schermata normale, "aim" solo la mira, "show" solo lo spettacolo.
-function Hud.setMode(mode: "home" | "aim" | "show", perfect: boolean?)
+function Hud.setMode(mode: "home" | "aim" | "show")
 	Hud.aiming = mode == "aim"
 	main.Visible, aimPanel.Visible = mode == "home", mode == "aim"
 	travel.Visible, card.Visible = false, false
-	perfectLabel.Visible = perfect == true
-	if perfect then
-		Ui.pop(perfectLabel, 2.5, 0.35)
-	end
 	if mode == "home" then
 		Ui.pop(throwButton, 0.7)
-	elseif mode == "aim" then
-		Ui.pop(bar, 0.6)
+	elseif mode == "aim" and save then
+		TimeBar.open(save, selected)
+		strikeLabel.Visible = false
+		launchLabel.Visible, backButton.Visible = true, true
+		tipLabel.Visible = Rules.discoveries(save) < 4 -- dopo i primi lanci si sa già
 		Ui.pop(yearsLabel, 0.4)
 		Ui.pop(launchLabel, 0.4, 0.6)
 	end
 end
 
+-- Il tocco del lancio: la mira si ferma dov'è e mostra il verdetto, finché non parte il volo.
+function Hud.strike(pressedAt: number): boolean
+	local aim = Rules.aim(if save then save.reach else 0, Rules.cursor(pressedAt))
+	Hud.aiming = false
+	TimeBar.strike(aim.perfect)
+	launchLabel.Visible, backButton.Visible, tipLabel.Visible = false, false, false
+	yearsLabel.Text = Hud.yearsText(aim.years)
+	Ui.pop(yearsLabel, 1.5, 0.35)
+	strikeLabel.Text = if aim.perfect then "PERFECT!" else `{Config.eras[aim.era].name}!`
+	strikeLabel.TextColor3 = if aim.perfect then GOLD else Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.4)
+	strikeLabel.Rotation = -5
+	strikeLabel.Visible = true
+	Ui.pop(strikeLabel, 2.6, 0.3)
+	return aim.perfect
+end
+
 function Hud.travel(era: number, years: number, isNew: boolean)
-	perfectLabel.Visible = false
 	travel.Visible = true
 	travelYears.Text = Hud.yearsText(math.floor(years))
 	if isNew then
@@ -589,15 +549,13 @@ function Hud.showCard(throw: Net.Throw)
 end
 
 local function drawAim(current: Rules.Save, time: number)
-	local fraction = Rules.cursor(workspace:GetServerTimeNow())
+	local now = workspace:GetServerTimeNow()
+	local fraction = Rules.cursor(now)
 	local aim = Rules.aim(current.reach, fraction)
 	Aim.show(aim.era, aim.perfect)
-	marker.Position = UDim2.fromScale(fraction, 0.5)
-	knob.BackgroundColor3 = if aim.perfect then GREEN else Ui.PINK
+	TimeBar.aim(fraction, aim, now)
 	yearsLabel.Text = Hud.yearsText(aim.years)
-	yearsLabel.TextColor3 = Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.3)
-	zoneLabel.Text = if aim.perfect then "PERFECT!" else "White zone = bigger finds"
-	zoneLabel.TextColor3 = if aim.perfect then GOLD else WHITE
+	yearsLabel.TextColor3 = if aim.perfect then GOLD else Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.3)
 	launchLabel.Rotation = math.sin(time * 5) * 1.5
 end
 
@@ -605,6 +563,8 @@ RunService.RenderStepped:Connect(function()
 	local time = os.clock()
 	if save and Hud.aiming then
 		drawAim(save, time)
+	elseif aimPanel.Visible then
+		TimeBar.settle()
 	end
 	if not save or not main.Visible then
 		return

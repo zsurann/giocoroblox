@@ -22,6 +22,7 @@ local HOP_DISTANCE = 120 -- oltre, i reperti stanno fermi: su telefono sono trop
 
 local Effects = {
 	multiplier = 1, -- del proprio museo: serve alle scritte dei soldi
+	awaiting = nil :: string?, -- il reperto della scena in corso: la sua caduta è speciale
 	shake = 0, -- quanto trema la camera durante lo spettacolo; si spegne da solo
 }
 
@@ -106,21 +107,34 @@ function Effects.stars(position: Vector3, color: Color3, size: number)
 	burst(position, { texture = STAR, count = 22, colors = { color }, size = size, speed = size * 14, life = 1 })
 end
 
--- Un anello luminoso che si allarga. `frame` guarda in su: l'anello sta sul suo piano XZ.
+-- Un anello luminoso che si allarga e si assottiglia. `frame` guarda in su: l'anello sta sul suo piano XZ.
+-- È fatto di segmenti, vuoto al centro: un disco pieno coprirebbe la scena quando la camera gli sta davanti.
+local SEGMENTS = 16
 function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds: number)
-	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Material = Enum.Material.Neon
-	ring.Color = color
-	ring.Anchored = true
-	ring.CanCollide, ring.CanTouch, ring.CanQuery, ring.CastShadow = false, false, false, false
-	ring.Size = Vector3.new(0.4, 1, 1)
-	ring.CFrame = frame * CFrame.Angles(0, 0, math.pi / 2)
-	ring.Transparency = 0.2
-	ring.Parent = workspace
-	local goal = { Size = Vector3.new(0.4, radius * 2, radius * 2), Transparency = 1 }
-	TweenService:Create(ring, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
-	task.delay(seconds, ring.Destroy, ring)
+	local ring: { Part } = {}
+	for index = 1, SEGMENTS do
+		local piece = Instance.new("Part")
+		piece.Material = Enum.Material.Neon
+		piece.Color = color
+		piece.Anchored = true
+		piece.CanCollide, piece.CanTouch, piece.CanQuery, piece.CastShadow = false, false, false, false
+		piece.Parent = workspace
+		ring[index] = piece
+	end
+	task.spawn(function()
+		animate(seconds, function(progress)
+			local reach = radius * (0.1 + 0.9 * (1 - (1 - progress) ^ 3))
+			local width = (0.4 + radius * 0.07) * (1 - progress) + 0.05
+			for index, piece in ring do
+				piece.Size = Vector3.new(reach * 2 * math.tan(math.pi / SEGMENTS) + width * 0.4, width * 0.5, width)
+				piece.CFrame = frame * CFrame.Angles(0, index / SEGMENTS * math.pi * 2, 0) * CFrame.new(0, 0, reach)
+				piece.Transparency = 0.1 + 0.9 * progress ^ 2
+			end
+		end)
+		for _, piece in ring do
+			piece:Destroy()
+		end
+	end)
 end
 
 -- L'oggetto lanciato, con la scia del colore dell'epoca.
@@ -143,17 +157,46 @@ function Effects.object(objectId: string, era: number, scale: number): Model
 	return model
 end
 
--- Lo squarcio inghiotte l'oggetto.
+-- Una scia di polvere luminosa attaccata a un pezzo.
+function Effects.dust(parent: Instance, color: Color3, rate: number): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = STAR
+	emitter.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+	emitter.LightEmission, emitter.LightInfluence = 1, 0
+	emitter.Size = NumberSequence.new(1.6, 0)
+	emitter.Lifetime = NumberRange.new(0.3, 0.6)
+	emitter.Speed = NumberRange.new(2, 7)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Rate = rate
+	emitter.Parent = parent
+	return emitter
+end
+
+-- Polvere che si alza da terra.
+function Effects.puff(position: Vector3)
+	burst(
+		position,
+		{ texture = SMOKE, count = 14, colors = { "FFF3D6" }, size = 3, speed = 26, life = 0.8, spread = 80 }
+	)
+end
+
+-- Lo squarcio inghiotte l'oggetto: si contrae di colpo, poi esplode e ondeggia.
 function Effects.swallow(color: Color3)
 	local vortex = core:FindFirstChild("Vortex") :: ParticleEmitter?
 	if vortex then
 		vortex:Emit(3)
 	end
-	Effects.stars(core.Position, color, 8)
-	Effects.shockwave(core.CFrame * CFrame.Angles(math.pi / 2, 0, 0), color, 70, 0.7)
 	local size = Vector3.one * 30
-	core.Size = size * 1.5
-	TweenService:Create(core, TweenInfo.new(0.7, Enum.EasingStyle.Elastic), { Size = size }):Play()
+	core.Size = size
+	TweenService:Create(core, TweenInfo.new(0.09, Enum.EasingStyle.Quad), { Size = size * 0.45 }):Play()
+	task.delay(0.09, function()
+		core.Size = size * 1.6
+		TweenService:Create(core, TweenInfo.new(0.9, Enum.EasingStyle.Elastic), { Size = size }):Play()
+		local flat = core.CFrame * CFrame.Angles(math.pi / 2, 0, 0)
+		Effects.stars(core.Position, color, 8)
+		Effects.shockwave(flat, Color3.new(1, 1, 1), 46, 0.45)
+		Effects.shockwave(flat * CFrame.Angles(0.5, 0, 0.3), color, 80, 0.8)
+	end)
 end
 
 -- L'arco del lancio: un punto della curva, da 0 a 1, e la direzione in quel punto.
@@ -163,27 +206,82 @@ function Effects.path(from: Vector3, to: Vector3, at: number): (Vector3, Vector3
 	return first:Lerp(second, at), (second - first).Unit
 end
 
--- L'oggetto vola dal giocatore allo squarcio. `follow` riceve posizione, direzione e avanzamento.
+-- Il tempo del volo: scatta via, rallenta davanti allo squarcio, poi viene risucchiato.
+local function flightAt(progress: number): number
+	if progress < 0.5 then
+		return 0.76 * (1 - (1 - progress / 0.5) ^ 1.8)
+	elseif progress < 0.78 then
+		return 0.76 + 0.07 * (progress - 0.5) / 0.28
+	end
+	return 0.83 + 0.17 * ((progress - 0.78) / 0.22) ^ 2
+end
+
+-- L'oggetto vola dal giocatore allo squarcio, con due scintille che gli girano attorno e anelli d'aria sul percorso.
+-- `follow` riceve posizione, direzione e avanzamento.
 function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ())?)
 	local thrower = Players:GetPlayerByUserId(throw.userId)
 	local character = thrower and thrower.Character
 	local to = core.Position
 	local from = if character
-		then character:GetPivot().Position + Vector3.new(0, 4, 0)
+		then character:GetPivot().Position + Vector3.new(0, 5, 0)
 		else to + Vector3.new(0, -60, 100)
+	local color = Color3.fromHex(Config.eras[throw.era].color)
+	local spark = if throw.perfect then Color3.fromHex("FFC629") else color
 	local model = Effects.object(throw.object, throw.era, 3)
 	model:PivotTo(CFrame.new(from))
+	Effects.dust(model:FindFirstChildWhichIsA("BasePart") :: BasePart, spark, if throw.perfect then 90 else 40)
 	model.Parent = workspace
-	Effects.stars(from, Color3.new(1, 1, 1), 2)
-	animate(Config.show.flight, function(progress)
-		local position, direction = Effects.path(from, to, progress ^ 1.25)
-		model:PivotTo(CFrame.new(position) * CFrame.Angles(progress * 16, progress * 11, 0))
+	local orbiters: { Part } = {}
+	for index = 1, 2 do -- la doppia elica
+		local ball = Instance.new("Part")
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.one * 0.7
+		ball.Material = Enum.Material.Neon
+		ball.Color = if index == 1 then spark else Color3.new(1, 1, 1)
+		ball.Anchored = true
+		ball.CanCollide, ball.CanTouch, ball.CanQuery, ball.CastShadow = false, false, false, false
+		ball.Position = from
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position, b.Position = Vector3.new(0, 0.35, 0), Vector3.new(0, -0.35, 0)
+		a.Parent, b.Parent = ball, ball
+		local ribbon = Instance.new("Trail")
+		ribbon.Attachment0, ribbon.Attachment1 = a, b
+		ribbon.Color = ColorSequence.new(ball.Color)
+		ribbon.Transparency = NumberSequence.new(0.1, 1)
+		ribbon.WidthScale = NumberSequence.new(1, 0)
+		ribbon.LightEmission, ribbon.LightInfluence = 1, 0
+		ribbon.Lifetime = 0.55
+		ribbon.FaceCamera = true
+		ribbon.Parent = ball
+		ball.Parent = workspace
+		orbiters[index] = ball
+	end
+	local nextRing = 0.14
+	animate(Config.show.flight, function(progress, time)
+		local at = flightAt(progress)
+		local position, direction = Effects.path(from, to, at)
+		local heading = CFrame.lookAt(position, position + direction)
+		local sucked = math.clamp((progress - 0.8) / 0.2, 0, 1)
+		model:ScaleTo(math.min(0.65 + progress * 3, 1) * (1 - 0.75 * sucked))
+		model:PivotTo(CFrame.new(position) * CFrame.Angles(time * 15, time * 10, 0))
+		for index, ball in orbiters do
+			local turn = time * 15 + index * math.pi
+			local radius = 3.6 * (1 - 0.8 * sucked)
+			ball.Position = (heading * CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius, 1)).Position
+		end
+		if at >= nextRing and progress < 0.6 then
+			Effects.shockwave(heading * CFrame.Angles(math.pi / 2, 0, 0), spark, 5 + nextRing * 13, 0.55)
+			nextRing += 0.17
+		end
 		if follow then
 			follow(position, direction, progress)
 		end
 	end)
 	model:Destroy()
-	Effects.swallow(Color3.fromHex(Config.eras[throw.era].color))
+	for _, ball in orbiters do
+		ball:Destroy()
+	end
+	Effects.swallow(spark)
 end
 
 -- "+$" che sale da un reperto. Dieci scritte riusate a turno.
@@ -243,33 +341,71 @@ local function slam(model: Model, mine: boolean)
 	local home = model.WorldPivot
 	model:SetAttribute("Home", home)
 	local height = model:GetExtentsSize().Y
-	animate(0.32, function(progress)
+	local star = mine and model.Name == Effects.awaiting -- quello appena scoperto, non quelli caricati all'ingresso
+	local beam: Part?
+	if star then -- una colonna di luce segna il posto e si stringe
+		local new = Instance.new("Part")
+		new.Shape = Enum.PartType.Cylinder
+		new.Material = Enum.Material.Neon
+		new.Color = Color3.fromHex("FFF1B8")
+		new.Transparency = 0.45
+		new.Anchored = true
+		new.CanCollide, new.CanTouch, new.CanQuery, new.CastShadow = false, false, false, false
+		new.Size = Vector3.new(120, 11, 11)
+		new.CFrame = home * CFrame.new(0, 60, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		new.Parent = workspace
+		TweenService:Create(new, TweenInfo.new(0.42), { Size = Vector3.new(120, 0.6, 0.6), Transparency = 0.1 }):Play()
+		beam = new
+	end
+	animate(if star then 0.42 else 0.32, function(progress)
 		if model.Parent then
 			model:PivotTo(
 				home * CFrame.new(0, 90 * (1 - progress ^ 2), 0) * CFrame.Angles(0, progress * math.pi * 2, 0)
 			)
 		end
 	end)
+	if beam then
+		beam:Destroy()
+	end
 	if not model.Parent then
 		return
 	end
 	local color = Color3.fromHex("FFE58A")
 	Effects.shockwave(home, color, 14, 0.5)
-	burst(
-		home.Position,
-		{ texture = SMOKE, count = 14, colors = { "FFF3D6" }, size = 3, speed = 26, life = 0.8, spread = 80 }
-	)
+	Effects.puff(home.Position)
 	Effects.stars(home.Position + Vector3.new(0, 3, 0), color, 2)
 	if mine and os.clock() - lastSlam > 0.15 then -- all'ingresso ne cadono tanti insieme
 		lastSlam = os.clock()
 		Sound.play("slam")
 		Effects.shake = 1.2
 	end
-	animate(0.35, function(progress) -- rimbalzo
+	if star then
+		Effects.shake = 2
+		Sound.buzz("boom")
+		Effects.shockwave(home * CFrame.new(0, 0.5, 0), Color3.new(1, 1, 1), 30, 0.7)
+		Effects.confetti(home.Position + Vector3.new(0, 4, 0), 0.6)
+		local income = (model:GetAttribute("Income") or 0) :: number
+		popup(
+			home.Position + Vector3.new(0, height + 2, 0),
+			`+${EconomyMath.formatNumber(income * Effects.multiplier)}/s`
+		)
+		local now = os.clock()
+		for _, hopper in hoppers do -- il colpo fa saltare i vicini, a onda
+			if hopper.mine then
+				hopper.phase = -(now + 0.05 + (hopper.home.Position - home.Position).Magnitude / 60)
+			end
+		end
+	end
+	animate(0.55, function(progress) -- due rimbalzi, dondolando
 		if model.Parent then
-			model:PivotTo(home * CFrame.new(0, math.sin(progress * math.pi) * 2.5 * (1 - progress), 0))
+			local up = math.abs(math.sin(progress * math.pi * 2)) * 3 * (1 - progress) ^ 1.5
+			local tilt = math.sin(progress * math.pi * 4) * 0.16 * (1 - progress)
+			model:PivotTo(home * CFrame.new(0, up, 0) * CFrame.Angles(tilt, 0, tilt * 0.7))
 		end
 	end)
+	if model.Parent then
+		model:PivotTo(home)
+	end
 	hoppers[model] =
 		{ model = model, home = home, height = height, phase = math.random() * HOP_EVERY, mine = mine, resting = true }
 end
@@ -372,10 +508,10 @@ local ringSpeed = 1
 local riftColor = calmCore -- il colore di adesso, evento compreso
 local boost = 1
 
--- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte; nil per tornare normale.
-function Effects.tintRift(color: Color3?)
+-- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte (`speed`); nil per tornare normale.
+function Effects.tintRift(color: Color3?, speed: number?)
 	TweenService:Create(core, TweenInfo.new(0.15), { Color = color or riftColor }):Play()
-	boost = if color then 3 else 1
+	boost = if color then speed or 3 else 1
 end
 
 function Effects.setEvent(event: Config.Event?)
