@@ -56,4 +56,4 @@ Acquisti in Robux e classifica globale.
 
 ## Gioco di prova su Roblox
 
-Privato, creato il 24/12/2026: universo `10793933079`, place `130249087637231`. Si aggiorna con `PATCH https://apis.roblox.com/assets/v1/assets/<place>` (chiave Open Cloud nell'ambiente), solo dopo il sì dell'utente. Da impostare ancora: nome e 6 giocatori per server.
+Privato, creato il 24/12/2026: universo `10793933079`, place `130249087637231`. Si aggiorna con `PATCH https://apis.roblox.com/assets/v1/assets/<place>` (chiave Open Cloud nell'ambiente), solo dopo il sì dell'utente. Nome e 6 giocatori per server impostati; la descrizione è vuota.
