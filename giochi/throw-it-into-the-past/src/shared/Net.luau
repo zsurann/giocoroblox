@@ -23,6 +23,7 @@ export type Throw = {
 	size: number,
 	isNew: boolean,
 	copies: number,
+	odds: number, -- la taglia uscita aveva 1 probabilità su `odds`
 }
 
 export type TradeItem = { key: string, size: number, copies: number }

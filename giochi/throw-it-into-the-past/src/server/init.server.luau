@@ -23,7 +23,7 @@ type Session = {
 	finds: IntValue,
 	income: StringValue,
 	rebirths: IntValue,
-	lastThrow: number,
+	nextThrow: number, -- quando finisce lo spettacolo del lancio di prima
 	lastBuy: number,
 }
 
@@ -37,6 +37,7 @@ local function sync(player: Player, session: Session, offline: number?)
 	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
 	session.income.Value = `${EconomyMath.formatNumber(Rules.income(session.save, session.friends))}`
+	World.setIncome(session.plot, `{session.income.Value}/s`)
 	local state = table.clone(session.save)
 	state.history, state.pending = {}, nil -- lo storico pesa e cambia di rado: viaggia da solo
 	Net.State:FireClient(player, state, session.friends, offline)
@@ -136,7 +137,7 @@ local function onPlayerAdded(player: Player)
 		finds = leaderstat("IntValue", "Finds", leaderstats),
 		income = leaderstat("StringValue", "Cash/s", leaderstats),
 		rebirths = leaderstat("IntValue", "Rebirths", leaderstats),
-		lastThrow = -math.huge,
+		nextThrow = -math.huge,
 		lastBuy = -math.huge,
 	}
 	leaderstats.Parent = player
@@ -194,10 +195,9 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
 		return
 	end
-	if os.clock() - session.lastThrow < Config.throwCooldown then
+	if os.clock() < session.nextThrow then
 		return
 	end
-	session.lastThrow = os.clock()
 
 	-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
 	-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
@@ -212,6 +212,8 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	local size = Rules.rollSize(luck, random:NextNumber())
 	local key = Rules.key(object.id, Config.eras[aim.era].id)
 	local isNew = Rules.record(save, key, size, if active then event.copies else 1)
+	local show = Rules.show(aim.era, isNew)
+	session.nextThrow = os.clock() + show.total - Config.cooldownSlack
 	Net.Threw:FireAllClients({
 		userId = player.UserId,
 		object = object.id,
@@ -221,10 +223,11 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 		size = size,
 		isNew = isNew,
 		copies = save.finds[key].copies,
+		odds = 100 / EconomyMath.oddsPercent(Rules.sizeOutcomes(luck))[Config.sizes[size].id],
 	} :: Net.Throw)
 	sync(player, session)
 
-	task.delay(Config.revealDelay, function()
+	task.delay(show.landAt, function()
 		if sessions[player] == session then
 			refresh(session, key)
 		end

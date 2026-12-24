@@ -1,0 +1,56 @@
+--!strict
+-- I suoni del gioco: tutti ufficiali (Roblox, APM, Pro Sound Effects), gratuiti per ogni esperienza.
+
+local SoundService = game:GetService("SoundService")
+
+type Clip = { id: number, volume: number, speed: number? }
+local CLIPS: { [string]: Clip } = {
+	click = { id = 16480556621, volume = 0.5, speed = 1.3 },
+	nope = { id = 16480580213, volume = 0.4, speed = 0.6 },
+	buy = { id = 9113728625, volume = 0.7 },
+	swing = { id = 9126229255, volume = 0.9, speed = 1.1 },
+	zoom = { id = 9125648149, volume = 0.9, speed = 0.9 },
+	boom = { id = 9043367506, volume = 0.8, speed = 0.8 },
+	tunnel = { id = 108306323478967, volume = 0.6, speed = 1.2 },
+	era = { id = 16480578434, volume = 0.45 },
+	riser = { id = 16480577565, volume = 0.5 },
+	copy = { id = 16480570986, volume = 0.7, speed = 1.3 },
+	found = { id = 1840076509, volume = 0.6 },
+	jackpot = { id = 1847213234, volume = 0.65 },
+	sparkle = { id = 9125635426, volume = 0.8 },
+	slam = { id = 9118617342, volume = 0.6, speed = 0.8 },
+	event = { id = 9125635667, volume = 0.9 },
+}
+
+local Sound = {}
+
+local sources: { [string]: Sound } = {}
+for name, clip in CLIPS do
+	local source = Instance.new("Sound")
+	source.Name = name
+	source.SoundId = `rbxassetid://{clip.id}`
+	source.Volume = clip.volume
+	source.PlaybackSpeed = clip.speed or 1
+	source.Parent = SoundService -- da qui Roblox lo scarica da solo: al primo uso è pronto
+	sources[name] = source
+end
+
+-- Ogni suono parte da una copia, così due uguali possono sovrapporsi. `pitch` moltiplica la velocità.
+function Sound.play(name: string, pitch: number?)
+	local sound = sources[name]:Clone()
+	sound.PlaybackSpeed *= pitch or 1
+	sound.PlayOnRemove = false
+	sound.Parent = SoundService
+	sound:Play()
+	task.delay(8, sound.Destroy, sound)
+end
+
+local music = Instance.new("Sound")
+music.Name = "Music"
+music.SoundId = "rbxassetid://9047837288" -- Playful Promenade (APM)
+music.Volume = 0.16
+music.Looped = true
+music.Parent = SoundService
+music:Play()
+
+return Sound

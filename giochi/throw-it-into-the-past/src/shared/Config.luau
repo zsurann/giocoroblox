@@ -85,8 +85,14 @@ Config.offline = { maxHours = 8, efficiency = 0.5 }
 
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
-Config.throwCooldown = 2.4
-Config.revealDelay = 1.7 -- dal lancio a quando il reperto sorge dal terreno
+-- Lo spettacolo di un lancio, in secondi: volo, viaggio (più lungo per le epoche lontane), rivelazione, caduta nel museo.
+-- Per le copie è breve: si lancia spesso e non deve stancare.
+Config.show = {
+	flight = 0.8,
+	new = { tunnel = 0.9, perEra = 0.22, reveal = 2.4, land = 1.3 },
+	copy = { tunnel = 0.45, perEra = 0.12, reveal = 1.2, land = 0.1 },
+}
+Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6
 
 return Config

@@ -19,6 +19,7 @@ export type Save = {
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
 export type Side = { userId: number, save: Save, offer: { string } }
+export type Show = { tunnel: number, reveal: number, landAt: number, total: number }
 export type Aim = { era: number, years: number, perfect: boolean }
 
 local Rules = {}
@@ -116,6 +117,14 @@ function Rules.aim(level: number, fraction: number): Aim
 		years = math.floor(info.from * (info.to / info.from) ^ within + 0.5),
 		perfect = math.abs(within - visible / 2) <= visible * Config.perfectZone / 2,
 	}
+end
+
+-- I tempi dello spettacolo di un lancio, uguali per server e client.
+function Rules.show(era: number, isNew: boolean): Show
+	local timing = if isNew then Config.show.new else Config.show.copy
+	local tunnel = timing.tunnel + timing.perEra * era
+	local landAt = Config.show.flight + tunnel + timing.reveal
+	return { tunnel = tunnel, reveal = timing.reveal, landAt = landAt, total = landAt + timing.land }
 end
 
 -- L'epoca fortunata cambia ogni giorno (UTC) ed è uguale per tutti.

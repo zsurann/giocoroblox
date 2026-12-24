@@ -45,7 +45,7 @@ end
 headless.screenshot(a, { Path = "7-tablet-evento" })
 press(a, "Throw")
 press(b, "Throw")
-task.wait(4)
+task.wait(6.5)
 press(a, "Rebirth")
 headless.screenshot(a, { Path = "8-tablet-rinascita" })
 press(a, "Close")

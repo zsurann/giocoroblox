@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+local Cinematic = require(script.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
@@ -14,6 +15,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Ui = require(script.Ui)
 require(script.TradeUi)
+
+local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
 
 local player = Players.LocalPlayer
 local waiting: number? -- quando è partito il lancio che aspetta risposta
@@ -30,7 +33,7 @@ local function throw()
 	waiting = sentAt
 	Net.Throw:FireServer(Hud.selected(), pressedAt)
 	Effects.swing()
-	task.delay(Config.throwCooldown, function()
+	task.delay(NO_ANSWER, function()
 		if waiting == sentAt then -- il server non ha accettato: si riprova
 			waiting = nil
 			Hud.setAiming(true)
@@ -47,18 +50,17 @@ end)
 
 local function reveal(result: Net.Throw)
 	revealing = true
-	task.spawn(Effects.fly, result)
-	task.wait(Effects.FLIGHT)
-	Effects.travel(result.era, 1)
-	Hud.countYears(result, Config.revealDelay - Effects.FLIGHT - 0.2)
-	task.wait(0.2)
-	Hud.showCard(result)
-	task.spawn(Effects.fanfare, result)
-	if result.isNew then
-		Effects.lookAtFind(result, 1.7)
-	else
-		task.wait(1)
-	end
+	Hud.setCinema(true, result.perfect)
+	Cinematic.play(result, {
+		onTravel = Hud.travel,
+		onReveal = function()
+			Hud.showCard(result)
+		end,
+		onStage = Hud.hideTravel,
+		onLand = function()
+			Hud.setCinema(true)
+		end,
+	})
 	revealing = false
 	if pending then
 		Hud.setState(pending[1], pending[2])

@@ -46,6 +46,17 @@ Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il c
 - Storico: dalla finestra TRADE si rivedono gli ultimi 20 scambi, uno per pagina, con chi, quando e cosa. Resta dopo la rinascita.
 - Attivi solo per chi può scambiare secondo le regole Roblox (`IsPaidItemTradingAllowed`).
 
+## Aspetto e spettacolo
+
+Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni sono originali.
+
+- Mondo: prato a scacchi, piazza-orologio con le lancette che girano all'indietro, squarcio dentro un astrolabio d'oro, sei isole con un reperto gigante (una per epoca), musei con piedistalli tondi e bordi dorati.
+- Ogni lancio è una scena (`src/client/Cinematic.luau`): volo con la camera al seguito → galleria del tempo che attraversa davvero ogni epoca → palco con sagoma nera e raggi → esplosione di colore con nome e rarità → caduta dal cielo nel museo. 5,6-6,7 secondi per una scoperta, 2,7-3,3 per un doppione, così la ripetizione non annoia. I tempi stanno in `Config.show`, uguali per server e client.
+- COLOSSAL: raggi arcobaleno, coriandoli a raffica, colonna di luce sul reperto.
+- I reperti saltellano e mostrano quanto rendono. I tasti si gonfiano, si schiacciano e suonano; comprare, rinascere e non avere soldi hanno ognuno la sua risposta.
+- Suoni: solo audio ufficiale Roblox (`src/client/Sound.luau`).
+- Chi attiva "riduci movimento" in Roblox non ha scosse né cambi di campo visivo.
+
 ## Dispositivi
 
 PC, tablet e telefono alla pari: interfaccia in proporzione allo schermo, solo orizzontale su mobile, tocco, tastiera (E per lanciare, 1-6 per gli oggetti) e grilletto del controller per lanciare.

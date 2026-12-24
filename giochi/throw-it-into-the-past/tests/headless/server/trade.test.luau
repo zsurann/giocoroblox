@@ -3,7 +3,7 @@ local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
 local Rules = require(rs.Shared.Rules)
-Config.throwCooldown = 0
+Config.cooldownSlack = math.huge -- niente attese tra un lancio e l'altro
 Config.objects[1].income = 1e15 -- soldi subito, per comprare tutto dal flusso vero
 Config.eventTiming.seconds = 0
 
