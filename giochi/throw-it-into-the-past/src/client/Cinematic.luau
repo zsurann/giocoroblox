@@ -287,8 +287,7 @@ type Look = { part: BasePart, color: Color3, material: Enum.Material, transparen
 -- Buio, raggi che girano, una sagoma nera che trema... e poi il reperto a colori.
 local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	local era = Config.eras[throw.era]
-	local size = Config.sizes[throw.size]
-	local eraColor, sizeColor = Color3.fromHex(era.color), Color3.fromHex(size.color)
+	local eraColor, rareColor = Color3.fromHex(era.color), Color3.fromHex(Rules.color(throw.size, throw.mark))
 	local night = eraColor:Lerp(Color3.fromHex("12082E"), 0.72)
 	local function paint(back: Color3, front: Color3)
 		backdrop.Color = back
@@ -298,7 +297,7 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	end
 	paint(night:Lerp(Color3.new(), 0.45), night)
 
-	local model = build(Artifacts.finds[Rules.key(throw.object, era.id)].parts, STAGE, 1)
+	local model = build(Artifacts.finds[Rules.key(throw.object, era.id)].parts, STAGE, 1, throw.mark)
 	local looks: { Look } = {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -314,27 +313,36 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	model.Parent = scenery
 
 	local middle = STAGE.Position + Vector3.new(0, extents.Y * 0.45, 0)
-	local suspense = seconds * (if throw.isNew then 0.45 else 0.3) -- di un doppione conta solo la taglia
+	local suspense = seconds * (if throw.full then 0.45 else 0.3)
 	Sound.play("riser", math.min(2.4 / suspense, 5))
 	local function film(zoom: number, height: number, fov: number, side: number?)
 		shoot(CFrame.lookAt(middle + Vector3.new(side or 0, height, distance * zoom), middle), fov)
 	end
-	local beats = if throw.isNew then 3 else 1
-	-- Tre battiti (uno solo, col colore finale, per un doppione): a ogni battito il palco può salire di rarità. Chi trova un COLOSSAL lo vede crescere.
-	local beat, beatAt, level = 0, 0, 1
+	local sizeBeats = if throw.full then 3 else 1
+	local beats = sizeBeats + (if throw.mark > 1 then 1 else 0)
+	-- Tre battiti per la taglia (uno solo, col colore finale, per un doppione): a ogni battito il palco può salire di rarità.
+	-- Se c'è un segno del tempo ne arriva uno in più, a sorpresa, e colora tutto.
+	local beat, beatAt = 0, 0
+	local glow = eraColor
 	Effects.animate(suspense, function(progress, time)
 		if beat < beats and progress > 0.16 + beat * 0.26 then
 			beat += 1
 			beatAt = time
 			Effects.shake = 0.5 + beat * 0.15
 			Sound.buzz("tap")
-			if throw.size > beat then
-				level = if throw.isNew then beat + 1 else throw.size
-				local rare = Color3.fromHex(Config.sizes[level].color)
+			local marked = beat > sizeBeats
+			if marked or throw.size > beat then
+				local rare = if marked
+					then rareColor
+					else Color3.fromHex(Config.sizes[if throw.full then beat + 1 else throw.size].color)
+				glow = rare
 				paint(rare:Lerp(Color3.fromHex("12082E"), 0.82), rare:Lerp(Color3.fromHex("12082E"), 0.68))
-				Overlay.flash(rare, 0.25, 0.4)
-				Effects.shockwave(STAGE * CFrame.new(0, 0.3, 0), rare, 22, 0.5)
+				Overlay.flash(rare, 0.25, if marked then 0.7 else 0.4)
+				Effects.shockwave(STAGE * CFrame.new(0, 0.3, 0), rare, if marked then 36 else 22, 0.5)
 				Sound.play("era", 1 + beat * 0.3, 1.3)
+				if marked then
+					Sound.play("sparkle", 0.8 + throw.mark * 0.1)
+				end
 			else
 				Sound.play("boom", 1.5 + beat * 0.15, 0.35)
 			end
@@ -350,7 +358,6 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 			STAGE * lift * CFrame.new(jitter, 0, 0) * CFrame.Angles(0, (1 - progress) ^ 2 * -math.pi * 5, jitter * 0.12)
 		)
 		wheel:PivotTo(STAGE * CFrame.new(0, 5, -42) * CFrame.Angles(0, 0, time * (0.4 + progress)))
-		local glow = if level > 1 then Color3.fromHex(Config.sizes[level].color) else eraColor
 		for index, leak in leaks do
 			local shown = math.clamp(progress * 1.5 - index / LEAKS * 0.9, 0, 1)
 			local length = extents.Magnitude * (0.55 + 0.35 * math.sin(index * 2.4 + time * 3)) * shown + 0.1
@@ -373,26 +380,27 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	for _, look in looks do
 		look.part.Color, look.part.Material, look.part.Transparency = look.color, look.material, look.transparency
 	end
-	local bright = if throw.size > 1 then sizeColor else eraColor
+	local rank = math.max(throw.size, throw.mark)
+	local bright = if rank > 1 then rareColor else eraColor
 	paint(bright:Lerp(Color3.fromHex("2A1266"), 0.78), bright:Lerp(Color3.fromHex("2A1266"), 0.42))
 	Overlay.flash(WHITE, 0.3)
-	Effects.shake = 0.8 + throw.size * 0.5
+	Effects.shake = 0.8 + rank * 0.5
 	Effects.confetti(confettiSpot.Position, 0.7)
-	Effects.stars(confettiSpot.Position, bright, 1.6 + throw.size * 0.4)
+	Effects.stars(confettiSpot.Position, bright, 1.6 + rank * 0.4)
 	Effects.shockwave(STAGE * CFrame.new(0, 5, -6) * CFrame.Angles(math.pi / 2, 0, 0), WHITE, 60, 0.7)
 	Effects.shockwave(STAGE * CFrame.new(0, 0.3, 0), bright, 34, 0.8)
 	Sound.play("boom", 1.2)
 	Sound.buzz("boom")
-	Sound.play(if throw.size >= 3 then "jackpot" elseif throw.isNew then "found" else "copy")
-	if throw.isNew then
+	Sound.play(if rank >= 3 then "jackpot" elseif throw.isNew then "found" else "copy")
+	if throw.full then
 		Sound.play("sparkle")
 	end
 	onReveal()
 
 	-- Più è raro, più stelline gli girano attorno.
 	local moons: { BasePart } = {}
-	for index = 1, (throw.size - 1) * 4 do
-		moons[index] = block(Vector3.one * 0.7, STAGE, if index % 2 == 0 then WHITE else sizeColor, true)
+	for index = 1, (rank - 1) * 4 do
+		moons[index] = block(Vector3.one * 0.7, STAGE, if index % 2 == 0 then WHITE else rareColor, true)
 	end
 	local width = math.max(extents.X, extents.Z) * 0.5 + 2.5
 	local again = 0
@@ -403,7 +411,7 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 			STAGE * CFrame.new(0, (1 - pop) * 3 + bob + 0.25, 0) * CFrame.Angles(0, math.sin(time * 1.8) * 0.45, 0)
 		)
 		wheel:PivotTo(STAGE * CFrame.new(0, 5, -42) * CFrame.Angles(0, 0, time * 0.5))
-		if throw.size == #Config.sizes then -- arcobaleno e coriandoli a raffica per il COLOSSAL
+		if throw.rarity >= Config.newsRarity or throw.size == #Config.sizes then -- arcobaleno e coriandoli a raffica
 			paint(Color3.fromHSV((time * 0.5 + 0.5) % 1, 0.8, 0.35), Color3.fromHSV(time * 0.5 % 1, 0.8, 0.75))
 			if time > again + 0.4 then
 				again = time
@@ -455,13 +463,13 @@ export type Script = {
 
 -- `back` è dove torna la camera alla fine.
 function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
-	local show = Rules.show(throw.era, throw.isNew)
+	local show = Rules.show(throw.era, throw.full)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	local start = camera.CFrame
-	Effects.awaiting = if throw.isNew then Rules.key(throw.object, Config.eras[throw.era].id) else nil
+	Effects.awaiting = if throw.full then Rules.key(throw.object, Config.eras[throw.era].id) else nil
 	local home = back or start
 	local ok, problem = pcall(function()
 		flight(throw, start)
@@ -469,7 +477,7 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 		on.onStage()
 		stage(throw, show.reveal, on.onReveal)
 		on.onLand()
-		if throw.isNew then
+		if throw.full then
 			landing(throw, show.total - show.landAt, home)
 		end
 	end)

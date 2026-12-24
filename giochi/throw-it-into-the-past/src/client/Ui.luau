@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
-local Config = require(ReplicatedStorage.Shared.Config)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder)
 
@@ -173,7 +173,7 @@ function Ui.button(parent: Instance, name: string, position: UDim2, size: UDim2,
 end
 
 -- Un modello 3D dentro l'interfaccia, e la funzione che lo fa girare di un passo.
-function Ui.icon(parent: Instance, pieces: { Artifacts.Piece }): (ViewportFrame, () -> ())
+function Ui.icon(parent: Instance, pieces: { Artifacts.Piece }, mark: number?): (ViewportFrame, () -> ())
 	local viewport = Ui.make("ViewportFrame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
@@ -181,7 +181,7 @@ function Ui.icon(parent: Instance, pieces: { Artifacts.Piece }): (ViewportFrame,
 		LightColor = Ui.WHITE,
 		LightDirection = Vector3.new(-1, -2, -1.5),
 	}, parent)
-	local model = build(pieces, CFrame.identity, 1)
+	local model = build(pieces, CFrame.identity, 1, mark)
 	model.Parent = viewport
 	local camera = Ui.make("Camera", { FieldOfView = 30 }, viewport)
 	viewport.CurrentCamera = camera
@@ -197,12 +197,12 @@ function Ui.icon(parent: Instance, pieces: { Artifacts.Piece }): (ViewportFrame,
 	return viewport, turn
 end
 
--- Un reperto in una casella: modello in alto, nome sotto con il colore della taglia.
-function Ui.find(cell: Instance, key: string, size: number, nameY: number)
-	Ui.icon(cell, Artifacts.finds[key].parts).Size = UDim2.fromScale(1, nameY)
+-- Un reperto in una casella: modello in alto, nome sotto con il colore della sua rarità.
+function Ui.find(cell: Instance, key: string, size: number, mark: number, nameY: number)
+	Ui.icon(cell, Artifacts.finds[key].parts, mark).Size = UDim2.fromScale(1, nameY)
 	local name = Ui.text(cell, 0.03, nameY, 0.94, 0.3)
 	name.Text = Artifacts.finds[key].name
-	name.TextColor3 = Color3.fromHex(Config.sizes[size].color)
+	name.TextColor3 = Color3.fromHex(Rules.color(size, mark))
 end
 
 Ui.gui = Ui.make("ScreenGui", {

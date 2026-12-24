@@ -38,7 +38,7 @@ press("Close")
 
 local full, list = {}, {}
 for _, key in { "seed_grandpa", "coin_pirate", "duck_pharaoh", "pizza_dino" } do
-	full[key] = { size = 4, copies = 12 }
+	full[key] = { size = 4, mark = 5, copies = 12 }
 end
 for index = 1, 20 do
 	list[index] = { at = os.time() - index * 5000, with = b.UserId, gave = full, got = full }

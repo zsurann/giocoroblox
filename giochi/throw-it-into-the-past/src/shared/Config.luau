@@ -8,21 +8,23 @@ export type Event = {
 	name: string,
 	text: string,
 	color: string,
-	luck: number, -- moltiplica i pesi delle taglie grandi
+	luck: number,
 	copies: number, -- reperti per lancio
 	sweep: number, -- quanto rallenta il cursore
 }
 export type Size = { id: string, weight: number, income: number, scale: number, color: string }
+export type Mark = { id: string, weight: number, income: number, color: string }
+export type Mission = { id: string, text: string, goal: number }
 
 local Config = {}
 
 Config.objects = {
 	{ id = "seed", name = "Seed", price = 0, income = 1 },
-	{ id = "coin", name = "Coin", price = 80, income = 3 },
-	{ id = "bone", name = "Bone", price = 8000, income = 9 },
-	{ id = "duck", name = "Duck", price = 1000000, income = 25 },
-	{ id = "phone", name = "Phone", price = 100000000, income = 70 },
-	{ id = "pizza", name = "Pizza", price = 5000000000, income = 200 },
+	{ id = "coin", name = "Coin", price = 100, income = 3 },
+	{ id = "bone", name = "Bone", price = 15000, income = 9 },
+	{ id = "duck", name = "Duck", price = 4000000, income = 25 },
+	{ id = "phone", name = "Phone", price = 1000000000, income = 70 },
+	{ id = "pizza", name = "Pizza", price = 200000000000, income = 200 },
 } :: { Object }
 
 -- In ordine: dalla più recente alla più antica. from/to in anni fa.
@@ -42,23 +44,45 @@ Config.sizes = {
 	{ id = "Colossal", weight = 1, income = 15, scale = 1.8, color = "FFB800" },
 } :: { Size }
 
+-- I segni del tempo: di cosa è fatto il reperto quando riemerge. Sorteggio a parte dalla taglia.
+Config.marks = {
+	{ id = "Plain", weight = 900, income = 1, color = "FFFFFF" },
+	{ id = "Amber", weight = 80, income = 2, color = "FFA62B" },
+	{ id = "Crystal", weight = 17, income = 4, color = "7DF0FF" },
+	{ id = "Cosmic", weight = 2.7, income = 10, color = "C77DFF" },
+	{ id = "Paradox", weight = 0.3, income = 30, color = "FF3D81" },
+} :: { Mark }
+
 -- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
-Config.reach = { start = 1.3, step = 0.1, maxLevel = 47, baseCost = 15, costGrowth = 1.9 }
+Config.reach = { start = 1.3, step = 0.1, maxLevel = 47, baseCost = 15, costGrowth = 2.1 }
 
 Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
-Config.perfectLuck = 2
+-- La fortuna aumenta i pesi delle cose rare, tanto più quanto sono rare (Rules.sizeOutcomes). Queste si moltiplicano tra loro.
+Config.maxStreak = 5 -- PERFECT di fila: il primo vale x2, il quinto x6
 Config.hotEraLuck = 3
+Config.goldenLuck = 10
 Config.copyBonus = 0.1
 Config.discoveryBonus = 0.1
+Config.set = { every = 3, bonus = 2 } -- ogni 3 reperti diversi della stessa epoca, i suoi soldi raddoppiano
 Config.friendBonus = 0.1
 
 -- Rinascita: azzera soldi, gittata, oggetti e museo; aggiunge +100% soldi per sempre.
 Config.rebirth = { firstFinds = 18, moreFinds = 6, cashBonus = 1 }
 
+-- Ogni giorno (UTC): lanci d'oro in regalo e 3 missioni, le stesse per tutti.
+Config.daily = { gift = 3, missions = 3, reward = 2 }
+Config.missions = {
+	{ id = "throws", text = "Throw 40 times", goal = 40 },
+	{ id = "perfect", text = "Hit PERFECT 12 times", goal = 12 },
+	{ id = "big", text = "Get 10 finds BIG or larger", goal = 10 },
+	{ id = "streak", text = "Hit PERFECT 4 times in a row", goal = 4 },
+	{ id = "marks", text = "Get 5 finds AMBER or rarer", goal = 5 },
+} :: { Mission }
+
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
 Config.events = {
-	{ id = "storm", name = "TIME STORM", text = "Bigger finds x4", color = "FF5DA2", luck = 4, copies = 1, sweep = 1 },
+	{ id = "storm", name = "TIME STORM", text = "Luck x4", color = "FF5DA2", luck = 4, copies = 1, sweep = 1 },
 	{
 		id = "echo",
 		name = "ECHO",
@@ -86,12 +110,14 @@ Config.offline = { maxHours = 8, efficiency = 0.5 }
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
 -- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), rivelazione, caduta nel museo.
--- Per le copie è breve: si lancia spesso e non deve stancare.
+-- Per le copie è breve: si lancia spesso e non deve stancare. Una copia rara (1 su `rare`) ha lo spettacolo intero.
 Config.show = {
 	windup = 0.4,
+	rare = 100,
 	new = { flight = 1.1, tunnel = 0.9, perEra = 0.22, reveal = 2.7, land = 1.3 },
 	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, reveal = 0.8, land = 0.1 },
 }
+Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6
 

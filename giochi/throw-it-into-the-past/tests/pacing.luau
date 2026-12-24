@@ -45,9 +45,16 @@ local function simulate(seed: number, rebirths: boolean): { [string]: number }
 		local error = (math.random() + math.random() + math.random() - 1.5) * 2 * AIM_ERROR
 		local aim = Rules.aim(save.reach, center + error)
 		local event, active = Rules.eventAt(now)
-		local size = Rules.rollSize(Rules.luck(aim.perfect, false, if active then event.luck else 1), math.random())
+		Rules.startDay(save, now // 1)
+		local golden = save.golden > 0 and Rules.discoveries(save) >= 3
+		save.golden -= if golden then 1 else 0
+		local luck, streak = Rules.throwLuck(save, aim, now, golden)
+		local size, matter = Rules.rollSize(luck, math.random()), Rules.rollMark(luck, math.random())
+		save.streak = streak
 		local key = Rules.key(Config.objects[bestObject].id, Config.eras[aim.era].id)
-		Rules.record(save, key, size, if active then event.copies else 1)
+		Rules.record(save, key, size, matter, if active then event.copies else 1)
+		Rules.advance(save, streak, size, matter)
+		save.best = math.max(save.best, Rules.rarity(size, matter))
 		mark(`era {aim.era}`)
 		for _, object in Config.objects do
 			if Rules.buyObject(save, object.id) then

@@ -207,7 +207,7 @@ local function drawBand(
 	local key = Rules.key(objectId, info.id)
 	if current.finds[key] then
 		pulse.Color = GREEN
-		Ui.icon(medal, Artifacts.finds[key].parts)
+		Ui.icon(medal, Artifacts.finds[key].parts, current.finds[key].mark)
 	else
 		pulse.Color = GOLD
 		medal.BackgroundColor3 = Ui.PINK

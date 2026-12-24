@@ -23,6 +23,7 @@ type Session = {
 	finds: IntValue,
 	income: StringValue,
 	rebirths: IntValue,
+	rarest: StringValue,
 	nextThrow: number, -- quando finisce lo spettacolo del lancio di prima
 	lastBuy: number,
 }
@@ -41,6 +42,11 @@ local function sync(player: Player, session: Session, offline: number?)
 	local state = table.clone(session.save)
 	state.history, state.pending = {}, nil -- lo storico pesa e cambia di rado: viaggia da solo
 	Net.State:FireClient(player, state, session.friends, offline)
+end
+
+local function showBest(session: Session)
+	local best = session.save.best
+	session.rarest.Value = if best > 0 then `1 in {EconomyMath.formatNumber(math.round(best))}` else "-"
 end
 
 -- Il posto nel museo mostra sempre ciò che c'è nel salvataggio in questo momento.
@@ -125,6 +131,7 @@ local function onPlayerAdded(player: Player)
 	end
 
 	local offline = Rules.settleOffline(save, os.time())
+	local gift = Rules.startDay(save, os.time())
 
 	World.setOwner(plot, player, save.rebirths)
 
@@ -137,6 +144,7 @@ local function onPlayerAdded(player: Player)
 		finds = leaderstat("IntValue", "Finds", leaderstats),
 		income = leaderstat("StringValue", "Cash/s", leaderstats),
 		rebirths = leaderstat("IntValue", "Rebirths", leaderstats),
+		rarest = leaderstat("StringValue", "Rarest", leaderstats),
 		nextThrow = -math.huge,
 		lastBuy = -math.huge,
 	}
@@ -146,6 +154,12 @@ local function onPlayerAdded(player: Player)
 		refresh(session, key)
 	end
 	sync(player, session, offline)
+	showBest(session)
+	if gift then
+		task.delay(5, function() -- dopo l'avviso dei soldi guadagnati da spenti
+			Net.Notice:FireClient(player, `DAILY GIFT: {Config.daily.gift} GOLDEN THROWS!`)
+		end)
+	end
 	Net.History:FireClient(player, save.history)
 
 	player.RespawnLocation = plot.spawn
@@ -186,7 +200,7 @@ local function onPlayerRemoving(player: Player)
 	updateFriends()
 end
 
-Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pressedAt: unknown)
+Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pressedAt: unknown, wantsGolden: unknown)
 	local session = sessions[player]
 	local object = Rules.objectById(objectId)
 	if not session or not object or not session.save.objects[object.id] or Trade.isTrading(player) then
@@ -206,13 +220,21 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	local event, active = Rules.eventAt(at)
 
 	local save, now = session.save, os.time()
+	Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
+	local golden = wantsGolden == true and save.golden >= 1
 	Rules.settle(save, now, session.friends)
 	local aim = Rules.aim(save.reach, Rules.cursor(at))
-	local luck = Rules.luck(aim.perfect, Rules.hotEra(at) == aim.era, if active then event.luck else 1)
-	local size = Rules.rollSize(luck, random:NextNumber())
+	local luck, streak = Rules.throwLuck(save, aim, at, golden)
+	local size, mark = Rules.rollSize(luck, random:NextNumber()), Rules.rollMark(luck, random:NextNumber())
+	local rarity = Rules.rarity(size, mark)
+	save.streak = streak
+	save.golden -= if golden then 1 else 0
+	save.best = math.max(save.best, rarity)
+	local finished = Rules.advance(save, streak, size, mark)
 	local key = Rules.key(object.id, Config.eras[aim.era].id)
-	local isNew = Rules.record(save, key, size, if active then event.copies else 1)
-	local show = Rules.show(aim.era, isNew)
+	local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
+	local full = isNew or rarity >= Config.show.rare
+	local show = Rules.show(aim.era, full)
 	session.nextThrow = os.clock() + show.total - Config.cooldownSlack
 	Net.Threw:FireAllClients({
 		userId = player.UserId,
@@ -221,15 +243,22 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 		years = aim.years,
 		perfect = aim.perfect,
 		size = size,
+		mark = mark,
 		isNew = isNew,
+		full = full,
+		golden = golden,
 		copies = save.finds[key].copies,
-		odds = 100 / EconomyMath.oddsPercent(Rules.sizeOutcomes(luck))[Config.sizes[size].id],
+		rarity = rarity,
 	} :: Net.Throw)
 	sync(player, session)
 
 	task.delay(show.landAt, function()
 		if sessions[player] == session then
 			refresh(session, key)
+			showBest(session)
+			for _, mission in finished do
+				Net.Notice:FireClient(player, `MISSION DONE: {mission.text}! +{Config.daily.reward} GOLDEN THROWS`)
+			end
 		end
 	end)
 end)

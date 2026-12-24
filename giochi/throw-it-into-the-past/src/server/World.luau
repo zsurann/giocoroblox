@@ -373,8 +373,8 @@ function World.build(): { Plot }
 end
 
 -- I reperti rari brillano da lontano, per tutti.
-local function decorate(root: BasePart, size: number, color: Color3, home: CFrame)
-	if size < 3 then
+local function decorate(root: BasePart, level: number, color: Color3, home: CFrame)
+	if level < 3 then
 		return
 	end
 	local glow = Instance.new("Attachment")
@@ -389,9 +389,9 @@ local function decorate(root: BasePart, size: number, color: Color3, home: CFram
 	sparkles.Lifetime = NumberRange.new(1, 1.6)
 	sparkles.Speed = NumberRange.new(4, 8)
 	sparkles.SpreadAngle = Vector2.new(180, 180)
-	sparkles.Rate = if size == 4 then 14 else 7
+	sparkles.Rate = if level == 4 then 14 else 7
 	sparkles.Parent = glow
-	if size == 4 then -- una colonna di luce
+	if level == 4 then -- una colonna di luce
 		local sky = Instance.new("Attachment")
 		sky.Parent = root
 		sky.WorldCFrame = home * CFrame.new(0, 110, 0)
@@ -419,11 +419,11 @@ function World.place(plot: Plot, objectIndex: number, era: number, find: Rules.F
 	end
 	local size = Config.sizes[find.size]
 	local artifact = Artifacts.finds[key]
-	local model = build(artifact.parts, padFrame(plot, objectIndex, era), size.scale)
+	local model = build(artifact.parts, padFrame(plot, objectIndex, era), size.scale, find.mark)
 	model.Name = key
 	local root = model:FindFirstChildWhichIsA("BasePart") :: BasePart
 	local home = model.WorldPivot
-	local color = Color3.fromHex(size.color)
+	local color = Color3.fromHex(Rules.color(find.size, find.mark))
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
@@ -434,11 +434,12 @@ function World.place(plot: Plot, objectIndex: number, era: number, find: Rules.F
 	local income = Rules.findIncome(objectIndex, era, find)
 	label(gui, artifact.name, 0.3, 0.38)
 	label(gui, `${EconomyMath.formatNumber(income)}/s`, 0.68, 0.32).TextColor3 = Color3.fromHex("7CFF6B")
-	if find.size > 1 then
-		label(gui, string.upper(size.id), 0, 0.3).TextColor3 = color
+	local rare = Rules.title(find.size, find.mark)
+	if rare ~= "" then
+		label(gui, rare, 0, 0.3).TextColor3 = color
 	end
 	gui.Parent = root
-	decorate(root, find.size, color, home)
+	decorate(root, math.max(find.size, math.min(find.mark, 4)), color, home)
 	model:SetAttribute("Income", income)
 	model:SetAttribute("Pieces", #model:GetChildren())
 	model.Parent = plot.artifacts

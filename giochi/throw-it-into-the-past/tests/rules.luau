@@ -35,27 +35,46 @@ assert(Rules.aim(Config.reach.maxLevel, 1).era == 6 and Rules.aim(Config.reach.m
 assert(Rules.aim(0, 5).era == Rules.aim(0, 1).era and Rules.aim(0, -5).years == 10)
 
 -- Probabilità: sommano a 100 e la fortuna aumenta i reperti grandi.
-for _, perfect in { false, true } do
-	for _, hot in { false, true } do
+for _, luck in { 1, 2, 60, 720 } do
+	for _, outcomes in { Rules.sizeOutcomes(luck), Rules.markOutcomes(luck) } do
 		local sum = 0
-		for _, percent in EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(perfect, hot, 1))) do
-			sum += percent
+		for _, outcome in outcomes do
+			sum += EconomyMath.oddsPercent(outcomes)[outcome.id]
 		end
 		assert(math.abs(sum - 100) < 1e-9)
 	end
 end
+-- Più fortuna: il più raro esce sempre più spesso, il più comune sempre meno, e un lancio d'oro si sente.
+local function share(outcomes, index)
+	return EconomyMath.oddsPercent(outcomes)[outcomes[index].id]
+end
+for _, outcomesAt in { Rules.sizeOutcomes, Rules.markOutcomes } do
+	local rarest = #outcomesAt(1)
+	for _, step in { { 1, 2 }, { 2, 6 }, { 6, 60 }, { 60, 720 } } do
+		local before, after = outcomesAt(step[1]), outcomesAt(step[2])
+		assert(share(after, rarest) > share(before, rarest) and share(after, 1) < share(before, 1))
+	end
+end
+assert(share(Rules.markOutcomes(60), 5) > 5 * share(Rules.markOutcomes(6), 5), "il lancio d'oro conta poco")
 assert(Rules.rollSize(1, 0) == 1 and Rules.rollSize(24, 1) == #Config.sizes)
+assert(Rules.rollMark(1, 0) == 1 and Rules.rollMark(720, 1) == #Config.marks)
+assert(math.abs(Rules.rarity(4, 5) - 100 * 1000 / 0.3) < 1e-3 and Rules.rarity(1, 1) < 2)
+assert(Rules.title(1, 1) == "" and Rules.title(4, 5) == "COLOSSAL PARADOX" and Rules.title(1, 2) == "AMBER")
 local plain = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
-local lucky = EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(true, true, 1)))
+local lucky = EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(1, true, 1, false)))
 assert(lucky.Colossal > plain.Colossal * 2.5)
 
 -- Museo: una copia non peggiora mai il reperto.
 local save = Rules.newSave()
-assert(Rules.record(save, "seed_grandpa", 3, 1) == true)
+assert(Rules.record(save, "seed_grandpa", 3, 1, 1) == true)
 local before = Rules.income(save, 0)
-assert(Rules.record(save, "seed_grandpa", 1, 1) == false)
+assert(Rules.record(save, "seed_grandpa", 1, 1, 1) == false)
 assert(save.finds.seed_grandpa.size == 3 and save.finds.seed_grandpa.copies == 2)
 assert(Rules.income(save, 0) > before)
+-- taglia e segno migliori si sommano anche da lanci diversi
+Rules.record(save, "seed_grandpa", 1, 4, 1)
+Rules.record(save, "seed_grandpa", 2, 2, 1)
+assert(save.finds.seed_grandpa.size == 3 and save.finds.seed_grandpa.mark == 4)
 assert(math.abs(Rules.income(save, 2) / Rules.income(save, 0) - 1.2) < 1e-9)
 
 -- Guadagni: orologio tornato indietro non toglie soldi.
@@ -67,7 +86,7 @@ assert(math.abs(save.cash - (100 + 10 * Rules.income(save, 0))) < 1e-9)
 
 -- Offline: primo accesso zero, poi metà resa e tetto di 8 ore.
 local fresh = Rules.newSave()
-Rules.record(fresh, "seed_grandpa", 1, 1)
+Rules.record(fresh, "seed_grandpa", 1, 1, 1)
 assert(Rules.settleOffline(fresh, 5000) == 0)
 assert(Rules.settleOffline(fresh, 5000 + 100) == math.floor(100 * 1.1 * 0.5))
 assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * 1.1 * 0.5))
@@ -92,6 +111,12 @@ broken.rebirths = -2
 broken.objects = { coin = true, hack = true }
 broken.finds = { seed_dino = { size = 99, copies = -3 }, fake = { size = 1, copies = 1 } }
 Rules.repair(broken)
+broken.golden, broken.streak, broken.best = -5, 99, 0 / 0
+broken.daily = { day = 0 / 0, counts = { throws = 1e9, hack = 3 } }
+Rules.repair(broken)
+assert(broken.golden == 0 and broken.streak == Config.maxStreak and broken.best == 0 and broken.daily.day == 0)
+assert(broken.daily.counts.throws == 40 and not broken.daily.counts.hack)
+assert(broken.finds.seed_dino.mark == 1, "un reperto di prima dei segni non si ripara")
 assert(broken.rebirths == 0 and broken.cash == 0 and broken.reach == Config.reach.maxLevel)
 assert(broken.objects.seed and broken.objects.coin and not broken.objects.hack)
 assert(broken.finds.seed_dino.size == 4 and broken.finds.seed_dino.copies == 1 and not broken.finds.fake)
@@ -145,7 +170,7 @@ assert(not Rules.rebirth(reborn))
 for _, object in Config.objects do
 	for _, era in Config.eras do
 		if Rules.discoveries(reborn) < Config.rebirth.firstFinds then
-			Rules.record(reborn, Rules.key(object.id, era.id), 1, 1)
+			Rules.record(reborn, Rules.key(object.id, era.id), 1, 1, 1)
 		end
 	end
 end
@@ -162,7 +187,7 @@ local function trader(keys: { [string]: { number } }): Rules.Save
 	new.reach = 20 -- fino alla quarta epoca
 	new.objects.coin = true
 	for key, find in keys do
-		Rules.record(new, key, find[1], find[2])
+		Rules.record(new, key, find[1], find[3] or 1, find[2])
 	end
 	return new
 end
@@ -182,7 +207,7 @@ local function swap(x: Rules.Save, offerX: { string }, y: Rules.Save, offerY: { 
 	Rules.finishTrade(y, done)
 	return true
 end
-local a = trader({ seed_grandpa = { 4, 3 }, coin_castle = { 1, 1 }, seed_dino = { 1, 1 } })
+local a = trader({ seed_grandpa = { 4, 3, 5 }, coin_castle = { 1, 1 }, seed_dino = { 1, 1 } })
 local b = trader({ seed_grandpa = { 1, 2 }, coin_pirate = { 2, 5 } })
 local function untouched(): boolean
 	return a.finds.seed_grandpa.copies == 3 and b.finds.seed_grandpa.copies == 2 and b.finds.coin_pirate.copies == 5
@@ -212,10 +237,11 @@ for _, save in { a, b, a, b } do
 	Rules.finishTrade(save, true)
 end
 assert(not a.finds.seed_grandpa and a.finds.coin_pirate.size == 2 and a.finds.coin_pirate.copies == 5)
+assert(b.finds.seed_grandpa.mark == 5 and a.finds.coin_pirate.mark == 1)
 assert(not b.finds.coin_pirate and b.finds.seed_grandpa.size == 4 and b.finds.seed_grandpa.copies == 5)
 -- nello storico c'è solo lo scambio riuscito, una volta, e non cambia se il reperto cresce dopo
 assert(#a.history == 1 and #b.history == 1 and a.history[1].with == 2 and b.history[1].with == 1)
-Rules.record(a, "coin_pirate", 4, 10)
+Rules.record(a, "coin_pirate", 4, 1, 10)
 Rules.rebirth(a)
 Rules.repair(a)
 assert(a.history[1].gave.seed_grandpa.copies == 3 and a.history[1].got.coin_pirate.copies == 5)
@@ -238,5 +264,61 @@ for era = 1, #Config.eras do
 		"durata dello spettacolo sbagliata"
 	)
 	assert(era == 1 or new.total > Rules.show(era - 1, true).total)
+end
+-- Serie d'epoca: al terzo reperto i soldi di quell'epoca raddoppiano, al sesto di nuovo.
+local set = Rules.newSave()
+for index, object in Config.objects do
+	Rules.record(set, Rules.key(object.id, "pirate"), 1, 1, 1)
+	assert(Rules.eraFinds(set, 2) == index and Rules.eraFinds(set, 1) == 0)
+	local plainIncome = 0
+	for before = 1, index do
+		plainIncome += Config.objects[before].income * Config.eras[2].income
+	end
+	local bonus = if index == 6 then 4 elseif index >= 3 then 2 else 1
+	assert(math.abs(Rules.income(set, 0) - plainIncome * bonus * Rules.multiplier(set, 0)) < 1e-6)
+end
+
+-- PERFECT di fila: sale fino al tetto, un errore azzera; il lancio d'oro moltiplica.
+local streaker = Rules.newSave()
+local calm = 1.8e9 - 1.8e9 % 900 + 10 -- fuori dagli eventi
+local cold = Rules.hotEra(calm) % #Config.eras + 1 -- un'epoca non fortunata
+local hit, miss = { era = cold, years = 1, perfect = true }, { era = cold, years = 1, perfect = false }
+for turn = 1, Config.maxStreak + 2 do
+	local luck, streak = Rules.throwLuck(streaker, hit, calm, false)
+	assert(streak == math.min(turn, Config.maxStreak) and luck == 1 + streak)
+	streaker.streak = streak
+end
+local luckyGold, afterMiss = Rules.throwLuck(streaker, miss, calm, true)
+assert(luckyGold == Config.goldenLuck and afterMiss == 0)
+assert(
+	Rules.throwLuck(streaker, { era = Rules.hotEra(calm), years = 1, perfect = false }, calm, false)
+		== Config.hotEraLuck
+)
+
+-- Giornata: un regalo al giorno, missioni pagate una volta sola, tutte raggiungibili.
+local daily = Rules.newSave()
+assert(Rules.startDay(daily, 86400 * 20000 + 5) and not Rules.startDay(daily, 86400 * 20000 + 86399))
+assert(daily.golden == Config.daily.gift)
+local paid = 0
+for turn = 1, 100 do
+	paid += #Rules.advance(daily, math.min(turn, Config.maxStreak), 2, 2)
+end
+assert(paid == Config.daily.missions and daily.golden == Config.daily.gift + paid * Config.daily.reward)
+assert(Rules.startDay(daily, 86400 * 20001) and next(daily.daily.counts) == nil)
+local everyMission: { [string]: boolean } = {}
+for day = 1, #Config.missions do
+	local today = Rules.missions(day)
+	assert(#today == 3 and today[1] ~= today[2] and today[2] ~= today[3] and today[1] ~= today[3])
+	everyMission[today[1].id] = true
+end
+for _, mission in Config.missions do
+	assert(everyMission[mission.id], "una missione non esce mai")
+end
+
+-- La gittata dice quanto manca all'epoca nuova.
+for level = 0, Config.reach.maxLevel do
+	local more = Rules.toNextAge(level)
+	local ages = math.ceil(Rules.reach(level) - 1e-9)
+	assert(if more then math.ceil(Rules.reach(level + more) - 1e-9) == ages + 1 else ages == #Config.eras)
 end
 print("regole ok")

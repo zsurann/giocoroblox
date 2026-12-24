@@ -59,7 +59,7 @@ local function throw()
 		return
 	end
 	local pressedAt = workspace:GetServerTimeNow()
-	Net.Throw:FireServer(Hud.selected(), pressedAt)
+	Net.Throw:FireServer(Hud.selected(), pressedAt, Hud.golden)
 	Aim.charge(Hud.strike(pressedAt))
 	local sentAt = os.clock()
 	waiting = sentAt
@@ -84,6 +84,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		throw()
+	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
+		Hud.toggleGolden()
 	elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB then
 		back()
 	end
@@ -91,6 +93,9 @@ end)
 
 local function reveal(result: Net.Throw)
 	revealing = true
+	if result.golden then
+		Hud.golden = false -- uno alla volta: si sceglie ogni volta
+	end
 	Aim.charged()
 	Hud.setMode("show")
 	Cinematic.play(result, Aim.release(true), {
@@ -115,11 +120,16 @@ Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
 		return
 	end
 	Effects.fly(result)
-	if result.size == #Config.sizes then
+	if result.rarity >= Config.newsRarity then
 		local other = Players:GetPlayerByUserId(result.userId)
 		local artifact = Artifacts.finds[Rules.key(result.object, Config.eras[result.era].id)]
 		if other then
-			Hud.toast(`{other.DisplayName} found a COLOSSAL {artifact.name}!`)
+			local rare = Rules.title(result.size, result.mark)
+			Hud.toast(
+				`{other.DisplayName} found {rare} {artifact.name}! 1 in {EconomyMath.formatNumber(
+					math.round(result.rarity)
+				)}`
+			)
 		end
 	end
 end)

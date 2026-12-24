@@ -53,7 +53,7 @@ local function push(deal: Deal)
 			local list: { Net.TradeItem } = {}
 			for _, key in keys do
 				local find = save.finds[key]
-				table.insert(list, { key = key, size = find.size, copies = find.copies })
+				table.insert(list, { key = key, size = find.size, mark = find.mark, copies = find.copies })
 			end
 			return list
 		end

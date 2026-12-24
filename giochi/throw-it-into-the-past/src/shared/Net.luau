@@ -1,7 +1,7 @@
 --!strict
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
---   Throw(objectId, istante del tocco), BuyReach(), BuyObject(objectId), Rebirth()
+--   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth()
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
 -- Dal server:
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
@@ -21,12 +21,15 @@ export type Throw = {
 	years: number,
 	perfect: boolean,
 	size: number,
+	mark: number,
 	isNew: boolean,
+	full: boolean, -- scoperta o rarità: spettacolo intero
+	golden: boolean,
 	copies: number,
-	odds: number, -- la taglia uscita aveva 1 probabilità su `odds`
+	rarity: number, -- 1 su `rarity`
 }
 
-export type TradeItem = { key: string, size: number, copies: number }
+export type TradeItem = { key: string, size: number, mark: number, copies: number }
 export type TradeView = {
 	partner: string,
 	mine: { TradeItem },

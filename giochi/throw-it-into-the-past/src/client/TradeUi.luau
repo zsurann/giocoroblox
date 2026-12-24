@@ -36,12 +36,13 @@ end
 
 -- Quanto rende un reperto è scritto su ogni casella, così si capisce se lo scambio conviene.
 local function fill(cell: Instance, item: Net.TradeItem)
-	Ui.find(cell, item.key, item.size, 0.48)
+	Ui.find(cell, item.key, item.size, item.mark, 0.48)
 	local objectIndex, era = Rules.parse(item.key)
 	if objectIndex and era then
-		local income = Rules.findIncome(objectIndex, era, { size = item.size, copies = item.copies })
+		local income = Rules.findIncome(objectIndex, era, { size = item.size, mark = item.mark, copies = item.copies })
+		local rare = Rules.title(item.size, item.mark)
 		Ui.text(cell, 0.03, 0.78, 0.94, 0.2).Text =
-			`{Config.sizes[item.size].id} x{item.copies}  ${EconomyMath.formatNumber(income)}/s`
+			`{if rare == "" then "Normal" else rare} x{item.copies}  ${EconomyMath.formatNumber(income)}/s`
 	end
 end
 
@@ -110,7 +111,7 @@ local function openHistory()
 	local function items(finds: { [string]: Rules.Find }): { Net.TradeItem }
 		local list: { Net.TradeItem } = {}
 		for key, find in finds do
-			table.insert(list, { key = key, size = find.size, copies = find.copies })
+			table.insert(list, { key = key, size = find.size, mark = find.mark, copies = find.copies })
 		end
 		return list
 	end

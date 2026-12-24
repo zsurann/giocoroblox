@@ -23,6 +23,7 @@ local HOP_DISTANCE = 120 -- oltre, i reperti stanno fermi: su telefono sono trop
 
 local Effects = {
 	multiplier = 1, -- del proprio museo: serve alle scritte dei soldi
+	setBonus = {} :: { number }, -- lo stesso, per ogni epoca
 	awaiting = nil :: string?, -- il reperto della scena in corso: la sua caduta è speciale
 	shake = 0, -- quanto trema la camera durante lo spettacolo; si spegne da solo
 }
@@ -227,10 +228,14 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		then character:GetPivot().Position + Vector3.new(0, 5, 0)
 		else to + Vector3.new(0, -60, 100)
 	local color = Color3.fromHex(Config.eras[throw.era].color)
-	local spark = if throw.perfect then Color3.fromHex("FFC629") else color
+	local spark = if throw.perfect or throw.golden then Color3.fromHex("FFC629") else color
 	local model = Effects.object(throw.object, throw.era, 3)
 	model:PivotTo(CFrame.new(from))
-	Effects.dust(model:FindFirstChildWhichIsA("BasePart") :: BasePart, spark, if throw.perfect then 90 else 40)
+	Effects.dust(
+		model:FindFirstChildWhichIsA("BasePart") :: BasePart,
+		spark,
+		if throw.golden then 180 elseif throw.perfect then 90 else 40
+	)
 	model.Parent = workspace
 	local orbiters: { Part } = {}
 	for index = 1, 2 do -- la doppia elica
@@ -258,7 +263,7 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		orbiters[index] = ball
 	end
 	local nextRing = 0.14
-	animate(Rules.show(throw.era, throw.isNew).flight, function(progress, time)
+	animate(Rules.show(throw.era, throw.full).flight, function(progress, time)
 		local at = flightAt(progress)
 		local position, direction = Effects.path(from, to, at)
 		local heading = CFrame.lookAt(position, position + direction)
@@ -328,6 +333,12 @@ local function popup(position: Vector3, text: string)
 	tween:Play()
 end
 
+-- Quanto rende al secondo un reperto del proprio museo, con tutti i bonus.
+local function worth(model: Model): number
+	local _, era = Rules.parse(model.Name)
+	return ((model:GetAttribute("Income") or 0) :: number) * Effects.multiplier * (Effects.setBonus[era or 0] or 1)
+end
+
 type Hopper = { model: Model, home: CFrame, height: number, phase: number, mine: boolean, resting: boolean }
 local hoppers: { [Instance]: Hopper } = {}
 local lastSlam = 0
@@ -385,11 +396,7 @@ local function slam(model: Model, mine: boolean)
 		Sound.buzz("boom")
 		Effects.shockwave(home * CFrame.new(0, 0.5, 0), Color3.new(1, 1, 1), 30, 0.7)
 		Effects.confetti(home.Position + Vector3.new(0, 4, 0), 0.6)
-		local income = (model:GetAttribute("Income") or 0) :: number
-		popup(
-			home.Position + Vector3.new(0, height + 2, 0),
-			`+${EconomyMath.formatNumber(income * Effects.multiplier)}/s`
-		)
+		popup(home.Position + Vector3.new(0, height + 2, 0), `+${EconomyMath.formatNumber(worth(model))}/s`)
 		local now = os.clock()
 		for _, hopper in hoppers do -- il colpo fa saltare i vicini, a onda
 			if hopper.mine then
@@ -451,8 +458,7 @@ local function hop(now: number)
 			local up = CFrame.new(0, math.sin(progress * math.pi) * 2.4, 0)
 			hopper.model:PivotTo(hopper.home * up * CFrame.Angles(0, progress * math.pi * 2, 0))
 			if hopper.resting and hopper.mine then
-				local income = (hopper.model:GetAttribute("Income") or 0) :: number
-				local text = `+${EconomyMath.formatNumber(income * Effects.multiplier * HOP_EVERY)}`
+				local text = `+${EconomyMath.formatNumber(worth(hopper.model) * HOP_EVERY)}`
 				popup(hopper.home.Position + Vector3.new(0, hopper.height + 1, 0), text)
 			end
 			hopper.resting = false

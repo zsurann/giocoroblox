@@ -26,11 +26,11 @@ end
 
 local Rules = require(rs.Shared.Rules)
 -- Lancia quando il cursore passa da quel punto della barra, come farebbe una persona.
-local function throwAt(player, object, fraction)
+local function throwAt(player, object, fraction, golden)
 	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - fraction) > 0.03 do
 		task.wait()
 	end
-	send(player, "Throw", object, workspace:GetServerTimeNow())
+	send(player, "Throw", object, workspace:GetServerTimeNow(), golden)
 end
 
 assert(plotOf(a) ~= plotOf(b), "due giocatori nello stesso museo")
@@ -45,11 +45,15 @@ send(a, "Throw", "pizza", workspace:GetServerTimeNow()) -- oggetto non posseduto
 send(a, "Throw", "nope", workspace:GetServerTimeNow())
 send(a, "Throw", "seed", "0.5")
 send(a, "Throw", "seed", 0 / 0)
+send(a, "Throw", "seed", "x", { 1 })
 send(a, "BuyObject", "pizza")
 send(a, "BuyObject", 5)
 send(a, "BuyReach")
 send(a, "Rebirth")
 assert(finds(a) == 0 and a.leaderstats.Rebirths.Value == 0, "una richiesta truccata ha prodotto un reperto")
+
+-- Il regalo del giorno c'è, e un lancio d'oro si paga uno solo.
+headless.client(a, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 
 -- Lancio valido, poi uno troppo presto che viene ignorato.
 throwAt(a, "seed", 0.3)
@@ -62,19 +66,18 @@ assert(#plotOf(a).Artifacts:GetChildren() == 0, "il reperto compare prima della 
 task.wait(show.total - show.landAt + 1)
 assert(plotOf(a).Artifacts:FindFirstChild("seed_grandpa"), "il reperto non è nel museo")
 assert(#plotOf(b).Artifacts:GetChildren() == 0, "il reperto è finito nel museo sbagliato")
-throwAt(a, "seed", 0.9)
+local golden = headless.client(a, "return _G.save.golden")
+assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)
+assert(string.find(a.leaderstats.Rarest.Value, "1 in"), "il record di rarità non c'è")
+throwAt(a, "seed", 0.9, true)
 assert(finds(a) == 2 and finds(b) == 0)
+assert(headless.client(a, "return _G.save.golden") == golden - 1, "il lancio d'oro non si paga")
+assert(headless.client(a, "return _G.save.daily.counts.throws or 2") == 2, "la missione dei lanci non conta")
 task.wait(Rules.show(2, true).total)
 
 -- Con il tempo i soldi arrivano e gli acquisti funzionano.
 task.wait(40)
 local state
-headless.client(
-	a,
-	[[
-	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)
-]]
-)
 send(a, "BuyReach")
 state = headless.client(a, "return _G.save")
 assert(state.reach == 1, "la gittata non è stata comprata")
@@ -101,7 +104,7 @@ assert(#plotOf(again).Artifacts:GetChildren() == 2, "reperti non rimessi al rien
 -- Ogni reperto si costruisce, sta nel suo posto e non è enorme.
 local build = require(rs.Shared.ModelBuilder)
 for key, artifact in Artifacts.finds do
-	local model = build(artifact.parts, CFrame.identity, Config.sizes[4].scale)
+	local model = build(artifact.parts, CFrame.identity, Config.sizes[4].scale, #Config.marks)
 	local size = model:GetExtentsSize()
 	assert(size.X < 19 and size.Z < 19 and size.Y < 24, `{key} troppo grande: {size}`)
 	model:Destroy()

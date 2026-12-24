@@ -4,7 +4,7 @@
 local Config = require("./Config")
 local EconomyMath = require("./EconomyMath")
 
-export type Find = { size: number, copies: number }
+export type Find = { size: number, mark: number, copies: number }
 -- Uno scambio accettato ma non ancora chiuso: decide il registro del server.
 export type Pending = { id: string, at: number, with: number, give: { string }, get: { [string]: Find } }
 export type PastTrade = { at: number, with: number, gave: { [string]: Find }, got: { [string]: Find } }
@@ -15,6 +15,10 @@ export type Save = {
 	objects: { [string]: boolean },
 	finds: { [string]: Find },
 	rebirths: number,
+	golden: number, -- lanci d'oro da usare
+	streak: number, -- PERFECT di fila
+	best: number, -- la cosa più rara mai trovata: 1 su `best`
+	daily: { day: number, counts: { [string]: number } },
 	pending: Pending?,
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
@@ -25,7 +29,19 @@ export type Aim = { era: number, years: number, perfect: boolean }
 local Rules = {}
 
 function Rules.newSave(): Save
-	return { cash = 0, lastSeen = 0, reach = 0, objects = { seed = true }, finds = {}, rebirths = 0, history = {} }
+	return {
+		cash = 0,
+		lastSeen = 0,
+		reach = 0,
+		objects = { seed = true },
+		finds = {},
+		rebirths = 0,
+		golden = 0,
+		streak = 0,
+		best = 0,
+		daily = { day = 0, counts = {} },
+		history = {},
+	}
 end
 
 function Rules.key(objectId: string, eraId: string): string
@@ -62,6 +78,7 @@ local function repairFinds(saved: { [string]: Find }): { [string]: Find }
 			if type(find) == "table" then
 				finds[key] = {
 					size = math.max(1, EconomyMath.sanitizeLevel(find.size, #Config.sizes)),
+					mark = math.max(1, EconomyMath.sanitizeLevel(find.mark, #Config.marks)), -- i reperti vecchi non ce l'hanno
 					copies = math.max(1, EconomyMath.sanitizeAmount(find.copies)),
 				}
 			end
@@ -76,6 +93,14 @@ function Rules.repair(save: Save)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
 	save.reach = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
 	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
+	save.golden = EconomyMath.sanitizeAmount(save.golden)
+	save.streak = EconomyMath.sanitizeLevel(save.streak, Config.maxStreak)
+	save.best = EconomyMath.sanitizeAmount(save.best)
+	local counts: { [string]: number } = {}
+	for _, mission in Config.missions do
+		counts[mission.id] = EconomyMath.sanitizeLevel(save.daily.counts[mission.id], mission.goal)
+	end
+	save.daily = { day = EconomyMath.sanitizeAmount(save.daily.day), counts = counts }
 	local objects: { [string]: boolean } = { seed = true }
 	for _, object in Config.objects do
 		if save.objects[object.id] == true then
@@ -104,6 +129,17 @@ function Rules.reachCost(level: number): number?
 	return EconomyMath.levelCost(Config.reach.baseCost, Config.reach.costGrowth, level)
 end
 
+-- Quanti livelli di gittata mancano per vedere un'epoca nuova.
+function Rules.toNextAge(level: number): number?
+	local shown = math.ceil(Rules.reach(level) - 1e-9)
+	for more = 1, Config.reach.maxLevel - level do
+		if math.ceil(Rules.reach(level + more) - 1e-9) > shown then
+			return more
+		end
+	end
+	return nil
+end
+
 -- Dove cade un lancio fermato alla frazione `fraction` (0-1) della barra.
 function Rules.aim(level: number, fraction: number): Aim
 	local reach = Rules.reach(level)
@@ -119,9 +155,9 @@ function Rules.aim(level: number, fraction: number): Aim
 	}
 end
 
--- I tempi dello spettacolo di un lancio, uguali per server e client.
-function Rules.show(era: number, isNew: boolean): Show
-	local timing = if isNew then Config.show.new else Config.show.copy
+-- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte e rarità.
+function Rules.show(era: number, full: boolean): Show
+	local timing = if full then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * era
 	local landAt = Config.show.windup + timing.flight + tunnel + timing.reveal
 	return {
@@ -154,37 +190,89 @@ function Rules.cursor(unixTime: number): number
 	return 1 - math.abs(1 - (unixTime / sweep) % 2)
 end
 
-function Rules.luck(perfect: boolean, hot: boolean, event: number): number
-	return (if perfect then Config.perfectLuck else 1) * (if hot then Config.hotEraLuck else 1) * event
+function Rules.luck(streak: number, hot: boolean, event: number, golden: boolean): number
+	return (1 + streak) * (if hot then Config.hotEraLuck else 1) * event * (if golden then Config.goldenLuck else 1)
 end
 
--- La stessa lista serve al sorteggio e alle probabilità mostrate.
-function Rules.sizeOutcomes(luck: number): { EconomyMath.WeightedOutcome }
+-- La fortuna di un lancio e i PERFECT di fila dopo averlo fatto. La stessa per il server e per la scritta di chi mira.
+function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean): (number, number)
+	local event, active = Rules.eventAt(unixTime)
+	local streak = if aim.perfect then math.min(save.streak + 1, Config.maxStreak) else 0
+	local hot = Rules.hotEra(unixTime) == aim.era
+	return Rules.luck(streak, hot, if active then event.luck else 1, golden), streak
+end
+
+type Outcome = { id: string, weight: number }
+
+-- Le stesse liste servono al sorteggio e alle probabilità mostrate.
+local function lucky(list: { Outcome }, luck: number): { EconomyMath.WeightedOutcome }
 	local outcomes = {}
-	for index, size in Config.sizes do
-		table.insert(outcomes, { id = size.id, weight = if index == 1 then size.weight else size.weight * luck })
+	for index, entry in list do -- più è raro, più la fortuna conta: il primo resta fermo, l'ultimo la prende tutta
+		table.insert(outcomes, { id = entry.id, weight = entry.weight * luck ^ ((index - 1) / (#list - 1)) })
 	end
 	return outcomes
 end
 
-function Rules.rollSize(luck: number, unit: number): number
-	local id = EconomyMath.pickWeighted(Rules.sizeOutcomes(luck), unit)
-	for index, size in Config.sizes do
-		if size.id == id then
+function Rules.sizeOutcomes(luck: number): { EconomyMath.WeightedOutcome }
+	return lucky(Config.sizes :: { any }, luck)
+end
+
+function Rules.markOutcomes(luck: number): { EconomyMath.WeightedOutcome }
+	return lucky(Config.marks :: { any }, luck)
+end
+
+local function roll(outcomes: { EconomyMath.WeightedOutcome }, unit: number): number
+	local id = EconomyMath.pickWeighted(outcomes, unit)
+	for index, outcome in outcomes do
+		if outcome.id == id then
 			return index
 		end
 	end
-	error("taglia sconosciuta")
+	error("esito sconosciuto")
+end
+
+function Rules.rollSize(luck: number, unit: number): number
+	return roll(Rules.sizeOutcomes(luck), unit)
+end
+
+function Rules.rollMark(luck: number, unit: number): number
+	return roll(Rules.markOutcomes(luck), unit)
+end
+
+-- "1 su quanti" escono questa taglia e questo segno insieme, senza fortuna: la rarità della cosa, uguale per tutti.
+function Rules.rarity(size: number, mark: number): number
+	local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
+	local marks = EconomyMath.oddsPercent(Rules.markOutcomes(1))
+	return 1e4 / (sizes[Config.sizes[size].id] * marks[Config.marks[mark].id])
+end
+
+-- "COLOSSAL PARADOX", "AMBER", oppure vuoto.
+function Rules.title(size: number, mark: number): string
+	local words = {}
+	if size > 1 then
+		table.insert(words, string.upper(Config.sizes[size].id))
+	end
+	if mark > 1 then
+		table.insert(words, string.upper(Config.marks[mark].id))
+	end
+	return table.concat(words, " ")
+end
+
+-- Il colore di un reperto: il segno conta più della taglia.
+function Rules.color(size: number, mark: number): string
+	return if mark > 1 then Config.marks[mark].color else Config.sizes[size].color
 end
 
 -- Aggiunge copie di un reperto al museo. Vero se è una scoperta nuova.
-function Rules.record(save: Save, key: string, size: number, copies: number): boolean
+-- Il reperto tiene la taglia migliore e il segno migliore, anche se arrivano da lanci diversi.
+function Rules.record(save: Save, key: string, size: number, mark: number, copies: number): boolean
 	local find = save.finds[key]
 	if not find then
-		save.finds[key] = { size = size, copies = copies }
+		save.finds[key] = { size = size, mark = mark, copies = copies }
 		return true
 	end
 	find.size = math.max(find.size, size)
+	find.mark = math.max(find.mark, mark)
 	find.copies += copies
 	return false
 end
@@ -209,16 +297,31 @@ function Rules.findIncome(objectIndex: number, era: number, find: Find): number
 	return Config.objects[objectIndex].income
 		* Config.eras[era].income
 		* Config.sizes[find.size].income
+		* Config.marks[find.mark].income
 		* (1 + Config.copyBonus * (find.copies - 1))
+end
+
+function Rules.eraFinds(save: Save, era: number): number
+	local count = 0
+	for _, object in Config.objects do
+		count += if save.finds[Rules.key(object.id, Config.eras[era].id)] then 1 else 0
+	end
+	return count
+end
+
+-- Quanto si moltiplicano i soldi di un'epoca con `count` reperti diversi.
+function Rules.setBonus(count: number): number
+	return Config.set.bonus ^ (count // Config.set.every)
 end
 
 function Rules.income(save: Save, friends: number): number
 	local total = 0
-	for objectIndex, object in Config.objects do
-		for era, info in Config.eras do
+	for era, info in Config.eras do
+		local bonus = Rules.setBonus(Rules.eraFinds(save, era))
+		for objectIndex, object in Config.objects do
 			local find = save.finds[Rules.key(object.id, info.id)]
 			if find then
-				total += Rules.findIncome(objectIndex, era, find)
+				total += Rules.findIncome(objectIndex, era, find) * bonus
 			end
 		end
 	end
@@ -268,6 +371,47 @@ function Rules.buyObject(save: Save, objectId: unknown): boolean
 	end
 	save.objects[object.id] = true
 	return true
+end
+
+-- Se è un giorno nuovo: missioni da capo e lanci d'oro in regalo.
+function Rules.startDay(save: Save, now: number): boolean
+	local today = now // 86400
+	if save.daily.day == today then
+		return false
+	end
+	save.daily = { day = today, counts = {} }
+	save.golden += Config.daily.gift
+	return true
+end
+
+-- Le missioni di un giorno: a rotazione.
+function Rules.missions(day: number): { Config.Mission }
+	local list = {}
+	for index = 0, Config.daily.missions - 1 do
+		table.insert(list, Config.missions[(day + index) % #Config.missions + 1])
+	end
+	return list
+end
+
+-- Conta un lancio nelle missioni di oggi, paga e restituisce quelle appena finite.
+function Rules.advance(save: Save, streak: number, size: number, mark: number): { Config.Mission }
+	local hits: { [string]: number } = {
+		throws = 1,
+		perfect = if streak > 0 then 1 else 0,
+		big = if size > 1 then 1 else 0,
+		marks = if mark > 1 then 1 else 0,
+	}
+	local finished = {}
+	for _, mission in Rules.missions(save.daily.day) do
+		local before = save.daily.counts[mission.id] or 0
+		local after = if mission.id == "streak" then math.max(before, streak) else before + hits[mission.id]
+		save.daily.counts[mission.id] = math.min(after, mission.goal)
+		if before < mission.goal and after >= mission.goal then
+			save.golden += Config.daily.reward
+			table.insert(finished, mission)
+		end
+	end
+	return finished
 end
 
 -- Quante scoperte servono per la prossima rinascita.
@@ -327,7 +471,7 @@ function Rules.prepareTrade(id: string, at: number, a: Side, b: Side): boolean
 end
 
 -- Chiude lo scambio in un solo salvataggio, senza bisogno dell'altro. Ripeterlo non fa nulla.
--- Il reperto passa intero, con taglia e copie; se chi riceve lo ha già, si uniscono.
+-- Il reperto passa intero, con taglia, segno e copie; se chi riceve lo ha già, si uniscono.
 function Rules.finishTrade(save: Save, done: boolean)
 	local pending = save.pending
 	save.pending = nil
@@ -340,7 +484,7 @@ function Rules.finishTrade(save: Save, done: boolean)
 		save.finds[key] = nil
 	end
 	for key, find in pending.get do
-		Rules.record(save, key, find.size, find.copies)
+		Rules.record(save, key, find.size, find.mark, find.copies)
 	end
 	table.insert(save.history, 1, { at = pending.at, with = pending.with, gave = gave, got = pending.get })
 	save.history[Config.trade.historySize + 1] = nil
