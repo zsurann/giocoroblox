@@ -41,6 +41,21 @@ for index, bar in bars do
 	bar.Size = UDim2.fromScale(1, 0)
 end
 
+-- Ombra sopra e sotto: durante la mira l'occhio va al centro.
+local shade = frame(Color3.fromHex("12082E"))
+shade.Size = UDim2.fromScale(1, 1)
+shade.BackgroundTransparency = 1
+shade.ZIndex = 0
+local fall = Instance.new("UIGradient")
+fall.Rotation = 90
+fall.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.35),
+	NumberSequenceKeypoint.new(0.28, 1),
+	NumberSequenceKeypoint.new(0.55, 1),
+	NumberSequenceKeypoint.new(1, 0.1),
+})
+fall.Parent = shade
+
 local flash = frame(Color3.new(1, 1, 1))
 flash.Size = UDim2.fromScale(1, 1)
 flash.BackgroundTransparency = 1
@@ -57,6 +72,10 @@ function Overlay.bars(shown: boolean)
 	for _, bar in bars do
 		TweenService:Create(bar, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Size = size }):Play()
 	end
+end
+
+function Overlay.focus(shown: boolean)
+	TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = if shown then 0 else 1 }):Play()
 end
 
 -- Linee che partono dal centro verso i bordi. `strength` da 0 (spente) a 1.

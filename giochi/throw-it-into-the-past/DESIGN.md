@@ -2,7 +2,7 @@
 
 **Fantasia:** lancio una cianfrusaglia in uno squarcio nel tempo e lei riemerge subito nel mio museo, invecchiata di migliaia di anni e trasformata.
 
-**Ciclo di 30 secondi:** scegli un oggetto → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, gli anni scorrono all'indietro → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
+**Ciclo di 30 secondi:** scegli un oggetto → tocchi THROW e resta in scena solo la mira → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, gli anni scorrono all'indietro → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
 
 **La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 6 oggetti × 6 epoche = 36 scoperte. I posti vuoti sono sempre in vista.
 
@@ -12,7 +12,7 @@
 
 **Perché invitare amici:** ci si scambiano i reperti; +10% soldi per ogni amico nel server; i musei sono affiancati e i lanci passano tutti dallo stesso squarcio, quindi si vedono.
 
-**Primi 60 secondi:** nessun menu. Il cursore si muove già, un tocco lancia, il primo lancio è sempre una scoperta.
+**Primi 60 secondi:** nessun menu. Un tocco su THROW apre la mira, il secondo lancia, il primo lancio è sempre una scoperta.
 
 ## Regole
 
@@ -51,6 +51,7 @@ Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il c
 Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni sono originali.
 
 - Mondo: prato a scacchi, piazza-orologio con le lancette che girano all'indietro, squarcio dentro un astrolabio d'oro, sei isole con un reperto gigante (una per epoca), musei con piedistalli tondi e bordi dorati.
+- La mira (`src/client/Aim.luau`) si apre solo con THROW: sparisce tutto il resto, il personaggio va sulla sua pedana con l'oggetto sopra la testa, la camera gli va alle spalle, traiettoria e squarcio prendono il colore dell'epoca puntata. Si lancia toccando ovunque, la X (o Q) torna indietro.
 - Ogni lancio è una scena (`src/client/Cinematic.luau`): volo con la camera al seguito → galleria del tempo che attraversa davvero ogni epoca → palco con sagoma nera e raggi → esplosione di colore con nome e rarità → caduta dal cielo nel museo. 5,6-6,7 secondi per una scoperta, 2,7-3,3 per un doppione, così la ripetizione non annoia. I tempi stanno in `Config.show`, uguali per server e client.
 - COLOSSAL: raggi arcobaleno, coriandoli a raffica, colonna di luce sul reperto.
 - I reperti saltellano e mostrano quanto rendono. I tasti si gonfiano, si schiacciano e suonano; comprare, rinascere e non avere soldi hanno ognuno la sua risposta.
@@ -59,7 +60,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 
 ## Dispositivi
 
-PC, tablet e telefono alla pari: interfaccia in proporzione allo schermo, solo orizzontale su mobile, tocco, tastiera (E per lanciare, 1-6 per gli oggetti) e grilletto del controller per lanciare.
+PC, tablet e telefono alla pari: interfaccia in proporzione allo schermo, solo orizzontale su mobile, tocco, tastiera (E per mirare e lanciare, Q per tornare indietro, 1-6 per gli oggetti) e grilletto del controller per lanciare.
 
 ## Fuori da questa versione
 

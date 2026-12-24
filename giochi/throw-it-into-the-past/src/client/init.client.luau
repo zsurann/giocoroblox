@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Aim = require(script.Aim)
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local Cinematic = require(script.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -17,62 +18,98 @@ local Ui = require(script.Ui)
 require(script.TradeUi)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
+local SETTLE = 0.35 -- la camera sta ancora arrivando: un doppio tocco non deve lanciare
 
 local player = Players.LocalPlayer
 local waiting: number? -- quando è partito il lancio che aspetta risposta
 local revealing = false
+local leaving = false
+local aimedAt = 0
 local pending: { any }? -- stato arrivato durante la rivelazione: mostrarlo subito rovinerebbe la sorpresa
 
+-- Si torna alla schermata normale, con lo stato arrivato nel frattempo.
+local function goHome()
+	if pending then
+		Hud.setState(pending[1], pending[2])
+		pending = nil
+	end
+	Hud.setMode("home")
+end
+
+local function giveUp()
+	leaving = true
+	Hud.setMode("show")
+	Aim.leave(true)
+	leaving = false
+	goHome()
+end
+
+-- Primo tocco: si mira. Secondo tocco: si lancia.
 local function throw()
-	if not Hud.aiming or Ui.isPanelOpen() then
+	if Ui.isPanelOpen() or waiting or revealing or leaving then
 		return
 	end
-	local pressedAt = workspace:GetServerTimeNow()
-	Hud.setAiming(false)
+	if not Hud.aiming then
+		aimedAt = os.clock()
+		Hud.setMode("aim")
+		Aim.enter(Hud.selected())
+		return
+	end
+	if os.clock() - aimedAt < SETTLE then
+		return
+	end
+	Net.Throw:FireServer(Hud.selected(), workspace:GetServerTimeNow())
+	Hud.setMode("show")
+	Aim.throw()
 	local sentAt = os.clock()
 	waiting = sentAt
-	Net.Throw:FireServer(Hud.selected(), pressedAt)
-	Effects.swing()
 	task.delay(NO_ANSWER, function()
 		if waiting == sentAt then -- il server non ha accettato: si riprova
 			waiting = nil
-			Hud.setAiming(true)
+			giveUp()
 		end
 	end)
 end
 Hud.onThrow = throw
 
+local function back()
+	if Hud.aiming and not Ui.isPanelOpen() then
+		giveUp()
+	end
+end
+Hud.onBack = back
+
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and (input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2) then
+	if processed then
+		return
+	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		throw()
+	elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB then
+		back()
 	end
 end)
 
 local function reveal(result: Net.Throw)
 	revealing = true
-	Hud.setCinema(true, result.perfect)
-	Cinematic.play(result, {
+	Hud.setMode("show", result.perfect)
+	Cinematic.play(result, Aim.release(), {
 		onTravel = Hud.travel,
 		onReveal = function()
 			Hud.showCard(result)
 		end,
 		onStage = Hud.hideTravel,
 		onLand = function()
-			Hud.setCinema(true)
+			Hud.setMode("show")
 		end,
 	})
+	Aim.leave(false)
 	revealing = false
-	if pending then
-		Hud.setState(pending[1], pending[2])
-		pending = nil
-	end
-	Hud.setAiming(true)
+	goHome()
 end
 
 Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
 	if result.userId == player.UserId then
 		waiting = nil
-		Hud.setAiming(false)
 		reveal(result)
 		return
 	end

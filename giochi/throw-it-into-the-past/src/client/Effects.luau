@@ -123,26 +123,6 @@ function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds
 	task.delay(seconds, ring.Destroy, ring)
 end
 
--- Il braccio del proprio personaggio, subito al tocco: copre l'attesa della risposta del server.
-function Effects.swing()
-	Sound.play("swing")
-	local character = player.Character
-	local shoulder = character and character:FindFirstChild("RightShoulder", true) :: any
-	if not shoulder then
-		return
-	end
-	local start = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.PreSimulation:Connect(function()
-		local progress = (os.clock() - start) / 0.4
-		if progress >= 1 or not shoulder.Parent then
-			connection:Disconnect()
-			return
-		end
-		shoulder.Transform = CFrame.Angles(math.rad(200) * math.sin(progress * math.pi), 0, 0)
-	end)
-end
-
 -- L'oggetto lanciato, con la scia del colore dell'epoca.
 function Effects.object(objectId: string, era: number, scale: number): Model
 	local model = build(Artifacts.objects[objectId], CFrame.identity, scale)
@@ -176,6 +156,13 @@ function Effects.swallow(color: Color3)
 	TweenService:Create(core, TweenInfo.new(0.7, Enum.EasingStyle.Elastic), { Size = size }):Play()
 end
 
+-- L'arco del lancio: un punto della curva, da 0 a 1, e la direzione in quel punto.
+function Effects.path(from: Vector3, to: Vector3, at: number): (Vector3, Vector3)
+	local peak = (from + to) / 2 + Vector3.new(0, 12, 0)
+	local first, second = from:Lerp(peak, at), peak:Lerp(to, at)
+	return first:Lerp(second, at), (second - first).Unit
+end
+
 -- L'oggetto vola dal giocatore allo squarcio. `follow` riceve posizione, direzione e avanzamento.
 function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ())?)
 	local thrower = Players:GetPlayerByUserId(throw.userId)
@@ -184,18 +171,15 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 	local from = if character
 		then character:GetPivot().Position + Vector3.new(0, 4, 0)
 		else to + Vector3.new(0, -60, 100)
-	local peak = (from + to) / 2 + Vector3.new(0, 42, 0)
 	local model = Effects.object(throw.object, throw.era, 3)
 	model:PivotTo(CFrame.new(from))
 	model.Parent = workspace
 	Effects.stars(from, Color3.new(1, 1, 1), 2)
 	animate(Config.show.flight, function(progress)
-		local at = progress ^ 1.25
-		local first, second = from:Lerp(peak, at), peak:Lerp(to, at)
-		local position = first:Lerp(second, at)
+		local position, direction = Effects.path(from, to, progress ^ 1.25)
 		model:PivotTo(CFrame.new(position) * CFrame.Angles(progress * 16, progress * 11, 0))
 		if follow then
-			follow(position, (second - first).Unit, progress)
+			follow(position, direction, progress)
 		end
 	end)
 	model:Destroy()
@@ -385,9 +369,19 @@ rain.Rate = 45
 rain.Parent = weather
 local calmCore, calmSky = core.Color, atmosphere.Color
 local ringSpeed = 1
+local riftColor = calmCore -- il colore di adesso, evento compreso
+local boost = 1
+
+-- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte; nil per tornare normale.
+function Effects.tintRift(color: Color3?)
+	TweenService:Create(core, TweenInfo.new(0.15), { Color = color or riftColor }):Play()
+	boost = if color then 3 else 1
+end
+
 function Effects.setEvent(event: Config.Event?)
 	local info = TweenInfo.new(2)
 	local color = if event then Color3.fromHex(event.color) else calmCore
+	riftColor = color
 	TweenService:Create(core, info, { Color = color }):Play()
 	TweenService:Create(atmosphere, info, { Color = if event then color else calmSky }):Play()
 	local wash = if event then Color3.new(1, 1, 1):Lerp(color, 0.22) else Color3.new(1, 1, 1)
@@ -404,7 +398,7 @@ end
 local SPIN = { 0.5, -0.7, 1.1 }
 RunService.RenderStepped:Connect(function(delta)
 	for index, ring in rings do
-		ring:PivotTo(ring:GetPivot() * CFrame.Angles(0, delta * ringSpeed * SPIN[index], 0))
+		ring:PivotTo(ring:GetPivot() * CFrame.Angles(0, delta * ringSpeed * boost * SPIN[index], 0))
 	end
 	for index, hand in hands do -- all'indietro, naturalmente
 		hand:PivotTo(hand:GetPivot() * CFrame.Angles(0, delta * ringSpeed * (if index == 1 then 0.6 else 0.1), 0))

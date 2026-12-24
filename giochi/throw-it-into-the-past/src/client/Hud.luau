@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Aim = require(script.Parent.Aim)
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
@@ -22,7 +23,7 @@ local format = EconomyMath.formatNumber
 
 local Hud = {}
 
--- Tutto ciò che sparisce durante lo spettacolo di un lancio
+-- La schermata normale: sparisce quando si mira e durante lo spettacolo
 local main: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
 
 local function left(label: TextLabel): TextLabel
@@ -49,20 +50,35 @@ local incomeLabel = left(text(main, 0.065, 0.125, 0.26, 0.06))
 incomeLabel.TextColor3 = Color3.fromHex("7CFF6B")
 local eventPill = pill(main, 0.345, 0.01, 0.31, 0.08)
 local eventLabel = text(eventPill, 0.05, 0.12, 0.9, 0.76)
-local toastPill = pill(gui, 0.2, 0.2, 0.6, 0.09)
+local toastPill = pill(main, 0.2, 0.2, 0.6, 0.09)
 toastPill.Visible = false
 toastPill.ZIndex = 9
 local toastLabel = text(toastPill, 0.04, 0.12, 0.92, 0.76)
 toastLabel.TextColor3 = GOLD
 
--- Barra del tempo e pulsante di lancio
-local aimPanel: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, main)
-local hintLabel = text(aimPanel, 0.22, 0.47, 0.56, 0.06)
-local yearsLabel = title(aimPanel, 0.25, 0.55, 0.5, 0.095)
+-- La mira, solo dopo THROW: anni, barra del tempo e un tocco ovunque per lanciare
+local aimPanel: Frame =
+	make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, gui)
+local launchArea: TextButton = make("TextButton", {
+	Name = "Launch",
+	Text = "",
+	AutoButtonColor = false,
+	BackgroundTransparency = 1,
+	Position = UDim2.fromScale(-0.5, -0.5), -- anche i bordi fuori dall'area sicura
+	Size = UDim2.fromScale(2, 2),
+	ZIndex = 0,
+}, aimPanel)
+local yearsLabel = title(aimPanel, 0.15, -0.05, 0.7, 0.16) -- appena sopra l'area sicura: al centro è libero
+local zoneLabel = text(aimPanel, 0.25, 0.595, 0.5, 0.075)
+local launchLabel = title(aimPanel, 0.2, 0.855, 0.6, 0.13)
+launchLabel.TextColor3 = GOLD
+local backButton = button(aimPanel, "Back", UDim2.fromScale(0.008, 0.02), UDim2.fromScale(0.09, 0.16), Ui.RED)
+make("UIAspectRatioConstraint", {}, backButton)
+title(backButton, 0.2, 0.15, 0.6, 0.68).Text = "X"
 local bar: Frame = make("Frame", {
 	Name = "Timeline",
-	Position = UDim2.fromScale(0.23, 0.665),
-	Size = UDim2.fromScale(0.54, 0.1),
+	Position = UDim2.fromScale(0.1, 0.7),
+	Size = UDim2.fromScale(0.8, 0.13),
 	BackgroundColor3 = DARK,
 }, aimPanel)
 round(bar, 0.3, 4)
@@ -71,7 +87,7 @@ local marker: Frame = make("Frame", {
 	Name = "Marker",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0, 0.5),
-	Size = UDim2.fromScale(0.016, 1.5),
+	Size = UDim2.fromScale(0.012, 1.4),
 	BackgroundColor3 = WHITE,
 	ZIndex = 5,
 }, bar)
@@ -85,7 +101,9 @@ local knob: Frame = make("Frame", {
 }, marker)
 round(knob, 0.5, 2.5)
 
-local throwButton = button(aimPanel, "Throw", UDim2.fromScale(0.36, 0.795), UDim2.fromScale(0.28, 0.19), GOLD)
+-- Il pulsante che porta alla mira
+local hintLabel = text(main, 0.2, 0.68, 0.6, 0.065)
+local throwButton = button(main, "Throw", UDim2.fromScale(0.34, 0.765), UDim2.fromScale(0.3, 0.22), GOLD)
 title(throwButton, 0.34, 0.14, 0.61, 0.7).Text = "THROW!"
 local throwIcon: Frame = make("Frame", {
 	BackgroundTransparency = 1,
@@ -104,7 +122,12 @@ local keyChip: Frame = make("Frame", {
 round(keyChip, 0.25, 2.5)
 text(keyChip, 0.1, 0.08, 0.8, 0.84).Text = "E"
 local function showKeys()
-	keyChip.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	local input = UserInputService.PreferredInput
+	keyChip.Visible = input == Enum.PreferredInput.KeyboardAndMouse
+	launchLabel.Text = if input == Enum.PreferredInput.KeyboardAndMouse
+		then "CLICK OR PRESS E!"
+		elseif input == Enum.PreferredInput.Gamepad then "PRESS R2!"
+		else "TAP TO THROW!"
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(showKeys)
 showKeys()
@@ -203,7 +226,8 @@ local selected = "seed"
 local turnThrow: (() -> ())?
 
 Hud.onThrow = nil :: (() -> ())?
-Hud.aiming = true
+Hud.onBack = nil :: (() -> ())?
+Hud.aiming = false
 
 type Slot = { stroke: UIStroke, price: TextLabel, button: TextButton }
 local slots: { [string]: Slot } = {}
@@ -267,7 +291,7 @@ local function hint(current: Rules.Save, cash: number): string
 			end
 		end
 	end
-	return "Hit the center of an age for bigger finds!"
+	return "Stop on the white zone of an age for bigger finds!"
 end
 
 local function drawBands(current: Rules.Save)
@@ -378,7 +402,12 @@ for index, object in Config.objects do
 	end
 	slotButton.Activated:Connect(choose)
 	UserInputService.InputBegan:Connect(function(input, processed) -- su PC: tasti da 1 a 6
-		if not processed and not Ui.isPanelOpen() and input.KeyCode.Value == Enum.KeyCode.Zero.Value + index then
+		if
+			not processed
+			and main.Visible
+			and not Ui.isPanelOpen()
+			and input.KeyCode.Value == Enum.KeyCode.Zero.Value + index
+		then
 			choose()
 		end
 	end)
@@ -393,9 +422,16 @@ reachButton.Activated:Connect(function()
 	end
 end)
 
-throwButton.Activated:Connect(function()
+local function pressThrow()
 	if Hud.onThrow then
 		Hud.onThrow()
+	end
+end
+throwButton.Activated:Connect(pressThrow)
+launchArea.MouseButton1Down:Connect(pressThrow) -- quando il dito scende, non quando si alza: conta l'istante
+backButton.Activated:Connect(function()
+	if Hud.onBack then
+		Hud.onBack()
 	end
 end)
 
@@ -496,13 +532,21 @@ bookButton.Activated:Connect(function()
 	end
 end)
 
--- Durante lo spettacolo restano solo le sue scritte.
-function Hud.setCinema(shown: boolean, perfect: boolean?)
-	main.Visible = not shown
+-- "home" la schermata normale, "aim" solo la mira, "show" solo lo spettacolo.
+function Hud.setMode(mode: "home" | "aim" | "show", perfect: boolean?)
+	Hud.aiming = mode == "aim"
+	main.Visible, aimPanel.Visible = mode == "home", mode == "aim"
 	travel.Visible, card.Visible = false, false
 	perfectLabel.Visible = perfect == true
 	if perfect then
 		Ui.pop(perfectLabel, 2.5, 0.35)
+	end
+	if mode == "home" then
+		Ui.pop(throwButton, 0.7)
+	elseif mode == "aim" then
+		Ui.pop(bar, 0.6)
+		Ui.pop(yearsLabel, 0.4)
+		Ui.pop(launchLabel, 0.4, 0.6)
 	end
 end
 
@@ -544,21 +588,28 @@ function Hud.showCard(throw: Net.Throw)
 	Ui.pop(cardIncome, 0.2, 0.8)
 end
 
-function Hud.setAiming(aiming: boolean)
-	Hud.aiming = aiming
-	aimPanel.Visible = aiming
-	if aiming then
-		Hud.setCinema(false)
-		Ui.pop(throwButton, 0.7)
-	end
+local function drawAim(current: Rules.Save, time: number)
+	local fraction = Rules.cursor(workspace:GetServerTimeNow())
+	local aim = Rules.aim(current.reach, fraction)
+	Aim.show(aim.era, aim.perfect)
+	marker.Position = UDim2.fromScale(fraction, 0.5)
+	knob.BackgroundColor3 = if aim.perfect then GREEN else Ui.PINK
+	yearsLabel.Text = Hud.yearsText(aim.years)
+	yearsLabel.TextColor3 = Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.3)
+	zoneLabel.Text = if aim.perfect then "PERFECT!" else "White zone = bigger finds"
+	zoneLabel.TextColor3 = if aim.perfect then GOLD else WHITE
+	launchLabel.Rotation = math.sin(time * 5) * 1.5
 end
 
 RunService.RenderStepped:Connect(function()
+	local time = os.clock()
+	if save and Hud.aiming then
+		drawAim(save, time)
+	end
 	if not save or not main.Visible then
 		return
 	end
 	local cash = Hud.cash()
-	local time = os.clock()
 	cashLabel.Text = `${format(cash)}`
 	local cost = Rules.reachCost(save.reach)
 	local canReach = cost ~= nil and cash >= cost
@@ -577,19 +628,11 @@ RunService.RenderStepped:Connect(function()
 	local clock = string.format("%d:%02d", seconds // 60, seconds % 60)
 	eventLabel.Text = if active then `⚡ {event.name}! {event.text}  {clock}` else `⏰ {event.name} in {clock}`
 	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.4) else WHITE
-	if Hud.aiming then
-		if turnThrow then
-			turnThrow()
-		end
-		throwIcon.Rotation = math.sin(time * 4) * 7
-		local fraction = Rules.cursor(now)
-		local aim = Rules.aim(save.reach, fraction)
-		marker.Position = UDim2.fromScale(fraction, 0.5)
-		knob.BackgroundColor3 = if aim.perfect then GREEN else Ui.PINK
-		yearsLabel.Text = Hud.yearsText(aim.years)
-		yearsLabel.TextColor3 = Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.3)
-		hintLabel.Text = hint(save, cash)
+	if turnThrow then
+		turnThrow()
 	end
+	throwIcon.Rotation = math.sin(time * 4) * 7
+	hintLabel.Text = hint(save, cash)
 end)
 
 return Hud

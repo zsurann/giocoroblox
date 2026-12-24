@@ -139,7 +139,7 @@ GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
 end)
 
 local lastShot = os.clock()
-local function shoot(frame: CFrame, fov: number)
+function Cinematic.shoot(frame: CFrame, fov: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -154,9 +154,20 @@ local function shoot(frame: CFrame, fov: number)
 	camera.FieldOfView = if calm then FOV else fov
 end
 
-local function smooth(value: number): number
+function Cinematic.smooth(value: number): number
 	local x = math.clamp(value, 0, 1)
 	return x * x * (3 - 2 * x)
+end
+local shoot, smooth = Cinematic.shoot, Cinematic.smooth
+
+-- La camera torna al giocatore, da `frame`.
+function Cinematic.restore(frame: CFrame)
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera.CFrame = frame
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = FOV
+	end
 end
 
 local function flight(throw: Net.Throw, start: CFrame)
@@ -312,13 +323,15 @@ export type Script = {
 	onLand: () -> (),
 }
 
-function Cinematic.play(throw: Net.Throw, on: Script)
+-- `back` è dove torna la camera alla fine.
+function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	local show = Rules.show(throw.era, throw.isNew)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	local start = camera.CFrame
+	local home = back or start
 	local ok, problem = pcall(function()
 		flight(throw, start)
 		tunnel(throw, show.tunnel, on.onTravel)
@@ -326,15 +339,12 @@ function Cinematic.play(throw: Net.Throw, on: Script)
 		stage(throw, show.reveal, on.onReveal)
 		on.onLand()
 		if throw.isNew then
-			landing(throw, show.total - show.landAt, start)
+			landing(throw, show.total - show.landAt, home)
 		end
 	end)
 	Overlay.lines(0)
 	Overlay.bars(false)
-	-- Qualunque cosa succeda, la camera torna al giocatore, girata come prima.
-	camera.CFrame = start
-	camera.CameraType = Enum.CameraType.Custom
-	camera.FieldOfView = FOV
+	Cinematic.restore(home) -- qualunque cosa succeda
 	if not ok then
 		warn(problem)
 	end
