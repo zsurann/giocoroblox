@@ -6,14 +6,16 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
-local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+local Alive = require(script.Parent.Alive)
+require(script.Parent.Boards) -- i tabelloni e, con loro, titoli e scie dei giocatori (Crowd)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
-local build = require(ReplicatedStorage.Shared.ModelBuilder)
+local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -29,13 +31,24 @@ local Effects = {
 }
 
 local player = Players.LocalPlayer
+local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local map = workspace:WaitForChild("Map")
 local rift = map:WaitForChild("Rift") :: Model
 local core = rift:WaitForChild("Core") :: BasePart
-local rings: { Model } = {}
-for index = 1, 3 do
-	rings[index] = rift:WaitForChild(`Ring{index}`) :: Model
+local frame = rift:WaitForChild("portal_a") :: Model -- l'anello di marmo, fermo
+local rings = { rift:WaitForChild("portal_b") :: Model, rift:WaitForChild("portal_c") :: Model }
+local swirl = rift:WaitForChild("portal_swirl") :: Model
+local disc = rift:WaitForChild("portal_disc") :: Model
+for _, model in { frame, rings[1], rings[2], swirl, disc } do
+	Alive.ready(model)
 end
+local water: { { part: BasePart, calm: Color3, deep: number } } = {} -- cerchi sempre più chiari verso il centro
+for index = 1, #disc:GetChildren() do
+	local part = disc:FindFirstChild(`portal_disc_{index}`) :: BasePart
+	water[index] = { part = part, calm = part.Color, deep = 0.75 - index * 0.13 }
+end
+local center = core.CFrame
+local CORE = core.Size.X
 local hands = { rift:WaitForChild("Hand1") :: BasePart, rift:WaitForChild("Hand2") :: BasePart }
 Effects.core = core
 
@@ -125,8 +138,8 @@ function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds
 	end
 	task.spawn(function()
 		animate(seconds, function(progress)
-			local reach = radius * (0.1 + 0.9 * (1 - (1 - progress) ^ 3))
-			local width = (0.4 + radius * 0.07) * (1 - progress) + 0.05
+			local reach = radius * (0.2 + 0.8 * (1 - (1 - progress) ^ 3))
+			local width = (0.4 + radius * 0.035) * (1 - progress) + 0.05
 			for index, piece in ring do
 				piece.Size = Vector3.new(reach * 2 * math.tan(math.pi / SEGMENTS) + width * 0.4, width * 0.5, width)
 				piece.CFrame = frame * CFrame.Angles(0, index / SEGMENTS * math.pi * 2, 0) * CFrame.new(0, 0, reach)
@@ -141,10 +154,10 @@ end
 
 -- L'oggetto lanciato, con la scia del colore dell'epoca.
 function Effects.object(objectId: string, era: number, scale: number): Model
-	local model = build(Artifacts.objects[objectId], CFrame.identity, scale)
+	local model = build(objectId, CFrame.identity, scale)
 	local body = model:FindFirstChildWhichIsA("BasePart") :: BasePart
 	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position, bottom.Position = Vector3.new(0, scale * 0.6, 0), Vector3.new(0, -scale * 0.6, 0)
+	top.Position, bottom.Position = Vector3.new(0, scale * 1.8, 0), Vector3.new(0, -scale * 1.8, 0)
 	top.Parent, bottom.Parent = body, body
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = top, bottom
@@ -182,17 +195,90 @@ function Effects.puff(position: Vector3)
 	)
 end
 
--- Lo squarcio inghiotte l'oggetto: si contrae di colpo, poi esplode e ondeggia.
+-- Il colpo di un reperto che atterra: il pavimento si crepa e brilla, schizzano detriti colorati, la polvere corre via.
+local FLOOR = 1.14 -- il pavimento dei musei
+local DEBRIS = if TOUCH then 7 else 14
+function Effects.crater(position: Vector3, color: Color3)
+	local ground = CFrame.new(position.X, FLOOR, position.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	local cracks = build("crater", ground, 1)
+	local pieces = cracks:GetChildren() :: { any }
+	for _, piece: BasePart in pieces do
+		piece.CastShadow = false
+		if piece.Material == Enum.Material.Neon then -- la luce che esce dalle crepe
+			piece.Color = color
+		end
+	end
+	cracks:ScaleTo(0.3)
+	cracks.Parent = workspace
+	local bits: { { part: Part, from: Vector3, speed: Vector3, spin: Vector3 } } = {}
+	local tints = { color, Color3.fromHex("FFC629"), Color3.fromHex("FBF7FF"), color:Lerp(Color3.new(), 0.35) }
+	for index = 1, DEBRIS do
+		local angle = (index + math.random() * 0.7) / DEBRIS * math.pi * 2
+		local away = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local bit = Instance.new("Part")
+		bit.Size = Vector3.new(0.6 + math.random() * 0.8, 0.5 + math.random() * 0.6, 0.5 + math.random() * 0.8)
+		bit.Color = tints[index % #tints + 1]
+		bit.Material = Enum.Material.SmoothPlastic
+		bit.Anchored = true
+		bit.CanCollide, bit.CanTouch, bit.CanQuery, bit.CastShadow = false, false, false, false
+		bit.Parent = workspace
+		bits[index] = {
+			part = bit,
+			from = ground.Position + away * 4.5,
+			speed = away * (7 + math.random() * 9) + Vector3.new(0, 26 + math.random() * 16, 0),
+			spin = Vector3.new(math.random() * 14, math.random() * 14, math.random() * 14),
+		}
+	end
+	burst(ground.Position + Vector3.new(0, 0.6, 0), {
+		texture = SMOKE,
+		count = if TOUCH then 14 else 26,
+		colors = { "FFF3D6", color:Lerp(Color3.new(1, 1, 1), 0.55) },
+		size = 4,
+		speed = 34,
+		life = 1.1,
+		spread = 88,
+	})
+	task.spawn(function()
+		animate(1.9, function(progress, time)
+			local open = 0.3 + 0.7 * math.min(time / 0.16, 1)
+			if cracks:GetScale() < open then
+				cracks:ScaleTo(open)
+			end
+			for _, piece: BasePart in pieces do
+				piece.Transparency = math.clamp((progress - 0.55) / 0.45, 0, 1)
+			end
+			for _, bit in bits do
+				local fall = 2 * bit.speed.Y / 80 -- quando torna a terra
+				local flight = math.min(time, fall)
+				local hop = math.clamp((time - fall) / 0.3, 0, 1) -- un rimbalzo piccolo, poi si ferma
+				local up = bit.speed.Y * flight - 40 * flight ^ 2 + 1.6 * math.sin(hop * math.pi)
+				local reach = Vector3.new(bit.speed.X, 0, bit.speed.Z) * (flight + 0.12 * hop)
+				local turn = bit.spin * (flight + 0.15 * hop)
+				bit.part.CFrame = CFrame.new(bit.from + reach + Vector3.new(0, up + 0.3, 0))
+					* CFrame.Angles(turn.X, turn.Y, turn.Z)
+				bit.part.Transparency = math.clamp((progress - 0.8) / 0.2, 0, 1)
+			end
+		end)
+		cracks:Destroy()
+		for _, bit in bits do
+			bit.part:Destroy()
+		end
+	end)
+end
+
+-- Lo squarcio inghiotte l'oggetto: si contrae di colpo, poi esplode e ondeggia; gli anelli rimbalzano e corrono.
+local punchedAt = -math.huge
 function Effects.swallow(color: Color3)
 	local vortex = core:FindFirstChild("Vortex") :: ParticleEmitter?
 	if vortex then
 		vortex:Emit(3)
 	end
-	local size = Vector3.one * 30
+	local size = Vector3.one * CORE
+	punchedAt = os.clock()
 	core.Size = size
 	TweenService:Create(core, TweenInfo.new(0.09, Enum.EasingStyle.Quad), { Size = size * 0.45 }):Play()
 	task.delay(0.09, function()
-		core.Size = size * 1.6
+		core.Size = size * 3
 		TweenService:Create(core, TweenInfo.new(0.9, Enum.EasingStyle.Elastic), { Size = size }):Play()
 		local flat = core.CFrame * CFrame.Angles(math.pi / 2, 0, 0)
 		Effects.stars(core.Position, color, 8)
@@ -229,7 +315,7 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		else to + Vector3.new(0, -60, 100)
 	local color = Color3.fromHex(Config.eras[throw.era].color)
 	local spark = if throw.perfect or throw.golden then Color3.fromHex("FFC629") else color
-	local model = Effects.object(throw.object, throw.era, 3)
+	local model = Effects.object(throw.object, throw.era, 1.1)
 	model:PivotTo(CFrame.new(from))
 	Effects.dust(
 		model:FindFirstChildWhichIsA("BasePart") :: BasePart,
@@ -342,14 +428,12 @@ end
 type Hopper = { model: Model, home: CFrame, height: number, phase: number, mine: boolean, resting: boolean }
 local hoppers: { [Instance]: Hopper } = {}
 local lastSlam = 0
+local lastFall = 0 -- di chiunque: quando un museo si riempie tutto insieme basta la polvere
 
 -- Un reperto cade dal cielo sul suo piedistallo.
 local function slam(model: Model, mine: boolean)
-	-- Il modello può arrivare prima dei suoi pezzi: spostarlo ora li lascerebbe indietro.
-	local deadline = os.clock() + 5
-	while #model:GetChildren() < ((model:GetAttribute("Pieces") or 1) :: number) and os.clock() < deadline do
-		task.wait()
-	end
+	Alive.ready(model)
+	task.spawn(Alive.add, model)
 	local home = model.WorldPivot
 	model:SetAttribute("Home", home)
 	local height = model:GetExtentsSize().Y
@@ -384,6 +468,11 @@ local function slam(model: Model, mine: boolean)
 	end
 	local color = Color3.fromHex("FFE58A")
 	Effects.shockwave(home, color, 14, 0.5)
+	if star or os.clock() - lastFall > 1 then
+		local _, era = Rules.parse(model.Name)
+		Effects.crater(home.Position, Color3.fromHex(Config.eras[era or 1].color))
+	end
+	lastFall = os.clock()
 	Effects.puff(home.Position)
 	Effects.stars(home.Position + Vector3.new(0, 3, 0), color, 2)
 	if mine and os.clock() - lastSlam > 0.15 then -- all'ingresso ne cadono tanti insieme
@@ -418,35 +507,65 @@ local function slam(model: Model, mine: boolean)
 		{ model = model, home = home, height = height, phase = math.random() * HOP_EVERY, mine = mine, resting = true }
 end
 
+-- Un piedistallo spunta da terra con un rimbalzo.
+local function rise(pedestal: Model, mine: boolean)
+	Alive.ready(pedestal)
+	task.spawn(Alive.add, pedestal)
+	if not mine then
+		return
+	end
+	animate(0.4, function(progress)
+		if pedestal.Parent then
+			local grown = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			pedestal:ScaleTo(math.max(grown, 0.05))
+		end
+	end)
+end
+
+local function watch(folder: Instance, added: (Instance) -> ())
+	folder.ChildAdded:Connect(function(child)
+		task.spawn(added, child)
+	end)
+	for _, child in folder:GetChildren() do
+		task.spawn(added, child)
+	end
+end
+
 local function watchPlot(plot: Instance)
-	local folder = plot:WaitForChild("Artifacts")
-	local outline: Highlight?
 	local function isMine(): boolean
 		return plot:GetAttribute("Owner") == player.UserId
 	end
-	local function added(artifact: Instance)
-		if isMine() and not outline then -- contorno da cartone animato, solo sul proprio museo: costa
-			local new = Instance.new("Highlight")
-			new.FillTransparency = 1
-			new.OutlineColor = Color3.fromHex("1B1433")
-			new.DepthMode = Enum.HighlightDepthMode.Occluded
-			new.Adornee = folder
-			new.Parent = folder.Parent
-			outline = new
-		end
-		task.spawn(slam, artifact :: Model, isMine())
-	end
-	folder.ChildAdded:Connect(added)
+	local folder = plot:WaitForChild("Artifacts")
 	folder.ChildRemoved:Connect(function(artifact)
 		hoppers[artifact] = nil
 	end)
-	for _, artifact in folder:GetChildren() do
-		added(artifact)
-	end
+	watch(folder, function(artifact)
+		slam(artifact :: Model, isMine())
+	end)
+	watch(plot:WaitForChild("Pedestals"), function(pedestal)
+		rise(pedestal :: Model, isMine())
+	end)
+	watch(plot, function(thing) -- colonne, stendardi, tabelloni
+		if thing:GetAttribute("Look") then
+			Alive.add(thing :: Model)
+		end
+	end)
+	watch(plot:WaitForChild("Growth"), function(piece)
+		Alive.add(piece :: Model)
+	end)
 end
 for index = 1, Config.maxPlayers do
 	task.spawn(watchPlot, map:WaitForChild(`Plot{index}`))
 end
+-- Il Portale, le scene all'orizzonte e gli arredi della piazza.
+watch(map, function(thing)
+	if TOUCH and thing:GetAttribute("Optional") then
+		Alive.ready(thing :: Model) -- prima devono arrivare tutti i pezzi
+		thing:Destroy()
+	elseif thing:GetAttribute("Look") then
+		Alive.add(thing :: Model)
+	end
+end)
 
 local function hop(now: number)
 	local camera = workspace.CurrentCamera
@@ -512,20 +631,29 @@ rain.Rate = 45
 rain.Parent = weather
 local calmCore, calmSky = core.Color, atmosphere.Color
 local ringSpeed = 1
-local riftColor = calmCore -- il colore di adesso, evento compreso
+local riftColor: Color3? -- il colore dell'evento in corso
 local boost = 1
+
+local function paintRift(color: Color3?, seconds: number)
+	local info = TweenInfo.new(seconds)
+	TweenService:Create(core, info, { Color = if color then color:Lerp(Color3.new(1, 1, 1), 0.5) else calmCore }):Play()
+	for _, circle in water do
+		local tint = if color then color:Lerp(Color3.new(), circle.deep) else circle.calm
+		TweenService:Create(circle.part, info, { Color = tint }):Play()
+	end
+end
 
 -- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte (`speed`); nil per tornare normale.
 function Effects.tintRift(color: Color3?, speed: number?)
-	TweenService:Create(core, TweenInfo.new(0.15), { Color = color or riftColor }):Play()
+	paintRift(color or riftColor, 0.15)
 	boost = if color then speed or 3 else 1
 end
 
 function Effects.setEvent(event: Config.Event?)
 	local info = TweenInfo.new(2)
 	local color = if event then Color3.fromHex(event.color) else calmCore
-	riftColor = color
-	TweenService:Create(core, info, { Color = color }):Play()
+	riftColor = if event then color else nil
+	paintRift(riftColor, 2)
 	TweenService:Create(atmosphere, info, { Color = if event then color else calmSky }):Play()
 	local wash = if event then Color3.new(1, 1, 1):Lerp(color, 0.22) else Color3.new(1, 1, 1)
 	TweenService:Create(tint, info, { TintColor = wash }):Play()
@@ -538,10 +666,35 @@ function Effects.setEvent(event: Config.Event?)
 	end
 end
 
-local SPIN = { 0.5, -0.7, 1.1 }
+local yaw = 0
+local turned = { 0, 0, 0 } -- giri dei due anelli e del vortice
+local SPIN = { -0.25, 0.5, -1.3 }
 RunService.RenderStepped:Connect(function(delta)
+	-- Il Portale guarda sempre chi gioca, ognuno sul suo schermo: di taglio sarebbe una riga.
+	local camera = workspace.CurrentCamera
+	if camera then
+		local to = camera.CFrame.Position - center.Position
+		if to.Magnitude < 1200 then -- durante lo spettacolo la camera è altrove
+			local gap = (math.atan2(to.X, to.Z) - yaw + math.pi) % (2 * math.pi) - math.pi
+			yaw += gap * math.min(delta * 5, 1)
+		end
+	end
+	local since = os.clock() - punchedAt
+	local kick = math.exp(-2.2 * since)
+	local base = center * CFrame.Angles(0, yaw, 0)
+	for index, spin in SPIN do
+		turned[index] += delta * spin * (ringSpeed * boost + 9 * kick)
+	end
+	frame:PivotTo(base)
+	disc:PivotTo(base)
 	for index, ring in rings do
-		ring:PivotTo(ring:GetPivot() * CFrame.Angles(0, delta * ringSpeed * boost * SPIN[index], 0))
+		ring:PivotTo(base * CFrame.Angles(0, 0, turned[index]))
+	end
+	swirl:PivotTo(base * CFrame.new(0, 0, 1.6) * CFrame.Angles(0, 0, turned[3]))
+	if since < 2.5 then
+		local punch = 1 + 0.16 * kick * math.sin(since * 16)
+		rings[2]:ScaleTo(punch)
+		swirl:ScaleTo(punch)
 	end
 	for index, hand in hands do -- all'indietro, naturalmente
 		hand:PivotTo(hand:GetPivot() * CFrame.Angles(0, delta * ringSpeed * (if index == 1 then 0.6 else 0.1), 0))

@@ -52,24 +52,27 @@ end
 task.wait(2)
 for _, player in { a, b } do
 	listen(player)
-	send(player, "Throw", "seed", workspace:GetServerTimeNow())
+	send(player, "Throw", "lotus", workspace:GetServerTimeNow())
 	task.wait(1.5)
 end
 for _ = 1, 27 do -- a arriva fino alla quarta epoca, b resta all'inizio
 	send(a, "BuyReach")
 end
-for _, id in { "coin", "bone", "duck", "phone", "pizza" } do
+for _, id in { "hourglass", "crown", "butterfly", "sword", "world" } do
 	send(a, "BuyObject", id)
 end
-send(b, "BuyObject", "coin")
-throwAt(a, "seed", 1)
-throwAt(a, "coin", 1)
-throwAt(a, "coin", 4)
-throwAt(a, "bone", 1)
-throwAt(b, "coin", 1)
-throwAt(b, "seed", 1)
+send(b, "BuyObject", "hourglass")
+throwAt(a, "lotus", 1)
+throwAt(a, "hourglass", 1)
+throwAt(a, "hourglass", 4)
+throwAt(a, "crown", 1)
+throwAt(b, "hourglass", 1)
+throwAt(b, "lotus", 1)
 local before = get(a, "save")
-assert(before.finds.coin_pharaoh and before.finds.bone_grandpa and before.finds.coin_grandpa, "lanci di preparazione")
+assert(
+	before.finds.hourglass_pharaoh and before.finds.crown_grandpa and before.finds.hourglass_grandpa,
+	"lanci di preparazione"
+)
 
 -- Chi non può scambiare non apre nulla; un rifiuto blocca chi insiste.
 a:SetAttribute("CanTrade", false)
@@ -79,7 +82,7 @@ a:SetAttribute("CanTrade", true)
 send(a, "Trade", "ask", a.UserId)
 send(a, "Trade", "ask", 0 / 0)
 send(a, "Trade", "ask", "b")
-send(a, "Trade", "offer", "seed_grandpa")
+send(a, "Trade", "offer", "lotus_grandpa")
 assert(not get(a, "view"))
 send(b, "Trade", "ask", a.UserId)
 assert(get(a, "asked") == b.UserId)
@@ -90,65 +93,68 @@ assert(get(a, "asked") == nil, "il rifiuto non blocca nuove richieste")
 
 -- Offerte: solo ciò che si ha e che l'altro può ricevere.
 agree(a, b)
-for _, bad in { "coin_pharaoh", "bone_grandpa", "nope", 7, { 1 } } do -- troppo antico, oggetto non comprato, falsi
+for _, bad in { "hourglass_pharaoh", "crown_grandpa", "nope", 7, { 1 } } do -- troppo antico, oggetto non comprato, falsi
 	send(a, "Trade", "offer", bad)
 end
 assert(#get(a, "view").mine == 0, "offerta non valida accettata")
-send(a, "Trade", "offer", "seed_grandpa")
+send(a, "Trade", "offer", "lotus_grandpa")
 send(a, "Trade", "ready", true)
 assert(get(a, "view").meReady == false, "regalo accettato: servono due lati")
-send(b, "Trade", "offer", "coin_grandpa")
+send(b, "Trade", "offer", "hourglass_grandpa")
 send(a, "Trade", "ready", true)
 send(b, "Trade", "ready", true)
 assert(get(a, "view").endsAt, "il conto alla rovescia non parte")
 
 -- Il trucco classico: cambiare l'offerta all'ultimo. Deve fermare tutto.
 task.wait(2)
-send(b, "Trade", "offer", "seed_grandpa")
+send(b, "Trade", "offer", "lotus_grandpa")
 local view = get(a, "view")
 assert(not view.endsAt and not view.meReady and not view.theyReady, "cambio all'ultimo non annulla il pronto")
 task.wait(5)
-assert(get(a, "view") and get(a, "save").finds.seed_grandpa, "scambio partito dopo un cambio")
-send(b, "Trade", "offer", "seed_grandpa") -- torna com'era
+assert(get(a, "view") and get(a, "save").finds.lotus_grandpa, "scambio partito dopo un cambio")
+send(b, "Trade", "offer", "lotus_grandpa") -- torna com'era
 
 -- Durante lo scambio niente lanci e niente rinascita.
-local copies = get(a, "save").finds.seed_grandpa.copies
-send(a, "Throw", "seed", workspace:GetServerTimeNow())
+local copies = get(a, "save").finds.lotus_grandpa.copies
+send(a, "Throw", "lotus", workspace:GetServerTimeNow())
 send(a, "Rebirth")
-assert(get(a, "save").finds.seed_grandpa.copies == copies, "si può lanciare durante lo scambio")
+assert(get(a, "save").finds.lotus_grandpa.copies == copies, "si può lanciare durante lo scambio")
 
 -- Scambio vero: i conti tornano per copie totali, e i musei si aggiornano.
 local function total(key)
 	local x, y = get(a, "save").finds[key], get(b, "save").finds[key]
 	return (if x then x.copies else 0) + (if y then y.copies else 0)
 end
-local seeds, coins = total("seed_grandpa"), total("coin_grandpa")
+local seeds, coins = total("lotus_grandpa"), total("hourglass_grandpa")
 send(a, "Trade", "ready", true)
 send(b, "Trade", "ready", true)
 task.wait(Config.trade.countdown + 0.5)
 assert(not get(a, "view") and not get(b, "view"), "lo scambio non si chiude")
-assert(not get(a, "save").finds.seed_grandpa and not get(b, "save").finds.coin_grandpa, "il reperto dato è rimasto")
-assert(total("seed_grandpa") == seeds and total("coin_grandpa") == coins, "copie create o perse")
-assert(not artifacts(a):FindFirstChild("seed_grandpa") and artifacts(b):FindFirstChild("seed_grandpa"))
-assert(artifacts(a):FindFirstChild("coin_grandpa") and not artifacts(b):FindFirstChild("coin_grandpa"))
+assert(
+	not get(a, "save").finds.lotus_grandpa and not get(b, "save").finds.hourglass_grandpa,
+	"il reperto dato è rimasto"
+)
+assert(total("lotus_grandpa") == seeds and total("hourglass_grandpa") == coins, "copie create o perse")
+assert(not artifacts(a):FindFirstChild("lotus_grandpa") and artifacts(b):FindFirstChild("lotus_grandpa"))
+assert(artifacts(a):FindFirstChild("hourglass_grandpa") and not artifacts(b):FindFirstChild("hourglass_grandpa"))
 
 -- Uscire durante il conto alla rovescia: nessuno perde nulla, e al rientro il risultato resta.
-throwAt(b, "coin", 1)
+throwAt(b, "hourglass", 1)
 agree(a, b)
-send(a, "Trade", "offer", "coin_grandpa")
-send(b, "Trade", "offer", "seed_grandpa")
+send(a, "Trade", "offer", "hourglass_grandpa")
+send(b, "Trade", "offer", "lotus_grandpa")
 send(a, "Trade", "ready", true)
 send(b, "Trade", "ready", true)
 local id, name = b.UserId, b.Name
-local kept = get(b, "save").finds.seed_grandpa.copies
+local kept = get(b, "save").finds.lotus_grandpa.copies
 headless.leave(b)
 task.wait(6)
-assert(not get(a, "view") and get(a, "save").finds.coin_grandpa, "l'uscita dell'altro ha tolto un reperto")
+assert(not get(a, "view") and get(a, "save").finds.hourglass_grandpa, "l'uscita dell'altro ha tolto un reperto")
 b = headless.join(id, name)
 task.wait(3)
 listen(b)
 send(b, "BuyReach")
-assert(get(b, "save").finds.seed_grandpa.copies == kept, "scambio non salvato")
+assert(get(b, "save").finds.lotus_grandpa.copies == kept, "scambio non salvato")
 
 -- Rinascita: serve il museo richiesto, poi riparte da zero con il bonus.
 send(a, "Rebirth")
@@ -164,7 +170,7 @@ assert(a.leaderstats.Finds.Value >= Config.rebirth.firstFinds, `reperti: {a.lead
 send(a, "Rebirth")
 local reborn = get(a, "save")
 assert(a.leaderstats.Rebirths.Value == 1 and reborn.rebirths == 1 and a.leaderstats.Finds.Value == 0)
-assert(reborn.cash == 0 and reborn.reach == 0 and not reborn.objects.coin and next(reborn.finds) == nil)
+assert(reborn.cash == 0 and reborn.reach == 0 and not reborn.objects.hourglass and next(reborn.finds) == nil)
 task.wait(2) -- i lanci ancora in volo non devono riportare reperti
 assert(#artifacts(a):GetChildren() == 0, "il museo non si è svuotato")
 print("scambi e rinascita ok")

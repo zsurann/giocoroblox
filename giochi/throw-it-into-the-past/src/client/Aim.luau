@@ -91,7 +91,7 @@ function Aim.enter(objectId: string)
 	chargedAt, shownEra, shownPerfect = nil, 0, false
 	GuiService.TouchControlsEnabled = false
 
-	local object = Effects.object(objectId, 1, 2)
+	local object = Effects.object(objectId, 1, 0.95)
 	object.Parent = workspace
 	held = object
 	for _, dot in dots do

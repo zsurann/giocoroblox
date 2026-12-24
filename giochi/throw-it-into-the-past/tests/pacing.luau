@@ -3,7 +3,8 @@
 local Config = require("../src/shared/Config")
 local Rules = require("../src/shared/Rules")
 
-local SECONDS_PER_THROW = 6
+local SECONDS_TO_AIM = 3.5 -- tra uno spettacolo e il lancio dopo
+local ORBS_CAUGHT = 0.6
 local AIM_ERROR = 0.05 -- deviazione della mira, in frazione di barra
 
 local REBIRTHS = 6
@@ -23,7 +24,7 @@ local function simulate(seed: number, rebirths: boolean): { [string]: number }
 		now - start < 24 * 3600
 		and (if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < #Config.objects * #Config.eras)
 	do
-		now += SECONDS_PER_THROW
+		now += SECONDS_TO_AIM
 		Rules.settle(save, now, 0)
 		-- obiettivo: la ricetta mancante che rende di più, altrimenti la migliore
 		local reach = Rules.reach(save.reach)
@@ -49,10 +50,22 @@ local function simulate(seed: number, rebirths: boolean): { [string]: number }
 		local golden = save.golden > 0 and Rules.discoveries(save) >= 3
 		save.golden -= if golden then 1 else 0
 		local luck, streak = Rules.throwLuck(save, aim, now, golden)
-		local size, matter = Rules.rollSize(luck, math.random()), Rules.rollMark(luck, math.random())
+		local first, second = math.random(), math.random()
+		local size, matter = Rules.rollSize(luck, first), Rules.rollMark(luck, second)
 		save.streak = streak
 		local key = Rules.key(Config.objects[bestObject].id, Config.eras[aim.era].id)
-		Rules.record(save, key, size, matter, if active then event.copies else 1)
+		local full = Rules.record(save, key, size, matter, if active then event.copies else 1)
+			or Rules.rarity(size, matter) >= Config.show.rare
+		if full then -- le sfere prese in viaggio
+			local caught = 0
+			for _ = 1, aim.era do
+				caught += if math.random() < ORBS_CAUGHT then 1 else 0
+			end
+			local more = luck * Rules.orbLuck(caught)
+			size, matter = Rules.rollSize(more, first), Rules.rollMark(more, second)
+			Rules.record(save, key, size, matter, 0)
+		end
+		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full)).total
 		Rules.advance(save, streak, size, matter)
 		save.best = math.max(save.best, Rules.rarity(size, matter))
 		mark(`era {aim.era}`)
@@ -104,7 +117,9 @@ for index = 2, #Config.eras do
 	end
 	table.insert(names, `era {index}`)
 end
-for _, name in { "10 scoperte", "20 scoperte", "30 scoperte", "36 scoperte", "42 scoperte", "48 scoperte" } do
+for _, name in
+	{ "10 scoperte", "20 scoperte", "30 scoperte", "36 scoperte", "48 scoperte", "56 scoperte", "64 scoperte" }
+do
 	table.insert(names, name)
 end
 for index = 1, REBIRTHS do
@@ -115,9 +130,9 @@ for _, name in names do
 end
 
 assert(median("prima gittata") <= 1, "il primo acquisto deve arrivare entro un minuto")
-assert(median("oggetto coin") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
+assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
 assert(median("era 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
-assert(median("48 scoperte") >= 60 and median("48 scoperte") <= 360, "museo completo tra 1 e 6 ore")
+assert(median("64 scoperte") >= 60 and median("64 scoperte") <= 360, "museo completo tra 1 e 6 ore")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")

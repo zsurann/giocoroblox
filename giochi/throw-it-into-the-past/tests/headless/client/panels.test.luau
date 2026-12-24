@@ -1,8 +1,11 @@
 -- Telefono: missioni, codici, lancio d'oro e libro. Con le foto.
 local Players = game:GetService("Players")
+local rs = game:GetService("ReplicatedStorage")
+local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local phone = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
-task.wait(2)
+require("./quick")
+task.wait(1)
 
 local function gui(player, source)
 	return headless.client(player, "local hud = game.Players.LocalPlayer.PlayerGui.Hud " .. source)
@@ -15,12 +18,13 @@ local function press(player, name)
 end
 
 -- Missioni e lanci d'oro compaiono dopo la prima scoperta: la prima si lancia senza interfaccia.
-headless.client(phone, "game.ReplicatedStorage.Throw:FireServer(...)", "seed", workspace:GetServerTimeNow())
-task.wait(require(game.ReplicatedStorage.Shared.Rules).show(2, true).total + 0.5)
+headless.client(phone, "game.ReplicatedStorage.Throw:FireServer(...)", "lotus", workspace:GetServerTimeNow())
+task.wait(Rules.show(2, true).total + 1)
 press(phone, "Missions")
 task.wait(0.4)
 headless.screenshot(phone, { Path = "4-missioni", Scale = 2 })
 press(phone, "Close")
+task.wait(0.2)
 press(phone, "Codes")
 task.wait(0.4)
 gui(phone, [[hud:FindFirstChild("CodeBox", true).Text = "quack"]])
@@ -32,6 +36,7 @@ assert(
 )
 headless.screenshot(phone, { Path = "4-codici", Scale = 2 })
 press(phone, "Close")
+task.wait(0.2)
 local function board()
 	return gui(phone, [[return hud:FindFirstChild("Board", true).Visible]])
 end

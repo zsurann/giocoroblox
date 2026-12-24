@@ -1,0 +1,155 @@
+--!strict
+-- Chi gioca: sopra la testa il titolo guadagnato con il reperto più raro, dietro una scia a nastro del colore delle rinascite.
+-- Il record è l'attributo "Best" del giocatore (1 su quanto), le rinascite stanno in leaderstats: li scrive il server.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+
+local TITLES = { -- dal più raro
+	{ from = 100000, name = "LORD OF PARADOX", color = "FF4D8D" },
+	{ from = 10000, name = "MUSEUM LEGEND", color = "C77DFF" },
+	{ from = 1000, name = "TIME BENDER", color = "FFB800" },
+	{ from = 100, name = "ERA HUNTER", color = "5FC8FF" },
+	{ from = 10, name = "RELIC SEEKER", color = "7CFF6B" },
+	{ from = 0, name = "TIME TOURIST", color = "FFFFFF" },
+}
+local RIBBONS = { -- 0, 1, 2... rinascite
+	{ "5FF2FF", "2F6BFF" },
+	{ "B6FF5C", "12B886" },
+	{ "FFE45A", "FF8A1F" },
+	{ "FF8AD0", "8A45FF" },
+	{ "FFD04A", "FF3D3D" },
+	{ "FF4D8D", "FFD23F", "7CFF6B", "39E6FF", "B45CFF" },
+}
+
+local Crowd = {}
+
+function Crowd.best(player: Player): number
+	return (player:GetAttribute("Best") or 0) :: number
+end
+
+function Crowd.title(best: number): (string, Color3)
+	for _, title in TITLES do
+		if best >= title.from then
+			return title.name, Color3.fromHex(title.color)
+		end
+	end
+	return "", Color3.new(1, 1, 1)
+end
+
+local function line(gui: BillboardGui, y: number, height: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position, label.Size = UDim2.fromScale(0, y), UDim2.fromScale(1, height)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness, stroke.Color = 2.5, Color3.fromHex("1B1433")
+	stroke.Parent = label
+	return label
+end
+
+local function addTitle(player: Player, head: BasePart)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Title"
+	gui.Size = UDim2.fromScale(9, 2.2)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0) -- sopra il nome che mette Roblox
+	gui.MaxDistance = 80
+	gui.LightInfluence = 0
+	local title, odds = line(gui, 0, 0.56), line(gui, 0.56, 0.44)
+	local function draw()
+		local best = Crowd.best(player)
+		local name, color = Crowd.title(best)
+		title.Text, title.TextColor3 = name, color
+		odds.Text = if best >= 2 then `1 in {EconomyMath.formatNumber(math.round(best))}` else ""
+		odds.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45)
+	end
+	draw()
+	local changed = player:GetAttributeChangedSignal("Best"):Connect(draw)
+	gui.Destroying:Once(function()
+		changed:Disconnect()
+	end)
+	gui.Parent = head
+end
+
+local function point(root: BasePart, x: number, y: number): Attachment
+	local attachment = Instance.new("Attachment")
+	attachment.Position = Vector3.new(x, y, 0.6)
+	attachment.Parent = root
+	return attachment
+end
+
+local function addRibbon(player: Player, root: BasePart)
+	local trails: { Trail } = {}
+	-- due nastri in croce: uno basso e largo, visto da dietro, e uno in piedi, visto di fianco
+	for index, ends in
+		{ { point(root, -1.9, -2.7), point(root, 1.9, -1.5) }, { point(root, 0, -2.7), point(root, 0, 0.7) } }
+	do
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = ends[1], ends[2]
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15 + index * 0.1),
+			NumberSequenceKeypoint.new(0.6, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		trail.WidthScale = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(0.25, 1.15),
+			NumberSequenceKeypoint.new(1, 0.3),
+		})
+		trail.LightEmission, trail.LightInfluence = 0.5, 0
+		trail.Lifetime = 1.1
+		trail.MinLength = 0.3
+		trail.Parent = root
+		trails[index] = trail
+	end
+	local stats = player:WaitForChild("leaderstats", 60)
+	local rebirths = stats and stats:WaitForChild("Rebirths", 60) :: IntValue?
+	local function paint()
+		local colors = RIBBONS[math.min(if rebirths then rebirths.Value else 0, #RIBBONS - 1) + 1]
+		local keys = {}
+		for index, hex in colors do
+			keys[index] = ColorSequenceKeypoint.new((index - 1) / (#colors - 1), Color3.fromHex(hex))
+		end
+		for _, trail in trails do
+			trail.Color = ColorSequence.new(keys)
+		end
+	end
+	paint()
+	if rebirths then
+		local changed = rebirths.Changed:Connect(paint)
+		root.Destroying:Once(function()
+			changed:Disconnect()
+		end)
+	end
+end
+
+local function dress(player: Player, character: Model)
+	local head = character:WaitForChild("Head", 20) :: BasePart?
+	local root = character:WaitForChild("HumanoidRootPart", 20) :: BasePart?
+	if head then
+		addTitle(player, head)
+	end
+	task.wait(0.5) -- appena nato il personaggio viene spostato al suo museo: niente striscia attraverso la mappa
+	if root and root.Parent then
+		addRibbon(player, root)
+	end
+end
+
+local function welcome(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		dress(player, character)
+	end)
+	if player.Character then
+		task.spawn(dress, player, player.Character)
+	end
+end
+Players.PlayerAdded:Connect(welcome)
+for _, player in Players:GetPlayers() do
+	task.spawn(welcome, player)
+end
+
+return Crowd

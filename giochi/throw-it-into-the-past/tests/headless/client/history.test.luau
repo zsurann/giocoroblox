@@ -16,7 +16,7 @@ local function press(name)
 		name
 	)
 	headless.tap(a, center)
-	task.wait(0.05)
+	task.wait(0.25)
 end
 local function shows(text)
 	return headless.client(
@@ -37,7 +37,7 @@ assert(shows("No trades yet"), "lo storico vuoto non lo dice")
 press("Close")
 
 local full, list = {}, {}
-for _, key in { "seed_grandpa", "coin_pirate", "duck_lava", "pizza_space" } do
+for _, key in { "lotus_grandpa", "hourglass_pirate", "butterfly_lava", "world_space" } do
 	full[key] = { size = 4, mark = 5, copies = 12 }
 end
 for index = 1, 20 do

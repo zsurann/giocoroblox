@@ -19,12 +19,14 @@ export type Mission = { id: string, text: string, goal: number }
 local Config = {}
 
 Config.objects = {
-	{ id = "seed", name = "Seed", price = 0, income = 1 },
-	{ id = "coin", name = "Coin", price = 100, income = 3 },
-	{ id = "bone", name = "Bone", price = 15000, income = 9 },
-	{ id = "duck", name = "Duck", price = 4000000, income = 25 },
-	{ id = "phone", name = "Phone", price = 1000000000, income = 70 },
-	{ id = "pizza", name = "Pizza", price = 200000000000, income = 200 },
+	{ id = "lotus", name = "Lotus", price = 0, income = 1 },
+	{ id = "hourglass", name = "Hourglass", price = 100, income = 3 },
+	{ id = "crown", name = "Crown", price = 15000, income = 9 },
+	{ id = "butterfly", name = "Butterfly", price = 1500000, income = 24 },
+	{ id = "sword", name = "Sword", price = 100000000, income = 60 },
+	{ id = "world", name = "Snow Globe", price = 15000000000, income = 150 },
+	{ id = "carousel", name = "Carousel", price = 2000000000000, income = 380 },
+	{ id = "orrery", name = "Orrery", price = 150000000000000, income = 950 },
 } :: { Object }
 
 -- In ordine: dalla più recente alla più antica. from/to in anni fa.
@@ -120,14 +122,38 @@ Config.offline = { maxHours = 8, efficiency = 0.5 }
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
 Config.sweepEras = 6 -- oltre queste epoche il cursore rallenta in proporzione: il PERFECT non diventa impossibile
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
--- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), rivelazione, caduta nel museo.
+-- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), caduta nel museo.
+-- In mezzo c'è la rivelazione, che cambia con la rarità (Config.reveals).
 -- Per le copie è breve: si lancia spesso e non deve stancare. Una copia rara (1 su `rare`) ha lo spettacolo intero.
 Config.show = {
 	windup = 0.4,
 	rare = 100,
-	new = { flight = 1.1, tunnel = 0.9, perEra = 0.19, reveal = 2.7, land = 1.3 },
-	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, reveal = 0.8, land = 0.1 },
+	new = { flight = 1.1, tunnel = 1.4, perEra = 1.1, land = 1.3 },
+	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, land = 0.1 },
 }
+-- Le rivelazioni, una coppia per segno del tempo (Rules.reveal). `open` è l'istante del colpo di scena, `hold` quanto resta dopo.
+Config.reveals = {
+	sand = { open = 1.55, hold = 1.4 },
+	honey = { open = 2.3, hold = 1.7 },
+	geode = { open = 2.5, hold = 1.9 },
+	kaleido = { open = 2.4, hold = 1.9 },
+	hole = { open = 3.1, hold = 2.2 },
+	constellation = { open = 3.2, hold = 2.2 },
+	shatter = { open = 3.0, hold = 2.5 },
+	midnight = { open = 3.4, hold = 2.5 },
+	giant = { open = 1.9, hold = 2.6 },
+	copy = { open = 0.25, hold = 0.55 },
+}
+Config.revealsByMark = {
+	{ "sand", "sand" },
+	{ "honey", "honey" },
+	{ "geode", "kaleido" },
+	{ "hole", "constellation" },
+	{ "shatter", "midnight" },
+}
+-- Le sfere del tempo: una per epoca attraversata, si prendono al volo. Ognuna aggiunge `luck` alla fortuna del lancio (x1.25, x1.5...).
+-- Compaiono finché il viaggio non rallenta (`before`, in frazione) e restano `seconds`; `early` e `lag` sono gli scarti di rete accettati.
+Config.orb = { luck = 0.25, seconds = 1.3, before = 0.86, early = 0.4, lag = 1 }
 Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6

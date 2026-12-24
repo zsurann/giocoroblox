@@ -17,7 +17,10 @@ rojo build -o build/game.rbxl
 
 if command -v rbx-headless >/dev/null; then
 	# In parallelo: avvio completo, test del server (senza client, veloci), test dei client.
-	play() { rbx-headless --play -p build/game.rbxl --players 2 --timeout 300 "$@"; }
+	# tests/assets: modelli finti al posto di quelli caricati su Roblox, se il gioco ne ha.
+	assets=()
+	[ ! -d tests/assets ] || assets=(--assets tests/assets)
+	play() { rbx-headless --play -p build/game.rbxl --players 2 --timeout 900 ${assets[@]+"${assets[@]}"} "$@"; }
 	sim() { play --fail-on-warn "$@"; }
 	sim & pids=($!)
 	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }

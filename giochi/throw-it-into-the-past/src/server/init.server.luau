@@ -7,6 +7,7 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Assets = require(script.Assets)
 local Board = require(script.Board)
 local Codes = require(script.Codes)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -18,7 +19,24 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Trade = require(script.Trade)
 local World = require(script.World)
 
+-- Un lancio in viaggio: il reperto è già salvato, ma può ancora migliorare con le sfere del tempo.
+type Trip = {
+	startedAt: number,
+	show: Rules.Show,
+	key: string,
+	era: number,
+	size: number,
+	mark: number,
+	streak: number,
+	isNew: boolean,
+	full: boolean,
+	luck: number,
+	units: { number }, -- i numeri del sorteggio
+	orbs: { [number]: number }, -- le sfere ancora da prendere, e quando compaiono
+	caught: number,
+}
 type Session = {
+	trip: Trip?,
 	save: Rules.Save,
 	plot: World.Plot,
 	friends: number,
@@ -34,6 +52,7 @@ type Session = {
 local store = ProfileStore.New("PlayerData", Rules.newSave() :: any)
 local profiles: { [Player]: any } = {}
 local sessions: { [Player]: Session } = {}
+Assets.load()
 local plots = World.build()
 local random = Random.new()
 
@@ -47,9 +66,10 @@ local function sync(player: Player, session: Session, offline: number?)
 	Net.State:FireClient(player, state, session.friends, offline)
 end
 
-local function showBest(session: Session)
+local function showBest(player: Player, session: Session)
 	local best = session.save.best
 	session.rarest.Value = if best > 0 then `1 in {EconomyMath.formatNumber(math.round(best))}` else "-"
+	player:SetAttribute("Best", best) -- lo leggono titoli e tabelloni
 end
 
 -- Il posto nel museo mostra sempre ciò che c'è nel salvataggio in questo momento.
@@ -57,6 +77,37 @@ local function refresh(session: Session, key: string)
 	local objectIndex, era = Rules.parse(key)
 	if objectIndex and era then
 		World.place(session.plot, objectIndex, era, session.save.finds[key])
+	end
+end
+
+-- Il reperto arriva nel museo: missioni, posto e notizia. Una volta sola per lancio.
+local function land(player: Player, session: Session)
+	local trip = session.trip
+	if not trip then
+		return
+	end
+	session.trip = nil
+	local save = session.save
+	for _, mission in Rules.advance(save, trip.streak, trip.size, trip.mark) do
+		Net.Notice:FireClient(player, `MISSION DONE: {mission.text}! +{Config.daily.reward} GOLDEN THROWS`)
+	end
+	refresh(session, trip.key)
+	showBest(player, session)
+	sync(player, session)
+	local rarity = Rules.rarity(trip.size, trip.mark)
+	local news: Net.News = {
+		userId = player.UserId,
+		name = player.DisplayName,
+		key = trip.key,
+		size = trip.size,
+		mark = trip.mark,
+		rarity = rarity,
+		isNew = trip.isNew,
+	}
+	if rarity >= Config.newsRarity then
+		Net.News:FireAllClients(news)
+	elseif trip.full then
+		Net.News:FireClient(player, news)
 	end
 end
 
@@ -158,7 +209,7 @@ local function onPlayerAdded(player: Player)
 		refresh(session, key)
 	end
 	sync(player, session, offline)
-	showBest(session)
+	showBest(player, session)
 	if gift then
 		task.delay(5, function() -- dopo l'avviso dei soldi guadagnati da spenti
 			Net.Notice:FireClient(player, `DAILY GIFT: {Config.daily.gift} GOLDEN THROWS!`)
@@ -189,6 +240,7 @@ local function onPlayerRemoving(player: Player)
 	Trade.leave(player)
 	local session = sessions[player]
 	if session then
+		land(player, session)
 		Rules.settle(session.save, os.time(), session.friends)
 		sessions[player] = nil
 		task.spawn(Board.write, player.UserId, Rules.score(session.save))
@@ -225,23 +277,40 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	local at = math.clamp(pressedAt, serverTime - Config.maxThrowLag, serverTime)
 	local event, active = Rules.eventAt(at)
 
+	land(player, session) -- la rete può far arrivare questo lancio un attimo prima della caduta del precedente
 	local save, now = session.save, os.time()
 	Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
 	local golden = wantsGolden == true and save.golden >= 1
 	Rules.settle(save, now, session.friends)
 	local aim = Rules.aim(save.reach, Rules.cursor(at, save.reach))
 	local luck, streak = Rules.throwLuck(save, aim, at, golden)
-	local size, mark = Rules.rollSize(luck, random:NextNumber()), Rules.rollMark(luck, random:NextNumber())
+	local units = { random:NextNumber(), random:NextNumber() }
+	local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
 	local rarity = Rules.rarity(size, mark)
 	save.streak = streak
 	save.golden -= if golden then 1 else 0
 	save.best = math.max(save.best, rarity)
-	local finished = Rules.advance(save, streak, size, mark)
 	local key = Rules.key(object.id, Config.eras[aim.era].id)
 	local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
 	local full = isNew or rarity >= Config.show.rare
-	local show = Rules.show(aim.era, full)
-	session.nextThrow = os.clock() + show.total - Config.cooldownSlack
+	local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full))
+	local trip: Trip = {
+		startedAt = os.clock(),
+		show = show,
+		key = key,
+		era = aim.era,
+		size = size,
+		mark = mark,
+		streak = streak,
+		isNew = isNew,
+		full = full,
+		luck = luck,
+		units = units,
+		orbs = if full then Rules.orbs(aim.era, show.tunnel) else {},
+		caught = 0,
+	}
+	session.trip = trip
+	session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
 	Net.Threw:FireAllClients({
 		userId = player.UserId,
 		object = object.id,
@@ -255,18 +324,55 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 		golden = golden,
 		copies = save.finds[key].copies,
 		rarity = rarity,
+		luck = luck,
 	} :: Net.Throw)
 	sync(player, session)
 
-	task.delay(show.landAt, function()
-		if sessions[player] == session then
-			refresh(session, key)
-			showBest(session)
-			for _, mission in finished do
-				Net.Notice:FireClient(player, `MISSION DONE: {mission.text}! +{Config.daily.reward} GOLDEN THROWS`)
+	task.spawn(function()
+		while sessions[player] == session and session.trip == trip do
+			local left = trip.startedAt + trip.show.landAt - os.clock() -- una sfera può cambiare la rivelazione
+			if left <= 0 then
+				land(player, session)
+			else
+				task.wait(left)
 			end
 		end
 	end)
+end)
+
+-- Una sfera presa al volo rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare.
+-- shortcut: un bot le prende tutte; il guadagno ha un tetto (una per epoca), basta finché non si vendono i reperti.
+Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown)
+	local session = sessions[player]
+	local trip = session and session.trip
+	if not session or not trip or type(index) ~= "number" then
+		return
+	end
+	local appears = trip.orbs[index]
+	if not appears then
+		return
+	end
+	local since = os.clock() - trip.startedAt - Config.show.windup - trip.show.flight - appears
+	if since < -Config.orb.early or since > Config.orb.seconds + Config.orb.lag then
+		return
+	end
+	trip.orbs[index] = nil
+	trip.caught += 1
+	local save = session.save
+	if not save.finds[trip.key] then -- scambiato o perso con una rinascita durante il viaggio
+		return
+	end
+	local luck = trip.luck * Rules.orbLuck(trip.caught)
+	local size, mark = Rules.rollSize(luck, trip.units[1]), Rules.rollMark(luck, trip.units[2])
+	if size ~= trip.size or mark ~= trip.mark then
+		Rules.settle(save, os.time(), session.friends)
+		trip.size, trip.mark = size, mark
+		Rules.record(save, trip.key, size, mark, 0)
+		save.best = math.max(save.best, Rules.rarity(size, mark))
+		trip.show = Rules.show(trip.era, true, Rules.reveal(trip.key, size, mark, true))
+		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
+	end
+	Net.Orb:FireClient(player, { size = size, mark = mark, rarity = Rules.rarity(size, mark) })
 end)
 
 local function onBuy(remote: RemoteEvent, buy: (Rules.Save, unknown) -> boolean)
@@ -316,7 +422,7 @@ Net.Rebirth.OnServerEvent:Connect(function(player: Player)
 		return
 	end
 	session.save.lastSeen = os.time()
-	session.plot.artifacts:ClearAllChildren()
+	World.clear(session.plot)
 	World.setOwner(session.plot, player, session.save.rebirths)
 	sync(player, session)
 	Net.Notice:FireAllClients(

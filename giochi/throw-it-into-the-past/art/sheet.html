@@ -1,0 +1,14 @@
+<!doctype html><title>Modelli</title><style>body{margin:0;background:#8ab}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Foglio di controllo: ?file=sky&set=orrery mostra una famiglia di modelli, con materiali simili a quelli di Roblox
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), sets = await import(`./${q.get('file')}.mjs`), list = Object.entries(sets[q.get('set')]), S = 420, cols = +(q.get('cols') ?? 3), rows = Math.ceil(list.length / cols);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(S * cols, S * rows); r.setScissorTest(true); r.toneMapping = THREE.NeutralToneMapping; document.body.append(r.domElement);
+const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+const mat = t => { const [k, c] = t.split(':'), color = '#' + c; return k === 'Neon' ? new THREE.MeshBasicMaterial({ color }) : k === 'Glass' ? new THREE.MeshStandardMaterial({ color, transparent: true, opacity: .22, roughness: .05, depthWrite: false }) : new THREE.MeshStandardMaterial({ color, metalness: k === 'Metal' ? .55 : 0, roughness: { Metal: .28, Gem: .08, Paint: .5 }[k], emissive: k === 'Gem' ? color : 0, emissiveIntensity: .25 }); };
+list.forEach(([key, [name, draw]], i) => { const s = new THREE.Scene(); s.background = new THREE.Color(['#4a6fb5', '#3d8f83', '#8c4a78', '#b5753a'][i % 4]); s.environment = env; s.environmentIntensity = .6; const l = new THREE.DirectionalLight('#fff2dd', 2.6); l.position.set(3, 6, 5); s.add(l, new THREE.HemisphereLight('#cfe4ff', '#775', .8));
+  const g = new THREE.Group(); draw(g); const m = {}; g.traverse(o => { if (o.isMesh) o.material = m[o.userData.tint] ??= mat(o.userData.tint); }); s.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), d = Math.max(z.y, z.x * .95, z.z * .8) * 1.95;
+  const cam = new THREE.PerspectiveCamera(33, 1, .1, 1e4); cam.position.copy(c).add(new THREE.Vector3(.38, .32, 1).normalize().multiplyScalar(d + z.z * .2)); cam.lookAt(c); const x = i % cols * S, y = (rows - 1 - (i / cols | 0)) * S; r.setViewport(x, y, S, S); r.setScissor(x, y, S, S); r.render(s, cam); });
+document.title = 'ok';
+</script>

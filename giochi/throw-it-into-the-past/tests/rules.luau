@@ -1,18 +1,19 @@
 --!strict
-local Artifacts = require("../src/shared/Artifacts")
 local Config = require("../src/shared/Config")
 local EconomyMath = require("../src/shared/EconomyMath")
+local Meshes = require("../src/shared/Meshes")
 local Rules = require("../src/shared/Rules")
 
 -- Ogni ricetta ha nome e modello, e nessun nome è ripetuto.
 local names: { [string]: boolean } = {}
 for _, object in Config.objects do
-	assert(#Artifacts.objects[object.id] > 0, `manca il modello di {object.id}`)
+	assert(#Meshes.models[object.id] > 0, `manca il modello di {object.id}`)
 	for _, era in Config.eras do
-		local artifact = Artifacts.finds[Rules.key(object.id, era.id)]
-		assert(artifact and #artifact.parts > 0, `manca {object.id} + {era.id}`)
-		assert(not names[artifact.name], `nome doppio: {artifact.name}`)
-		names[artifact.name] = true
+		local key = Rules.key(object.id, era.id)
+		local name = Meshes.names[key]
+		assert(name and #Meshes.models[key] > 0 and #Meshes.stars[key] > 90, `manca {key}`)
+		assert(not names[name], `nome doppio: {name}`)
+		names[name] = true
 	end
 end
 
@@ -69,15 +70,15 @@ assert(lucky.Colossal > plain.Colossal * 2.5)
 
 -- Museo: una copia non peggiora mai il reperto.
 local save = Rules.newSave()
-assert(Rules.record(save, "seed_grandpa", 3, 1, 1) == true)
+assert(Rules.record(save, "lotus_grandpa", 3, 1, 1) == true)
 local before = Rules.income(save, 0)
-assert(Rules.record(save, "seed_grandpa", 1, 1, 1) == false)
-assert(save.finds.seed_grandpa.size == 3 and save.finds.seed_grandpa.copies == 2)
+assert(Rules.record(save, "lotus_grandpa", 1, 1, 1) == false)
+assert(save.finds.lotus_grandpa.size == 3 and save.finds.lotus_grandpa.copies == 2)
 assert(Rules.income(save, 0) > before)
 -- taglia e segno migliori si sommano anche da lanci diversi
-Rules.record(save, "seed_grandpa", 1, 4, 1)
-Rules.record(save, "seed_grandpa", 2, 2, 1)
-assert(save.finds.seed_grandpa.size == 3 and save.finds.seed_grandpa.mark == 4)
+Rules.record(save, "lotus_grandpa", 1, 4, 1)
+Rules.record(save, "lotus_grandpa", 2, 2, 1)
+assert(save.finds.lotus_grandpa.size == 3 and save.finds.lotus_grandpa.mark == 4)
 assert(math.abs(Rules.income(save, 2) / Rules.income(save, 0) - 1.2) < 1e-9)
 
 -- Guadagni: orologio tornato indietro non toglie soldi.
@@ -89,18 +90,18 @@ assert(math.abs(save.cash - (100 + 10 * Rules.income(save, 0))) < 1e-9)
 
 -- Offline: primo accesso zero, poi metà resa e tetto di 8 ore.
 local fresh = Rules.newSave()
-Rules.record(fresh, "seed_grandpa", 1, 1, 1)
+Rules.record(fresh, "lotus_grandpa", 1, 1, 1)
 assert(Rules.settleOffline(fresh, 5000) == 0)
 assert(Rules.settleOffline(fresh, 5000 + 100) == math.floor(100 * 1.1 * 0.5))
 assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * 1.1 * 0.5))
 
 -- Acquisti: niente saldo negativo, niente doppioni, niente id inventati.
 local buyer = Rules.newSave()
-assert(not Rules.buyReach(buyer) and not Rules.buyObject(buyer, "coin"))
+assert(not Rules.buyReach(buyer) and not Rules.buyObject(buyer, "hourglass"))
 buyer.cash = Config.objects[2].price
-assert(Rules.buyObject(buyer, "coin") and buyer.cash == 0)
+assert(Rules.buyObject(buyer, "hourglass") and buyer.cash == 0)
 buyer.cash = 1e15
-assert(not Rules.buyObject(buyer, "coin") and not Rules.buyObject(buyer, "nope") and not Rules.buyObject(buyer, 5))
+assert(not Rules.buyObject(buyer, "hourglass") and not Rules.buyObject(buyer, "nope") and not Rules.buyObject(buyer, 5))
 buyer.cash = math.huge
 while Rules.buyReach(buyer) do
 end
@@ -111,18 +112,23 @@ local broken = Rules.newSave()
 broken.cash = 0 / 0
 broken.reach = 9999
 broken.rebirths = -2
-broken.objects = { coin = true, hack = true }
-broken.finds = { seed_dino = { size = 99, copies = -3 }, fake = { size = 1, copies = 1 } }
+broken.objects = { hourglass = true, hack = true }
+broken.finds = { lotus_dino = { size = 99, copies = -3 }, fake = { size = 1, copies = 1 } }
 Rules.repair(broken)
 broken.golden, broken.streak, broken.best = -5, 99, 0 / 0
 broken.daily = { day = 0 / 0, counts = { throws = 1e9, hack = 3 } }
 Rules.repair(broken)
 assert(broken.golden == 0 and broken.streak == Config.maxStreak and broken.best == 0 and broken.daily.day == 0)
 assert(broken.daily.counts.throws == 40 and not broken.daily.counts.hack)
-assert(broken.finds.seed_dino.mark == 1, "un reperto di prima dei segni non si ripara")
+local old = Rules.newSave()
+old.finds = { coin_ice = { size = 2, mark = 3, copies = 4 } } :: any
+old.objects = { bone = true } :: any
+Rules.repair(old)
+assert(old.finds.hourglass_ice.copies == 4 and old.objects.crown, "i salvataggi della prima versione si perdono")
+assert(broken.finds.lotus_dino.mark == 1, "un reperto di prima dei segni non si ripara")
 assert(broken.rebirths == 0 and broken.cash == 0 and broken.reach == Config.reach.maxLevel)
-assert(broken.objects.seed and broken.objects.coin and not broken.objects.hack)
-assert(broken.finds.seed_dino.size == 4 and broken.finds.seed_dino.copies == 1 and not broken.finds.fake)
+assert(broken.objects.lotus and broken.objects.hourglass and not broken.objects.hack)
+assert(broken.finds.lotus_dino.size == 4 and broken.finds.lotus_dino.copies == 1 and not broken.finds.fake)
 
 -- L'epoca fortunata cambia ogni giorno e le tocca tutte.
 local seen: { [number]: boolean } = {}
@@ -182,18 +188,18 @@ for _, object in Config.objects do
 		end
 	end
 end
-reborn.cash, reborn.reach, reborn.objects.coin, reborn.lastSeen = 5e9, 20, true, 77
+reborn.cash, reborn.reach, reborn.objects.hourglass, reborn.lastSeen = 5e9, 20, true, 77
 assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
 assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.reach == 0 and reborn.lastSeen == 77)
-assert(reborn.objects.seed and not reborn.objects.coin and next(reborn.finds) == nil)
+assert(reborn.objects.lotus and not reborn.objects.hourglass and next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
-assert(Rules.rebirthFinds(1) == 24 and Rules.rebirthFinds(99) == 48)
+assert(Rules.rebirthFinds(1) == 24 and Rules.rebirthFinds(99) == 64)
 
 -- Scambi: tutto o niente, nessuna copia creata o persa.
 local function trader(keys: { [string]: { number } }): Rules.Save
 	local new = Rules.newSave()
 	new.reach = 20 -- fino alla quarta epoca
-	new.objects.coin = true
+	new.objects.hourglass = true
 	for key, find in keys do
 		Rules.record(new, key, find[1], find[3] or 1, find[2])
 	end
@@ -215,63 +221,102 @@ local function swap(x: Rules.Save, offerX: { string }, y: Rules.Save, offerY: { 
 	Rules.finishTrade(y, done)
 	return true
 end
-local a = trader({ seed_grandpa = { 4, 3, 5 }, coin_castle = { 1, 1 }, seed_dino = { 1, 1 } })
-local b = trader({ seed_grandpa = { 1, 2 }, coin_pirate = { 2, 5 } })
+local a = trader({ lotus_grandpa = { 4, 3, 5 }, hourglass_castle = { 1, 1 }, lotus_dino = { 1, 1 } })
+local b = trader({ lotus_grandpa = { 1, 2 }, hourglass_pirate = { 2, 5 } })
 local function untouched(): boolean
-	return a.finds.seed_grandpa.copies == 3 and b.finds.seed_grandpa.copies == 2 and b.finds.coin_pirate.copies == 5
+	return a.finds.lotus_grandpa.copies == 3
+		and b.finds.lotus_grandpa.copies == 2
+		and b.finds.hourglass_pirate.copies == 5
 end
 for _, offers in
 	{
-		{ {}, { "coin_pirate" } }, -- regalo
-		{ { "seed_grandpa" }, {} },
-		{ { "seed_dino" }, { "coin_pirate" } }, -- epoca che b non raggiunge
-		{ { "seed_grandpa", "seed_grandpa" }, { "coin_pirate" } }, -- doppio
-		{ { "coin_ice" }, { "coin_pirate" } }, -- non posseduto
-		{ { "nope" }, { "coin_pirate" } },
+		{ {}, { "hourglass_pirate" } }, -- regalo
+		{ { "lotus_grandpa" }, {} },
+		{ { "lotus_dino" }, { "hourglass_pirate" } }, -- epoca che b non raggiunge
+		{ { "lotus_grandpa", "lotus_grandpa" }, { "hourglass_pirate" } }, -- doppio
+		{ { "hourglass_ice" }, { "hourglass_pirate" } }, -- non posseduto
+		{ { "nope" }, { "hourglass_pirate" } },
 	} :: { { { string } } }
 do
 	assert(not swap(a, offers[1], b, offers[2], true) and untouched(), "scambio non valido accettato")
 end
-assert(not swap(a, { "seed_grandpa" }, a, { "coin_castle" }, true))
+assert(not swap(a, { "lotus_grandpa" }, a, { "hourglass_castle" }, true))
 assert(
-	swap(a, { "seed_grandpa" }, b, { "coin_pirate" }, false) and untouched(),
+	swap(a, { "lotus_grandpa" }, b, { "hourglass_pirate" }, false) and untouched(),
 	"uno scambio annullato ha spostato reperti"
 )
 -- finché uno scambio è in sospeso non se ne apre un altro; chiuderlo due volte non cambia nulla
-assert(prepare("1", a, { "seed_grandpa" }, b, { "coin_pirate" }) and untouched())
-assert(not prepare("2", a, { "coin_castle" }, b, { "seed_grandpa" }))
+assert(prepare("1", a, { "lotus_grandpa" }, b, { "hourglass_pirate" }) and untouched())
+assert(not prepare("2", a, { "hourglass_castle" }, b, { "lotus_grandpa" }))
 for _, save in { a, b, a, b } do
 	Rules.repair(save) -- come dopo un rientro
 	Rules.finishTrade(save, true)
 end
-assert(not a.finds.seed_grandpa and a.finds.coin_pirate.size == 2 and a.finds.coin_pirate.copies == 5)
-assert(b.finds.seed_grandpa.mark == 5 and a.finds.coin_pirate.mark == 1)
-assert(not b.finds.coin_pirate and b.finds.seed_grandpa.size == 4 and b.finds.seed_grandpa.copies == 5)
+assert(not a.finds.lotus_grandpa and a.finds.hourglass_pirate.size == 2 and a.finds.hourglass_pirate.copies == 5)
+assert(b.finds.lotus_grandpa.mark == 5 and a.finds.hourglass_pirate.mark == 1)
+assert(not b.finds.hourglass_pirate and b.finds.lotus_grandpa.size == 4 and b.finds.lotus_grandpa.copies == 5)
 -- nello storico c'è solo lo scambio riuscito, una volta, e non cambia se il reperto cresce dopo
 assert(#a.history == 1 and #b.history == 1 and a.history[1].with == 2 and b.history[1].with == 1)
-Rules.record(a, "coin_pirate", 4, 1, 10)
+Rules.record(a, "hourglass_pirate", 4, 1, 10)
 Rules.rebirth(a)
 Rules.repair(a)
-assert(a.history[1].gave.seed_grandpa.copies == 3 and a.history[1].got.coin_pirate.copies == 5)
+assert(a.history[1].gave.lotus_grandpa.copies == 3 and a.history[1].got.hourglass_pirate.copies == 5)
 assert(Rules.ago(5) == "just now" and Rules.ago(7300.5) == "2h ago" and Rules.ago(90000) == "1d ago")
 -- lo stesso reperto da entrambi i lati si scambia davvero
-local c, d = trader({ seed_grandpa = { 3, 1 } }), trader({ seed_grandpa = { 1, 7 } })
-assert(swap(c, { "seed_grandpa" }, d, { "seed_grandpa" }, true))
+local c, d = trader({ lotus_grandpa = { 3, 1 } }), trader({ lotus_grandpa = { 1, 7 } })
+assert(swap(c, { "lotus_grandpa" }, d, { "lotus_grandpa" }, true))
 assert(
-	c.finds.seed_grandpa.copies == 7 and d.finds.seed_grandpa.size == 3 and c.finds.seed_grandpa ~= d.finds.seed_grandpa
+	c.finds.lotus_grandpa.copies == 7
+		and d.finds.lotus_grandpa.size == 3
+		and c.finds.lotus_grandpa ~= d.finds.lotus_grandpa
 )
 for _ = 1, Config.trade.historySize + 5 do
-	assert(swap(c, { "seed_grandpa" }, d, { "seed_grandpa" }, true))
+	assert(swap(c, { "lotus_grandpa" }, d, { "lotus_grandpa" }, true))
 end
 assert(#c.history == Config.trade.historySize, "lo storico cresce senza limite")
 -- lo spettacolo: più lontano è più lungo, i doppioni sono rapidi, il reperto cade prima della fine
 for era = 1, #Config.eras do
 	local new, copy = Rules.show(era, true), Rules.show(era, false)
 	assert(
-		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 8,
+		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 17,
 		"durata dello spettacolo sbagliata"
 	)
 	assert(era == 1 or new.total > Rules.show(era - 1, true).total)
+end
+-- Ogni rarità ha la sua rivelazione, più lunga di quella comune; i colossi cadono dal cielo.
+assert(Rules.reveal("lotus_pirate", 4, 5, false) == "copy" and Rules.reveal("lotus_pirate", 4, 3, true) == "giant")
+assert(Rules.reveal("lotus_pirate", 4, 4, true) ~= "giant")
+local seen: { [string]: boolean } = {}
+for mark in Config.marks do
+	for _, key in { "lotus_pirate", "lotus_castle" } do
+		local reveal = Rules.reveal(key, 1, mark, true)
+		seen[reveal] = true
+		local show = Rules.show(#Config.eras, true, reveal)
+		assert(show.open < show.reveal and show.total < 20, `durata di {reveal}`)
+		assert(mark == 1 or show.total > Rules.show(#Config.eras, true).total)
+	end
+end
+-- Le sfere del tempo: una per epoca, tutte dentro il viaggio; più fortuna con gli stessi numeri non peggiora mai.
+for era = 1, #Config.eras do
+	local tunnel = Rules.show(era, true).tunnel
+	local orbs = Rules.orbs(era, tunnel)
+	assert(
+		#orbs == era and orbs[1] > 0 and orbs[era] + Config.orb.seconds < tunnel - 0.3,
+		`sfere fuori dal viaggio {era}`
+	)
+end
+assert(Rules.orbLuck(0) == 1 and Rules.orbLuck(8) == 3)
+for _ = 1, 3000 do
+	local luck, first, second = 1 + math.random() * 60, math.random(), math.random()
+	local more = luck * Rules.orbLuck(math.random(1, 8))
+	assert(
+		Rules.rollSize(more, first) >= Rules.rollSize(luck, first)
+			and Rules.rollMark(more, second) >= Rules.rollMark(luck, second),
+		"una sfera ha peggiorato il reperto"
+	)
+end
+for name in Config.reveals do
+	assert(seen[name] or name == "copy" or name == "giant", `rivelazione mai usata: {name}`)
 end
 -- Serie d'epoca: al terzo reperto i soldi di quell'epoca raddoppiano, al sesto di nuovo.
 local set = Rules.newSave()
@@ -282,7 +327,7 @@ for index, object in Config.objects do
 	for before = 1, index do
 		plainIncome += Config.objects[before].income * Config.eras[2].income
 	end
-	local bonus = if index == 6 then 4 elseif index >= 3 then 2 else 1
+	local bonus = if index >= 6 then 4 elseif index >= 3 then 2 else 1
 	assert(math.abs(Rules.income(set, 0) - plainIncome * bonus * Rules.multiplier(set, 0)) < 1e-6)
 end
 
@@ -347,7 +392,7 @@ assert(Rules.rebirth(coder) and not Rules.redeem(coder, "BIGBANG", { BIGBANG = 5
 -- Classifica: prima le rinascite, poi le scoperte; il mio punteggio vale subito; a pari merito resta davanti chi c'era.
 local champion = Rules.newSave()
 champion.rebirths = 3
-Rules.record(champion, "seed_grandpa", 1, 1, 1)
+Rules.record(champion, "lotus_grandpa", 1, 1, 1)
 assert(#Config.objects * #Config.eras < 1000, "le scoperte sconfinano nelle rinascite")
 local rebirths, found = Rules.parseScore(Rules.score(champion))
 assert(rebirths == 3 and found == 1 and Rules.score(champion) % 1 == 0)

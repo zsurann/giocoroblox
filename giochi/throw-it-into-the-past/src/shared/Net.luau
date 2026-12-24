@@ -3,10 +3,13 @@
 -- Dal client:
 --   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth(), Code(testo)
 --   Board(vero/falso): mostrare o no la classifica, per ritrovarla così al rientro
+--   Orb(numero): presa una sfera del tempo durante il viaggio
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
 -- Dal server:
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
 --   Threw(Throw): a tutti, a ogni lancio valido
+--   Orb({ size, mark, rarity }): il reperto dopo una sfera: uguale o migliore
+--   News(News): a tutti all'atterraggio di una rarità, solo al proprietario per una scoperta
 --   Code(riuscito, messaggio): la risposta a un codice
 --   Board({ Rules.Rank }): i primi della classifica globale, all'ingresso e ogni minuto
 --   Notice(testo): un avviso da mostrare
@@ -30,6 +33,17 @@ export type Throw = {
 	golden: boolean,
 	copies: number,
 	rarity: number, -- 1 su `rarity`
+	luck: number, -- prima delle sfere
+}
+
+export type News = {
+	userId: number,
+	name: string,
+	key: string,
+	size: number,
+	mark: number,
+	rarity: number,
+	isNew: boolean,
 }
 
 export type TradeItem = { key: string, size: number, mark: number, copies: number }
@@ -63,6 +77,8 @@ return {
 	Board = remote("Board"),
 	State = remote("State"),
 	Threw = remote("Threw"),
+	Orb = remote("Orb"),
+	News = remote("News"),
 	Notice = remote("Notice"),
 	History = remote("History"),
 	TradeAsk = remote("TradeAsk"),

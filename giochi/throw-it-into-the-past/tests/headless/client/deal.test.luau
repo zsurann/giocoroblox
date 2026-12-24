@@ -1,12 +1,14 @@
 -- Uno scambio intero toccando i pulsanti veri, tra tablet e telefono.
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
+local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 headless.viewport = Vector2.new(1024, 768)
+require("./quick")
 for _, player in { a, b } do
 	headless.client(player, "game:GetService('UserInputService').TouchEnabled = true")
 end
-task.wait(2.5)
+task.wait(1.5)
 a:SetAttribute("CanTrade", true)
 b:SetAttribute("CanTrade", true)
 
@@ -14,9 +16,12 @@ local function press(player, name)
 	local center = headless.client(
 		player,
 		[[
-		local b = game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild(..., true)
-		assert(b, "manca il pulsante " .. ...)
-		return b.AbsolutePosition + b.AbsoluteSize / 2
+		for _, b in game.Players.LocalPlayer.PlayerGui.Hud:GetDescendants() do
+			if b.Name == ... and b:IsA("GuiButton") then -- anche i modelli nelle vetrine si chiamano come i reperti
+				return b.AbsolutePosition + b.AbsoluteSize / 2
+			end
+		end
+		error("manca il pulsante " .. ...)
 	]],
 		name
 	)
@@ -40,9 +45,9 @@ local function has(player, name)
 end
 
 for _, player in { a, b } do
-	headless.client(player, "game.ReplicatedStorage.Throw:FireServer('seed', workspace:GetServerTimeNow())")
+	headless.client(player, "game.ReplicatedStorage.Throw:FireServer('lotus', workspace:GetServerTimeNow())")
 end
-task.wait(require(rs.Shared.Rules).show(2, true).total + 0.5)
+task.wait(Rules.show(2, true).total + 0.5)
 press(a, "TradeButton")
 press(a, "Ask")
 press(a, "Close")

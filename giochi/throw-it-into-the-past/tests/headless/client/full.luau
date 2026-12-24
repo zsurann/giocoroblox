@@ -1,0 +1,206 @@
+-- Il caso più pieno: tutti gli oggetti, tutte le epoche, tutti i 64 reperti, soldi enormi.
+-- Una prova per formato (full-phone, full-tablet, full-pc), così girano in parallelo.
+local rs = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
+local Config, Rules, Meshes = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Meshes)
+local save = Rules.newSave()
+while Rules.reachCost(save.reach) do
+	save.reach += 1
+end
+for index, object in Config.objects do
+	save.objects[object.id] = index < 8 -- l'ultimo si vede ancora con il prezzo
+	for era, info in Config.eras do
+		save.finds[Rules.key(object.id, info.id)] = { size = index % 4 + 1, mark = era % 5 + 1, copies = 7 }
+	end
+end
+save.cash, save.rebirths, save.golden, save.best, save.board = 1.234e14, 12, 3, 5000000, true
+save.streak = Config.maxStreak
+
+local longest = "lotus_grandpa"
+for key, name in Meshes.names do
+	if #name > #Meshes.names[longest] then
+		longest = key
+	end
+end
+local objectIndex, era = Rules.parse(longest)
+local throw = {
+	userId = a.UserId,
+	object = Config.objects[objectIndex].id,
+	era = era,
+	years = 1e9,
+	perfect = true,
+	size = 4,
+	mark = 5,
+	isNew = true,
+	full = true,
+	golden = false,
+	copies = 1,
+	rarity = 5000000,
+	luck = 60,
+}
+local function hud(source, ...)
+	return headless.client(a, "local Hud = require(game.Players.LocalPlayer.PlayerScripts.Client.Hud) " .. source, ...)
+end
+local function press(name)
+	local center = hud(
+		"local b = game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild(..., true) return b.AbsolutePosition + b.AbsoluteSize / 2",
+		name
+	)
+	headless.tap(a, center)
+	task.wait(0.35)
+end
+-- Quattro reperti per lato con i nomi veri più lunghi, e altri da scegliere.
+local items = {}
+for _, key in { longest, "sword_castle", "world_ice", "carousel_space", "orrery_lava", "crown_pirate", "lotus_grandpa" } do
+	table.insert(items, { key = key, size = 4, mark = 4, copies = 12 })
+end
+local offered = { items[1], items[2], items[3], items[4] }
+local view = {
+	partner = "TwentyCharacterNames",
+	mine = offered,
+	theirs = offered,
+	sendable = items,
+	meReady = true,
+	theyReady = false,
+	saving = false,
+}
+local traded = {}
+for _, item in offered do
+	traded[item.key] = item
+end
+local past = { at = os.time() - 5000, with = b.UserId, gave = traded, got = traded }
+local function news(who)
+	return {
+		userId = who.UserId,
+		name = "TwentyCharacterNames",
+		key = longest,
+		size = 4,
+		mark = 5,
+		rarity = 5000000,
+		isNew = true,
+	}
+end
+-- Ogni tasto in vista sta nello schermo ed è grande abbastanza per un dito (44 px sul telefono).
+local function check(where)
+	local wrong = hud([[
+		local gui, wrong = game.Players.LocalPlayer.PlayerGui.Hud, {}
+		local screen = workspace.CurrentCamera.ViewportSize
+		for _, item in gui:GetDescendants() do
+			local seen, scrolls = true, false
+			local up = item
+			while up ~= gui do
+				if up:IsA("GuiObject") and not up.Visible then seen = false end
+				if up:IsA("ScrollingFrame") then scrolls = true end
+				up = up.Parent
+			end
+			if seen and item:IsA("GuiButton") and item.AbsoluteSize.X < screen.X then
+				local at, size = item.AbsolutePosition, item.AbsoluteSize
+				if size.X < 44 or size.Y < 44 then
+					table.insert(wrong, item.Name .. " è piccolo: " .. tostring(size))
+				end
+				if not scrolls and (at.X < -1 or at.X + size.X > screen.X + 1 or at.Y + size.Y > screen.Y + 1) then
+					table.insert(wrong, item.Name .. " esce dallo schermo")
+				end
+			end
+		end
+		return table.concat(wrong, "; ")
+	]])
+	assert(wrong == "" or wrong == nil, `{where}: {wrong}`)
+end
+
+return function(size: Vector2)
+	local scale = if size.X < 1000 then 2 else 1
+	local function shot(name)
+		headless.screenshot(a, { Path = `20-pieno-{size.X}-{name}`, Scale = scale })
+	end
+	headless.viewport = size
+	headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
+	task.wait(1.5)
+	rs.State:FireClient(a, save, 2)
+	rs.History:FireClient(a, { past, past, past })
+	task.wait(0.1)
+	hud("Hud.setMode('home')")
+	task.wait(0.5)
+	shot("casa")
+	check(`casa {size.X}`)
+	hud("Hud.setMode('aim')")
+	task.wait(0.9)
+	shot("mira")
+	check(`mira {size.X}`)
+	hud(
+		[[
+		local TripHud = require(game.Players.LocalPlayer.PlayerScripts.Client.TripHud)
+		Hud.setMode("show")
+		game.Players.LocalPlayer.PlayerGui.Hud.AutoStop.Visible = true
+		local throw = ...
+		TripHud.start(throw)
+		_G.trip = game:GetService("RunService").RenderStepped:Connect(function()
+			_G.time = (_G.time or 0.5) + 0.02
+			TripHud.travel(throw.era, 123456789, false, _G.time, 0.6)
+		end)
+	]],
+		throw
+	)
+	task.wait(1)
+	shot("viaggio")
+	check(`viaggio {size.X}`)
+	hud(
+		[[
+		_G.trip:Disconnect()
+		_G.time = nil
+		local TripHud = require(game.Players.LocalPlayer.PlayerScripts.Client.TripHud)
+		TripHud.arrive(..., 0.5)
+		TripHud.reveal(..., Hud.find(...))
+	]],
+		throw
+	)
+	task.wait(1)
+	shot("cartellino")
+	hud("require(game.Players.LocalPlayer.PlayerScripts.Client.TripHud).hide()")
+	hud("Hud.setMode('home')")
+	press("Book")
+	shot("libro")
+	local cells = hud([[
+		local count = 0
+		for _, item in game.Players.LocalPlayer.PlayerGui.Hud.BookPanel:GetDescendants() do
+			if item:IsA("ViewportFrame") and string.find(item:GetAttribute("Model"), "_") then count += 1 end
+		end
+		return count
+	]])
+	assert(cells >= #Config.objects + 1, `in una pagina del libro ci sono {cells} modelli`)
+	check(`libro {size.X}`)
+	press("Tab3")
+	shot("libro3")
+	press("Tab9")
+	shot("probabilita")
+	check(`probabilità {size.X}`)
+	press("Close")
+	for _, name in { "Rebirth", "Missions", "Codes", "TradeButton" } do
+		press(name)
+		shot(name)
+		check(`{name} {size.X}`)
+		if name == "TradeButton" then
+			press("History")
+			press("Older")
+			shot("storico")
+			check(`storico {size.X}`)
+		end
+		press("Close")
+	end
+	rs.News:FireClient(a, news(b))
+	task.wait(1)
+	shot("notizia")
+	hud("Hud.setMode('show') Hud.setMode('home')")
+	rs.News:FireClient(a, news(a))
+	rs.TradeAsk:FireClient(a, b.UserId)
+	task.wait(1)
+	shot("notizia-mia")
+	check(`richiesta {size.X}`)
+	press("decline")
+	rs.Trade:FireClient(a, view)
+	task.wait(0.4)
+	shot("scambio")
+	check(`scambio {size.X}`)
+	print("interfaccia piena ok")
+end

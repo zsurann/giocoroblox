@@ -19,6 +19,12 @@ local CLIPS: { [string]: Clip } = {
 	jackpot = { id = 1847213234, volume = 0.65 },
 	sparkle = { id = 9125635426, volume = 0.8 },
 	slam = { id = 9118617342, volume = 0.6, speed = 0.8 },
+	crack = { id = 9113581977, volume = 0.8 },
+	shatter = { id = 9114591552, volume = 0.9 },
+	heart = { id = 9113041683, volume = 1 },
+	tick = { id = 9113133643, volume = 0.45, speed = 1.2 },
+	bell = { id = 9113416142, volume = 0.9, speed = 0.7 },
+	rubble = { id = 9113219393, volume = 0.8 },
 	event = { id = 9125635667, volume = 0.9 },
 }
 

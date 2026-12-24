@@ -35,14 +35,14 @@ local function scroller(parent: Instance, y: number, h: number, direction: Enum.
 end
 
 -- Quanto rende un reperto è scritto su ogni casella, così si capisce se lo scambio conviene.
-local function fill(cell: Instance, item: Net.TradeItem)
-	Ui.find(cell, item.key, item.size, item.mark, 0.48)
+local function fill(cell: GuiObject, item: Net.TradeItem)
+	Ui.find(cell, item.key, item.size, item.mark, 0.44, 0.27)
 	local objectIndex, era = Rules.parse(item.key)
 	if objectIndex and era then
 		local income = Rules.findIncome(objectIndex, era, { size = item.size, mark = item.mark, copies = item.copies })
 		local rare = Rules.title(item.size, item.mark)
-		Ui.text(cell, 0.03, 0.78, 0.94, 0.2).Text =
-			`{if rare == "" then "Normal" else rare} x{item.copies}  ${EconomyMath.formatNumber(income)}/s`
+		Ui.text(cell, 0.02, 0.71, 0.96, 0.27).Text =
+			`{if rare == "" then "NORMAL" else rare}\n${EconomyMath.formatNumber(income)}/s  x{item.copies}`
 	end
 end
 
@@ -96,13 +96,13 @@ end
 
 -- Uno scambio per pagina: si legge bene anche sul telefono e i modelli 3D restano pochi.
 local function openHistory()
-	local panel = Ui.panel("HistoryPanel", "YOUR TRADES")
+	local panel = Ui.panel("HistoryPanel", "YOUR TRADES", Ui.PURPLE, "icon_trade", "🤝")
 	local trades = history
 	if #trades == 0 then
 		Ui.text(panel, 0.1, 0.4, 0.8, 0.14).Text = "No trades yet. Your finds will show up here!"
 		return
 	end
-	local header = Ui.text(panel, 0.04, 0.14, 0.92, 0.1)
+	local header = Ui.text(panel, 0.04, 0.165, 0.92, 0.09)
 	local sides = makeSides(panel, 0.27, 0.55)
 	local counter = Ui.text(panel, 0.35, 0.87, 0.3, 0.09)
 	local page = 1
@@ -132,7 +132,7 @@ local function openHistory()
 	end
 	for index, name in { "Newer", "Older" } do
 		local x = if index == 1 then 0.02 else 0.7
-		arrows[index] = Ui.button(panel, name, UDim2.fromScale(x, 0.855), UDim2.fromScale(0.28, 0.125), Ui.PURPLE)
+		arrows[index] = Ui.button(panel, name, UDim2.fromScale(x, 0.825), UDim2.fromScale(0.28, 0.155), Ui.PURPLE)
 		Ui.text(arrows[index], 0.06, 0.15, 0.88, 0.7).Text = if index == 1 then "< NEWER" else "OLDER >"
 		arrows[index].Activated:Connect(function()
 			page = math.clamp(page + (if index == 1 then -1 else 1), 1, #trades)
@@ -143,25 +143,36 @@ local function openHistory()
 end
 
 local function openPlayers()
-	local panel = Ui.panel("PlayersPanel", "TRADE WITH...")
-	local past = Ui.button(panel, "History", UDim2.fromScale(0.015, 0.015), UDim2.fromScale(0.2, 0.11), Ui.GOLD)
+	local panel = Ui.panel("PlayersPanel", "TRADING", Ui.PURPLE, "icon_trade", "🤝")
+	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.GOLD)
+	past.ZIndex = 3
 	Ui.text(past, 0.06, 0.15, 0.88, 0.7).Text = "HISTORY"
 	past.Activated:Connect(openHistory)
 	if player:GetAttribute("CanTrade") ~= true then
 		Ui.text(panel, 0.1, 0.4, 0.8, 0.14).Text = "Trading isn't available on this account"
 		return
 	end
-	local list = scroller(panel, 0.15, 0.82, Enum.FillDirection.Vertical)
+	local list = scroller(panel, 0.17, 0.79, Enum.FillDirection.Vertical)
 	local count = 0
 	for _, other in Players:GetPlayers() do
 		if other ~= player and other:GetAttribute("CanTrade") == true then
 			count += 1
 			local row: Frame = Ui.make("Frame", {
 				Size = UDim2.fromScale(0.98, 0.22),
-				BackgroundColor3 = Ui.PURPLE,
+				BackgroundColor3 = Ui.SLATE,
 			}, list)
-			Ui.round(row, 0.2)
-			local name = Ui.text(row, 0.03, 0.2, 0.62, 0.6)
+			Ui.round(row, 0.2, 2.5)
+			Ui.ramp(row)
+			local face = Ui.make("ImageLabel", {
+				BackgroundColor3 = Ui.BLUE,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.06, 0.5),
+				Size = UDim2.fromScale(0.8, 0.8),
+				SizeConstraint = Enum.SizeConstraint.RelativeYY,
+				Image = `rbxthumb://type=AvatarHeadShot&id={other.UserId}&w=150&h=150`,
+			}, row)
+			Ui.round(face, 0.5, 2)
+			local name = Ui.text(row, 0.13, 0.2, 0.52, 0.6)
 			name.Text = other.DisplayName
 			name.TextXAlignment = Enum.TextXAlignment.Left
 			local ask = Ui.button(row, "Ask", UDim2.fromScale(0.7, 0.1), UDim2.fromScale(0.28, 0.8), Ui.GREEN)
@@ -190,14 +201,14 @@ Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 	end
 	local box: Frame = Ui.make("Frame", {
 		Name = "TradeRequest",
-		Position = UDim2.fromScale(0.32, 0.29),
-		Size = UDim2.fromScale(0.36, 0.26),
-		BackgroundColor3 = Ui.DARK,
+		Position = UDim2.fromScale(0.32, 0.43),
+		Size = UDim2.fromScale(0.36, 0.33),
+		BackgroundColor3 = Ui.NIGHT,
 		ZIndex = 10,
 	}, Ui.gui)
 	request = box
 	Ui.round(box, 0.1, 4)
-	Ui.text(box, 0.05, 0.08, 0.9, 0.34).Text = `{other.DisplayName} wants to trade`
+	Ui.text(box, 0.05, 0.08, 0.9, 0.36).Text = `{other.DisplayName} wants to trade`
 	for index, answer in { "ask", "decline" } do
 		local x = 0.05 + (index - 1) * 0.47
 		local color = if index == 1 then Ui.GREEN else Ui.RED
@@ -216,15 +227,22 @@ local draw: ((Net.TradeView) -> ())?
 local closeDeal: (() -> ())?
 
 local function openDeal(first: Net.TradeView)
-	local panel, close = Ui.panel("DealPanel", `TRADE WITH {first.partner}`, function()
-		Net.Trade:FireServer("cancel")
-	end)
+	local panel, close = Ui.panel(
+		"DealPanel",
+		`TRADE WITH {string.upper(first.partner)}`,
+		Ui.PURPLE,
+		"icon_trade",
+		"🤝",
+		function()
+			Net.Trade:FireServer("cancel")
+		end
+	)
 	closeDeal = close
 
-	local sides = makeSides(panel, 0.14, 0.37)
+	local sides = makeSides(panel, 0.165, 0.36)
 
-	Ui.text(panel, 0.02, 0.52, 0.96, 0.06).Text = "Tap your finds to add or remove them"
-	local strip = scroller(panel, 0.59, 0.25, Enum.FillDirection.Horizontal)
+	Ui.text(panel, 0.02, 0.535, 0.96, 0.06).Text = "Tap your finds to add or remove them"
+	local strip = scroller(panel, 0.6, 0.23, Enum.FillDirection.Horizontal)
 	local strokes: { [string]: UIStroke } = {}
 	for index, item in first.sendable do
 		local cell = Ui.button(strip, item.key, UDim2.new(), UDim2.fromScale(0.15, 0.9), Ui.PURPLE)
@@ -240,7 +258,7 @@ local function openDeal(first: Net.TradeView)
 	end
 
 	local status = Ui.text(panel, 0.02, 0.87, 0.66, 0.1)
-	local ready = Ui.button(panel, "Ready", UDim2.fromScale(0.7, 0.855), UDim2.fromScale(0.28, 0.125), Ui.GREY)
+	local ready = Ui.button(panel, "Ready", UDim2.fromScale(0.7, 0.825), UDim2.fromScale(0.28, 0.155), Ui.GREY)
 	local readyText = Ui.text(ready, 0.06, 0.15, 0.88, 0.7)
 	local view = first
 	ready.Activated:Connect(function()

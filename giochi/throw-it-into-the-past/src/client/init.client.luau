@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(script.Aim)
-local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local Cinematic = require(script.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
@@ -14,15 +13,19 @@ local Effects = require(script.Effects)
 local Hud = require(script.Hud)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local TripHud = require(script.TripHud)
 local Ui = require(script.Ui)
 require(script.TradeUi)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
+local AUTO_REST = 1.3
+local AUTO_AIM = NumberRange.new(0.7, 2.2)
 local SETTLE = 0.35 -- la camera sta ancora arrivando: un doppio tocco non deve lanciare
 
 local player = Players.LocalPlayer
 local waiting: number? -- quando è partito il lancio che aspetta risposta
 local revealing = false
+local flying: Net.Throw? -- il proprio lancio, finché è in viaggio
 local leaving = false
 local aimedAt = 0
 local pending: { any }? -- stato arrivato durante la rivelazione: mostrarlo subito rovinerebbe la sorpresa
@@ -74,6 +77,7 @@ Hud.onThrow = throw
 
 local function back()
 	if Hud.aiming and not Ui.isPanelOpen() then
+		Hud.setAuto(false)
 		giveUp()
 	end
 end
@@ -83,7 +87,11 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		throw()
+		if revealing then
+			TripHud.grab()
+		else
+			throw()
+		end
 	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
 		Hud.toggleGolden()
 	elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB then
@@ -98,16 +106,21 @@ local function reveal(result: Net.Throw)
 	end
 	Aim.charged()
 	Hud.setMode("show")
+	flying = result
+	TripHud.start(result)
 	Cinematic.play(result, Aim.release(true), {
-		onTravel = Hud.travel,
+		onTravel = TripHud.travel,
+		onStage = function(seconds)
+			flying = nil -- il reperto è deciso
+			TripHud.arrive(result, seconds)
+		end,
 		onReveal = function()
-			Hud.showCard(result)
+			TripHud.reveal(result, Hud.find(result))
 		end,
-		onStage = Hud.hideTravel,
-		onLand = function()
-			Hud.setMode("show")
-		end,
+		onLand = TripHud.hide,
 	})
+	TripHud.hide() -- anche se lo spettacolo si è interrotto
+	flying = nil
 	Aim.leave(false)
 	revealing = false
 	goHome()
@@ -120,16 +133,27 @@ Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
 		return
 	end
 	Effects.fly(result)
-	if result.rarity >= Config.newsRarity then
-		local other = Players:GetPlayerByUserId(result.userId)
-		local artifact = Artifacts.finds[Rules.key(result.object, Config.eras[result.era].id)]
-		if other then
-			local rare = Rules.title(result.size, result.mark)
-			Hud.toast(
-				`{other.DisplayName} found {rare} {artifact.name}! 1 in {EconomyMath.formatNumber(
-					math.round(result.rarity)
-				)}`
-			)
+end)
+
+-- Una sfera presa in viaggio può aver migliorato il reperto: lo si scopre solo sul palco.
+Net.Orb.OnClientEvent:Connect(function(better: { size: number, mark: number, rarity: number })
+	if flying then
+		flying.size, flying.mark, flying.rarity = better.size, better.mark, better.rarity
+	end
+end)
+
+Net.News.OnClientEvent:Connect(Hud.news)
+
+-- AUTO: mira e lancia in un istante a caso, senza cercare il PERFECT. Il server convalida come sempre.
+task.spawn(function()
+	while true do
+		task.wait(AUTO_REST) -- un respiro a casa: si vede ciò che è cambiato e si può spegnere
+		if Hud.auto and not Hud.aiming then
+			throw()
+			task.wait(AUTO_AIM.Min + math.random() * (AUTO_AIM.Max - AUTO_AIM.Min))
+			if Hud.auto and Hud.aiming then
+				throw()
+			end
 		end
 	end
 end)

@@ -7,11 +7,13 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(script.Parent.Aim)
-local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
+local Boards = require(script.Parent.Boards)
+local Book = require(script.Parent.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Parent.Effects)
 local Net = require(ReplicatedStorage.Shared.Net)
+local News = require(script.Parent.News)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -26,8 +28,32 @@ local player = Players.LocalPlayer
 
 local Hud = {}
 
--- La schermata normale: sparisce quando si mira e durante lo spettacolo
+Hud.onThrow = nil :: (() -> ())?
+Hud.onBack = nil :: (() -> ())?
+Hud.aiming = false
+Hud.golden = false -- il prossimo lancio è d'oro
+Hud.auto = false -- si lancia da solo: il ritmo lo dà init.client
+
+local mode = "home"
+
+-- La schermata normale: sparisce quando si mira e durante lo spettacolo. Ogni gruppo entra ed esce dal suo bordo.
 local main: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
+type Group = { frame: Frame, home: UDim2, away: UDim2 }
+local groups: { Group } = {}
+local function group(name: string, anchor: Vector2, home: UDim2, size: UDim2, away: UDim2, aspect: number?): Frame
+	local frame: Frame = make("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		AnchorPoint = anchor,
+		Position = home,
+		Size = size,
+	}, main)
+	if aspect then
+		make("UIAspectRatioConstraint", { AspectRatio = aspect }, frame)
+	end
+	table.insert(groups, { frame = frame, home = home, away = home + away })
+	return frame
+end
 
 local function left(label: TextLabel): TextLabel
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -45,32 +71,18 @@ local function pill(parent: Instance, x: number, y: number, w: number, h: number
 	return frame
 end
 
--- In alto a sinistra i soldi, in alto al centro l'evento e gli avvisi
-text(main, 0.005, 0.01, 0.055, 0.11).Text = "💵"
-local cashLabel = left(title(main, 0.065, 0.005, 0.24, 0.12))
-cashLabel.TextColor3 = GOLD
-local incomeLabel = left(text(main, 0.065, 0.125, 0.26, 0.06))
-incomeLabel.TextColor3 = Color3.fromHex("7CFF6B")
-local eventPill = pill(main, 0.345, 0.01, 0.31, 0.08)
-local eventLabel = text(eventPill, 0.05, 0.12, 0.9, 0.76)
--- La missione di oggi più vicina alla fine; toccarla le mostra tutte
-local missionButton: TextButton = make("TextButton", {
-	Name = "Missions",
-	Text = "",
-	Position = UDim2.fromScale(0.355, 0.1),
-	Size = UDim2.fromScale(0.29, 0.075),
-	BackgroundColor3 = Ui.PINK,
-	Visible = false,
-}, main)
-round(missionButton, 0.5, 2)
-local missionFill: Frame = make("Frame", {
-	Size = UDim2.fromScale(0, 1),
-	BackgroundColor3 = GOLD,
-	BackgroundTransparency = 0.35,
-}, missionButton)
-round(missionFill, 0.5)
-local missionLabel = text(missionButton, 0.05, 0.13, 0.9, 0.74)
-local toastPill = pill(main, 0.25, 0.2, 0.5, 0.09)
+-- In alto al centro l'evento: come si chiama e quanto manca
+local top = group(
+	"Event",
+	Vector2.new(0.5, 0),
+	UDim2.fromScale(0.5, 0.01),
+	UDim2.fromScale(0.42, 0.155),
+	UDim2.fromScale(0, -0.4)
+)
+local eventLabel = title(top, 0, 0, 1, 0.56)
+local eventPill = pill(top, 0.36, 0.56, 0.28, 0.42)
+local eventClock = text(eventPill, 0.08, 0.08, 0.84, 0.84)
+local toastPill = pill(gui, 0.25, 0.46, 0.5, 0.09)
 toastPill.Visible = false
 toastPill.ZIndex = 9
 local toastLabel = text(toastPill, 0.04, 0.12, 0.92, 0.76)
@@ -95,33 +107,92 @@ local tipLabel = text(aimPanel, 0.25, 0.205, 0.5, 0.06)
 tipLabel.Text = "Hit the bright center for bigger finds!"
 local strikeLabel = title(aimPanel, 0.15, 0.41, 0.7, 0.18)
 strikeLabel.ZIndex = 3
-local launchLabel = title(aimPanel, 0.2, 0.855, 0.6, 0.13)
+local launchLabel = title(aimPanel, 0.2, 0.875, 0.6, 0.12)
 launchLabel.TextColor3 = GOLD
 local backButton = button(aimPanel, "Back", UDim2.fromScale(0.008, 0.02), UDim2.fromScale(0.09, 0.16), Ui.RED)
 make("UIAspectRatioConstraint", {}, backButton)
 title(backButton, 0.2, 0.15, 0.6, 0.68).Text = "X"
 TimeBar.mount(aimPanel)
 
--- Il pulsante che porta alla mira
-local hintLabel = text(main, 0.2, 0.68, 0.6, 0.065)
-local throwButton = button(main, "Throw", UDim2.fromScale(0.34, 0.765), UDim2.fromScale(0.3, 0.22), GOLD)
-title(throwButton, 0.34, 0.14, 0.61, 0.7).Text = "THROW!"
+-- In basso al centro il lancio: gittata, THROW con l'oggetto scelto che sporge, AUTO, lancio d'oro.
+-- Tutte le misure sono in proporzione al gruppo: uguale su telefono, tablet e PC.
+local dock = group(
+	"Dock",
+	Vector2.new(0.5, 1),
+	UDim2.fromScale(0.5, 0.985),
+	UDim2.fromScale(0.64, 0.21),
+	UDim2.fromScale(0, 0.5),
+	7.3
+)
+local throwButton = button(dock, "Throw", UDim2.fromScale(0.215, 0), UDim2.fromScale(0.485, 1), GOLD)
+local throwSweep = Ui.sweep(throwButton, 0.2)
+local throwText = title(throwButton, 0.32, 0.12, 0.64, 0.7)
+throwText.Text = "THROW!"
+throwText.ZIndex = 3
 local throwIcon: Frame = make("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.13, 0.36),
-	Size = UDim2.fromScale(0.5, 1.55),
+	Position = UDim2.fromScale(0.13, 0.4),
+	Size = UDim2.fromScale(1.7, 1.7),
+	SizeConstraint = Enum.SizeConstraint.RelativeYY,
+	ZIndex = 4,
 }, throwButton)
-make("UIAspectRatioConstraint", {}, throwIcon)
 local keyChip: Frame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.98, 0.1),
-	Size = UDim2.fromScale(0.42, 0.42),
+	Position = UDim2.fromScale(0.98, 0.08),
+	Size = UDim2.fromScale(0.4, 0.4),
 	SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	BackgroundColor3 = WHITE,
+	ZIndex = 4,
 }, throwButton)
 round(keyChip, 0.25, 2.5)
 text(keyChip, 0.1, 0.08, 0.8, 0.84).Text = "E"
+
+-- Un tasto quadrato: sfumatura, icona che sporge in alto, nome sul bordo in basso.
+type Square = { button: TextButton, icon: Frame, caption: TextLabel }
+local function square(
+	parent: Instance,
+	name: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: Color3,
+	picture: string,
+	emoji: string,
+	caption: string
+): Square
+	local instance = button(parent, name, UDim2.fromScale(x, y), UDim2.fromScale(w, h), color)
+	local holder = Ui.sticker(instance, picture, emoji, 0.5, 0.34, 1.02)
+	local label = title(instance, -0.03, 0.63, 1.06, 0.33)
+	label.Text = caption
+	label.ZIndex = 4
+	return { button = instance, icon = holder, caption = label }
+end
+local reach = square(dock, "Reach", 0, 0, 0.133, 0.97, GREEN, "icon_reach", "💪", "+REACH")
+local auto = square(dock, "Auto", 0.722, 0, 0.133, 0.97, Ui.RED, "icon_auto", "🔄", "AUTO")
+local golden = square(dock, "Golden", 0.867, 0, 0.133, 0.97, PURPLE, "icon_golden", "⭐", "GOLDEN")
+local reachPrice = text(reach.button, 0.02, -0.17, 0.96, 0.27)
+reachPrice.ZIndex = 4
+golden.button.Visible = false
+auto.button.Visible = false
+local setGoldenCount = Ui.badge(golden.button)
+-- Durante la mira e lo spettacolo AUTO resta a destra, sotto la fortuna del viaggio, per spegnerlo quando si vuole
+local autoStop: TextButton = button(gui, "AutoStop", UDim2.fromScale(0.902, 0.23), UDim2.fromScale(0.09, 0.16), Ui.RED)
+make("UIAspectRatioConstraint", {}, autoStop)
+autoStop.Visible = false
+autoStop.ZIndex = 12
+local autoStopIcon = Ui.sticker(autoStop, "icon_auto", "🔄", 0.5, 0.36, 0.95)
+local autoStopText = title(autoStop, -0.03, 0.63, 1.06, 0.33)
+autoStopText.Text, autoStopText.ZIndex = "STOP", 4
+
+-- La guida: cosa fare adesso, grande, con una freccia che rimbalza verso il tasto giusto
+local hintLabel = title(dock, -0.12, -0.92, 1.24, 0.42)
+local arrow = title(main, 0, 0, 0.08, 0.11)
+arrow.Text = "▼"
+arrow.AnchorPoint = Vector2.new(0.5, 0.5)
+arrow.ZIndex = 8
+
 local function showKeys()
 	local input = UserInputService.PreferredInput
 	keyChip.Visible = input == Enum.PreferredInput.KeyboardAndMouse
@@ -134,64 +205,96 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(showKeys)
 showKeys()
 
 -- Oggetti da lanciare: a destra, sopra il tasto di salto dei telefoni
-local belt: Frame = make("Frame", {
-	Name = "Belt",
-	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.99, 0.02),
-	Size = UDim2.fromScale(0.2, 0.6),
-}, main)
-make("UIAspectRatioConstraint", { AspectRatio = 2 / 3 }, belt)
+local belt = group(
+	"Belt",
+	Vector2.new(1, 0),
+	UDim2.fromScale(0.99, 0.02),
+	UDim2.fromScale(0.2, 0.62),
+	UDim2.fromScale(0.3, 0),
+	0.54
+)
 make("UIGridLayout", {
-	CellSize = UDim2.fromScale(0.46, 0.31),
-	CellPadding = UDim2.fromScale(0.06, 0.025),
+	CellSize = UDim2.fromScale(0.47, 0.235),
+	CellPadding = UDim2.fromScale(0.06, 0.02),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, belt)
 
--- Gittata, accanto al lancio
-local reachButton = button(main, "Reach", UDim2.fromScale(0.655, 0.795), UDim2.fromScale(0.125, 0.19), GREEN)
-title(reachButton, 0.06, 0.08, 0.88, 0.34).Text = "+REACH"
-local reachPrice = text(reachButton, 0.06, 0.41, 0.88, 0.27)
-local reachNext = text(reachButton, 0.06, 0.67, 0.88, 0.2) -- il traguardo vicino: quanto manca all'epoca nuova
-
--- Lancio d'oro: si accende prima di lanciare
-local goldenButton = button(main, "Golden", UDim2.fromScale(0.205, 0.795), UDim2.fromScale(0.125, 0.19), PURPLE)
-goldenButton.Visible = false
-title(goldenButton, 0.06, 0.08, 0.88, 0.34).Text = "GOLDEN"
-local goldenCount = text(goldenButton, 0.06, 0.41, 0.88, 0.27)
-local goldenState = text(goldenButton, 0.06, 0.67, 0.88, 0.2)
-
--- Colonna di sinistra: tasti quadrati con icona, nome e conto
-local function side(
-	name: string,
-	x: number,
-	y: number,
-	color: Color3,
-	emoji: string,
-	caption: string
-): (TextButton, TextLabel)
-	local square = button(main, name, UDim2.fromScale(x, y), UDim2.fromScale(0.105, 0.185), color)
-	make("UIAspectRatioConstraint", { AspectRatio = 1 }, square)
-	text(square, 0.16, 0.04, 0.68, 0.52).Text = emoji
-	text(square, 0.05, 0.53, 0.9, 0.22).Text = caption
-	return square, text(square, 0.05, 0.73, 0.9, 0.2)
+-- A sinistra le finestre
+local column = group(
+	"Column",
+	Vector2.zero,
+	UDim2.fromScale(0.01, 0.025),
+	UDim2.fromScale(0.19, 0.57),
+	UDim2.fromScale(-0.3, 0),
+	0.68
+)
+local TEAL = Color3.fromHex("1FB8A8")
+local function side(place: number, name: string, color: Color3, picture: string, emoji: string, caption: string): Square
+	local x, y = (place - 1) % 2 * 0.525, (place - 1) // 2 * 0.342
+	local made = square(column, name, x, y, 0.475, 0.316, color, picture, emoji, caption)
+	made.button.ZIndex = 10 - place -- bollini e barra sporgono sul tasto dopo
+	return made
 end
-local bookButton, bookCount = side("Book", 0.008, 0.21, Ui.BLUE, "📖", "BOOK")
-local rebirthButton, rebirthCount = side("Rebirth", 0.008, 0.41, Ui.PINK, "🌀", "REBIRTH")
-local tradeButton, tradeCount = side("TradeButton", 0.008, 0.61, PURPLE, "🤝", "TRADE")
-tradeCount.Text = "friends"
-local codesButton, codesCount = side("Codes", 0.122, 0.21, GREEN, "🎁", "CODES")
-codesCount.Text = "free"
+local book = side(1, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
+local trade = side(2, "TradeButton", PURPLE, "icon_trade", "🤝", "TRADE")
+local codes = side(3, "Codes", GREEN, "icon_codes", "🎁", "CODES")
+local rebirth = side(4, "Rebirth", Ui.PINK, "icon_rebirth", "🌀", "REBIRTH")
+-- Missioni e classifica compaiono dopo il primo lancio: stanno in fondo, così non resta un buco
+local missions = side(5, "Missions", Ui.ORANGE, "icon_missions", "🎯", "QUESTS")
 -- Classifica globale: il tasto la mostra o la nasconde e dice sempre a che posto sono.
 -- Il riquadro non prende i tocchi: sotto ci si muove e si gira la camera come sempre.
-local topButton, topPlace = side("Top", 0.122, 0.41, GOLD, "🏆", "TOP")
-topButton.Visible = false
+local ranking = side(6, "Top", TEAL, "icon_top", "🏆", "TOP")
+missions.button.Visible = false
+ranking.button.Visible = false
+Hud.tradeButton = trade.button
+local setBookBadge, setMissionBadge, setRebirthBadge =
+	Ui.badge(book.button), Ui.badge(missions.button), Ui.badge(rebirth.button)
+local setRebirthBar = Ui.bar(rebirth.button, 0.08, 0.95, 0.84, 0.12, GREEN)
+
+-- In basso a sinistra i conti: solo scritte, il pollice ci passa sopra per muoversi
+local stats = group(
+	"Stats",
+	Vector2.new(0, 1),
+	UDim2.fromScale(0.01, 0.985),
+	UDim2.fromScale(0.19, 0.36),
+	UDim2.fromScale(-0.4, 0),
+	1.42
+)
+local function stat(y: number, h: number, picture: string, emoji: string, color: Color3): TextLabel
+	local row = make("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(0, y),
+		Size = UDim2.fromScale(1, h),
+	}, stats)
+	local holder = Ui.sticker(row, picture, emoji, 0, 0.5, 1.15)
+	holder.AnchorPoint = Vector2.new(0, 0.5)
+	local label = left(text(row, 0.2, 0.04, 0.95, 0.92))
+	label.TextColor3 = color
+	return label
+end
+local cashLabel = stat(0, 0.27, "icon_cash", "💵", GOLD)
+local incomeLabel = left(text(stats, 0.2, 0.27, 0.95, 0.17))
+incomeLabel.TextColor3 = Ui.LIME
+local reachLabel = stat(0.46, 0.17, "icon_reach", "💪", Color3.fromHex("FFB25C"))
+local luckStat = stat(0.645, 0.17, "icon_luck", "🍀", Color3.fromHex("8DFF9E"))
+local friendsLabel = stat(0.83, 0.17, "icon_friends", "👥", Color3.fromHex("7FD6FF"))
+-- Una cifra che cambia salta
+local function change(label: TextLabel, words: string)
+	if label.Text ~= words then
+		local new = label.Text == ""
+		label.Text = words
+		if not new then
+			Ui.pop(label, 1.35, 0.35)
+		end
+	end
+end
+
 local board: Frame = make("Frame", {
 	Name = "Board",
-	Position = UDim2.fromScale(0.236, 0.3),
-	Size = UDim2.fromScale(0.23, 0.37),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.25,
+	Position = UDim2.fromScale(0.225, 0.22),
+	Size = UDim2.fromScale(0.24, 0.37),
+	BackgroundColor3 = Ui.NIGHT,
+	BackgroundTransparency = 0.12,
 	Visible = false,
 }, main)
 round(board, 0.08, 3)
@@ -215,65 +318,14 @@ for index = 1, Config.board.rows + 1 do -- l'ultima riga sono io
 		score = text(frame, 0.67, 0.06, 0.32, 0.88),
 	}
 end
-Hud.tradeButton = tradeButton
--- Il pallino rosso: qui c'è qualcosa da fare
-local badge: Frame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.94, 0.06),
-	Size = UDim2.fromScale(0.36, 0.36),
-	BackgroundColor3 = Ui.RED,
-	Visible = false,
-}, rebirthButton)
-round(badge, 0.5, 2.5)
-text(badge, 0.1, 0.1, 0.8, 0.8).Text = "!"
-
--- Le scritte dello spettacolo: il viaggio e il cartellino della scoperta
-local travel: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, gui)
-local travelEra = title(travel, 0.15, 0.06, 0.7, 0.19)
-local travelYears = title(travel, 0.15, 0.72, 0.7, 0.16)
-travelYears.TextColor3 = GOLD
-local dots: { Frame } = {}
-for era in Config.eras do
-	local dot: Frame = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5 + (era - (#Config.eras + 1) / 2) * 0.05, 0.3),
-		Size = UDim2.fromScale(0.05, 0.05),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	}, travel)
-	round(dot, 0.5, 2.5)
-	dots[era] = dot
-end
-local card: Frame = make("Frame", {
-	Name = "Card",
-	Visible = false,
-	BackgroundTransparency = 1,
-	Size = UDim2.fromScale(1, 1),
-}, gui)
-local cardTag: Frame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.045),
-	Size = UDim2.fromScale(0.4, 0.12),
-	BackgroundColor3 = Ui.PINK,
-	Rotation = -2,
-}, card)
-round(cardTag, 0.35, 4)
-Ui.gloss(cardTag, 0.35)
-local cardTagText = title(cardTag, 0.05, 0.14, 0.9, 0.72)
-local cardName = title(card, 0.1, 0.665, 0.8, 0.16)
-local cardSize = text(card, 0.2, 0.825, 0.6, 0.085)
-local cardIncome = text(card, 0.25, 0.915, 0.5, 0.07)
-cardIncome.TextColor3 = Color3.fromHex("7CFF6B")
-
 local save: Rules.Save?
 local friends = 0
 local receivedAt = 0
-local selected = "seed"
+local selected = "lotus"
 local turnThrow: (() -> ())?
-
-Hud.onThrow = nil :: (() -> ())?
-Hud.onBack = nil :: (() -> ())?
-Hud.aiming = false
-Hud.golden = false -- il prossimo lancio è d'oro
+local shownCash = 0 -- la cifra a schermo rincorre quella vera
+local seenMissions = 0 -- missioni finite già viste nella finestra
+local missionDay = 0
 
 type Slot = { stroke: UIStroke, price: TextLabel, button: TextButton }
 local slots: { [string]: Slot } = {}
@@ -286,16 +338,32 @@ function Hud.selected(): string
 	return selected
 end
 
-function Hud.toast(message: string)
-	toastLabel.Text = message
+-- Gli avvisi compaiono uno alla volta e solo a casa: la mira e lo spettacolo restano puliti.
+local toasts: { string } = {}
+local toasting = false
+local function nextToast()
+	if toasting or mode ~= "home" or #toasts == 0 then
+		return
+	end
+	toasting = true
+	toastLabel.Text = table.remove(toasts, 1) :: string
 	toastPill.Visible = true
 	Ui.pop(toastLabel, 0.6)
-	task.delay(4, function()
-		if toastLabel.Text == message then
-			toastLabel.Text = ""
-			toastPill.Visible = false
-		end
+	task.delay(if #toasts > 0 then 2 else 3.5, function()
+		toasting, toastPill.Visible = false, false
+		nextToast()
 	end)
+end
+
+function Hud.toast(message: string)
+	if toastLabel.Text == message and toasting or table.find(toasts, message) then
+		return
+	end
+	table.insert(toasts, message)
+	if #toasts > 4 then
+		table.remove(toasts, 1)
+	end
+	nextToast()
 end
 
 -- Soldi che non bastano: suono sordo e tasto che dice di no.
@@ -310,39 +378,44 @@ function Hud.yearsText(years: number): string
 	return if years == 1 then "1 YEAR AGO" else `{format(years)} YEARS AGO`
 end
 
-local function hint(current: Rules.Save, cash: number): string
-	if Rules.discoveries(current) == 0 then
-		return "Tap THROW! and see what your seed becomes"
+-- Il prossimo passo e il tasto che lo fa, se è in vista.
+local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
+	local found = Rules.discoveries(current)
+	if found == 0 then
+		return "Tap THROW!", throwButton
 	end
-	if current.golden >= 1 and not Hud.golden and Rules.discoveries(current) == 2 then
-		return `Tap GOLDEN: your next throw gets x{Config.goldenLuck} luck!`
+	if current.golden >= 1 and not Hud.golden and found == 2 then
+		return `Tap GOLDEN: your next throw gets x{Config.goldenLuck} luck!`, golden.button
 	end
-	if Rules.discoveries(current) >= Rules.rebirthFinds(current.rebirths) then
-		return "You can REBIRTH: start over with more cash forever!"
+	if found >= Rules.rebirthFinds(current.rebirths) then
+		return "You can REBIRTH: more cash forever!", rebirth.button
 	end
 	local cost = Rules.reachCost(current.reach)
 	if cost and cash >= cost then
-		return "Tap + REACH to throw further back in time!"
+		local more = Rules.toNextAge(current.reach)
+		return if more == 1 then "One more +REACH opens a new age!" else "Tap +REACH to throw further back!",
+			reach.button
 	end
 	for _, object in Config.objects do
 		if not current.objects[object.id] then
 			if cash >= object.price then
-				return `New object ready: tap {string.upper(object.name)}!`
+				return `New object ready: {object.name}!`, slots[object.id].button
 			end
 			break
 		end
 	end
-	local reach = Rules.reach(current.reach)
-	for era = math.ceil(reach - 1e-9), 1, -1 do
+	local far = Rules.reach(current.reach)
+	for era = math.ceil(far - 1e-9), 1, -1 do
 		for _, object in Config.objects do
 			if current.objects[object.id] and not current.finds[Rules.key(object.id, Config.eras[era].id)] then
 				local last = Rules.eraFinds(current, era) % Config.set.every == Config.set.every - 1
-				local prize = if last then ` = x{Config.set.bonus} cash for that age!` else ""
-				return `Not found yet: {object.name} + {Config.eras[era].name}{prize}`
+				local prize = if last then ` = x{Config.set.bonus} cash!` else ""
+				return `Not found yet: {object.name} + {Config.eras[era].name}{prize}`,
+					if object.id ~= selected then slots[object.id].button else nil
 			end
 		end
 	end
-	return "Stop on the white zone of an age for bigger finds!"
+	return "Stop on the white zone of an age for bigger finds!", nil
 end
 
 local shownIcon = ""
@@ -350,8 +423,8 @@ local function drawSlots(current: Rules.Save)
 	for _, object in Config.objects do
 		local slot = slots[object.id]
 		local owned = current.objects[object.id] == true
-		slot.price.Text = if owned then object.name else `${format(object.price)}`
-		slot.button.BackgroundColor3 = if object.id == selected then GOLD elseif owned then PURPLE else GREY
+		slot.price.Text = if owned then object.name else `${(string.gsub(format(object.price), "%.0", ""))}`
+		slot.button.BackgroundColor3 = if object.id == selected then GOLD elseif owned then Ui.BLUE else GREY
 		slot.stroke.Color = if object.id == selected then WHITE else DARK
 		Ui.thickness(slot.stroke, if object.id == selected then 4 else 3)
 	end
@@ -361,7 +434,7 @@ local function drawSlots(current: Rules.Save)
 		if old then
 			old:Destroy()
 		end
-		local _, turn = icon(throwIcon, Artifacts.objects[selected])
+		local _, turn = icon(throwIcon, selected)
 		turnThrow = turn
 		Ui.pop(throwIcon, 0.3)
 	end
@@ -369,15 +442,15 @@ end
 
 local function drawGolden(current: Rules.Save)
 	Hud.golden = Hud.golden and current.golden >= 1
-	goldenButton.Visible = current.golden >= 1 and Rules.discoveries(current) >= 1
-	goldenButton.BackgroundColor3 = if Hud.golden then GOLD else PURPLE
-	goldenCount.Text = `⭐ x{current.golden}`
-	goldenState.Text = if Hud.golden then "ON!" else `luck x{Config.goldenLuck}`
+	golden.button.Visible = current.golden >= 1 and Rules.discoveries(current) >= 1
+	golden.button.BackgroundColor3 = if Hud.golden then Ui.PINK else PURPLE
+	golden.caption.Text = if Hud.golden then "ON!" else "GOLDEN"
+	setGoldenCount(tostring(current.golden))
 	throwButton.BackgroundColor3 = if Hud.golden then Ui.PINK else GOLD
 end
 
 function Hud.toggleGolden()
-	if save and save.golden >= 1 and goldenButton.Visible and main.Visible and not Ui.isPanelOpen() then
+	if save and save.golden >= 1 and golden.button.Visible and mode == "home" and not Ui.isPanelOpen() then
 		Hud.golden = not Hud.golden
 		drawGolden(save)
 		if Hud.golden then
@@ -387,7 +460,28 @@ function Hud.toggleGolden()
 		end
 	end
 end
-goldenButton.Activated:Connect(Hud.toggleGolden)
+golden.button.Activated:Connect(Hud.toggleGolden)
+
+-- AUTO: si accende sul tasto; si spegne toccandolo, aprendo una finestra o cominciando uno scambio.
+function Hud.setAuto(on: boolean)
+	Hud.auto = on
+	auto.button.BackgroundColor3 = if on then GREEN else Ui.RED
+	auto.caption.Text = if on then "ON!" else "AUTO"
+	auto.icon.Rotation = 0
+	autoStop.Visible = on and mode ~= "home"
+end
+auto.button.Activated:Connect(function()
+	Hud.setAuto(not Hud.auto)
+	Ui.pop(auto.button, 0.8)
+end)
+autoStop.Activated:Connect(function()
+	Hud.setAuto(false)
+end)
+Ui.onOpen = function()
+	Hud.setAuto(false)
+end
+
+Hud.news = News.show
 
 local ranks: { Rules.Rank } = {}
 local boardShown: boolean? -- la prima volta lo dice il salvataggio, poi decide il tasto
@@ -405,18 +499,20 @@ end
 local function drawBoard(current: Rules.Save): number?
 	local me = { userId = player.UserId, score = Rules.score(current), name = player.DisplayName }
 	local list, place = Rules.ranking(ranks, me)
-	topButton.Visible = Rules.discoveries(current) >= 1 or current.rebirths >= 1
-	board.Visible = topButton.Visible and boardShown == true
-	topPlace.Text = if place then `#{place}` else `{Config.board.size}+`
+	Boards.show(list, place, me) -- i tabelloni nel mondo
+	ranking.button.Visible = Rules.discoveries(current) >= 1 or current.rebirths >= 1
+	board.Visible = ranking.button.Visible and boardShown == true
+	local rank = if place then `#{place}` else `{Config.board.size}+`
+	ranking.caption.Text = `TOP {rank}`
 	for index = 1, Config.board.rows do
-		local rank, row = list[index], boardRows[index]
-		row.frame.Visible = rank ~= nil
-		if rank then
-			drawRow(row, ({ "🥇", "🥈", "🥉" })[index] or tostring(index), rank.name, rank.score)
+		local other, row = list[index], boardRows[index]
+		row.frame.Visible = other ~= nil
+		if other then
+			drawRow(row, ({ "🥇", "🥈", "🥉" })[index] or tostring(index), other.name, other.score)
 			row.frame.BackgroundTransparency = if index == place then 0.55 else 1
 		end
 	end
-	drawRow(boardRows[Config.board.rows + 1], topPlace.Text, "YOU", me.score)
+	drawRow(boardRows[Config.board.rows + 1], rank, "YOU", me.score)
 	return place
 end
 
@@ -429,12 +525,12 @@ Net.Board.OnClientEvent:Connect(function(newRanks: { Rules.Rank })
 	if place and announced and place < announced then
 		Hud.toast(`You are now #{place} in the world!`)
 		Sound.play("jackpot", 1.3)
-		Ui.pop(topButton, 1.4)
+		Ui.pop(ranking.button, 1.4)
 	end
 	announced = place or announced
 end)
 
-topButton.Activated:Connect(function()
+ranking.button.Activated:Connect(function()
 	if save then
 		boardShown = not boardShown
 		Net.Board:FireServer(boardShown)
@@ -450,21 +546,30 @@ topButton.Activated:Connect(function()
 	end
 end)
 
-local function drawMissions(current: Rules.Save)
-	missionButton.Visible = Rules.discoveries(current) >= 1
-	local nearest: Config.Mission?
-	local best = -1
+local function missionsDone(current: Rules.Save): number
+	local done = 0
 	for _, mission in Rules.missions(current.daily.day) do
-		local done = (current.daily.counts[mission.id] or 0) / mission.goal
-		if done < 1 and done > best then
-			nearest, best = mission, done
-		end
+		done += if (current.daily.counts[mission.id] or 0) >= mission.goal then 1 else 0
 	end
-	missionFill.Size = UDim2.fromScale(if nearest then best else 1, 1)
-	missionFill.Visible = best ~= 0
-	missionLabel.Text = if nearest
-		then `🎯 {nearest.text}  {current.daily.counts[nearest.id] or 0}/{nearest.goal}`
-		else "🎯 All missions done today!"
+	return done
+end
+
+local function drawMissions(current: Rules.Save)
+	missions.button.Visible = Rules.discoveries(current) >= 1
+	local done = missionsDone(current)
+	if missionDay ~= current.daily.day then
+		missionDay, seenMissions = current.daily.day, if missionDay == 0 then done else 0
+	end
+	setMissionBadge(if done > seenMissions then tostring(done - seenMissions) else "")
+end
+
+local function drawBadges(current: Rules.Save)
+	local new = Book.countUnseen()
+	setBookBadge(if new > 0 then tostring(new) else "")
+	local share = Rules.discoveries(current) / Rules.rebirthFinds(current.rebirths)
+	setRebirthBar(math.min(share, 1))
+	setRebirthBadge(if share >= 1 then "!" else "")
+	rebirth.button.BackgroundColor3 = if share >= 1 then GREEN else Ui.PINK
 end
 
 function Hud.setState(newSave: Rules.Save, newFriends: number)
@@ -472,7 +577,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	save, friends, receivedAt = newSave, newFriends, os.clock()
 	Effects.multiplier = Rules.multiplier(newSave, newFriends)
 	if not newSave.objects[selected] then -- dopo una rinascita
-		selected = "seed"
+		selected = "lotus"
 	end
 	drawSlots(newSave)
 	drawGolden(newSave)
@@ -484,19 +589,28 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	for era in Config.eras do
 		Effects.setBonus[era] = Rules.setBonus(Rules.eraFinds(newSave, era))
 	end
-	local toNext = Rules.toNextAge(newSave.reach)
-	reachNext.Text = if toNext then `{toNext} to a new age` else ""
-	local found, needed = Rules.discoveries(newSave), Rules.rebirthFinds(newSave.rebirths)
-	rebirthCount.Text = `{math.min(found, needed)}/{needed}`
-	rebirthButton.BackgroundColor3 = if found >= needed then GREEN else Ui.PINK
-	badge.Visible = found >= needed
-	bookCount.Text = `{found}/{#Config.objects * #Config.eras}`
-	local income = `+${format(Rules.income(newSave, friends))}/s`
-	incomeLabel.Text = if friends > 0
-		then `{income}  (friends +{math.round(friends * Config.friendBonus * 100)}%)`
-		else income
+	if old then
+		if newSave.rebirths > old.rebirths then
+			table.clear(Book.unseen)
+		end
+		for key in newSave.finds do
+			if not old.finds[key] then
+				Book.unseen[key] = true
+			end
+		end
+	end
+	drawBadges(newSave)
+	auto.button.Visible = Rules.discoveries(newSave) >= 1
+	change(incomeLabel, `+${format(Rules.income(newSave, friends))}/s`)
+	change(reachLabel, `{format(Rules.aim(newSave.reach, 1).years)} years`)
+	change(friendsLabel, `+{math.round(friends * Config.friendBonus * 100)}% friends`)
 	if not old then
+		shownCash = newSave.cash
 		return
+	end
+	if newSave.cash < old.cash then -- si è speso: la cifra salta subito
+		shownCash = newSave.cash
+		Ui.pop(cashLabel, 1.25, 0.3)
 	end
 	if newSave.rebirths > old.rebirths then
 		Overlay.flash(WHITE, 1.2)
@@ -506,13 +620,13 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	elseif newSave.reach > old.reach then
 		Sound.play("buy")
 		Effects.celebrate(GREEN)
-		Ui.pop(reachButton, 1.3)
+		Ui.pop(reach.button, 1.3)
 	elseif newSave.objects[selected] and not old.objects[selected] then
 		Sound.play("found")
 		Effects.celebrate(GOLD)
 	end
 	if newSave.golden > old.golden then
-		Ui.pop(goldenButton, 1.4)
+		Ui.pop(golden.button, 1.4)
 	end
 	for era, info in Config.eras do
 		local bonus = Rules.setBonus(Rules.eraFinds(newSave, era))
@@ -527,11 +641,10 @@ end
 for index, object in Config.objects do
 	local slotButton = button(belt, object.id, UDim2.new(), UDim2.new(), GREY)
 	slotButton.LayoutOrder = index
-	local viewport = icon(slotButton, Artifacts.objects[object.id])
-	viewport.Size = UDim2.fromScale(1, 0.75)
+	icon(slotButton, object.id, nil, 0.78)
 	slots[object.id] = {
 		stroke = slotButton:FindFirstChildOfClass("UIStroke") :: UIStroke,
-		price = text(slotButton, 0.05, 0.68, 0.9, 0.3),
+		price = text(slotButton, 0.02, 0.69, 0.96, 0.28),
 		button = slotButton,
 	}
 	local function choose()
@@ -546,10 +659,10 @@ for index, object in Config.objects do
 		end
 	end
 	slotButton.Activated:Connect(choose)
-	UserInputService.InputBegan:Connect(function(input, processed) -- su PC: tasti da 1 a 6
+	UserInputService.InputBegan:Connect(function(input, processed) -- su PC: tasti da 1 a 8
 		if
 			not processed
-			and main.Visible
+			and mode == "home"
 			and not Ui.isPanelOpen()
 			and input.KeyCode.Value == Enum.KeyCode.Zero.Value + index
 		then
@@ -558,10 +671,10 @@ for index, object in Config.objects do
 	end)
 end
 
-reachButton.Activated:Connect(function()
+reach.button.Activated:Connect(function()
 	local cost = save and Rules.reachCost(save.reach)
 	if cost and Hud.cash() < cost then
-		refuse(reachButton, cost)
+		refuse(reach.button, cost)
 	else
 		Net.BuyReach:FireServer()
 	end
@@ -580,23 +693,28 @@ backButton.Activated:Connect(function()
 	end
 end)
 
-rebirthButton.Activated:Connect(function()
+rebirth.button.Activated:Connect(function()
 	if not save then
 		return
 	end
 	local current = save
 	local found, needed = Rules.discoveries(current), Rules.rebirthFinds(current.rebirths)
 	local bonus = 1 + Config.rebirth.cashBonus * current.rebirths
-	local panel, close = Ui.panel("RebirthPanel", "REBIRTH")
-	local get = text(panel, 0.06, 0.16, 0.88, 0.15)
-	get.Text = `YOU GET: x{bonus + Config.rebirth.cashBonus} cash forever (now x{bonus})`
-	get.TextColor3 = GOLD
-	text(panel, 0.06, 0.34, 0.88, 0.15).Text = "YOU START OVER: cash, reach, objects and all your finds go away"
-	text(panel, 0.06, 0.52, 0.88, 0.12).Text = `Finds needed: {found}/{needed}`
+	local panel, close = Ui.panel("RebirthPanel", "REBIRTH", Ui.PINK, "icon_rebirth", "🌀")
+	local now = title(panel, 0.05, 0.2, 0.38, 0.25)
+	now.Text = `x{bonus}`
+	title(panel, 0.43, 0.23, 0.14, 0.18).Text = "▶"
+	local later = title(panel, 0.57, 0.17, 0.38, 0.31)
+	later.Text, later.TextColor3 = `x{bonus + Config.rebirth.cashBonus}`, GOLD
+	local forever = text(panel, 0.2, 0.46, 0.6, 0.09)
+	forever.Text, forever.TextColor3 = "CASH FOREVER", Ui.LIME
+	text(panel, 0.05, 0.57, 0.9, 0.08).Text = "You start over: cash, reach, objects and all your finds go away"
+	Ui.bar(panel, 0.05, 0.7, 0.43, 0.12, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
+	text(panel, 0.05, 0.85, 0.43, 0.08).Text = `Rebirths so far: {current.rebirths}`
 	local ready = found >= needed
 	local confirm =
-		button(panel, "Confirm", UDim2.fromScale(0.3, 0.72), UDim2.fromScale(0.4, 0.2), if ready then GREEN else GREY)
-	text(confirm, 0.06, 0.15, 0.88, 0.7).Text = if ready then "REBIRTH NOW" else "NOT YET"
+		button(panel, "Confirm", UDim2.fromScale(0.53, 0.7), UDim2.fromScale(0.42, 0.24), if ready then GREEN else GREY)
+	title(confirm, 0.06, 0.15, 0.88, 0.7).Text = if ready then "REBIRTH NOW" else "NOT YET"
 	confirm.Activated:Connect(function()
 		if ready then
 			Net.Rebirth:FireServer()
@@ -605,37 +723,45 @@ rebirthButton.Activated:Connect(function()
 	end)
 end)
 
-missionButton.Activated:Connect(function()
+local MISSION_ICONS: { [string]: string } = {
+	throws = "icon_reach",
+	perfect = "icon_missions",
+	big = "icon_museum",
+	streak = "icon_luck",
+	marks = "icon_golden",
+}
+missions.button.Activated:Connect(function()
 	if not save then
 		return
 	end
 	local current = save
-	local panel = Ui.panel("MissionsPanel", "TODAY")
+	local panel = Ui.panel("MissionsPanel", "TODAY'S QUESTS", Ui.ORANGE, "icon_missions", "🎯")
+	seenMissions = missionsDone(current)
+	drawMissions(current)
+	local remaining = 86400 - workspace:GetServerTimeNow() % 86400
+	left(text(panel, 0.03, 0.175, 0.94, 0.08)).Text =
+		`New quests and {Config.daily.gift} golden throws in {remaining // 3600}h {remaining % 3600 // 60}m`
 	for index, mission in Rules.missions(current.daily.day) do
 		local count = current.daily.counts[mission.id] or 0
+		local done = count >= mission.goal
 		local row = make("Frame", {
-			Position = UDim2.fromScale(0.04, 0.16 + (index - 1) * 0.185),
-			Size = UDim2.fromScale(0.92, 0.165),
-			BackgroundColor3 = DARK,
-			BackgroundTransparency = 0.35,
+			Position = UDim2.fromScale(0.025, 0.275 + (index - 1) * 0.195),
+			Size = UDim2.fromScale(0.95, 0.18),
+			BackgroundColor3 = Ui.SLATE,
 		}, panel)
-		round(row, 0.25, 2.5)
-		local fill = make("Frame", {
-			Size = UDim2.fromScale(count / mission.goal, 1),
-			BackgroundColor3 = if count >= mission.goal then GREEN else Ui.PINK,
-			BackgroundTransparency = 0.3,
-			Visible = count > 0,
-		}, row)
-		round(fill, 0.25)
-		left(text(row, 0.03, 0.2, 0.56, 0.6)).Text = `{mission.text}  {count}/{mission.goal}`
-		local prize = text(row, 0.62, 0.2, 0.35, 0.6)
-		prize.Text = if count >= mission.goal then "DONE!" else `+{Config.daily.reward} golden throws`
-		prize.TextColor3 = GOLD
+		round(row, 0.18, 2.5)
+		Ui.ramp(row)
+		Ui.sticker(row, MISSION_ICONS[mission.id] or "icon_missions", "🎯", 0.05, 0.5, 0.95)
+		left(text(row, 0.11, 0.08, 0.56, 0.42)).Text = mission.text
+		Ui.bar(row, 0.11, 0.56, 0.56, 0.32, if done then GREEN else Ui.PINK)(
+			count / mission.goal,
+			if done then "DONE!" else `{count}/{mission.goal}`
+		)
+		local prize = title(row, 0.7, 0.18, 0.27, 0.64)
+		prize.Text = if done then "✔" else `+{Config.daily.reward} GOLDEN`
+		prize.TextColor3 = if done then Ui.LIME else GOLD
 	end
-	local remaining = 86400 - workspace:GetServerTimeNow() % 86400
-	text(panel, 0.04, 0.72, 0.92, 0.1).Text =
-		`GOLDEN THROW: luck x{Config.goldenLuck}. You get {Config.daily.gift} every day you play`
-	text(panel, 0.04, 0.84, 0.92, 0.09).Text = `New missions and gift in {remaining // 3600}h {remaining % 3600 // 60}m`
+	text(panel, 0.03, 0.875, 0.94, 0.08).Text = `A GOLDEN THROW makes your luck x{Config.goldenLuck}`
 end)
 
 -- Codici regalo: si scrive, il server risponde
@@ -645,12 +771,12 @@ Net.Code.OnClientEvent:Connect(function(won: boolean, message: string)
 		answer(won, message)
 	end
 end)
-codesButton.Activated:Connect(function()
-	local panel = Ui.panel("CodesPanel", "CODES")
+codes.button.Activated:Connect(function()
+	local panel = Ui.panel("CodesPanel", "CODES", GREEN, "icon_codes", "🎁")
 	local field: TextBox = make("TextBox", { -- in alto: sul telefono la tastiera copre la metà di sotto
 		Name = "CodeBox",
-		Position = UDim2.fromScale(0.08, 0.18),
-		Size = UDim2.fromScale(0.84, 0.2),
+		Position = UDim2.fromScale(0.08, 0.2),
+		Size = UDim2.fromScale(0.84, 0.19),
 		BackgroundColor3 = WHITE,
 		Font = Enum.Font.FredokaOne,
 		TextScaled = true,
@@ -670,7 +796,7 @@ codesButton.Activated:Connect(function()
 	field:GetPropertyChangedSignal("Text"):Connect(function()
 		field.Text = string.upper(string.sub(field.Text, 1, Config.codes.maxLength))
 	end)
-	local redeem = button(panel, "Redeem", UDim2.fromScale(0.29, 0.43), UDim2.fromScale(0.42, 0.2), GREEN)
+	local redeem = button(panel, "Redeem", UDim2.fromScale(0.29, 0.44), UDim2.fromScale(0.42, 0.2), GREEN)
 	title(redeem, 0.06, 0.16, 0.88, 0.66).Text = "REDEEM"
 	local result = title(panel, 0.05, 0.67, 0.9, 0.13)
 	result.Name = "Result"
@@ -707,91 +833,49 @@ codesButton.Activated:Connect(function()
 	end)
 end)
 
--- Libro delle scoperte: si costruisce quando si apre
-local function odds(outcomes: { EconomyMath.WeightedOutcome }): string
-	local percents = EconomyMath.oddsPercent(outcomes)
-	local list = {}
-	for _, outcome in outcomes do
-		local percent = percents[outcome.id]
-		table.insert(list, string.format(if percent < 1 then "%s %.3f%%" else "%s %.1f%%", outcome.id, percent))
-	end
-	return table.concat(list, ", ")
-end
-
-local function openBook(current: Rules.Save)
-	local panel = Ui.panel("BookPanel", `TIME BOOK  {Rules.discoveries(current)}/{#Config.objects * #Config.eras}`)
-	local list: ScrollingFrame = make("ScrollingFrame", {
-		Position = UDim2.fromScale(0.02, 0.14),
-		Size = UDim2.fromScale(0.96, 0.76),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 8,
-	}, panel)
-	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	local reach = Rules.reach(current.reach)
-	for era, info in Config.eras do
-		local row = make("Frame", {
-			LayoutOrder = era,
-			Size = UDim2.fromScale(0.98, 0.4),
-			BackgroundColor3 = Color3.fromHex(info.color),
-		}, list)
-		round(row, 0.1)
-		text(row, 0.01, 0.08, 0.13, 0.5).Text = if era - 1 < reach then info.name else "???"
-		local count = Rules.eraFinds(current, era)
-		text(row, 0.01, 0.6, 0.13, 0.3).Text = `{count}/{#Config.objects}  x{Rules.setBonus(count)}`
-		for index, object in Config.objects do
-			local cell = make("Frame", {
-				Position = UDim2.fromScale(0.15 + (index - 1) * 0.141, 0.05),
-				Size = UDim2.fromScale(0.135, 0.9),
-				BackgroundColor3 = DARK,
-				BackgroundTransparency = 0.35,
-			}, row)
-			round(cell, 0.1)
-			local key = Rules.key(object.id, info.id)
-			local find = current.finds[key]
-			if find then
-				Ui.find(cell, key, find.size, find.mark, 0.66)
-			else
-				text(cell, 0.05, 0.05, 0.9, 0.6).Text = "?"
-				text(cell, 0.05, 0.68, 0.9, 0.28).Text = object.name
-			end
-		end
-	end
-	text(panel, 0.02, 0.915, 0.96, 0.065).Text =
-		`{Config.set.every} finds of one age: its cash x{Config.set.bonus}. New find: +{Config.discoveryBonus * 100}% cash. Copy: +{Config.copyBonus * 100}%. Scroll for the odds`
-	local footer = text(list, 0, 0, 0.98, 1.1) -- dentro la lista: anche sul telefono si legge
-	footer.LayoutOrder = #Config.eras + 1
-	local lines = {
-		"The rarer a find is, the more LUCK helps. LUCK multiplies these together:",
-		`PERFECT x2, then x3, x4... up to x{1 + Config.maxStreak} when you hit it in a row`,
-		`🍀 lucky age of the day x{Config.hotEraLuck}, golden throw x{Config.goldenLuck}, TIME STORM x{Config.events[1].luck}`,
-	}
-	for _, luck in
-		{ 1, 2, 6, 60, (1 + Config.maxStreak) * Config.hotEraLuck * Config.goldenLuck * Config.events[1].luck }
-	do
-		table.insert(lines, `LUCK x{luck}: {odds(Rules.sizeOutcomes(luck))}`)
-		table.insert(lines, odds(Rules.markOutcomes(luck)))
-	end
-	table.insert(lines, `"1 in N" on a find is how rare it is at LUCK x1`)
-	footer.Text = table.concat(lines, "\n")
-end
-
-bookButton.Activated:Connect(function()
+book.button.Activated:Connect(function()
 	if save then
-		openBook(save)
+		Book.open(save, Rules.multiplier(save, friends))
+		drawBadges(save)
 	end
 end)
 
 -- "home" la schermata normale, "aim" solo la mira, "show" solo lo spettacolo.
-function Hud.setMode(mode: "home" | "aim" | "show")
-	Hud.aiming = mode == "aim"
-	main.Visible, aimPanel.Visible = mode == "home", mode == "aim"
-	travel.Visible, card.Visible = false, false
-	if mode == "home" then
+function Hud.setMode(new: "home" | "aim" | "show")
+	local from = mode
+	mode = new
+	Hud.aiming = new == "aim"
+	aimPanel.Visible = new == "aim"
+	autoStop.Visible = Hud.auto and new ~= "home"
+	News.setHome(new == "home")
+	toastPill.Visible = toasting and new == "home"
+	nextToast()
+	if new == "home" then
+		main.Visible = true
+		throwSweep()
+	end
+	if (from == "home") ~= (new == "home") then
+		for _, each in groups do
+			local goal = if new == "home" then each.home else each.away
+			local seconds, style = 0.2, Enum.EasingStyle.Quad
+			if new == "home" then
+				each.frame.Position = each.away
+				seconds, style = 0.4, Enum.EasingStyle.Back
+			end
+			Ui.tween(each.frame, seconds, style, { Position = goal })
+		end
+		if new ~= "home" then
+			board.Visible, arrow.Visible = false, false
+			task.delay(0.2, function()
+				main.Visible = mode == "home"
+			end)
+		elseif save then
+			drawBoard(save)
+		end
+	end
+	if new == "home" then
 		Ui.pop(throwButton, 0.7)
-	elseif mode == "aim" and save then
+	elseif new == "aim" and save then
 		TimeBar.open(save, selected)
 		strikeLabel.Visible = false
 		launchLabel.Visible, backButton.Visible = true, true
@@ -822,52 +906,9 @@ function Hud.strike(pressedAt: number): boolean
 	return aim.perfect
 end
 
-function Hud.travel(era: number, years: number, isNew: boolean)
-	travel.Visible = true
-	travelYears.Text = Hud.yearsText(math.floor(years))
-	if isNew then
-		local info = Config.eras[era]
-		travelEra.Text = info.name
-		travelEra.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.25)
-		Ui.pop(travelEra, 1.4, 0.3)
-		for index, dot in dots do
-			dot.BackgroundColor3 = if index <= era then Color3.fromHex(Config.eras[index].color) else DARK
-		end
-		Ui.pop(dots[era], 2.2, 0.3)
-	end
-end
-
-function Hud.hideTravel()
-	travel.Visible = false
-end
-
-function Hud.showCard(throw: Net.Throw)
-	local era = Config.eras[throw.era]
-	local rare = Rules.title(throw.size, throw.mark)
-	local color = Color3.fromHex(Rules.color(throw.size, throw.mark))
-	cardTagText.Text = if throw.isNew then "NEW DISCOVERY!" elseif throw.full then "RARE!" else `COPY x{throw.copies}`
-	cardTag.BackgroundColor3 = if throw.isNew then Ui.PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
-	cardName.Text = Artifacts.finds[Rules.key(throw.object, era.id)].name
-	cardName.TextColor3 = color:Lerp(WHITE, 0.25)
-	cardSize.Text = if rare == "" then era.name else `{rare}!  1 in {format(math.round(throw.rarity))}`
-	cardSize.TextColor3 = color
-	-- `save` è ancora quello di prima del lancio: se taglia o segno migliorano, il reperto rende di più
-	local old = save and save.finds[Rules.key(throw.object, era.id)]
-	local gain = if old
-		then math.max(Config.sizes[throw.size].income / Config.sizes[old.size].income, 1) * math.max(
-			Config.marks[throw.mark].income / Config.marks[old.mark].income,
-			1
-		)
-		else 1
-	cardIncome.Text = if throw.isNew
-		then `+{Config.discoveryBonus * 100}% cash forever`
-		elseif gain > 1 then `UPGRADE! This find now earns x{format(gain)}`
-		else `+{Config.copyBonus * 100}% for this find`
-	card.Visible = true
-	Ui.pop(cardTag, 0.2)
-	Ui.pop(cardName, 2, 0.35)
-	Ui.pop(cardSize, 0.2, 0.6)
-	Ui.pop(cardIncome, 0.2, 0.8)
+-- Il reperto com'era prima del lancio in corso: lo stato nuovo arriva solo alla fine dello spettacolo.
+function Hud.find(throw: Net.Throw): Rules.Find?
+	return if save then save.finds[Rules.key(throw.object, Config.eras[throw.era].id)] else nil
 end
 
 local function drawAim(current: Rules.Save, time: number)
@@ -885,40 +926,87 @@ local function drawAim(current: Rules.Save, time: number)
 	launchLabel.Rotation = math.sin(time * 5) * 1.5
 end
 
-RunService.RenderStepped:Connect(function()
+-- Le scritte che cambiano piano: quattro volte al secondo bastano.
+local nextSlow, nextSweep = 0, 0
+local hintTarget: GuiObject?
+local function slowDraw(current: Rules.Save, cash: number)
+	local now = workspace:GetServerTimeNow()
+	local event, active, seconds = Rules.eventAt(now)
+	eventLabel.Text = if active then `{event.name}! {string.upper(event.text)}` else `{event.name} IN`
+	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.25) else WHITE
+	eventClock.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
+	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK
+	change(luckStat, `x{Rules.luck(current.streak, false, if active then event.luck else 1, Hud.golden)} luck`)
+	local words, target = hint(current, cash)
+	hintLabel.Text = string.upper(words)
+	hintTarget = if target and target.Visible then target else nil
+	arrow.Visible = hintTarget ~= nil
+end
+
+RunService.RenderStepped:Connect(function(step)
 	local time = os.clock()
+	if Hud.auto and autoStop.Visible and not Ui.calm() then
+		autoStopIcon.Rotation = time * 200 % 360
+	end
 	if save and Hud.aiming then
 		drawAim(save, time)
 	elseif aimPanel.Visible then
 		TimeBar.settle()
 	end
-	if not save or not main.Visible then
+	if not save or mode ~= "home" then
 		return
 	end
-	local cash = Hud.cash()
-	cashLabel.Text = `${format(cash)}`
+	local cash, calm = Hud.cash(), Ui.calm()
+	shownCash += (cash - shownCash) * math.min(1, step * 8)
+	cashLabel.Text = `${format(if math.abs(cash - shownCash) < cash * 0.002 then cash else shownCash)}`
 	local cost = Rules.reachCost(save.reach)
 	local canReach = cost ~= nil and cash >= cost
 	reachPrice.Text = if cost then `${format(cost)}` else "MAX"
-	reachButton.BackgroundColor3 = if canReach then GREEN else GREY
-	if canReach then -- si agita: c'è da comprare
-		reachButton.Rotation = math.sin(time * 9) * 2.5 * math.max(0, math.sin(time * 1.5))
-	end
+	reach.button.BackgroundColor3 = if canReach then GREEN else GREY
+	reach.button.Rotation = if canReach and not calm -- si agita: c'è da comprare
+		then math.sin(time * 9) * 2.5 * math.max(0, math.sin(time * 1.5))
+		else reach.button.Rotation * 0.9
 	for _, object in Config.objects do
 		if not save.objects[object.id] then
 			slots[object.id].button.BackgroundColor3 = if cash >= object.price then GREEN else GREY
 		end
 	end
-	local now = workspace:GetServerTimeNow()
-	local event, active, seconds = Rules.eventAt(now)
-	local clock = string.format("%d:%02d", seconds // 60, seconds % 60)
-	eventLabel.Text = if active then `⚡ {event.name}! {event.text}  {clock}` else `⏰ {event.name} in {clock}`
-	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.4) else WHITE
+	if time > nextSlow then
+		nextSlow = time + 0.25
+		slowDraw(save, cash)
+	end
+	if hintTarget then
+		local at, size = hintTarget.AbsolutePosition - gui.AbsolutePosition, hintTarget.AbsoluteSize
+		local bounce = if calm then 0 else math.abs(math.sin(time * 5)) * arrow.AbsoluteSize.Y * 0.3
+		local gap = arrow.AbsoluteSize.Y * 0.42 + bounce
+		local center = at + size / 2
+		if hintTarget:IsDescendantOf(column) then
+			arrow.Rotation = 90
+			arrow.Position = UDim2.fromOffset(at.X + size.X + gap, center.Y)
+		elseif hintTarget:IsDescendantOf(belt) then
+			arrow.Rotation = -90
+			arrow.Position = UDim2.fromOffset(at.X - gap, center.Y)
+		else
+			arrow.Rotation = 0
+			arrow.Position = UDim2.fromOffset(center.X, at.Y - gap)
+		end
+	end
+	if calm then
+		return
+	end
 	if turnThrow then
 		turnThrow()
 	end
-	throwIcon.Rotation = math.sin(time * 4) * 7
-	hintLabel.Text = hint(save, cash)
+	throwIcon.Rotation = math.sin(time * 2.6) * 9
+	throwIcon.Position = UDim2.fromScale(0.13, 0.4 + math.sin(time * 5.2) * 0.04)
+	throwText.Rotation = math.sin(time * 2.6 + 1) * 1.2
+	if Hud.auto then
+		auto.icon.Rotation = time * 200 % 360
+	end
+	if time > nextSweep then
+		nextSweep = time + 4
+		throwSweep()
+	end
 end)
 
 return Hud

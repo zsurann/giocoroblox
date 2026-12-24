@@ -1,0 +1,458 @@
+--!strict
+-- Le scritte dello spettacolo: epoca, anni e fortuna durante il viaggio, le sfere da prendere al volo,
+-- il conto "1 in N" che sale prima del colpo di scena e il nome del reperto.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Effects = require(script.Parent.Effects)
+local Meshes = require(ReplicatedStorage.Shared.Meshes)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Overlay = require(script.Parent.Overlay)
+local Rules = require(ReplicatedStorage.Shared.Rules)
+local Sound = require(script.Parent.Sound)
+local Ui = require(script.Parent.Ui)
+
+local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
+local DARK, GOLD, PINK, WHITE = Ui.DARK, Ui.GOLD, Ui.PINK, Ui.WHITE
+local RULER_TICKS = 25
+local PRAISE = {
+	"GOT IT!",
+	"TICK-TOCK!",
+	"RIGHT ON TIME!",
+	"TIMELESS!",
+	"CLOCKBREAKER!",
+	"TIME MASTER!",
+	"ETERNAL!",
+	"PERFECT TRIP!",
+}
+-- Le parole della fortuna, da "1 su `from`" in su
+type Tier = { from: number, word: string, color: Color3 }
+local TIERS: { Tier } = {
+	{ from = 1, word = "", color = WHITE },
+	{ from = 10, word = "GOOD TIMES!", color = Color3.fromHex("7CFF6B") },
+	{ from = 100, word = "TIME OF YOUR LIFE!", color = Color3.fromHex("FF6FB5") },
+	{ from = 1000, word = "ONCE IN A CENTURY!", color = Color3.fromHex("C77DFF") },
+	{ from = 10000, word = "ONCE IN A MILLENNIUM!", color = Color3.fromHex("FFC629") },
+	{ from = 100000, word = "ONCE IN ALL OF TIME!", color = Color3.fromHex("5CF4FF") },
+}
+
+local TripHud = {}
+
+local function layer(name: string): Frame
+	return make("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Visible = false,
+	}, Ui.gui)
+end
+
+-- Il viaggio
+local trip = layer("Trip")
+local eraLabel = title(trip, 0.2, -0.02, 0.6, 0.12)
+local track: Frame = make("Frame", {
+	BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.3, 0.115),
+	Size = UDim2.fromScale(0.4, 0.034),
+}, trip)
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0.012, 0),
+	HorizontalFlex = Enum.UIFlexAlignment.Fill,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, track)
+local fills: { Frame } = {}
+for era, info in Config.eras do
+	local segment: Frame = make("Frame", {
+		LayoutOrder = era,
+		Size = UDim2.fromScale(0.1, 1),
+		BackgroundColor3 = DARK,
+	}, track)
+	round(segment, 0.5, 2)
+	fills[era] = make("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.15),
+	}, segment)
+	round(fills[era], 0.5)
+end
+
+-- In basso il righello degli anni: le tacche scorrono, il numero corre
+local yearsLabel = title(trip, 0.2, 0.79, 0.6, 0.13)
+local ruler: Frame = make("Frame", {
+	BackgroundTransparency = 1,
+	ClipsDescendants = true,
+	Position = UDim2.fromScale(0.14, 0.92),
+	Size = UDim2.fromScale(0.72, 0.075),
+}, trip)
+make("Frame", { BackgroundColor3 = WHITE, Size = UDim2.new(1, 0, 0.08, 0), ZIndex = 2 }, ruler)
+local ticks: { Frame } = {}
+for index = 1, RULER_TICKS do
+	local tall = index % 5 == 1
+	ticks[index] = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromScale(if tall then 0.006 else 0.0035, if tall then 1 else 0.55),
+		BackgroundColor3 = WHITE,
+	}, ruler)
+end
+local needle: Frame = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.fromScale(0.5, 0),
+	Size = UDim2.fromScale(0.012, 1),
+	BackgroundColor3 = GOLD,
+	ZIndex = 3,
+}, ruler)
+round(needle, 0.5, 1.5)
+
+-- In alto a destra la fortuna, che cresce a ogni sfera
+local luckCard: Frame = make("Frame", {
+	Position = UDim2.fromScale(0.785, 0),
+	Size = UDim2.fromScale(0.21, 0.19),
+	BackgroundColor3 = WHITE,
+}, trip)
+round(luckCard, 0.18, 3)
+make("UIGradient", {
+	Rotation = 90,
+	Color = ColorSequence.new(Color3.fromHex("3B2A80"), Color3.fromHex("170E38")),
+}, luckCard)
+local luckIcon: Frame = make("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.1, 0.5),
+	Size = UDim2.fromScale(1.15, 1.15),
+	SizeConstraint = Enum.SizeConstraint.RelativeYY,
+}, luckCard)
+local turnLuck: (() -> ())?
+if Meshes.models.icon_luck then
+	turnLuck = select(2, Ui.icon(luckIcon, "icon_luck"))
+end
+text(luckCard, 0.32, 0.08, 0.62, 0.3).Text = "TRIP LUCK"
+local luckLabel = title(luckCard, 0.32, 0.36, 0.62, 0.58)
+
+local praise = title(trip, 0.3, 0.175, 0.4, 0.13)
+praise.Rotation = -4
+
+-- Le sfere in vista
+type Orb = { index: number, button: TextButton, closing: UIScale, turn: () -> (), at: number }
+local orbs: { Orb } = {}
+local times: { number } = {} -- quando compaiono quelle che mancano
+local nextOrb = 1
+local caught = 0
+local baseLuck = 1
+local shownEra = 0
+
+local function showLuck()
+	luckLabel.Text = `x{math.round(baseLuck * Rules.orbLuck(caught) * 100) / 100}`
+	luckLabel.TextColor3 = if caught >= 4 then PINK elseif caught > 0 then GOLD else WHITE
+end
+
+-- Schegge di luce che schizzano da un punto dello schermo
+local function sparks(center: UDim2, color: Color3)
+	for index = 1, 12 do
+		local angle = index / 12 * math.pi * 2 + math.random()
+		local spark: Frame = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = center,
+			Size = UDim2.fromScale(0.035, 0.035),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Rotation = 45,
+			BackgroundColor3 = if index % 2 == 0 then WHITE else color,
+			ZIndex = 6,
+		}, trip)
+		local reach = 0.09 + math.random() * 0.08
+		Ui.tween(spark, 0.55, Enum.EasingStyle.Quint, {
+			Position = center + UDim2.fromScale(math.cos(angle) * reach, math.sin(angle) * reach * 1.9),
+			Size = UDim2.fromScale(0, 0),
+			Rotation = 225,
+		})
+		task.delay(0.6, spark.Destroy, spark)
+	end
+end
+
+local function remove(orb: Orb)
+	local at = table.find(orbs, orb)
+	if at then
+		table.remove(orbs, at)
+		orb.button:Destroy()
+	end
+end
+
+local function catch(orb: Orb)
+	if not table.find(orbs, orb) then
+		return
+	end
+	Net.Orb:FireServer(orb.index)
+	sparks(orb.button.Position, Color3.fromHex(Config.eras[orb.index].color))
+	remove(orb)
+	caught += 1
+	showLuck()
+	Ui.pop(luckCard, 1.35, 0.5)
+	praise.Text = PRAISE[math.min(caught, #PRAISE)]
+	praise.TextColor3 = Color3.fromHSV((0.13 + caught * 0.13) % 1, 0.6, 1)
+	praise.Visible = true
+	Ui.pop(praise, 1.9, 0.35)
+	Sound.play("buy", 0.9 + caught * 0.09)
+	Sound.play("sparkle", 1 + caught * 0.06, 0.7)
+	Sound.buzz("hit")
+	Overlay.flash(praise.TextColor3, 0.25, 0.25)
+	Effects.shake = math.max(Effects.shake, 0.7)
+end
+
+local function spawn(index: number, time: number)
+	local side = if index % 2 == 0 then 0.25 else 0.75
+	local spot = UDim2.fromScale(side + math.random(-5, 5) / 100, 0.5 + math.random(-10, 10) / 100)
+	local button: TextButton = make("TextButton", {
+		Name = `Orb{index}`,
+		Text = "",
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = spot,
+		Size = UDim2.fromScale(0.27, 0.27),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.fromHex(Config.eras[index].color),
+		BackgroundTransparency = 0.45,
+		ZIndex = 5,
+	}, trip)
+	round(button, 0.5, 4)
+	local turn = function() end
+	if Meshes.models.orb then
+		turn = select(2, Ui.icon(button, "orb"))
+	end
+	-- l'anello che si stringe: quando tocca la sfera, il tempo è finito
+	local closing: Frame = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+	}, button)
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, closing)
+	make("UIStroke", { Thickness = 3, Color = WHITE }, closing)
+	local scale: UIScale = make("UIScale", { Scale = 1.9 }, closing)
+	local tag = title(button, -0.1, 0.72, 1.2, 0.34)
+	tag.Text = if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		then `E  +{Config.orb.luck * 100}%`
+		else `+{Config.orb.luck * 100}%`
+	tag.TextColor3 = GOLD
+	Ui.pop(button, 0.1, 0.3)
+	local orb: Orb = { index = index, button = button, closing = scale, turn = turn, at = time }
+	table.insert(orbs, orb)
+	button.MouseButton1Down:Connect(function() -- al tocco, non al rilascio: conta il riflesso
+		catch(orb)
+	end)
+	Sound.play("tick", 1.5, 1.4)
+end
+
+-- Il tasto di tastiera e controller: prende la sfera che sta per sparire.
+function TripHud.grab()
+	if orbs[1] then
+		catch(orbs[1])
+	end
+end
+
+function TripHud.start(throw: Net.Throw)
+	for _, orb in table.clone(orbs) do
+		remove(orb)
+	end
+	times = if throw.full then Rules.orbs(throw.era, Rules.show(throw.era, true).tunnel) else {}
+	nextOrb, caught, baseLuck, shownEra = 1, 0, throw.luck, 0
+	showLuck()
+	luckCard.Visible = throw.full
+	praise.Visible = false
+	for _, fill in fills do
+		fill.Size = UDim2.fromScale(0, 1)
+	end
+end
+
+-- Un passo del viaggio (Trip.Move).
+function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number)
+	trip.Visible = true
+	yearsLabel.Text = TripHud.yearsText(math.floor(years))
+	if changed or era ~= shownEra then
+		shownEra = era
+		local info = Config.eras[era]
+		eraLabel.Text = string.upper(info.name)
+		eraLabel.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.3)
+		Ui.pop(eraLabel, 1.7, 0.4)
+		for index, fill in fills do
+			fill.Size = UDim2.fromScale(if index < era then 1 else 0, 1)
+		end
+	end
+	fills[era].Size = UDim2.fromScale(fraction, 1)
+	local run = math.log(math.max(years, 1)) * 3
+	for index, tick in ticks do
+		tick.Position = UDim2.fromScale(((index - 1 - run) / RULER_TICKS) % 1, 0)
+	end
+	if times[nextOrb] and time >= times[nextOrb] then
+		spawn(nextOrb, time)
+		nextOrb += 1
+	end
+	for _, orb in table.clone(orbs) do
+		local left = 1 - (time - orb.at) / Config.orb.seconds
+		if left <= 0 then
+			remove(orb)
+		else
+			orb.closing.Scale = 1 + 0.9 * left
+			orb.button.Rotation = math.sin(time * 9 + orb.index) * 6
+			orb.turn()
+		end
+	end
+	if turnLuck then
+		turnLuck()
+	end
+	luckIcon.Rotation = math.sin(time * 5) * 10
+end
+
+function TripHud.yearsText(years: number): string
+	return `{if years >= 1e6 then EconomyMath.formatNumber(years) else TripHud.commas(years)} YEARS AGO`
+end
+
+function TripHud.commas(value: number): string
+	local digits = string.format("%.0f", value)
+	return (string.gsub(string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,"))), "^,", ""))
+end
+
+-- Il palco: prima il conto delle probabilità, poi il reperto
+local stage = layer("Stage")
+local function sticker(y: number, height: number): { TextLabel } -- scritta da adesivo, con i bordi sfasati ciano e rosa
+	local labels = {}
+	for index, color in { Color3.fromHex("35F0FF"), Color3.fromHex("FF2E7E"), WHITE } do
+		local shift = if index == 1 then 0.004 elseif index == 2 then -0.004 else 0
+		local label = title(stage, 0.1 + shift, y + math.abs(shift), 0.8, height)
+		label.ZIndex = index
+		if index < 3 then
+			label.TextColor3 = color
+			local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
+			stroke.Color = color
+			Ui.thickness(stroke, 5)
+		end
+		labels[index] = label
+	end
+	return labels
+end
+local odds = sticker(-0.01, 0.15)
+local tierLabel = title(stage, 0.15, 0.14, 0.7, 0.115)
+local nameLabel = title(stage, 0.1, -0.02, 0.8, 0.13)
+nameLabel.ZIndex = 4
+local oddsBelow = sticker(0.115, 0.135)
+local tag: Frame = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.29),
+	Size = UDim2.fromScale(0.26, 0.075),
+	Rotation = -3,
+	ZIndex = 5,
+}, stage)
+round(tag, 0.35, 3)
+Ui.gloss(tag, 0.35)
+local tagText = text(tag, 0.06, 0.12, 0.88, 0.76)
+local gainLabel = title(stage, 0.15, 0.87, 0.7, 0.1)
+gainLabel.TextColor3 = Color3.fromHex("7CFF6B")
+
+local function write(labels: { TextLabel }, message: string, color: Color3)
+	for _, label in labels do
+		label.Text = message
+	end
+	labels[3].TextColor3 = color
+end
+local function show(labels: { TextLabel }, visible: boolean)
+	for _, label in labels do
+		label.Visible = visible
+	end
+end
+
+local function tierOf(rarity: number): number
+	local found = 1
+	for index, tier in TIERS do
+		if rarity >= tier.from then
+			found = index
+		end
+	end
+	return found
+end
+
+-- Il viaggio è finito: se il reperto è raro il conto sale fino al colpo di scena, fra `seconds`.
+function TripHud.arrive(throw: Net.Throw, seconds: number)
+	trip.Visible = false
+	for _, orb in table.clone(orbs) do
+		remove(orb)
+	end
+	nameLabel.Visible, tag.Visible, gainLabel.Visible, tierLabel.Visible = false, false, false, false
+	show(odds, false)
+	show(oddsBelow, false)
+	stage.Visible = true
+	if not throw.full or tierOf(throw.rarity) == 1 then
+		return
+	end
+	show(odds, true)
+	task.spawn(function()
+		local reached, ticked = 1, 0
+		Effects.animate(seconds, function(progress, time)
+			if tag.Visible then -- il nome è già arrivato
+				return
+			end
+			local value = throw.rarity ^ math.min(progress / 0.92, 1) ^ 0.85
+			local tier = tierOf(value)
+			write(odds, `1 IN {TripHud.commas(math.round(value))}`, TIERS[tier].color)
+			if tier > reached then
+				reached = tier
+				tierLabel.Text = TIERS[tier].word
+				tierLabel.TextColor3 = TIERS[tier].color
+				tierLabel.Visible = true
+				Ui.pop(tierLabel, 2.2, 0.35)
+				for _, label in odds do
+					Ui.pop(label, 1.4, 0.35)
+				end
+				Overlay.flash(TIERS[tier].color, 0.35, 0.3)
+				Effects.shake = math.max(Effects.shake, 0.3 + tier * 0.2)
+				Sound.play("era", 0.7 + tier * 0.18, 1.3)
+				Sound.buzz("hit")
+			elseif time > ticked + 0.07 then
+				ticked = time
+				Sound.play("tick", 0.8 + progress, 0.7)
+			end
+		end)
+	end)
+end
+
+-- Il colpo di scena: nome, "1 in N" e cosa ci si guadagna. `old` è il reperto com'era prima del lancio.
+function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
+	local key = Rules.key(throw.object, Config.eras[throw.era].id)
+	local rare = Rules.title(throw.size, throw.mark)
+	local color = Color3.fromHex(Rules.color(throw.size, throw.mark))
+	show(odds, false)
+	tierLabel.Visible = false
+	tagText.Text = if throw.isNew then "NEW DISCOVERY!" elseif throw.full then "RARE!" else `COPY x{throw.copies}`
+	tag.BackgroundColor3 = if throw.isNew then PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
+	nameLabel.Text = string.upper(Meshes.names[key])
+	nameLabel.TextColor3 = color:Lerp(WHITE, 0.25)
+	write(
+		oddsBelow,
+		if rare == "" then Config.eras[throw.era].name else `{rare}  1 IN {TripHud.commas(math.round(throw.rarity))}`,
+		color
+	)
+	local gain = if old
+		then math.max(Config.sizes[throw.size].income / Config.sizes[old.size].income, 1) * math.max(
+			Config.marks[throw.mark].income / Config.marks[old.mark].income,
+			1
+		)
+		else 1
+	gainLabel.Text = if throw.isNew
+		then `+{Config.discoveryBonus * 100}% cash forever`
+		elseif gain > 1 then `UPGRADE! This find now earns x{EconomyMath.formatNumber(gain)}`
+		else `+{Config.copyBonus * 100}% for this find`
+	nameLabel.Visible, tag.Visible, gainLabel.Visible = true, true, true
+	show(oddsBelow, true)
+	Ui.pop(nameLabel, 2.2, 0.35)
+	for _, label in oddsBelow do
+		Ui.pop(label, 0.2, 0.55)
+	end
+	Ui.pop(tag, 0.1, 0.7)
+	Ui.pop(gainLabel, 0.2, 0.8)
+end
+
+function TripHud.hide()
+	trip.Visible, stage.Visible = false, false
+end
+
+return TripHud

@@ -1,76 +1,115 @@
 --!strict
--- Trasforma un elenco di pezzi (Artifacts) in un Model ancorato, con il perno a terra.
+-- Monta un modello di Meshes: pezzi ancorati, tinti, con il perno a terra. I pezzi mobili li muove Alive, sul client.
 
-local Artifacts = require("./Artifacts")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
-local MATERIALS: { [string]: Enum.Material } = {
-	Fabric = Enum.Material.Fabric,
-	Glass = Enum.Material.Glass,
-	Ice = Enum.Material.Ice,
-	Metal = Enum.Material.Metal,
-	Neon = Enum.Material.Neon,
-	Sand = Enum.Material.Sand,
-	Slate = Enum.Material.Slate,
-	Wood = Enum.Material.Wood,
+local Meshes = require("./Meshes")
+
+local SHADOW = 3.5 -- sotto questa misura un pezzo non fa ombra: su telefono conta
+
+type Finish = { material: Enum.Material, reflectance: number, transparency: number }
+local FINISHES: { [string]: Finish } = {
+	Paint = { material = Enum.Material.SmoothPlastic, reflectance = 0, transparency = 0 },
+	Metal = { material = Enum.Material.SmoothPlastic, reflectance = 0.18, transparency = 0 },
+	Gem = { material = Enum.Material.Glass, reflectance = 0.12, transparency = 0 },
+	Glass = { material = Enum.Material.Glass, reflectance = 0.1, transparency = 0.6 },
+	Neon = { material = Enum.Material.Neon, reflectance = 0, transparency = 0 },
 }
+FINISHES.Era = FINISHES.Paint
+
+-- Ricolora tenendo i chiari e gli scuri dell'originale: il disegno resta leggibile.
+local function regrade(color: Color3, dark: string, middle: string, light: string): Color3
+	local bright = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+	if bright < 0.5 then
+		return Color3.fromHex(dark):Lerp(Color3.fromHex(middle), bright * 2)
+	end
+	return Color3.fromHex(middle):Lerp(Color3.fromHex(light), bright * 2 - 1)
+end
 
 -- I segni del tempo rifanno il reperto in un'altra materia. L'indice è quello di Config.marks.
-local LOOKS: { [number]: (Color3, number) -> (Color3, Enum.Material, number) } = {
-	[2] = function(color)
-		return color:Lerp(Color3.fromHex("FF9A1F"), 0.72), Enum.Material.Glass, 0
+local LOOKS: { [number]: (Color3, number, string) -> (Color3, string) } = {
+	[2] = function(color, _, kind)
+		return regrade(color, "8A2B00", "FF9A1F", "FFE59A"):Lerp(color, 0.12), if kind == "Neon" then "Neon" else "Gem"
 	end,
-	[3] = function(color)
-		return color:Lerp(Color3.fromHex("8FF0FF"), 0.8), Enum.Material.Glass, 0.25
+	[3] = function(color, _, kind)
+		return regrade(color, "1B3FD0", "45CFFF", "F0FDFF"):Lerp(color, 0.15), if kind == "Neon" then "Neon" else "Gem"
 	end,
-	[4] = function(_, index)
-		local hue = Color3.fromHex(({ "2B1470", "A94DFF", "FF5DCB" })[index % 3 + 1])
-		return hue, if index % 3 == 0 then Enum.Material.SmoothPlastic else Enum.Material.Neon, 0
+	[4] = function(color, index, kind) -- notte viola con le parti di luce accese
+		if kind == "Neon" or index % 4 == 0 then
+			return Color3.fromHex(if index % 2 == 0 then "FF6AD5" else "7DF0FF"), "Neon"
+		end
+		return regrade(color, "1D0F66", "8A45FF", "F3CBFF"), "Metal"
 	end,
 	[5] = function(_, index)
 		if index % 2 == 1 then
-			return Color3.fromHex("0A0A14"), Enum.Material.SmoothPlastic, 0
+			return Color3.fromHex("0A0A14"), "Metal"
 		end
-		return Color3.fromHSV(index * 0.19 % 1, 0.75, 1), Enum.Material.Neon, 0
+		return Color3.fromHSV(index * 0.19 % 1, 0.75, 1), "Neon"
 	end,
 }
 
-local function build(pieces: { Artifacts.Piece }, origin: CFrame, scale: number, mark: number?): Model
+local folder: Instance?
+if RunService:IsClient() then
+	local new = ReplicatedStorage:WaitForChild("Meshes")
+	local deadline = os.clock() + 20
+	while #new:GetChildren() < ((new:GetAttribute("Count") or 0) :: number) and os.clock() < deadline do
+		task.wait()
+	end
+	folder = new
+end
+
+local Builder = {}
+
+-- Il pezzo `index` del modello, a grandezza 1 e nello spazio del modello. Se la mesh non c'è, un blocco della stessa misura.
+function Builder.piece(name: string, index: number): BasePart
+	folder = folder or ReplicatedStorage:FindFirstChild("Meshes")
+	local source = folder and folder:FindFirstChild(`{name}_{index}`)
+	if source then
+		return source:Clone() :: BasePart
+	end
+	local data = Meshes.models[name][index]
+	local block = Instance.new("Part")
+	block.Name = `{name}_{index}`
+	block.Size = Vector3.new(data[5], data[6], data[7])
+	block.CFrame = CFrame.new(data[2], data[3], data[4])
+	block.TopSurface = Enum.SurfaceType.Smooth
+	block.Anchored = true
+	block.CanCollide, block.CanTouch, block.CanQuery = false, false, false
+	return block
+end
+
+function Builder.finish(part: BasePart, kind: string, color: Color3)
+	local finish = FINISHES[kind]
+	part.Color = color
+	part.Material, part.Reflectance, part.Transparency = finish.material, finish.reflectance, finish.transparency
+end
+
+-- `tint` è il colore dei pezzi senza colore proprio (tetti, stendardi, schegge).
+function Builder.build(name: string, origin: CFrame, scale: number, mark: number?, tint: Color3?): Model
 	local model = Instance.new("Model")
+	model.Name = name
 	local look = LOOKS[mark or 1]
-	for index, piece in pieces do
-		local shape, sx, sy, sz, x, y, z, color, material, rx, ry, rz = unpack(piece, 1, 12)
-		local part = if shape == "W" then Instance.new("WedgePart") else Instance.new("Part")
-		local size = Vector3.new(sx, sy, sz) * scale
-		local frame = CFrame.new(x * scale, y * scale, z * scale)
-			* CFrame.Angles(math.rad(rx or 0), math.rad(ry or 0), math.rad(rz or 0))
-		if shape == "S" then
-			-- una Part a palla è solo rotonda: la mesh segue la taglia e permette gli ovali
-			local mesh = Instance.new("SpecialMesh")
-			mesh.MeshType = Enum.MeshType.Sphere
-			mesh.Parent = part
-		elseif shape == "C" then
-			(part :: Part).Shape = Enum.PartType.Cylinder
-			size = Vector3.new(size.Y, size.X, size.Z) -- l'asse del cilindro Roblox è X
-			frame *= CFrame.Angles(0, 0, math.rad(90))
+	for index, data in Meshes.models[name] do
+		local part = Builder.piece(name, index)
+		local kind, hex = string.match(data[1], "(%a+):(%x+)")
+		assert(kind and hex)
+		local color = if kind == "Era" and tint then tint else Color3.fromHex(hex)
+		if look and kind ~= "Glass" then
+			color, kind = look(color, index, kind)
 		end
-		part.Size = size
-		part.CFrame = origin * frame
-		part.Color = Color3.fromHex(color)
-		part.Material = if material then MATERIALS[material] else Enum.Material.SmoothPlastic
-		part.Transparency = if material == "Glass" then 0.45 else 0
-		if look then
-			part.Color, part.Material, part.Transparency = look(part.Color, index)
-		end
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
+		Builder.finish(part, kind, color)
+		local rest = part.CFrame
+		part.Size *= scale
+		part.CFrame = origin * (CFrame.new(rest.Position * scale) * rest.Rotation)
+		part.CastShadow = kind ~= "Glass" and math.max(part.Size.X, part.Size.Y, part.Size.Z) > SHADOW
 		part.Parent = model
 	end
 	model.WorldPivot = origin
+	model:SetAttribute("Look", name)
+	model:SetAttribute("Scale", scale)
+	model:SetAttribute("Pieces", #model:GetChildren()) -- il client aspetta che siano arrivati tutti
 	return model
 end
 
-return build
+return Builder

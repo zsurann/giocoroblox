@@ -4,7 +4,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -207,7 +206,7 @@ local function drawBand(
 	local key = Rules.key(objectId, info.id)
 	if current.finds[key] then
 		pulse.Color = GREEN
-		Ui.icon(medal, Artifacts.finds[key].parts, current.finds[key].mark)
+		Ui.icon(medal, key, current.finds[key].mark)
 	else
 		pulse.Color = GOLD
 		medal.BackgroundColor3 = Ui.PINK

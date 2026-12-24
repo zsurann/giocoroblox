@@ -2,7 +2,7 @@
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
-local Artifacts = require(rs.Shared.Artifacts)
+local Meshes = require(rs.Shared.Meshes)
 
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 assert(a and b, "servono 2 giocatori")
@@ -41,12 +41,12 @@ for _, player in { a, b } do
 end
 
 -- Richieste truccate: nessun effetto e nessun errore.
-send(a, "Throw", "pizza", workspace:GetServerTimeNow()) -- oggetto non posseduto
+send(a, "Throw", "world", workspace:GetServerTimeNow()) -- oggetto non posseduto
 send(a, "Throw", "nope", workspace:GetServerTimeNow())
-send(a, "Throw", "seed", "0.5")
-send(a, "Throw", "seed", 0 / 0)
-send(a, "Throw", "seed", "x", { 1 })
-send(a, "BuyObject", "pizza")
+send(a, "Throw", "lotus", "0.5")
+send(a, "Throw", "lotus", 0 / 0)
+send(a, "Throw", "lotus", "x", { 1 })
+send(a, "BuyObject", "world")
 send(a, "BuyObject", 5)
 send(a, "BuyReach")
 send(a, "Rebirth")
@@ -56,24 +56,23 @@ assert(finds(a) == 0 and a.leaderstats.Rebirths.Value == 0, "una richiesta trucc
 headless.client(a, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 
 -- Lancio valido, poi uno troppo presto che viene ignorato.
-throwAt(a, "seed", 0.3)
+throwAt(a, "lotus", 0.3)
 assert(finds(a) == 1)
-send(a, "Throw", "seed", workspace:GetServerTimeNow())
+send(a, "Throw", "lotus", workspace:GetServerTimeNow())
 assert(finds(a) == 1, "il tempo di attesa non è rispettato")
-local show = Rules.show(1, true)
-task.wait(show.landAt - 1)
+task.wait(Rules.show(1, true).landAt - 1) -- la rivelazione più breve
 assert(#plotOf(a).Artifacts:GetChildren() == 0, "il reperto compare prima della rivelazione")
-task.wait(show.total - show.landAt + 1)
-assert(plotOf(a).Artifacts:FindFirstChild("seed_grandpa"), "il reperto non è nel museo")
+task.wait(Rules.show(1, true, "midnight").total - Rules.show(1, true).landAt + 2)
+assert(plotOf(a).Artifacts:FindFirstChild("lotus_grandpa"), "il reperto non è nel museo")
 assert(#plotOf(b).Artifacts:GetChildren() == 0, "il reperto è finito nel museo sbagliato")
 local golden = headless.client(a, "return _G.save.golden")
 assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)
 assert(string.find(a.leaderstats.Rarest.Value, "1 in"), "il record di rarità non c'è")
-throwAt(a, "seed", 0.9, true)
+throwAt(a, "lotus", 0.9, true)
 assert(finds(a) == 2 and finds(b) == 0)
 assert(headless.client(a, "return _G.save.golden") == golden - 1, "il lancio d'oro non si paga")
+task.wait(Rules.show(2, true, "midnight").total)
 assert(headless.client(a, "return _G.save.daily.counts.throws or 2") == 2, "la missione dei lanci non conta")
-task.wait(Rules.show(2, true).total)
 
 -- Codici: valgono una volta, quelli finti o storti non fanno nulla, la raffica viene fermata.
 local Codes = require(game:GetService("ServerScriptService").Server.Codes)
@@ -140,9 +139,9 @@ assert(headless.client(again, "return _G.save.board") == true, "la classifica ap
 assert(#plotOf(again).Artifacts:GetChildren() == 2, "reperti non rimessi al rientro")
 
 -- Ogni reperto si costruisce, sta nel suo posto e non è enorme.
-local build = require(rs.Shared.ModelBuilder)
-for key, artifact in Artifacts.finds do
-	local model = build(artifact.parts, CFrame.identity, Config.sizes[4].scale, #Config.marks)
+local build = require(rs.Shared.ModelBuilder).build
+for key in Meshes.names do
+	local model = build(key, CFrame.identity, Config.sizes[4].scale, #Config.marks)
 	local size = model:GetExtentsSize()
 	assert(size.X < 19 and size.Z < 19 and size.Y < 24, `{key} troppo grande: {size}`)
 	model:Destroy()

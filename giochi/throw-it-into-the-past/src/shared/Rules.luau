@@ -25,7 +25,8 @@ export type Save = {
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
 export type Side = { userId: number, save: Save, offer: { string } }
-export type Show = { flight: number, tunnel: number, reveal: number, landAt: number, total: number }
+-- `open`: nella rivelazione, quando compare il reperto
+export type Show = { flight: number, tunnel: number, open: number, reveal: number, landAt: number, total: number }
 export type Aim = { era: number, years: number, perfect: boolean }
 
 local Rules = {}
@@ -35,7 +36,7 @@ function Rules.newSave(): Save
 		cash = 0,
 		lastSeen = 0,
 		reach = 0,
-		objects = { seed = true },
+		objects = { lotus = true },
 		finds = {},
 		rebirths = 0,
 		golden = 0,
@@ -73,12 +74,22 @@ function Rules.objectById(objectId: unknown): Config.Object?
 	return nil
 end
 
+-- I sei oggetti della prima versione: i loro reperti diventano quelli nuovi.
+local RENAMED = {
+	lotus = "seed",
+	hourglass = "coin",
+	crown = "bone",
+	butterfly = "duck",
+	sword = "phone",
+	world = "pizza",
+} :: { [string]: string }
+
 local function repairFinds(saved: { [string]: Find }): { [string]: Find }
 	local finds: { [string]: Find } = {}
 	for _, object in Config.objects do
 		for _, era in Config.eras do
 			local key = Rules.key(object.id, era.id)
-			local find = saved[key]
+			local find = saved[key] or saved[Rules.key(RENAMED[object.id] or "", era.id)]
 			if type(find) == "table" then
 				finds[key] = {
 					size = math.max(1, EconomyMath.sanitizeLevel(find.size, #Config.sizes)),
@@ -113,9 +124,9 @@ function Rules.repair(save: Save)
 	end
 	save.codes = codes
 	save.board = save.board == true
-	local objects: { [string]: boolean } = { seed = true }
+	local objects: { [string]: boolean } = { lotus = true }
 	for _, object in Config.objects do
-		if save.objects[object.id] == true then
+		if save.objects[object.id] == true or save.objects[RENAMED[object.id] or ""] == true then
 			objects[object.id] = true
 		end
 	end
@@ -170,18 +181,46 @@ function Rules.aim(level: number, fraction: number): Aim
 	}
 end
 
+-- Quale rivelazione spetta a un reperto. I segni rari ne hanno due, che si alternano; i colossi cadono dal cielo.
+function Rules.reveal(key: string, size: number, mark: number, full: boolean): string
+	if not full then
+		return "copy"
+	elseif size == #Config.sizes and mark < 4 then -- un segno Cosmic o Paradox è più raro di un colosso
+		return "giant"
+	end
+	local objectIndex, era = Rules.parse(key)
+	return Config.revealsByMark[mark][((objectIndex or 0) + (era or 0)) % 2 + 1]
+end
+
 -- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte e rarità.
-function Rules.show(era: number, full: boolean): Show
+function Rules.show(era: number, full: boolean, reveal: string?): Show
+	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
+	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * era
-	local landAt = Config.show.windup + timing.flight + tunnel + timing.reveal
+	local landAt = Config.show.windup + timing.flight + tunnel + scene.open + scene.hold
 	return {
 		flight = timing.flight,
 		tunnel = tunnel,
-		reveal = timing.reveal,
+		open = scene.open,
+		reveal = scene.open + scene.hold,
 		landAt = landAt,
 		total = landAt + timing.land,
 	}
+end
+
+-- Quando compare ogni sfera del tempo, in secondi dall'inizio del viaggio: una per epoca attraversata.
+function Rules.orbs(era: number, tunnel: number): { number }
+	local times = {}
+	for index = 1, era do
+		times[index] = tunnel * Config.orb.before * (index - 0.75) / era
+	end
+	return times
+end
+
+-- Quanto le sfere prese moltiplicano la fortuna del lancio.
+function Rules.orbLuck(caught: number): number
+	return 1 + Config.orb.luck * caught
 end
 
 -- L'epoca fortunata cambia ogni giorno (UTC) ed è uguale per tutti.
@@ -492,7 +531,7 @@ function Rules.rebirth(save: Save): boolean
 	end
 	save.rebirths += 1
 	save.cash, save.reach = 0, 0
-	save.objects, save.finds = { seed = true }, {}
+	save.objects, save.finds = { lotus = true }, {}
 	return true
 end
 

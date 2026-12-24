@@ -1,13 +1,15 @@
 -- Tablet: un evento, la mira e la finestra della rinascita.
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
+local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(1024, 768)
+require("./quick")
 local always = "require(game.ReplicatedStorage.Shared.Config).eventTiming.seconds = 900"
-require(rs.Shared.Config).eventTiming.seconds = 900
+Config.eventTiming.seconds = 900
 headless.client(a, always)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
-task.wait(2.5)
+task.wait(1.5)
 
 local function press(player, name)
 	local center = headless.client(
@@ -27,7 +29,7 @@ press(a, "Throw")
 task.wait(0.3)
 headless.screenshot(a, { Path = "7-tablet-mira" })
 press(a, "Launch")
-task.wait(require(rs.Shared.Rules).show(2, true).total + 0.75)
+task.wait(Rules.show(2, true).total + 0.75)
 press(a, "Rebirth")
 headless.screenshot(a, { Path = "8-tablet-rinascita" })
 press(a, "Close")

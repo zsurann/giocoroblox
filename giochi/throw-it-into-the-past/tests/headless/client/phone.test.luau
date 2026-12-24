@@ -1,7 +1,15 @@
 -- Telefono: tocco su THROW, rivelazione. Con le foto.
 local Players = game:GetService("Players")
+local rs = game:GetService("ReplicatedStorage")
+local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local phone = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
+-- Qui lo spettacolo non conta: solo reperti comuni, con la rivelazione più breve.
+for _, list in { Config.sizes, Config.marks } do
+	for index = 2, #list do
+		list[index].weight = 1e-9
+	end
+end
 task.wait(2)
 
 local function gui(player, source)
@@ -43,11 +51,12 @@ task.wait(0.5)
 press(phone, "Launch")
 task.wait(1)
 headless.screenshot(phone, { Path = "2-volo", Scale = 2 })
-task.wait(1)
+task.wait(1.6)
 headless.screenshot(phone, { Path = "2-viaggio", Scale = 2 })
-task.wait(2.6)
+local trip = Rules.show(2, true)
+task.wait(trip.landAt - 0.6 - 2.6)
 headless.screenshot(phone, { Path = "3-scoperta", Scale = 2 })
+task.wait(trip.total - trip.landAt + 0.6 + 0.8)
 assert(phone.leaderstats.Finds.Value == 1, "il pulsante THROW non lancia")
-task.wait(require(game.ReplicatedStorage.Shared.Rules).show(2, true).total - 4.6 + 0.5)
 assert(shown("Throw") and free(), "dopo la rivelazione non si torna a giocare")
 print("interfaccia ok")
