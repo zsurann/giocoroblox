@@ -11,17 +11,30 @@ export type Save = {
 	reach: number,
 	objects: { [string]: boolean },
 	finds: { [string]: Find },
+	rebirths: number,
 }
 export type Aim = { era: number, years: number, perfect: boolean }
 
 local Rules = {}
 
 function Rules.newSave(): Save
-	return { cash = 0, lastSeen = 0, reach = 0, objects = { seed = true }, finds = {} }
+	return { cash = 0, lastSeen = 0, reach = 0, objects = { seed = true }, finds = {}, rebirths = 0 }
 end
 
 function Rules.key(objectId: string, eraId: string): string
 	return `{objectId}_{eraId}`
+end
+
+-- Il contrario di key: indice dell'oggetto e dell'epoca, o nil se la chiave non esiste.
+function Rules.parse(key: unknown): (number?, number?)
+	for objectIndex, object in Config.objects do
+		for era, info in Config.eras do
+			if Rules.key(object.id, info.id) == key then
+				return objectIndex, era
+			end
+		end
+	end
+	return nil, nil
 end
 
 function Rules.objectById(objectId: unknown): Config.Object?
@@ -38,6 +51,7 @@ function Rules.repair(save: Save)
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
 	save.reach = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
+	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
 	local objects: { [string]: boolean } = { seed = true }
 	local finds: { [string]: Find } = {}
 	for _, object in Config.objects do
@@ -91,9 +105,28 @@ function Rules.hotEra(unixTime: number): number
 	return math.floor(unixTime / 86400) % #Config.eras + 1
 end
 
+-- L'evento in corso o il prossimo, se è attivo, e i secondi che mancano alla fine o all'inizio.
+function Rules.eventAt(unixTime: number): (Config.Event, boolean, number)
+	local timing = Config.eventTiming
+	local event = Config.events[math.floor(unixTime / timing.every) % #Config.events + 1]
+	local untilEnd = timing.every - unixTime % timing.every
+	local active = untilEnd <= timing.seconds
+	return event, active, if active then untilEnd else untilEnd - timing.seconds
+end
+
+-- Dove si trova il cursore, da 0 a 1. Dipende solo dall'ora, così server e client vedono lo stesso.
+function Rules.cursor(unixTime: number): number
+	local event, active = Rules.eventAt(unixTime)
+	local sweep = Config.sweepSeconds * (if active then event.sweep else 1)
+	return 1 - math.abs(1 - (unixTime / sweep) % 2)
+end
+
+function Rules.luck(perfect: boolean, hot: boolean, event: number): number
+	return (if perfect then Config.perfectLuck else 1) * (if hot then Config.hotEraLuck else 1) * event
+end
+
 -- La stessa lista serve al sorteggio e alle probabilità mostrate.
-function Rules.sizeOutcomes(perfect: boolean, hot: boolean): { EconomyMath.WeightedOutcome }
-	local luck = (if perfect then Config.perfectLuck else 1) * (if hot then Config.hotEraLuck else 1)
+function Rules.sizeOutcomes(luck: number): { EconomyMath.WeightedOutcome }
 	local outcomes = {}
 	for index, size in Config.sizes do
 		table.insert(outcomes, { id = size.id, weight = if index == 1 then size.weight else size.weight * luck })
@@ -101,8 +134,8 @@ function Rules.sizeOutcomes(perfect: boolean, hot: boolean): { EconomyMath.Weigh
 	return outcomes
 end
 
-function Rules.rollSize(perfect: boolean, hot: boolean, unit: number): number
-	local id = EconomyMath.pickWeighted(Rules.sizeOutcomes(perfect, hot), unit)
+function Rules.rollSize(luck: number, unit: number): number
+	local id = EconomyMath.pickWeighted(Rules.sizeOutcomes(luck), unit)
 	for index, size in Config.sizes do
 		if size.id == id then
 			return index
@@ -111,16 +144,15 @@ function Rules.rollSize(perfect: boolean, hot: boolean, unit: number): number
 	error("taglia sconosciuta")
 end
 
--- Aggiunge un reperto al museo. Vero se è una scoperta nuova.
-function Rules.record(save: Save, objectId: string, era: number, size: number): boolean
-	local key = Rules.key(objectId, Config.eras[era].id)
+-- Aggiunge copie di un reperto al museo. Vero se è una scoperta nuova.
+function Rules.record(save: Save, key: string, size: number, copies: number): boolean
 	local find = save.finds[key]
 	if not find then
-		save.finds[key] = { size = size, copies = 1 }
+		save.finds[key] = { size = size, copies = copies }
 		return true
 	end
 	find.size = math.max(find.size, size)
-	find.copies += 1
+	find.copies += copies
 	return false
 end
 
@@ -132,9 +164,11 @@ function Rules.discoveries(save: Save): number
 	return count
 end
 
--- Moltiplicatore di tutto il museo: scoperte e amici nel server.
+-- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.
 function Rules.multiplier(save: Save, friends: number): number
-	return (1 + Config.discoveryBonus * Rules.discoveries(save)) * (1 + Config.friendBonus * friends)
+	return (1 + Config.discoveryBonus * Rules.discoveries(save))
+		* (1 + Config.friendBonus * friends)
+		* (1 + Config.rebirth.cashBonus * save.rebirths)
 end
 
 -- Soldi al secondo di un reperto, prima del moltiplicatore del museo.
@@ -200,6 +234,66 @@ function Rules.buyObject(save: Save, objectId: unknown): boolean
 		return false
 	end
 	save.objects[object.id] = true
+	return true
+end
+
+-- Quante scoperte servono per la prossima rinascita.
+function Rules.rebirthFinds(rebirths: number): number
+	local rebirth = Config.rebirth
+	return math.min(rebirth.firstFinds + rebirth.moreFinds * rebirths, #Config.objects * #Config.eras)
+end
+
+function Rules.rebirth(save: Save): boolean
+	if Rules.discoveries(save) < Rules.rebirthFinds(save.rebirths) then
+		return false
+	end
+	save.rebirths += 1
+	save.cash, save.reach = 0, 0
+	save.objects, save.finds = { seed = true }, {}
+	return true
+end
+
+-- Si riceve solo ciò che si potrebbe già lanciare: niente regali che saltano il gioco.
+function Rules.canReceive(save: Save, key: string): boolean
+	local objectIndex, era = Rules.parse(key)
+	if not objectIndex or not era then
+		return false
+	end
+	return save.objects[Config.objects[objectIndex].id] == true and era - 1 < Rules.reach(save.reach)
+end
+
+local function canGive(giver: Save, receiver: Save, offer: { string }): boolean
+	local seen: { [string]: boolean } = {}
+	for _, key in offer do
+		if seen[key] or not giver.finds[key] or not Rules.canReceive(receiver, key) then
+			return false
+		end
+		seen[key] = true
+	end
+	return #offer >= 1 and #offer <= Config.trade.maxItems
+end
+
+-- Scambio tutto o niente: prima controlla entrambi i lati, poi sposta senza mai fermarsi a metà.
+-- Il reperto passa intero, con taglia e copie; se chi riceve lo ha già, si uniscono.
+function Rules.trade(a: Save, offerA: { string }, b: Save, offerB: { string }): boolean
+	if a == b or not canGive(a, b, offerA) or not canGive(b, a, offerB) then
+		return false
+	end
+	local function take(save: Save, offer: { string }): { [string]: Find }
+		local taken: { [string]: Find } = {}
+		for _, key in offer do
+			taken[key] = save.finds[key]
+			save.finds[key] = nil
+		end
+		return taken
+	end
+	local fromA, fromB = take(a, offerA), take(b, offerB)
+	for key, find in fromA do
+		Rules.record(b, key, find.size, find.copies)
+	end
+	for key, find in fromB do
+		Rules.record(a, key, find.size, find.copies)
+	end
 	return true
 end
 

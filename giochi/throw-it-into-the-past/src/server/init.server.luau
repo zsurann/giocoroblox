@@ -2,6 +2,7 @@
 -- Il server decide tutto: dove cade un lancio, che taglia esce, quanto costa e quanto rende.
 
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -10,6 +11,7 @@ local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Trade = require(script.Trade)
 local World = require(script.World)
 
 type Session = {
@@ -18,6 +20,7 @@ type Session = {
 	friends: number,
 	finds: IntValue,
 	income: StringValue,
+	rebirths: IntValue,
 	lastThrow: number,
 	lastBuy: number,
 }
@@ -30,8 +33,17 @@ local random = Random.new()
 
 local function sync(player: Player, session: Session, offline: number?)
 	session.finds.Value = Rules.discoveries(session.save)
+	session.rebirths.Value = session.save.rebirths
 	session.income.Value = `${EconomyMath.formatNumber(Rules.income(session.save, session.friends))}`
 	Net.State:FireClient(player, session.save, session.friends, offline)
+end
+
+-- Il posto nel museo mostra sempre ciò che c'è nel salvataggio in questo momento.
+local function refresh(session: Session, key: string)
+	local objectIndex, era = Rules.parse(key)
+	if objectIndex and era then
+		World.place(session.plot, objectIndex, era, session.save.finds[key])
+	end
 end
 
 -- Ricalcola gli amici di tutti quando qualcuno entra o esce.
@@ -73,6 +85,7 @@ local function onPlayerAdded(player: Player)
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
 	profile.OnSessionEnd:Connect(function()
+		Trade.leave(player)
 		profiles[player] = nil
 		sessions[player] = nil
 		player:Kick("Your museum was opened on another server. Please rejoin.")
@@ -100,15 +113,7 @@ local function onPlayerAdded(player: Player)
 	Rules.repair(save)
 	local offline = Rules.settleOffline(save, os.time())
 
-	World.setOwner(plot, player)
-	for objectIndex, object in Config.objects do
-		for era, info in Config.eras do
-			local find = save.finds[Rules.key(object.id, info.id)]
-			if find then
-				World.place(plot, objectIndex, era, find)
-			end
-		end
-	end
+	World.setOwner(plot, player, save.rebirths)
 
 	local leaderstats = Instance.new("Folder")
 	leaderstats.Name = "leaderstats"
@@ -118,11 +123,15 @@ local function onPlayerAdded(player: Player)
 		friends = 0,
 		finds = leaderstat("IntValue", "Finds", leaderstats),
 		income = leaderstat("StringValue", "Cash/s", leaderstats),
+		rebirths = leaderstat("IntValue", "Rebirths", leaderstats),
 		lastThrow = -math.huge,
 		lastBuy = -math.huge,
 	}
 	leaderstats.Parent = player
 	sessions[player] = session
+	for key in save.finds do
+		refresh(session, key)
+	end
 	sync(player, session, offline)
 
 	player.RespawnLocation = plot.spawn
@@ -137,9 +146,14 @@ local function onPlayerAdded(player: Player)
 	end)
 	player:LoadCharacterAsync()
 	updateFriends()
+
+	-- Nel dubbio niente scambi: le regole cambiano con età e paese.
+	local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+	player:SetAttribute("CanTrade", ok and policy.IsPaidItemTradingAllowed == true)
 end
 
 local function onPlayerRemoving(player: Player)
+	Trade.leave(player)
 	local session = sessions[player]
 	if session then
 		Rules.settle(session.save, os.time(), session.friends)
@@ -158,15 +172,13 @@ local function onPlayerRemoving(player: Player)
 	updateFriends()
 end
 
-Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, fraction: unknown)
+Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pressedAt: unknown)
 	local session = sessions[player]
 	local object = Rules.objectById(objectId)
-	if not session or not object or not session.save.objects[object.id] then
+	if not session or not object or not session.save.objects[object.id] or Trade.isTrading(player) then
 		return
 	end
-	-- shortcut: il client dice dove ha fermato il cursore, quindi un exploiter può fare sempre PERFECT;
-	-- vale al massimo un po' di fortuna nel suo museo. Da rivedere se arrivano scambi o classifiche.
-	if type(fraction) ~= "number" or fraction ~= fraction then
+	if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
 		return
 	end
 	if os.clock() - session.lastThrow < Config.throwCooldown then
@@ -174,12 +186,19 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, frac
 	end
 	session.lastThrow = os.clock()
 
+	-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
+	-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
+	local serverTime = workspace:GetServerTimeNow()
+	local at = math.clamp(pressedAt, serverTime - Config.maxThrowLag, serverTime)
+	local event, active = Rules.eventAt(at)
+
 	local save, now = session.save, os.time()
 	Rules.settle(save, now, session.friends)
-	local aim = Rules.aim(save.reach, fraction)
-	local size = Rules.rollSize(aim.perfect, Rules.hotEra(now) == aim.era, random:NextNumber())
-	local isNew = Rules.record(save, object.id, aim.era, size)
-	local find = save.finds[Rules.key(object.id, Config.eras[aim.era].id)]
+	local aim = Rules.aim(save.reach, Rules.cursor(at))
+	local luck = Rules.luck(aim.perfect, Rules.hotEra(at) == aim.era, if active then event.luck else 1)
+	local size = Rules.rollSize(luck, random:NextNumber())
+	local key = Rules.key(object.id, Config.eras[aim.era].id)
+	local isNew = Rules.record(save, key, size, if active then event.copies else 1)
 	Net.Threw:FireAllClients({
 		userId = player.UserId,
 		object = object.id,
@@ -188,13 +207,13 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, frac
 		perfect = aim.perfect,
 		size = size,
 		isNew = isNew,
-		copies = find.copies,
+		copies = save.finds[key].copies,
 	} :: Net.Throw)
 	sync(player, session)
 
 	task.delay(Config.revealDelay, function()
 		if sessions[player] == session then
-			World.place(session.plot, table.find(Config.objects, object) :: number, aim.era, find)
+			refresh(session, key)
 		end
 	end)
 end)
@@ -215,6 +234,51 @@ onBuy(Net.BuyReach, function(save)
 	return Rules.buyReach(save)
 end)
 onBuy(Net.BuyObject, Rules.buyObject)
+
+Net.Rebirth.OnServerEvent:Connect(function(player: Player)
+	local session = sessions[player]
+	if not session or Trade.isTrading(player) or not Rules.rebirth(session.save) then
+		return
+	end
+	session.save.lastSeen = os.time()
+	session.plot.artifacts:ClearAllChildren()
+	World.setOwner(session.plot, player, session.save.rebirths)
+	sync(player, session)
+	Net.Notice:FireAllClients(
+		`{player.DisplayName} was reborn! x{1 + Config.rebirth.cashBonus * session.save.rebirths} cash forever`
+	)
+end)
+
+Trade.start({
+	save = function(player)
+		local session = sessions[player]
+		return if session then session.save else nil
+	end,
+	-- Tutto in un colpo, senza attese: o cambiano entrambi i musei o nessuno. Poi si salvano subito tutti e due.
+	-- shortcut: se il server cade tra i due salvataggi un reperto può sdoppiarsi; serve un registro se accade davvero.
+	commit = function(a, offerA, b, offerB)
+		local sessionA, sessionB = sessions[a], sessions[b]
+		if not sessionA or not sessionB or not profiles[a]:IsActive() or not profiles[b]:IsActive() then
+			return false
+		end
+		local now = os.time()
+		Rules.settle(sessionA.save, now, sessionA.friends)
+		Rules.settle(sessionB.save, now, sessionB.friends)
+		if not Rules.trade(sessionA.save, offerA, sessionB.save, offerB) then
+			return false
+		end
+		for player, session in { [a] = sessionA, [b] = sessionB } do
+			profiles[player]:Save()
+			for _, offer in { offerA, offerB } do
+				for _, key in offer do
+					refresh(session, key)
+				end
+			end
+			sync(player, session)
+		end
+		return true
+	end,
+})
 
 -- Il personaggio nasce solo quando il museo è pronto.
 Players.CharacterAutoLoads = false

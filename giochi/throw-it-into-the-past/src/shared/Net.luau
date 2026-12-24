@@ -1,8 +1,14 @@
 --!strict
 -- I remote del gioco: li crea il server, il client li aspetta.
--- Throw(objectId, frazione della barra), BuyReach(), BuyObject(objectId): richieste del client.
--- State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento.
--- Threw(Throw): a tutti, a ogni lancio valido.
+-- Dal client:
+--   Throw(objectId, istante del tocco), BuyReach(), BuyObject(objectId), Rebirth()
+--   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
+-- Dal server:
+--   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
+--   Threw(Throw): a tutti, a ogni lancio valido
+--   Notice(testo): un avviso da mostrare
+--   TradeAsk(userId): qualcuno vuole scambiare
+--   Trade(TradeView?): lo scambio in corso visto da un lato, nil quando finisce
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +22,17 @@ export type Throw = {
 	size: number,
 	isNew: boolean,
 	copies: number,
+}
+
+export type TradeItem = { key: string, size: number, copies: number }
+export type TradeView = {
+	partner: string,
+	mine: { TradeItem },
+	theirs: { TradeItem },
+	sendable: { TradeItem }, -- i miei reperti che l'altro può ricevere
+	meReady: boolean,
+	theyReady: boolean,
+	endsAt: number?, -- ora del server in cui lo scambio si chiude
 }
 
 local function remote(name: string): RemoteEvent
@@ -32,6 +49,10 @@ return {
 	Throw = remote("Throw"),
 	BuyReach = remote("BuyReach"),
 	BuyObject = remote("BuyObject"),
+	Rebirth = remote("Rebirth"),
 	State = remote("State"),
 	Threw = remote("Threw"),
+	Notice = remote("Notice"),
+	TradeAsk = remote("TradeAsk"),
+	Trade = remote("Trade"),
 }

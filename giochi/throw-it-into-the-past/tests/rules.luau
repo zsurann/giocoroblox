@@ -38,22 +38,22 @@ assert(Rules.aim(0, 5).era == Rules.aim(0, 1).era and Rules.aim(0, -5).years == 
 for _, perfect in { false, true } do
 	for _, hot in { false, true } do
 		local sum = 0
-		for _, percent in EconomyMath.oddsPercent(Rules.sizeOutcomes(perfect, hot)) do
+		for _, percent in EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(perfect, hot, 1))) do
 			sum += percent
 		end
 		assert(math.abs(sum - 100) < 1e-9)
 	end
 end
-assert(Rules.rollSize(false, false, 0) == 1 and Rules.rollSize(true, true, 1) == #Config.sizes)
-local plain = EconomyMath.oddsPercent(Rules.sizeOutcomes(false, false))
-local lucky = EconomyMath.oddsPercent(Rules.sizeOutcomes(true, true))
+assert(Rules.rollSize(1, 0) == 1 and Rules.rollSize(24, 1) == #Config.sizes)
+local plain = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
+local lucky = EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(true, true, 1)))
 assert(lucky.Colossal > plain.Colossal * 2.5)
 
 -- Museo: una copia non peggiora mai il reperto.
 local save = Rules.newSave()
-assert(Rules.record(save, "seed", 1, 3) == true)
+assert(Rules.record(save, "seed_grandpa", 3, 1) == true)
 local before = Rules.income(save, 0)
-assert(Rules.record(save, "seed", 1, 1) == false)
+assert(Rules.record(save, "seed_grandpa", 1, 1) == false)
 assert(save.finds.seed_grandpa.size == 3 and save.finds.seed_grandpa.copies == 2)
 assert(Rules.income(save, 0) > before)
 assert(math.abs(Rules.income(save, 2) / Rules.income(save, 0) - 1.2) < 1e-9)
@@ -67,7 +67,7 @@ assert(math.abs(save.cash - (100 + 10 * Rules.income(save, 0))) < 1e-9)
 
 -- Offline: primo accesso zero, poi metà resa e tetto di 8 ore.
 local fresh = Rules.newSave()
-Rules.record(fresh, "seed", 1, 1)
+Rules.record(fresh, "seed_grandpa", 1, 1)
 assert(Rules.settleOffline(fresh, 5000) == 0)
 assert(Rules.settleOffline(fresh, 5000 + 100) == math.floor(100 * 1.1 * 0.5))
 assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * 1.1 * 0.5))
@@ -88,10 +88,11 @@ assert(buyer.reach == Config.reach.maxLevel and Rules.reach(buyer.reach) == #Con
 local broken = Rules.newSave()
 broken.cash = 0 / 0
 broken.reach = 9999
+broken.rebirths = -2
 broken.objects = { coin = true, hack = true }
 broken.finds = { seed_dino = { size = 99, copies = -3 }, fake = { size = 1, copies = 1 } }
 Rules.repair(broken)
-assert(broken.cash == 0 and broken.reach == Config.reach.maxLevel)
+assert(broken.rebirths == 0 and broken.cash == 0 and broken.reach == Config.reach.maxLevel)
 assert(broken.objects.seed and broken.objects.coin and not broken.objects.hack)
 assert(broken.finds.seed_dino.size == 4 and broken.finds.seed_dino.copies == 1 and not broken.finds.fake)
 
@@ -101,4 +102,95 @@ for day = 0, #Config.eras - 1 do
 	seen[Rules.hotEra(day * 86400 + 5)] = true
 end
 assert(#seen == #Config.eras)
+
+-- Eventi: tutti si alternano, durano quanto detto, e il conto alla rovescia torna.
+local timing = Config.eventTiming
+local eventSeconds: { [string]: number } = {}
+for second = 0, timing.every * #Config.events - 1 do
+	local event, active, left = Rules.eventAt(second)
+	assert(left > 0 and left <= timing.every)
+	if active then
+		eventSeconds[event.id] = (eventSeconds[event.id] or 0) + 1
+		local _, still = Rules.eventAt(second + left - 0.5)
+		local _, over = Rules.eventAt(second + left)
+		assert(still and not over)
+	else
+		local next, started = Rules.eventAt(second + left)
+		assert(started and next.id == event.id)
+	end
+end
+for _, event in Config.events do
+	assert(eventSeconds[event.id] == timing.seconds, `durata sbagliata: {event.id}`)
+end
+
+-- Cursore: sempre tra 0 e 1, tocca gli estremi, e in SLOW TIME va alla metà della velocità.
+local function speed(from: number): number
+	local total = 0
+	for step = 0, 999 do
+		local a, b = Rules.cursor(from + step / 100), Rules.cursor(from + (step + 1) / 100)
+		assert(a >= 0 and a <= 1)
+		total += math.abs(b - a)
+	end
+	return total
+end
+local slowStart = 1.8e9 + timing.every * 3 -- ora realistica, multipla del giro di eventi
+while Rules.eventAt(slowStart).id ~= "slow" do
+	slowStart += timing.every
+end
+assert(math.abs(speed(slowStart) / speed(slowStart + timing.every - timing.seconds + 1) - 2) < 0.05)
+
+-- Rinascita: solo con abbastanza scoperte; azzera tutto tranne il bonus.
+local reborn = Rules.newSave()
+assert(not Rules.rebirth(reborn))
+for _, object in Config.objects do
+	for _, era in Config.eras do
+		if Rules.discoveries(reborn) < Config.rebirth.firstFinds then
+			Rules.record(reborn, Rules.key(object.id, era.id), 1, 1)
+		end
+	end
+end
+reborn.cash, reborn.reach, reborn.objects.coin, reborn.lastSeen = 5e9, 20, true, 77
+assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
+assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.reach == 0 and reborn.lastSeen == 77)
+assert(reborn.objects.seed and not reborn.objects.coin and next(reborn.finds) == nil)
+assert(Rules.multiplier(reborn, 0) == 2)
+assert(Rules.rebirthFinds(1) == 24 and Rules.rebirthFinds(99) == 36)
+
+-- Scambi: tutto o niente, nessuna copia creata o persa.
+local function trader(keys: { [string]: { number } }): Rules.Save
+	local new = Rules.newSave()
+	new.reach = 20 -- fino alla quarta epoca
+	new.objects.coin = true
+	for key, find in keys do
+		Rules.record(new, key, find[1], find[2])
+	end
+	return new
+end
+local a = trader({ seed_grandpa = { 4, 3 }, coin_castle = { 1, 1 }, seed_dino = { 1, 1 } })
+local b = trader({ seed_grandpa = { 1, 2 }, coin_pirate = { 2, 5 } })
+local function untouched(): boolean
+	return a.finds.seed_grandpa.copies == 3 and b.finds.seed_grandpa.copies == 2 and b.finds.coin_pirate.copies == 5
+end
+for _, offers in
+	{
+		{ {}, { "coin_pirate" } }, -- regalo
+		{ { "seed_grandpa" }, {} },
+		{ { "seed_dino" }, { "coin_pirate" } }, -- epoca che b non raggiunge
+		{ { "seed_grandpa", "seed_grandpa" }, { "coin_pirate" } }, -- doppio
+		{ { "coin_ice" }, { "coin_pirate" } }, -- non posseduto
+		{ { "nope" }, { "coin_pirate" } },
+	} :: { { { string } } }
+do
+	assert(not Rules.trade(a, offers[1], b, offers[2]) and untouched(), "scambio non valido accettato")
+end
+assert(not Rules.trade(a, { "seed_grandpa" }, a, { "coin_castle" }))
+assert(Rules.trade(a, { "seed_grandpa" }, b, { "coin_pirate" }))
+assert(not a.finds.seed_grandpa and a.finds.coin_pirate.size == 2 and a.finds.coin_pirate.copies == 5)
+assert(not b.finds.coin_pirate and b.finds.seed_grandpa.size == 4 and b.finds.seed_grandpa.copies == 5)
+-- lo stesso reperto da entrambi i lati si scambia davvero
+local c, d = trader({ seed_grandpa = { 3, 1 } }), trader({ seed_grandpa = { 1, 7 } })
+assert(Rules.trade(c, { "seed_grandpa" }, d, { "seed_grandpa" }))
+assert(
+	c.finds.seed_grandpa.copies == 7 and d.finds.seed_grandpa.size == 3 and c.finds.seed_grandpa ~= d.finds.seed_grandpa
+)
 print("regole ok")

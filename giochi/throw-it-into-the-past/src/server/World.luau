@@ -58,6 +58,7 @@ end
 local function sign(block: BasePart, face: Enum.NormalId, text: string): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
+	gui.MaxDistance = 150 -- sono centinaia: su telefono non vanno disegnati tutti
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.Parent = block
@@ -188,12 +189,15 @@ function World.build(): { Plot }
 	return plots
 end
 
--- Mette (o rimpiazza) un reperto al suo posto.
-function World.place(plot: Plot, objectIndex: number, era: number, find: Rules.Find)
+-- Mette o rimpiazza un reperto al suo posto. Senza `find` il posto resta vuoto.
+function World.place(plot: Plot, objectIndex: number, era: number, find: Rules.Find?)
 	local key = Rules.key(Config.objects[objectIndex].id, Config.eras[era].id)
 	local old = plot.artifacts:FindFirstChild(key)
 	if old then
 		old:Destroy()
+	end
+	if not find then
+		return
 	end
 	local size = Config.sizes[find.size]
 	local artifact = Artifacts.finds[key]
@@ -211,10 +215,11 @@ function World.place(plot: Plot, objectIndex: number, era: number, find: Rules.F
 	model.Parent = plot.artifacts
 end
 
-function World.setOwner(plot: Plot, owner: Player?)
+function World.setOwner(plot: Plot, owner: Player?, rebirths: number?)
 	plot.owner = owner
 	plot.model:SetAttribute("Owner", if owner then owner.UserId else nil)
-	plot.sign.Text = if owner then `{owner.DisplayName}'s Museum` else "FREE MUSEUM"
+	local suffix = if rebirths and rebirths > 0 then `\nRebirth {rebirths}` else ""
+	plot.sign.Text = if owner then `{owner.DisplayName}'s Museum{suffix}` else "FREE MUSEUM"
 	if not owner then
 		plot.artifacts:ClearAllChildren()
 	end

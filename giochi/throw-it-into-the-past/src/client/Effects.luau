@@ -48,6 +48,21 @@ local function animate(seconds: number, step: (number) -> ())
 	end
 end
 
+-- Durante un evento lo squarcio e il cielo prendono il suo colore e gli anelli accelerano.
+local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
+local calmCore, calmSky = core.Color, atmosphere.Color
+local ringSpeed = 1
+function Effects.setEvent(event: Config.Event?)
+	local info = TweenInfo.new(2)
+	local color = if event then Color3.fromHex(event.color) else calmCore
+	TweenService:Create(core, info, { Color = color }):Play()
+	TweenService:Create(atmosphere, info, { Color = if event then color else calmSky }):Play()
+	ringSpeed = if event then 4 else 1
+	if event then
+		play("electronicpingshort.wav", 0.4, 0.7)
+	end
+end
+
 -- Il braccio del proprio personaggio, subito al tocco: copre l'attesa della risposta del server.
 function Effects.swing()
 	play("swordslash.wav", 0.8, 0.6)
@@ -188,7 +203,7 @@ end
 
 RunService.RenderStepped:Connect(function(delta)
 	for index, ring in rings do
-		ring:PivotTo(ring:GetPivot() * CFrame.Angles(0, delta * (if index == 1 then 0.8 else -0.6), 0))
+		ring:PivotTo(ring:GetPivot() * CFrame.Angles(0, delta * ringSpeed * (if index == 1 then 0.8 else -0.6), 0))
 	end
 end)
 

@@ -1,118 +1,36 @@
 --!strict
 -- L'interfaccia. Mostra lo stato e avvisa quando si preme qualcosa; non decide nulla.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
-local build = require(ReplicatedStorage.Shared.ModelBuilder)
+local Ui = require(script.Parent.Ui)
 
-local WHITE = Color3.new(1, 1, 1)
-local DARK = Color3.fromHex("23253A")
-local GREEN = Color3.fromHex("3DDC63")
-local GREY = Color3.fromHex("6B6F8A")
-local GOLD = Color3.fromHex("FFD23F")
-local PURPLE = Color3.fromHex("8B5CF6")
-
+local make, round, text, button, icon = Ui.make, Ui.round, Ui.text, Ui.button, Ui.icon
+local DARK, GREEN, GREY, GOLD, PURPLE, WHITE = Ui.DARK, Ui.GREEN, Ui.GREY, Ui.GOLD, Ui.PURPLE, Ui.WHITE
+local gui = Ui.gui
 local format = EconomyMath.formatNumber
 
 local Hud = {}
 
-local function make(className: string, properties: { [string]: any }, parent: Instance?): any
-	local instance = Instance.new(className :: any) :: any
-	for name, value in properties do
-		instance[name] = value
-	end
-	instance.Parent = parent
-	return instance
-end
-
-local function round(target: GuiObject, radius: number, stroke: number?)
-	make("UICorner", { CornerRadius = UDim.new(radius, 0) }, target)
-	if stroke then
-		make("UIStroke", {
-			Thickness = stroke,
-			Color = DARK,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}, target)
-	end
-end
-
-local function text(parent: Instance, x: number, y: number, w: number, h: number, maxSize: number): TextLabel
-	local label = make("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(x, y),
-		Size = UDim2.fromScale(w, h),
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Text = "",
-	}, parent)
-	make("UITextSizeConstraint", { MaxTextSize = maxSize, MinTextSize = 8 }, label)
-	make("UIStroke", { Thickness = 2, Color = DARK }, label)
-	return label
-end
-
-local function button(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): TextButton
-	local instance = make("TextButton", {
-		Name = name,
-		Text = "",
-		Position = position,
-		Size = size,
-		BackgroundColor3 = color,
-	}, parent)
-	round(instance, 0.25, 3)
-	return instance
-end
-
--- Un modello 3D dentro l'interfaccia. Restituisce la camera e la distanza, per farlo girare.
-local function icon(parent: Instance, pieces: { Artifacts.Piece }): (ViewportFrame, () -> ())
-	local viewport = make("ViewportFrame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		Ambient = Color3.fromHex("C8C8D8"),
-		LightColor = WHITE,
-		LightDirection = Vector3.new(-1, -2, -1.5),
-	}, parent)
-	local model = build(pieces, CFrame.identity, 1)
-	model.Parent = viewport
-	local camera = make("Camera", { FieldOfView = 30 }, viewport)
-	viewport.CurrentCamera = camera
-	local frame, size = model:GetBoundingBox()
-	local distance = size.Magnitude * 1.75
-	local angle = 0.5
-	local function turn()
-		angle += 0.02
-		local from = frame.Position + CFrame.Angles(0, angle, 0):VectorToWorldSpace(Vector3.new(0, 0.35, 1)) * distance
-		camera.CFrame = CFrame.lookAt(from, frame.Position)
-	end
-	turn()
-	return viewport, turn
-end
-
-local gui = make("ScreenGui", {
-	Name = "Hud",
-	ResetOnSpawn = false,
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
-})
-
-local cashLabel = text(gui, 0.3, 0, 0.4, 0.11, 48)
+local cashLabel = text(gui, 0.3, 0, 0.4, 0.1)
 cashLabel.TextColor3 = GOLD
-local incomeLabel = text(gui, 0.3, 0.105, 0.4, 0.055, 24)
-local toastLabel = text(gui, 0.2, 0.17, 0.6, 0.075, 30)
-local counterLabel = text(gui, 0.1, 0.3, 0.8, 0.17, 80)
-local counterEra = text(gui, 0.2, 0.47, 0.6, 0.08, 36)
+local incomeLabel = text(gui, 0.3, 0.1, 0.4, 0.05)
+local eventLabel = text(gui, 0.3, 0.155, 0.4, 0.05)
+local toastLabel = text(gui, 0.3, 0.215, 0.4, 0.065)
+local counterLabel = text(gui, 0.1, 0.3, 0.8, 0.17)
+local counterEra = text(gui, 0.2, 0.47, 0.6, 0.08)
 
 -- Barra del tempo e pulsante di lancio
 local aimPanel: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
-local hintLabel = text(aimPanel, 0.22, 0.565, 0.56, 0.06, 24)
-local yearsLabel = text(aimPanel, 0.25, 0.63, 0.5, 0.055, 24)
+local hintLabel = text(aimPanel, 0.22, 0.565, 0.56, 0.06)
+local yearsLabel = text(aimPanel, 0.25, 0.63, 0.5, 0.055)
 local bar: Frame = make("Frame", {
 	Name = "Timeline",
 	Position = UDim2.fromScale(0.22, 0.695),
@@ -131,14 +49,21 @@ local marker: Frame = make("Frame", {
 }, bar)
 round(marker, 0.5, 2)
 local throwButton = button(aimPanel, "Throw", UDim2.fromScale(0.39, 0.82), UDim2.fromScale(0.22, 0.17), GREEN)
-text(throwButton, 0.08, 0.1, 0.84, 0.8, 48).Text = "THROW!"
+local throwText = text(throwButton, 0.08, 0.12, 0.84, 0.76)
+local function showKeys()
+	throwText.Text = if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		then "THROW! [E]"
+		else "THROW!"
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(showKeys)
+showKeys()
 
 -- Oggetti da lanciare
 local belt: Frame = make("Frame", {
 	Name = "Belt",
 	BackgroundTransparency = 1,
 	Position = UDim2.fromScale(0.01, 0.02),
-	Size = UDim2.fromScale(0.3, 0.6),
+	Size = UDim2.fromScale(0.17, 0.6),
 }, gui)
 make("UIAspectRatioConstraint", { AspectRatio = 2 / 3 }, belt)
 make("UIGridLayout", {
@@ -149,11 +74,18 @@ make("UIGridLayout", {
 
 -- Miglioramento e libro delle scoperte
 local reachButton = button(gui, "Reach", UDim2.fromScale(0.82, 0.36), UDim2.fromScale(0.17, 0.18), GREEN)
-local reachTitle = text(reachButton, 0.06, 0.08, 0.88, 0.45, 26)
+local reachTitle = text(reachButton, 0.06, 0.08, 0.88, 0.45)
 reachTitle.Text = "+ REACH"
-local reachPrice = text(reachButton, 0.06, 0.54, 0.88, 0.38, 22)
+local reachPrice = text(reachButton, 0.06, 0.54, 0.88, 0.38)
 local bookButton = button(gui, "Book", UDim2.fromScale(0.82, 0.57), UDim2.fromScale(0.17, 0.12), PURPLE)
-local bookTitle = text(bookButton, 0.06, 0.15, 0.88, 0.7, 24)
+local bookTitle = text(bookButton, 0.06, 0.15, 0.88, 0.7)
+
+-- Rinascita e scambi, accanto agli oggetti
+local rebirthButton = button(gui, "Rebirth", UDim2.fromScale(0.19, 0.02), UDim2.fromScale(0.1, 0.16), GREY)
+text(rebirthButton, 0.06, 0.1, 0.88, 0.42).Text = "REBIRTH"
+local rebirthCount = text(rebirthButton, 0.06, 0.54, 0.88, 0.36)
+Hud.tradeButton = button(gui, "TradeButton", UDim2.fromScale(0.19, 0.21), UDim2.fromScale(0.1, 0.16), PURPLE)
+text(Hud.tradeButton, 0.06, 0.25, 0.88, 0.5).Text = "TRADE"
 
 -- Cartellino del reperto
 local card: Frame = make("Frame", {
@@ -171,9 +103,9 @@ local cardIcon: Frame = make("Frame", {
 	Position = UDim2.fromScale(0.02, 0.05),
 	Size = UDim2.fromScale(0.34, 0.9),
 }, card)
-local cardTag = text(card, 0.38, 0.06, 0.58, 0.24, 28)
-local cardName = text(card, 0.38, 0.31, 0.58, 0.34, 34)
-local cardIncome = text(card, 0.38, 0.68, 0.58, 0.24, 26)
+local cardTag = text(card, 0.38, 0.06, 0.58, 0.24)
+local cardName = text(card, 0.38, 0.31, 0.58, 0.34)
+local cardIncome = text(card, 0.38, 0.68, 0.58, 0.24)
 
 local save: Rules.Save?
 local friends = 0
@@ -195,11 +127,6 @@ function Hud.selected(): string
 	return selected
 end
 
--- Va avanti e indietro lungo la barra, da 0 a 1.
-function Hud.fraction(): number
-	return 1 - math.abs(1 - (os.clock() / Config.sweepSeconds) % 2)
-end
-
 function Hud.toast(message: string)
 	toastLabel.Text = message
 	task.delay(4, function()
@@ -216,6 +143,9 @@ end
 local function hint(current: Rules.Save, cash: number): string
 	if Rules.discoveries(current) == 0 then
 		return "Tap THROW! and see what your seed becomes"
+	end
+	if Rules.discoveries(current) >= Rules.rebirthFinds(current.rebirths) then
+		return "You can REBIRTH: start over with more cash forever!"
 	end
 	local cost = Rules.reachCost(current.reach)
 	if cost and cash >= cost then
@@ -243,7 +173,7 @@ end
 local function drawBands(current: Rules.Save)
 	bandsFrame:ClearAllChildren()
 	local reach = Rules.reach(current.reach)
-	local hot = Rules.hotEra(os.time())
+	local hot = Rules.hotEra(workspace:GetServerTimeNow())
 	for era = 1, math.ceil(reach - 1e-9) do
 		local info = Config.eras[era]
 		local width = math.min(1, reach - (era - 1)) / reach
@@ -261,7 +191,7 @@ local function drawBands(current: Rules.Save)
 			BackgroundTransparency = 0.45,
 			BorderSizePixel = 0,
 		}, band)
-		text(band, 0.03, 0.15, 0.94, 0.7, 20).Text = if era == hot then `LUCKY! {info.name}` else info.name
+		text(band, 0.03, 0.15, 0.94, 0.7).Text = if era == hot then `LUCKY! {info.name}` else info.name
 	end
 end
 
@@ -278,8 +208,14 @@ end
 
 function Hud.setState(newSave: Rules.Save, newFriends: number)
 	save, friends, receivedAt = newSave, newFriends, os.clock()
+	if not newSave.objects[selected] then -- dopo una rinascita
+		selected = "seed"
+	end
 	drawBands(newSave)
 	drawSlots(newSave)
+	local found, needed = Rules.discoveries(newSave), Rules.rebirthFinds(newSave.rebirths)
+	rebirthCount.Text = `{math.min(found, needed)}/{needed}`
+	rebirthButton.BackgroundColor3 = if found >= needed then GREEN else GREY
 	bookTitle.Text = `BOOK {Rules.discoveries(newSave)}/{#Config.objects * #Config.eras}`
 	local income = `+${format(Rules.income(newSave, friends))}/s`
 	incomeLabel.Text = if friends > 0
@@ -294,10 +230,10 @@ for index, object in Config.objects do
 	viewport.Size = UDim2.fromScale(1, 0.75)
 	slots[object.id] = {
 		stroke = slotButton:FindFirstChildOfClass("UIStroke") :: UIStroke,
-		price = text(slotButton, 0.05, 0.68, 0.9, 0.3, 18),
+		price = text(slotButton, 0.05, 0.68, 0.9, 0.3),
 		button = slotButton,
 	}
-	slotButton.Activated:Connect(function()
+	local function choose()
 		if save and save.objects[object.id] then
 			selected = object.id
 			drawSlots(save)
@@ -306,6 +242,12 @@ for index, object in Config.objects do
 			Net.BuyObject:FireServer(object.id)
 		else
 			Hud.toast(`You need ${format(object.price)}`)
+		end
+	end
+	slotButton.Activated:Connect(choose)
+	UserInputService.InputBegan:Connect(function(input, processed) -- su PC: tasti da 1 a 6
+		if not processed and not Ui.isPanelOpen() and input.KeyCode.Value == Enum.KeyCode.Zero.Value + index then
+			choose()
 		end
 	end)
 end
@@ -325,11 +267,34 @@ throwButton.Activated:Connect(function()
 	end
 end)
 
--- Libro delle scoperte: si costruisce quando si apre
-local book: Frame?
+rebirthButton.Activated:Connect(function()
+	if not save then
+		return
+	end
+	local current = save
+	local found, needed = Rules.discoveries(current), Rules.rebirthFinds(current.rebirths)
+	local bonus = 1 + Config.rebirth.cashBonus * current.rebirths
+	local panel, close = Ui.panel("RebirthPanel", "REBIRTH")
+	local get = text(panel, 0.06, 0.16, 0.88, 0.15)
+	get.Text = `YOU GET: x{bonus + Config.rebirth.cashBonus} cash forever (now x{bonus})`
+	get.TextColor3 = GOLD
+	text(panel, 0.06, 0.34, 0.88, 0.15).Text = "YOU START OVER: cash, reach, objects and all your finds go away"
+	text(panel, 0.06, 0.52, 0.88, 0.12).Text = `Finds needed: {found}/{needed}`
+	local ready = found >= needed
+	local confirm =
+		button(panel, "Confirm", UDim2.fromScale(0.3, 0.72), UDim2.fromScale(0.4, 0.2), if ready then GREEN else GREY)
+	text(confirm, 0.06, 0.15, 0.88, 0.7).Text = if ready then "REBIRTH NOW" else "NOT YET"
+	confirm.Activated:Connect(function()
+		if ready then
+			Net.Rebirth:FireServer()
+		end
+		close()
+	end)
+end)
 
-local function odds(perfect: boolean, hot: boolean): string
-	local percents = EconomyMath.oddsPercent(Rules.sizeOutcomes(perfect, hot))
+-- Libro delle scoperte: si costruisce quando si apre
+local function odds(perfect: boolean, hot: boolean, event: number): string
+	local percents = EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(perfect, hot, event)))
 	local list = {}
 	for _, size in Config.sizes do
 		table.insert(list, string.format("%s %.1f%%", size.id, percents[size.id]))
@@ -338,25 +303,7 @@ local function odds(perfect: boolean, hot: boolean): string
 end
 
 local function openBook(current: Rules.Save)
-	local panel: Frame = make("Frame", {
-		Name = "BookPanel",
-		Position = UDim2.fromScale(0.08, 0.03),
-		Size = UDim2.fromScale(0.84, 0.94),
-		BackgroundColor3 = DARK,
-		Active = true,
-		ZIndex = 20,
-	}, gui)
-	round(panel, 0.04, 4)
-	text(panel, 0.1, 0.01, 0.8, 0.1, 34).Text =
-		`TIME BOOK  {Rules.discoveries(current)}/{#Config.objects * #Config.eras}`
-	local close =
-		button(panel, "Close", UDim2.fromScale(0.91, 0.015), UDim2.fromScale(0.08, 0.11), Color3.fromHex("E53935"))
-	text(close, 0.1, 0.1, 0.8, 0.8, 30).Text = "X"
-	close.Activated:Connect(function()
-		panel:Destroy()
-		book = nil
-	end)
-
+	local panel = Ui.panel("BookPanel", `TIME BOOK  {Rules.discoveries(current)}/{#Config.objects * #Config.eras}`)
 	local list: ScrollingFrame = make("ScrollingFrame", {
 		Position = UDim2.fromScale(0.02, 0.14),
 		Size = UDim2.fromScale(0.96, 0.62),
@@ -375,7 +322,7 @@ local function openBook(current: Rules.Save)
 			BackgroundColor3 = Color3.fromHex(info.color),
 		}, list)
 		round(row, 0.1)
-		text(row, 0.01, 0.1, 0.13, 0.8, 22).Text = if era - 1 < reach then info.name else "???"
+		text(row, 0.01, 0.1, 0.13, 0.8).Text = if era - 1 < reach then info.name else "???"
 		for index, object in Config.objects do
 			local cell = make("Frame", {
 				Position = UDim2.fromScale(0.15 + (index - 1) * 0.141, 0.05),
@@ -387,27 +334,30 @@ local function openBook(current: Rules.Save)
 			local key = Rules.key(object.id, info.id)
 			local find = current.finds[key]
 			if find then
-				icon(cell, Artifacts.finds[key].parts).Size = UDim2.fromScale(1, 0.68)
-				local name = text(cell, 0.02, 0.64, 0.96, 0.35, 16)
-				name.Text = Artifacts.finds[key].name
-				name.TextColor3 = Color3.fromHex(Config.sizes[find.size].color)
+				Ui.find(cell, key, find.size, 0.66)
 			else
-				text(cell, 0.05, 0.05, 0.9, 0.6, 40).Text = "?"
-				text(cell, 0.05, 0.68, 0.9, 0.28, 16).Text = object.name
+				text(cell, 0.05, 0.05, 0.9, 0.6).Text = "?"
+				text(cell, 0.05, 0.68, 0.9, 0.28).Text = object.name
 			end
 		end
 	end
-	local footer = text(panel, 0.02, 0.77, 0.96, 0.22, 18)
-	footer.Text = `Every new find: +{Config.discoveryBonus * 100}% cash. Copies: +{Config.copyBonus * 100}% each.\n`
-		.. `Size odds: {odds(false, false)}\nPERFECT: {odds(true, false)}\nLUCKY age of the day: {odds(false, true)}\nLUCKY + PERFECT: {odds(
-			true,
-			true
-		)}`
-	book = panel
+	local event, active = Rules.eventAt(workspace:GetServerTimeNow())
+	local luck = if active then event.luck else 1
+	local footer = text(panel, 0.02, 0.77, 0.96, 0.21)
+	footer.Text = table.concat({
+		`Every new find: +{Config.discoveryBonus * 100}% cash. Copies: +{Config.copyBonus * 100}% each.`,
+		if luck > 1
+			then `{event.name} is on! These odds already include it.`
+			else `Odds of each size (a TIME STORM makes bigger finds x{Config.events[1].luck} more likely):`,
+		`Normal throw: {odds(false, false, luck)}`,
+		`PERFECT: {odds(true, false, luck)}`,
+		`LUCKY age of the day: {odds(false, true, luck)}`,
+		`LUCKY + PERFECT: {odds(true, true, luck)}`,
+	}, "\n")
 end
 
 bookButton.Activated:Connect(function()
-	if save and not book then
+	if save then
 		openBook(save)
 	end
 end)
@@ -477,14 +427,17 @@ RunService.RenderStepped:Connect(function()
 	if turnCard then
 		turnCard()
 	end
+	local now = workspace:GetServerTimeNow()
+	local event, active, left = Rules.eventAt(now)
+	local clock = string.format("%d:%02d", left // 60, left % 60)
+	eventLabel.Text = if active then `{event.name}! {event.text}  {clock}` else `{event.name} in {clock}`
+	eventLabel.TextColor3 = if active then Color3.fromHex(event.color) else WHITE
 	if Hud.aiming then
-		local fraction = Hud.fraction()
+		local fraction = Rules.cursor(now)
 		marker.Position = UDim2.fromScale(fraction, 0.5)
 		yearsLabel.Text = Hud.yearsText(Rules.aim(save.reach, fraction).years)
 		hintLabel.Text = hint(save, cash)
 	end
 end)
-
-gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 return Hud

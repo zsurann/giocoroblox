@@ -6,16 +6,23 @@ local Rules = require("../src/shared/Rules")
 local SECONDS_PER_THROW = 6
 local AIM_ERROR = 0.05 -- deviazione della mira, in frazione di barra
 
-local function simulate(seed: number): { [string]: number }
+local REBIRTHS = 4
+
+-- Senza rinascite si ferma al museo completo; con le rinascite segna quanto dura ognuna.
+local function simulate(seed: number, rebirths: boolean): { [string]: number }
 	math.randomseed(seed)
 	local save = Rules.newSave()
 	local times: { [string]: number } = {}
-	local now = 1
+	local start = 1.8e9 + math.random(0, 2700) -- gli eventi arrivano a orario fisso
+	local now, lastRebirth = start, start
 	save.lastSeen = now
 	local function mark(name: string)
-		times[name] = times[name] or now
+		times[name] = times[name] or now - start
 	end
-	while now < 12 * 3600 and Rules.discoveries(save) < #Config.objects * #Config.eras do
+	while
+		now - start < 24 * 3600
+		and (if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < #Config.objects * #Config.eras)
+	do
 		now += SECONDS_PER_THROW
 		Rules.settle(save, now, 0)
 		-- obiettivo: la ricetta mancante che rende di più, altrimenti la migliore
@@ -37,8 +44,10 @@ local function simulate(seed: number): { [string]: number }
 		local center = (bestEra - 1 + math.min(1, reach - bestEra + 1) / 2) / reach
 		local error = (math.random() + math.random() + math.random() - 1.5) * 2 * AIM_ERROR
 		local aim = Rules.aim(save.reach, center + error)
-		local size = Rules.rollSize(aim.perfect, false, math.random())
-		Rules.record(save, Config.objects[bestObject].id, aim.era, size)
+		local event, active = Rules.eventAt(now)
+		local size = Rules.rollSize(Rules.luck(aim.perfect, false, if active then event.luck else 1), math.random())
+		local key = Rules.key(Config.objects[bestObject].id, Config.eras[aim.era].id)
+		Rules.record(save, key, size, if active then event.copies else 1)
 		mark(`era {aim.era}`)
 		for _, object in Config.objects do
 			if Rules.buyObject(save, object.id) then
@@ -50,6 +59,10 @@ local function simulate(seed: number): { [string]: number }
 			mark(`gittata {save.reach}`)
 		end
 		mark(`{Rules.discoveries(save)} scoperte`)
+		if rebirths and Rules.rebirth(save) then
+			times[`rinascita {save.rebirths}`] = now - lastRebirth
+			lastRebirth = now
+		end
 	end
 	return times
 end
@@ -57,7 +70,13 @@ end
 local RUNS = 21
 local all: { [string]: { number } } = {}
 for seed = 1, RUNS do
-	for name, seconds in simulate(seed) do
+	local times = simulate(seed, false)
+	for name, seconds in simulate(seed, true) do
+		if string.find(name, "rinascita") then
+			times[name] = seconds
+		end
+	end
+	for name, seconds in times do
 		all[name] = all[name] or {}
 		table.insert(all[name], seconds)
 	end
@@ -79,6 +98,9 @@ end
 for _, name in { "10 scoperte", "20 scoperte", "30 scoperte", "36 scoperte" } do
 	table.insert(names, name)
 end
+for index = 1, REBIRTHS do
+	table.insert(names, `rinascita {index}`)
+end
 for _, name in names do
 	print(string.format("%-16s %7.1f min", name, median(name)))
 end
@@ -87,3 +109,7 @@ assert(median("prima gittata") <= 1, "il primo acquisto deve arrivare entro un m
 assert(median("oggetto coin") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
 assert(median("era 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
 assert(median("36 scoperte") >= 60 and median("36 scoperte") <= 360, "museo completo tra 1 e 6 ore")
+assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
+for index = 2, REBIRTHS do
+	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")
+end

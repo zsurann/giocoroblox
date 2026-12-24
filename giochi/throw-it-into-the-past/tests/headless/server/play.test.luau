@@ -24,6 +24,15 @@ local function send(player, remote, ...)
 	task.wait(0.2)
 end
 
+local Rules = require(rs.Shared.Rules)
+-- Lancia quando il cursore passa da quel punto della barra, come farebbe una persona.
+local function throwAt(player, object, fraction)
+	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - fraction) > 0.03 do
+		task.wait()
+	end
+	send(player, "Throw", object, workspace:GetServerTimeNow())
+end
+
 assert(plotOf(a) ~= plotOf(b), "due giocatori nello stesso museo")
 for _, player in { a, b } do
 	assert(player.Character, player.Name .. " non è nato")
@@ -32,24 +41,25 @@ for _, player in { a, b } do
 end
 
 -- Richieste truccate: nessun effetto e nessun errore.
-send(a, "Throw", "pizza", 0.5) -- oggetto non posseduto
-send(a, "Throw", "nope", 0.5)
+send(a, "Throw", "pizza", workspace:GetServerTimeNow()) -- oggetto non posseduto
+send(a, "Throw", "nope", workspace:GetServerTimeNow())
 send(a, "Throw", "seed", "0.5")
 send(a, "Throw", "seed", 0 / 0)
 send(a, "BuyObject", "pizza")
 send(a, "BuyObject", 5)
 send(a, "BuyReach")
-assert(finds(a) == 0, "una richiesta truccata ha prodotto un reperto")
+send(a, "Rebirth")
+assert(finds(a) == 0 and a.leaderstats.Rebirths.Value == 0, "una richiesta truccata ha prodotto un reperto")
 
 -- Lancio valido, poi uno troppo presto che viene ignorato.
-send(a, "Throw", "seed", 0.1)
+throwAt(a, "seed", 0.3)
 assert(finds(a) == 1)
-send(a, "Throw", "seed", 0.95)
+send(a, "Throw", "seed", workspace:GetServerTimeNow())
 assert(finds(a) == 1, "il tempo di attesa non è rispettato")
 task.wait(3)
 assert(plotOf(a).Artifacts:FindFirstChild("seed_grandpa"), "il reperto non è nel museo")
 assert(#plotOf(b).Artifacts:GetChildren() == 0, "il reperto è finito nel museo sbagliato")
-send(a, "Throw", "seed", 0.95)
+throwAt(a, "seed", 0.9)
 assert(finds(a) == 2 and finds(b) == 0)
 task.wait(3)
 
@@ -65,7 +75,7 @@ headless.client(
 send(a, "BuyReach")
 state = headless.client(a, "return _G.save")
 assert(state.reach == 1, "la gittata non è stata comprata")
-local perSecond = require(rs.Shared.Rules).income(state, 0)
+local perSecond = Rules.income(state, 0)
 assert(state.cash >= 0 and state.cash < perSecond * 60, `saldo strano: {state.cash} con {perSecond}/s`)
 
 -- Morire fa rinascere nel proprio museo.

@@ -3,6 +3,15 @@
 
 export type Object = { id: string, name: string, price: number, income: number }
 export type Era = { id: string, name: string, from: number, to: number, income: number, color: string }
+export type Event = {
+	id: string,
+	name: string,
+	text: string,
+	color: string,
+	luck: number, -- moltiplica i pesi delle taglie grandi
+	copies: number, -- reperti per lancio
+	sweep: number, -- quanto rallenta il cursore
+}
 export type Size = { id: string, weight: number, income: number, scale: number, color: string }
 
 local Config = {}
@@ -42,9 +51,40 @@ Config.hotEraLuck = 3
 Config.copyBonus = 0.1
 Config.discoveryBonus = 0.1
 Config.friendBonus = 0.1
+
+-- Rinascita: azzera soldi, gittata, oggetti e museo; aggiunge +100% soldi per sempre.
+Config.rebirth = { firstFinds = 18, moreFinds = 6, cashBonus = 1 }
+
+-- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
+Config.eventTiming = { every = 900, seconds = 180 }
+Config.events = {
+	{ id = "storm", name = "TIME STORM", text = "Bigger finds x4", color = "FF5DA2", luck = 4, copies = 1, sweep = 1 },
+	{
+		id = "echo",
+		name = "ECHO",
+		text = "Every throw counts twice",
+		color = "4FE3C1",
+		luck = 1,
+		copies = 2,
+		sweep = 1,
+	},
+	{
+		id = "slow",
+		name = "SLOW TIME",
+		text = "The marker is 2x slower",
+		color = "7FB2FF",
+		luck = 1,
+		copies = 1,
+		sweep = 2,
+	},
+} :: { Event }
+
+Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60 }
+
 Config.offline = { maxHours = 8, efficiency = 0.5 }
 
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
+Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
 Config.throwCooldown = 2.4
 Config.revealDelay = 1.7 -- dal lancio a quando il reperto sorge dal terreno
 Config.maxPlayers = 6

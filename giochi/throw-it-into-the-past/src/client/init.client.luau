@@ -12,6 +12,8 @@ local Effects = require(script.Effects)
 local Hud = require(script.Hud)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Ui = require(script.Ui)
+require(script.TradeUi)
 
 local player = Players.LocalPlayer
 local waiting: number? -- quando è partito il lancio che aspetta risposta
@@ -19,14 +21,14 @@ local revealing = false
 local pending: { any }? -- stato arrivato durante la rivelazione: mostrarlo subito rovinerebbe la sorpresa
 
 local function throw()
-	if not Hud.aiming then
+	if not Hud.aiming or Ui.isPanelOpen() then
 		return
 	end
-	local fraction = Hud.fraction()
+	local pressedAt = workspace:GetServerTimeNow()
 	Hud.setAiming(false)
 	local sentAt = os.clock()
 	waiting = sentAt
-	Net.Throw:FireServer(Hud.selected(), fraction)
+	Net.Throw:FireServer(Hud.selected(), pressedAt)
 	Effects.swing()
 	task.delay(Config.throwCooldown, function()
 		if waiting == sentAt then -- il server non ha accettato: si riprova
@@ -92,3 +94,20 @@ Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offl
 		Hud.toast(`Your museum earned ${EconomyMath.formatNumber(offline)} while you were away!`)
 	end
 end)
+
+Net.Notice.OnClientEvent:Connect(Hud.toast)
+
+-- Gli eventi seguono l'orologio del server: qui si accorge che uno comincia o finisce.
+local lastEvent: Config.Event?
+while true do
+	local event, active = Rules.eventAt(workspace:GetServerTimeNow())
+	local current = if active then event else nil
+	if current ~= lastEvent then
+		lastEvent = current
+		Effects.setEvent(current)
+		if current then
+			Hud.toast(`{current.name}! {current.text}`)
+		end
+	end
+	task.wait(0.5)
+end

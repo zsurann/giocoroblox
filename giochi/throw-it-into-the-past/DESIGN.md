@@ -8,9 +8,9 @@
 
 **Obiettivo di sessione:** raggiungere l'epoca successiva, che sulla barra è "???".
 
-**Perché tornare domani:** il museo guadagna anche da spenti (8 ore, metà resa) e ogni giorno c'è un'epoca fortunata diversa (più reperti giganti).
+**Perché tornare domani:** il museo guadagna anche da spenti (8 ore, metà resa), la prossima rinascita aspetta, e ogni giorno c'è un'epoca fortunata diversa (più reperti giganti).
 
-**Perché invitare amici:** +10% soldi per ogni amico nel server; i musei sono affiancati e i lanci passano tutti dallo stesso squarcio, quindi si vedono.
+**Perché invitare amici:** ci si scambiano i reperti; +10% soldi per ogni amico nel server; i musei sono affiancati e i lanci passano tutti dallo stesso squarcio, quindi si vedono.
 
 **Primi 60 secondi:** nessun menu. Il cursore si muove già, un tocco lancia, il primo lancio è sempre una scoperta.
 
@@ -23,6 +23,31 @@
 - Ogni scoperta: +10% soldi per sempre.
 - Numeri in `src/shared/Config.luau`, ritmo verificato da `tests/pacing.luau`.
 
-## Fuori dalla prima versione
+## Rinascita
 
-Rebirth, acquisti in Robux, eventi, scambi, classifica globale. Si aggiungono dopo aver provato che il ciclo diverte.
+- Serve un numero di scoperte: 18, poi 24, 30, 36. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...).
+- Ritmo simulato: la prima arriva in circa 17 minuti, le successive in 20, 26 e 55.
+
+## Eventi
+
+Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il conto alla rovescia è sempre in vista.
+
+- TIME STORM: pesi delle taglie grandi x4 (le probabilità nel Time Book si aggiornano).
+- ECHO: ogni lancio vale 2 copie.
+- SLOW TIME: il cursore va alla metà della velocità, quindi PERFECT è più facile.
+
+## Scambi
+
+- Un reperto passa intero, con taglia e copie. Da 1 a 4 per lato, e servono entrambi i lati: niente regali, che sono il trucco più comune contro i più piccoli.
+- Si riceve solo ciò che si potrebbe già lanciare (oggetto comprato, epoca raggiunta): nessuno salta il gioco.
+- Ogni modifica annulla i "pronto". Dopo due "pronto" passano 4 secondi in cui chiunque può fermare tutto.
+- Su ogni casella c'è quanto rende. Un rifiuto blocca nuove richieste per 60 secondi.
+- Attivi solo per chi può scambiare secondo le regole Roblox (`IsPaidItemTradingAllowed`).
+
+## Dispositivi
+
+PC, tablet e telefono alla pari: interfaccia in proporzione allo schermo, solo orizzontale su mobile, tocco, tastiera (E per lanciare, 1-6 per gli oggetti) e grilletto del controller per lanciare.
+
+## Fuori da questa versione
+
+Acquisti in Robux e classifica globale.
