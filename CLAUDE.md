@@ -14,6 +14,7 @@ Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin
 
 - `scripts/setup.sh`: installa la toolchain in `.tools/`. Eseguilo a inizio sessione se `.tools/` manca. Sul PC: `rokit install`.
 - `scripts/check.sh giochi/<nome>`: formato, lint, tipi, test, build, partita simulata con 2 giocatori. Deve passare prima di ogni commit.
+- `tests/engine/run.sh throws|interface|walk|meshes` (dalla cartella del gioco, dopo aver pubblicato): stesse cose nel motore vero di Roblox, senza grafica né fisica e senza toccare i salvataggi.
 - Formattare: `.tools/bin/stylua giochi/<nome>`.
 
 ## Regole di codice
