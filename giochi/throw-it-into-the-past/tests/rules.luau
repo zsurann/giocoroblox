@@ -233,7 +233,10 @@ assert(#c.history == Config.trade.historySize, "lo storico cresce senza limite")
 -- lo spettacolo: più lontano è più lungo, i doppioni sono rapidi, il reperto cade prima della fine
 for era = 1, #Config.eras do
 	local new, copy = Rules.show(era, true), Rules.show(era, false)
-	assert(copy.total < new.total and new.landAt < new.total and new.total < 8, "durata dello spettacolo sbagliata")
+	assert(
+		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 8,
+		"durata dello spettacolo sbagliata"
+	)
 	assert(era == 1 or new.total > Rules.show(era - 1, true).total)
 end
 print("regole ok")

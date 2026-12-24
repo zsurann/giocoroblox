@@ -19,7 +19,7 @@ export type Save = {
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
 export type Side = { userId: number, save: Save, offer: { string } }
-export type Show = { tunnel: number, reveal: number, landAt: number, total: number }
+export type Show = { flight: number, tunnel: number, reveal: number, landAt: number, total: number }
 export type Aim = { era: number, years: number, perfect: boolean }
 
 local Rules = {}
@@ -123,8 +123,14 @@ end
 function Rules.show(era: number, isNew: boolean): Show
 	local timing = if isNew then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * era
-	local landAt = Config.show.windup + Config.show.flight + tunnel + timing.reveal
-	return { tunnel = tunnel, reveal = timing.reveal, landAt = landAt, total = landAt + timing.land }
+	local landAt = Config.show.windup + timing.flight + tunnel + timing.reveal
+	return {
+		flight = timing.flight,
+		tunnel = tunnel,
+		reveal = timing.reveal,
+		landAt = landAt,
+		total = landAt + timing.land,
+	}
 end
 
 -- L'epoca fortunata cambia ogni giorno (UTC) ed è uguale per tutti.

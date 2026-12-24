@@ -89,9 +89,8 @@ Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocc
 -- Per le copie è breve: si lancia spesso e non deve stancare.
 Config.show = {
 	windup = 0.4,
-	flight = 1.1,
-	new = { tunnel = 0.9, perEra = 0.22, reveal = 2.7, land = 1.3 },
-	copy = { tunnel = 0.4, perEra = 0.1, reveal = 1.1, land = 0.1 },
+	new = { flight = 1.1, tunnel = 0.9, perEra = 0.22, reveal = 2.7, land = 1.3 },
+	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, reveal = 0.8, land = 0.1 },
 }
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6

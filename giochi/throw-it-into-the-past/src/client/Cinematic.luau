@@ -314,21 +314,22 @@ local function stage(throw: Net.Throw, seconds: number, onReveal: () -> ())
 	model.Parent = scenery
 
 	local middle = STAGE.Position + Vector3.new(0, extents.Y * 0.45, 0)
-	local suspense = seconds * 0.45
-	Sound.play("riser", 2.4 / suspense)
+	local suspense = seconds * (if throw.isNew then 0.45 else 0.3) -- di un doppione conta solo la taglia
+	Sound.play("riser", math.min(2.4 / suspense, 5))
 	local function film(zoom: number, height: number, fov: number, side: number?)
 		shoot(CFrame.lookAt(middle + Vector3.new(side or 0, height, distance * zoom), middle), fov)
 	end
-	-- Tre battiti: a ogni battito il palco può salire di rarità. Chi trova un COLOSSAL lo vede crescere.
+	local beats = if throw.isNew then 3 else 1
+	-- Tre battiti (uno solo, col colore finale, per un doppione): a ogni battito il palco può salire di rarità. Chi trova un COLOSSAL lo vede crescere.
 	local beat, beatAt, level = 0, 0, 1
 	Effects.animate(suspense, function(progress, time)
-		if beat < 3 and progress > 0.16 + beat * 0.26 then
+		if beat < beats and progress > 0.16 + beat * 0.26 then
 			beat += 1
 			beatAt = time
 			Effects.shake = 0.5 + beat * 0.15
 			Sound.buzz("tap")
 			if throw.size > beat then
-				level = beat + 1
+				level = if throw.isNew then beat + 1 else throw.size
 				local rare = Color3.fromHex(Config.sizes[level].color)
 				paint(rare:Lerp(Color3.fromHex("12082E"), 0.82), rare:Lerp(Color3.fromHex("12082E"), 0.68))
 				Overlay.flash(rare, 0.25, 0.4)

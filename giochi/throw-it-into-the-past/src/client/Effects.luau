@@ -11,6 +11,7 @@ local Artifacts = require(ReplicatedStorage.Shared.Artifacts)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder)
 
@@ -257,7 +258,7 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		orbiters[index] = ball
 	end
 	local nextRing = 0.14
-	animate(Config.show.flight, function(progress, time)
+	animate(Rules.show(throw.era, throw.isNew).flight, function(progress, time)
 		local at = flightAt(progress)
 		local position, direction = Effects.path(from, to, at)
 		local heading = CFrame.lookAt(position, position + direction)
