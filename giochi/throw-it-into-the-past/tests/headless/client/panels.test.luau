@@ -1,0 +1,56 @@
+-- Telefono: missioni, codici, lancio d'oro e libro. Con le foto.
+local Players = game:GetService("Players")
+local phone = Players:GetPlayers()[1]
+headless.viewport = Vector2.new(844, 390)
+task.wait(2)
+
+local function gui(player, source)
+	return headless.client(player, "local hud = game.Players.LocalPlayer.PlayerGui.Hud " .. source)
+end
+local function press(player, name)
+	local center =
+		gui(player, `local b = hud:FindFirstChild("{name}", true) return b.AbsolutePosition + b.AbsoluteSize / 2`)
+	headless.client(player, "game:GetService('UserInputService').TouchEnabled = true")
+	headless.tap(player, center)
+end
+
+-- Missioni e lanci d'oro compaiono dopo la prima scoperta: la prima si lancia senza interfaccia.
+headless.client(phone, "game.ReplicatedStorage.Throw:FireServer(...)", "seed", workspace:GetServerTimeNow())
+task.wait(require(game.ReplicatedStorage.Shared.Rules).show(2, true).total + 0.5)
+press(phone, "Missions")
+task.wait(0.4)
+headless.screenshot(phone, { Path = "4-missioni", Scale = 2 })
+press(phone, "Close")
+press(phone, "Codes")
+task.wait(0.4)
+gui(phone, [[hud:FindFirstChild("CodeBox", true).Text = "quack"]])
+press(phone, "Redeem")
+task.wait(0.4)
+assert(
+	gui(phone, [[return hud:FindFirstChild("Result", true).Text]]) == "+3 GOLDEN THROWS!",
+	"il codice non si riscatta dal telefono"
+)
+headless.screenshot(phone, { Path = "4-codici", Scale = 2 })
+press(phone, "Close")
+press(phone, "Golden")
+task.wait(0.5)
+headless.screenshot(phone, { Path = "4-oro", Scale = 2 })
+press(phone, "Throw")
+task.wait(0.7)
+assert(
+	gui(
+		phone,
+		[[return string.find(hud:FindFirstChild("Launch", true).Parent:FindFirstChild("Luck").Text, "⭐ LUCK x", 1, true) ~= nil]]
+	),
+	"mirando non si vede la fortuna del lancio d'oro"
+)
+headless.screenshot(phone, { Path = "4-mira-oro", Scale = 2 })
+press(phone, "Back")
+task.wait(0.4)
+press(phone, "Book")
+task.wait(0.3)
+headless.screenshot(phone, { Path = "4-libro", Scale = 2 })
+press(phone, "Close")
+task.wait(0.2)
+assert(gui(phone, [[return hud:FindFirstChild("BookPanel") == nil]]), "il libro non si chiude")
+print("pannelli ok")

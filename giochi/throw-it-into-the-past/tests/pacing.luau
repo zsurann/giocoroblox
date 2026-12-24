@@ -6,7 +6,7 @@ local Rules = require("../src/shared/Rules")
 local SECONDS_PER_THROW = 6
 local AIM_ERROR = 0.05 -- deviazione della mira, in frazione di barra
 
-local REBIRTHS = 4
+local REBIRTHS = 6
 
 -- Senza rinascite si ferma al museo completo; con le rinascite segna quanto dura ognuna.
 local function simulate(seed: number, rebirths: boolean): { [string]: number }
@@ -98,11 +98,13 @@ local function median(name: string): number
 end
 
 local names = { "prima gittata" }
-for index = 2, 6 do
-	table.insert(names, `oggetto {Config.objects[index].id}`)
+for index = 2, #Config.eras do
+	if Config.objects[index] then
+		table.insert(names, `oggetto {Config.objects[index].id}`)
+	end
 	table.insert(names, `era {index}`)
 end
-for _, name in { "10 scoperte", "20 scoperte", "30 scoperte", "36 scoperte" } do
+for _, name in { "10 scoperte", "20 scoperte", "30 scoperte", "36 scoperte", "42 scoperte", "48 scoperte" } do
 	table.insert(names, name)
 end
 for index = 1, REBIRTHS do
@@ -115,7 +117,7 @@ end
 assert(median("prima gittata") <= 1, "il primo acquisto deve arrivare entro un minuto")
 assert(median("oggetto coin") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
 assert(median("era 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
-assert(median("36 scoperte") >= 60 and median("36 scoperte") <= 360, "museo completo tra 1 e 6 ore")
+assert(median("48 scoperte") >= 60 and median("48 scoperte") <= 360, "museo completo tra 1 e 6 ore")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")

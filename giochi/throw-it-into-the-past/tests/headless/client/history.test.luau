@@ -37,7 +37,7 @@ assert(shows("No trades yet"), "lo storico vuoto non lo dice")
 press("Close")
 
 local full, list = {}, {}
-for _, key in { "seed_grandpa", "coin_pirate", "duck_pharaoh", "pizza_dino" } do
+for _, key in { "seed_grandpa", "coin_pirate", "duck_lava", "pizza_space" } do
 	full[key] = { size = 4, mark = 5, copies = 12 }
 end
 for index = 1, 20 do

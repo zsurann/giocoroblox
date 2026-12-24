@@ -31,7 +31,10 @@ for level = 0, Config.reach.maxLevel do
 	end
 end
 assert(Rules.aim(0, 0).years == 10)
-assert(Rules.aim(Config.reach.maxLevel, 1).era == 6 and Rules.aim(Config.reach.maxLevel, 1).years == 230e6)
+assert(Rules.aim(Config.reach.maxLevel, 1).era == 8 and Rules.aim(Config.reach.maxLevel, 1).years == 13.8e9)
+for level = 1, Config.reach.maxLevel - 1 do
+	assert(Rules.reachCost(level) > Rules.reachCost(level - 1), "la gittata deve costare sempre di più")
+end
 assert(Rules.aim(0, 5).era == Rules.aim(0, 1).era and Rules.aim(0, -5).years == 10)
 
 -- Probabilità: sommano a 100 e la fortuna aumenta i reperti grandi.
@@ -152,7 +155,7 @@ end
 local function speed(from: number): number
 	local total = 0
 	for step = 0, 999 do
-		local a, b = Rules.cursor(from + step / 100), Rules.cursor(from + (step + 1) / 100)
+		local a, b = Rules.cursor(from + step / 100, 0), Rules.cursor(from + (step + 1) / 100, 0)
 		assert(a >= 0 and a <= 1)
 		total += math.abs(b - a)
 	end
@@ -162,6 +165,11 @@ local slowStart = 1.8e9 + timing.every * 3 -- ora realistica, multipla del giro 
 while Rules.eventAt(slowStart).id ~= "slow" do
 	slowStart += timing.every
 end
+-- con tutte le epoche il PERFECT dura quanto con sei
+local full = Config.reach.maxLevel
+local calmTime = slowStart + timing.every - timing.seconds - 60
+assert(math.abs(Rules.cursor(calmTime + 0.01, 0) - Rules.cursor(calmTime, 0)) * 6 < 0.0334 * 1.01)
+assert(math.abs(Rules.cursor(calmTime + 0.01, full) - Rules.cursor(calmTime, full)) * 8 < 0.0334 * 1.01)
 assert(math.abs(speed(slowStart) / speed(slowStart + timing.every - timing.seconds + 1) - 2) < 0.05)
 
 -- Rinascita: solo con abbastanza scoperte; azzera tutto tranne il bonus.
@@ -179,7 +187,7 @@ assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
 assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.reach == 0 and reborn.lastSeen == 77)
 assert(reborn.objects.seed and not reborn.objects.coin and next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
-assert(Rules.rebirthFinds(1) == 24 and Rules.rebirthFinds(99) == 36)
+assert(Rules.rebirthFinds(1) == 24 and Rules.rebirthFinds(99) == 48)
 
 -- Scambi: tutto o niente, nessuna copia creata o persa.
 local function trader(keys: { [string]: { number } }): Rules.Save
@@ -314,6 +322,27 @@ end
 for _, mission in Config.missions do
 	assert(everyMission[mission.id], "una missione non esce mai")
 end
+
+-- Codici: maiuscole e spazi non contano, una volta sola, e la rinascita non li ridà.
+local Codes = require("../src/server/Codes")
+for code, reward in Codes do
+	assert(code == string.upper(code) and not string.find(code, "%s") and #code <= Config.codes.maxLength, code)
+	assert(reward >= 1 and reward <= 20 and reward % 1 == 0, `premio strano per {code}`)
+end
+local coder = Rules.newSave()
+assert(Rules.redeem(coder, " big Bang ", { BIGBANG = 5 }) == 5 and coder.golden == 5)
+for _, text in { "BIGBANG", "bigbang", "NOPE", "", "\0" } do
+	assert(Rules.redeem(coder, text, { BIGBANG = 5 }) == nil and coder.golden == 5, `codice accettato: {text}`)
+end
+coder.codes = { BIGBANG = true, OLD = true, FAKE = 5 } :: any
+Rules.repair(coder)
+assert(coder.codes.BIGBANG and coder.codes.OLD and not coder.codes.FAKE)
+for _, object in Config.objects do
+	for era = 1, 3 do
+		Rules.record(coder, Rules.key(object.id, Config.eras[era].id), 1, 1, 1)
+	end
+end
+assert(Rules.rebirth(coder) and not Rules.redeem(coder, "BIGBANG", { BIGBANG = 5 }))
 
 -- La gittata dice quanto manca all'epoca nuova.
 for level = 0, Config.reach.maxLevel do

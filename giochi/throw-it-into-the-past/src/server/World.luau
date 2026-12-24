@@ -25,6 +25,7 @@ local DEPTH = PITCH * #Config.eras
 local DECK = 26 -- la pedana di lancio
 local INNER_RADIUS = 86 -- dal centro della mappa al bordo del museo
 local RIFT_HEIGHT = 72
+local ISLANDS = INNER_RADIUS + DEPTH + DECK + 116 -- dietro le pedane, qualunque sia il numero di epoche
 local GOLD, NIGHT, CREAM = "FFC629", "3B2A78", "FFF3D6"
 
 -- All'orizzonte ogni epoca ha il suo monumento: i reperti stessi, giganteschi. { reperto, scala, x, z }
@@ -35,6 +36,8 @@ local MONUMENTS: { [string]: { { any } } } = {
 	pharaoh = { { "coin_pharaoh", 15, 10, -10 }, { "seed_pharaoh", 9, -46, 16 }, { "duck_pharaoh", 7, 50, 30 } },
 	ice = { { "seed_ice", 14, -28, -8 }, { "bone_ice", 11, 26, 8 }, { "seed_ice", 8, 60, -10 } },
 	dino = { { "coin_dino", 14, -18, -12 }, { "bone_dino", 12, 34, 10 }, { "seed_dino", 7, -56, 24 } },
+	lava = { { "duck_lava", 13, 4, -4 }, { "seed_lava", 9, -52, 14 }, { "bone_lava", 9, 52, 18 } },
+	space = { { "coin_space", 13, -18, -12 }, { "duck_space", 11, 36, 10 }, { "seed_space", 8, -56, 26 } },
 }
 
 local World = {}
@@ -322,16 +325,16 @@ local function buildRift(parent: Instance)
 end
 
 local function buildScenery(map: Instance)
-	part(map, "Ground", Vector3.new(1200, 4, 1200), CFrame.new(0, -2, 0), "58C322")
-	for row = -9, 9 do -- prato a scacchi
-		for column = -9 + row % 2, 9, 2 do
-			local tile = CFrame.new(column * 40, 0.02, row * 40)
-			decorative(part(map, "Lawn", Vector3.new(40, 0.1, 40), tile, "8BEE3F"))
+	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "58C322")
+	for row = -10, 10 do -- prato a scacchi
+		for column = -10 + row % 2, 10, 2 do
+			local tile = CFrame.new(column * 44, 0.02, row * 44)
+			decorative(part(map, "Lawn", Vector3.new(44, 0.1, 44), tile, "8BEE3F"))
 		end
 	end
 	for index, info in Config.eras do
-		local around = CFrame.Angles(0, (index - 0.5) * math.pi / 3, 0)
-		local base = around * CFrame.new(0, 0, 292) * CFrame.Angles(0, math.pi, 0)
+		local around = CFrame.Angles(0, (index - 0.5) * 2 * math.pi / #Config.eras, 0)
+		local base = around * CFrame.new(0, 0, ISLANDS) * CFrame.Angles(0, math.pi, 0)
 		local color = Color3.fromHex(info.color)
 		disc(map, "Island", 82, 5, base * CFrame.new(0, 2.5, 0), color:Lerp(Color3.new(), 0.2)).CastShadow = false
 		disc(map, "Island", 74, 7, base * CFrame.new(0, 3.5, 0), color:Lerp(Color3.new(1, 1, 1), 0.25)).CastShadow =
@@ -340,14 +343,15 @@ local function buildScenery(map: Instance)
 			local frame = base * CFrame.new(statue[3], 7, statue[4])
 			build(Artifacts.finds[statue[1]].parts, frame, statue[2]).Parent = map
 		end
-		-- Un sentiero dalla piazza a ogni museo
-		local path = CFrame.Angles(0, (index - 1) * math.pi / 3, 0)
+	end
+	for index = 1, Config.maxPlayers do -- un sentiero dalla piazza a ogni museo
+		local path = CFrame.Angles(0, (index - 1) * 2 * math.pi / Config.maxPlayers, 0)
 		part(map, "Path", Vector3.new(24, 0.6, 26), path * CFrame.new(0, 0.1, 77), GOLD)
 		part(map, "Path", Vector3.new(20, 0.8, 26), path * CFrame.new(0, 0.1, 77), CREAM)
 	end
 	for step = 1, 24 do -- colline oltre i monumenti
 		local size = 130 + step % 4 * 40
-		local hill = CFrame.Angles(0, step * math.pi / 12, 0) * CFrame.new(0, -size * 0.22, 430)
+		local hill = CFrame.Angles(0, step * math.pi / 12, 0) * CFrame.new(0, -size * 0.22, ISLANDS + 150)
 		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "4FBF3A" else "63D047"))
 	end
 	for step = 1, 14 do -- nuvole paffute

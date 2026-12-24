@@ -68,7 +68,7 @@ local missionFill: Frame = make("Frame", {
 }, missionButton)
 round(missionFill, 0.5)
 local missionLabel = text(missionButton, 0.05, 0.13, 0.9, 0.74)
-local toastPill = pill(main, 0.2, 0.2, 0.6, 0.09)
+local toastPill = pill(main, 0.25, 0.2, 0.5, 0.09)
 toastPill.Visible = false
 toastPill.ZIndex = 9
 local toastLabel = text(toastPill, 0.04, 0.12, 0.92, 0.76)
@@ -160,17 +160,26 @@ local goldenCount = text(goldenButton, 0.06, 0.41, 0.88, 0.27)
 local goldenState = text(goldenButton, 0.06, 0.67, 0.88, 0.2)
 
 -- Colonna di sinistra: tasti quadrati con icona, nome e conto
-local function side(name: string, y: number, color: Color3, emoji: string, caption: string): (TextButton, TextLabel)
-	local square = button(main, name, UDim2.fromScale(0.008, y), UDim2.fromScale(0.105, 0.185), color)
+local function side(
+	name: string,
+	x: number,
+	y: number,
+	color: Color3,
+	emoji: string,
+	caption: string
+): (TextButton, TextLabel)
+	local square = button(main, name, UDim2.fromScale(x, y), UDim2.fromScale(0.105, 0.185), color)
 	make("UIAspectRatioConstraint", { AspectRatio = 1 }, square)
 	text(square, 0.16, 0.04, 0.68, 0.52).Text = emoji
 	text(square, 0.05, 0.53, 0.9, 0.22).Text = caption
 	return square, text(square, 0.05, 0.73, 0.9, 0.2)
 end
-local bookButton, bookCount = side("Book", 0.21, Ui.BLUE, "📖", "BOOK")
-local rebirthButton, rebirthCount = side("Rebirth", 0.41, Ui.PINK, "🌀", "REBIRTH")
-local tradeButton, tradeCount = side("TradeButton", 0.61, PURPLE, "🤝", "TRADE")
+local bookButton, bookCount = side("Book", 0.008, 0.21, Ui.BLUE, "📖", "BOOK")
+local rebirthButton, rebirthCount = side("Rebirth", 0.008, 0.41, Ui.PINK, "🌀", "REBIRTH")
+local tradeButton, tradeCount = side("TradeButton", 0.008, 0.61, PURPLE, "🤝", "TRADE")
 tradeCount.Text = "friends"
+local codesButton, codesCount = side("Codes", 0.122, 0.21, GREEN, "🎁", "CODES")
+codesCount.Text = "free"
 Hud.tradeButton = tradeButton
 -- Il pallino rosso: qui c'è qualcosa da fare
 local badge: Frame = make("Frame", {
@@ -192,7 +201,7 @@ local dots: { Frame } = {}
 for era in Config.eras do
 	local dot: Frame = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5 + (era - 3.5) * 0.05, 0.3),
+		Position = UDim2.fromScale(0.5 + (era - (#Config.eras + 1) / 2) * 0.05, 0.3),
 		Size = UDim2.fromScale(0.05, 0.05),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	}, travel)
@@ -529,6 +538,75 @@ missionButton.Activated:Connect(function()
 	text(panel, 0.04, 0.84, 0.92, 0.09).Text = `New missions and gift in {remaining // 3600}h {remaining % 3600 // 60}m`
 end)
 
+-- Codici regalo: si scrive, il server risponde
+local answer: ((boolean, string) -> ())?
+Net.Code.OnClientEvent:Connect(function(won: boolean, message: string)
+	if answer then
+		answer(won, message)
+	end
+end)
+codesButton.Activated:Connect(function()
+	local panel = Ui.panel("CodesPanel", "CODES")
+	local field: TextBox = make("TextBox", { -- in alto: sul telefono la tastiera copre la metà di sotto
+		Name = "CodeBox",
+		Position = UDim2.fromScale(0.08, 0.18),
+		Size = UDim2.fromScale(0.84, 0.2),
+		BackgroundColor3 = WHITE,
+		Font = Enum.Font.FredokaOne,
+		TextScaled = true,
+		TextColor3 = DARK,
+		PlaceholderText = "Type a code here",
+		PlaceholderColor3 = GREY,
+		Text = "",
+		ClearTextOnFocus = false,
+	}, panel)
+	round(field, 0.25, 4)
+	make("UIPadding", {
+		PaddingTop = UDim.new(0.18, 0),
+		PaddingBottom = UDim.new(0.18, 0),
+		PaddingLeft = UDim.new(0.04, 0),
+		PaddingRight = UDim.new(0.04, 0),
+	}, field)
+	field:GetPropertyChangedSignal("Text"):Connect(function()
+		field.Text = string.upper(string.sub(field.Text, 1, Config.codes.maxLength))
+	end)
+	local redeem = button(panel, "Redeem", UDim2.fromScale(0.29, 0.43), UDim2.fromScale(0.42, 0.2), GREEN)
+	title(redeem, 0.06, 0.16, 0.88, 0.66).Text = "REDEEM"
+	local result = title(panel, 0.05, 0.67, 0.9, 0.13)
+	result.Name = "Result"
+	text(panel, 0.05, 0.85, 0.9, 0.08).Text = "Every code works once. New codes come with updates!"
+	local function send()
+		if field.Text ~= "" then
+			Net.Code:FireServer(field.Text)
+		end
+	end
+	redeem.Activated:Connect(send)
+	field.FocusLost:Connect(function(enter)
+		if enter then
+			send()
+		end
+	end)
+	answer = function(won, message)
+		result.Text = message
+		result.TextColor3 = if won then GOLD else WHITE
+		Ui.pop(result, if won then 0.2 else 0.7, 0.5)
+		if won then
+			field.Text = ""
+			Sound.play("jackpot")
+			Sound.buzz("hit")
+			Overlay.flash(GOLD, 0.5, 0.35)
+			Effects.celebrate(GOLD)
+		else
+			Sound.play("nope")
+			redeem.Rotation = 5
+			Ui.tween(redeem, 0.5, Enum.EasingStyle.Elastic, { Rotation = 0 })
+		end
+	end
+	panel.Destroying:Once(function()
+		answer = nil
+	end)
+end)
+
 -- Libro delle scoperte: si costruisce quando si apre
 local function odds(outcomes: { EconomyMath.WeightedOutcome }): string
 	local percents = EconomyMath.oddsPercent(outcomes)
@@ -625,7 +703,8 @@ end
 
 -- Il tocco del lancio: la mira si ferma dov'è e mostra il verdetto, finché non parte il volo.
 function Hud.strike(pressedAt: number): boolean
-	local aim = Rules.aim(if save then save.reach else 0, Rules.cursor(pressedAt))
+	local level = if save then save.reach else 0
+	local aim = Rules.aim(level, Rules.cursor(pressedAt, level))
 	Hud.aiming = false
 	TimeBar.strike(aim.perfect)
 	launchLabel.Visible, backButton.Visible, tipLabel.Visible = false, false, false
@@ -693,10 +772,10 @@ end
 
 local function drawAim(current: Rules.Save, time: number)
 	local now = workspace:GetServerTimeNow()
-	local fraction = Rules.cursor(now)
+	local fraction = Rules.cursor(now, current.reach)
 	local aim = Rules.aim(current.reach, fraction)
 	Aim.show(aim.era, aim.perfect)
-	TimeBar.aim(fraction, aim, now)
+	TimeBar.aim(fraction, aim, now, current.reach)
 	yearsLabel.Text = Hud.yearsText(aim.years)
 	local luck, streak = Rules.throwLuck(current, aim, now, Hud.golden)
 	luckLabel.Text =

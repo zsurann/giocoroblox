@@ -4,7 +4,7 @@
 
 **Ciclo di 30 secondi:** scegli un oggetto → tocchi THROW e resta in scena solo la mira → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, gli anni scorrono all'indietro → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
 
-**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 6 oggetti × 6 epoche = 36 scoperte. I posti vuoti sono sempre in vista.
+**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 6 oggetti × 8 epoche = 48 scoperte. I posti vuoti sono sempre in vista.
 
 **Obiettivo di sessione:** raggiungere l'epoca successiva (il tasto +REACH dice quanti livelli mancano), chiudere una serie d'epoca, finire le 3 missioni di oggi.
 
@@ -16,7 +16,7 @@
 
 ## Regole
 
-- Epoche: Grandpa 10-200 anni, Pirate 200-500, Castle 500-1.500, Pharaoh 1.500-10.000, Ice 10.000-1 milione, Dino 1-230 milioni. Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira.
+- Epoche: Grandpa 10-200 anni, Pirate 200-500, Castle 500-1.500, Pharaoh 1.500-10.000, Ice 10.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira. Oltre le 6 epoche il cursore rallenta in proporzione, così il PERFECT dura sempre almeno quanto a 6.
 - Ogni lancio è due sorteggi: la **taglia** (Normal x1, Big x2, Huge x5, Colossal x15) e il **segno del tempo**, cioè di cosa è fatto il reperto quando riemerge (Plain x1, Amber x2, Crystal x4, Cosmic x10, Paradox x30). Si combinano: un COLOSSAL PARADOX è 1 su 333.000.
 - "1 in N" è la rarità senza fortuna, uguale per tutti. Il record personale sta in classifica ("Rarest") e resta dopo la rinascita. Da 1 su 1.000 lo sa tutto il server.
 - Fortuna, sempre scritta mentre si mira. Si moltiplicano: PERFECT di fila (x2, x3... fino a x6; un errore azzera), epoca fortunata del giorno x3, lancio d'oro x10, TIME STORM x4. Più una cosa è rara, più la fortuna la aiuta (peso × fortuna ^ posizione).
@@ -35,8 +35,14 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 18, poi 24, 30, 36. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT e record.
-- Ritmo simulato: la prima arriva in circa 16 minuti, le successive in 22, 35 e 67; museo completo in circa 110 (6 secondi a lancio, senza rinascite).
+- Serve un numero di scoperte: 18, poi 24, 30, 36, 42, 48. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT e record.
+- Ritmo simulato: la prima arriva in circa 16 minuti, le successive in 22, 35, 45, 62 e 85; museo completo in circa 160 (6 secondi a lancio, senza rinascite). Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
+
+## Codici
+
+- Tasto CODES: si scrive il codice, il server risponde e paga in lanci d'oro. Ogni codice vale una volta per giocatore, anche dopo una rinascita. Non si vendono.
+- La lista sta in `src/server/Codes.luau`, mai in ReplicatedStorage: lì chiunque la leggerebbe. Nuovo codice = una riga (`NOME = lanci d'oro`, maiuscolo e senza spazi) e pubblicare; per ritirarlo si toglie la riga.
+- Un tentativo al secondo, testo al massimo di 30 caratteri.
 
 ## Eventi
 

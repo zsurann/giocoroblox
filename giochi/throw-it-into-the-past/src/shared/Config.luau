@@ -35,6 +35,8 @@ Config.eras = {
 	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 100, color = "F2C14E" },
 	{ id = "ice", name = "Ice Age", from = 10000, to = 1e6, income = 450, color = "8FD8FF" },
 	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 2000, color = "6BBF59" },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 10000, color = "FF5A36" },
+	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 50000, color = "E85DFF" },
 } :: { Era }
 
 Config.sizes = {
@@ -54,7 +56,9 @@ Config.marks = {
 } :: { Mark }
 
 -- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
-Config.reach = { start = 1.3, step = 0.1, maxLevel = 47, baseCost = 15, costGrowth = 2.1 }
+-- Da `lateFrom` in poi il prezzo cresce meno: ogni epoca in fondo rende solo 5 volte la precedente.
+Config.reach =
+	{ start = 1.3, step = 0.1, maxLevel = 67, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
 
 Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
 -- La fortuna aumenta i pesi delle cose rare, tanto più quanto sono rare (Rules.sizeOutcomes). Queste si moltiplicano tra loro.
@@ -78,6 +82,9 @@ Config.missions = {
 	{ id = "streak", text = "Hit PERFECT 4 times in a row", goal = 4 },
 	{ id = "marks", text = "Get 5 finds AMBER or rarer", goal = 5 },
 } :: { Mission }
+
+-- Codici regalo: la lista sta sul server (Codes.luau).
+Config.codes = { maxLength = 30, every = 1 }
 
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
@@ -108,13 +115,14 @@ Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60
 Config.offline = { maxHours = 8, efficiency = 0.5 }
 
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
+Config.sweepEras = 6 -- oltre queste epoche il cursore rallenta in proporzione: il PERFECT non diventa impossibile
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
 -- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), rivelazione, caduta nel museo.
 -- Per le copie è breve: si lancia spesso e non deve stancare. Una copia rara (1 su `rare`) ha lo spettacolo intero.
 Config.show = {
 	windup = 0.4,
 	rare = 100,
-	new = { flight = 1.1, tunnel = 0.9, perEra = 0.22, reveal = 2.7, land = 1.3 },
+	new = { flight = 1.1, tunnel = 0.9, perEra = 0.19, reveal = 2.7, land = 1.3 },
 	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, reveal = 0.8, land = 0.1 },
 }
 Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server

@@ -216,7 +216,9 @@ local function drawBand(
 	local name = text(frame, 0.02, 0.6, 0.96, 0.39)
 	name.ZIndex = 6
 	name.Visible = width > 0.1
-	name.Text = if hot then `🍀 {info.name}` else info.name
+	-- quando le epoche sono tante resta la parola che conta: "Pirate", "Dino"
+	local label = if width < 0.15 then (string.gsub(string.gsub(info.name, " Age$", ""), " Days$", "")) else info.name
+	name.Text = if hot then `🍀 {label}` else label
 	return { frame = frame, lit = lit, target = target, medal = medal, pulse = pulse, light = 0 }
 end
 
@@ -233,7 +235,7 @@ function TimeBar.open(current: Rules.Save, objectId: string)
 		local band = drawBand(era, (era - 1) / reach, width, current, objectId, era == hot)
 		bands[era] = band
 		local scale: UIScale = make("UIScale", { Scale = 0 }, band.frame)
-		task.delay(0.12 + era * 0.06, function()
+		task.delay(0.12 + 0.36 * era / math.ceil(reach), function()
 			Ui.tween(scale, 0.35, Enum.EasingStyle.Back, { Scale = 1 })
 		end)
 	end
@@ -264,7 +266,7 @@ local function light(step: number, all: Color3?)
 end
 
 -- Ogni fotogramma mentre si mira.
-function TimeBar.aim(fraction: number, aim: Rules.Aim, now: number)
+function TimeBar.aim(fraction: number, aim: Rules.Aim, now: number, level: number)
 	local time = os.clock()
 	local moving = fraction - lastFraction
 	lastFraction = fraction
@@ -273,7 +275,7 @@ function TimeBar.aim(fraction: number, aim: Rules.Aim, now: number)
 	local color = Color3.fromHex(Config.eras[aim.era].color)
 	gemCore.BackgroundColor3 = if aim.perfect then GOLD else color
 	for index, ghost in ghosts do
-		ghost.Position = UDim2.fromScale(Rules.cursor(now - index * 0.022), 0.5)
+		ghost.Position = UDim2.fromScale(Rules.cursor(now - index * 0.022, level), 0.5)
 		ghost.BackgroundColor3 = if aim.perfect then GOLD else WHITE
 	end
 	if aim.era ~= lastEra then

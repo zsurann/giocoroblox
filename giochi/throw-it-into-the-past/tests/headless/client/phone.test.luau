@@ -1,4 +1,4 @@
--- Telefono: tocco su THROW, rivelazione, libro. Con le foto.
+-- Telefono: tocco su THROW, rivelazione. Con le foto.
 local Players = game:GetService("Players")
 local phone = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
@@ -50,29 +50,4 @@ headless.screenshot(phone, { Path = "3-scoperta", Scale = 2 })
 assert(phone.leaderstats.Finds.Value == 1, "il pulsante THROW non lancia")
 task.wait(require(game.ReplicatedStorage.Shared.Rules).show(2, true).total - 4.6 + 0.5)
 assert(shown("Throw") and free(), "dopo la rivelazione non si torna a giocare")
-press(phone, "Missions")
-task.wait(0.4)
-headless.screenshot(phone, { Path = "4-missioni", Scale = 2 })
-press(phone, "Close")
-press(phone, "Golden")
-task.wait(0.5)
-headless.screenshot(phone, { Path = "4-oro", Scale = 2 })
-press(phone, "Throw")
-task.wait(0.7)
-assert(
-	gui(
-		phone,
-		[[return string.find(hud:FindFirstChild("Launch", true).Parent:FindFirstChild("Luck").Text, "⭐ LUCK x", 1, true) ~= nil]]
-	),
-	"mirando non si vede la fortuna del lancio d'oro"
-)
-headless.screenshot(phone, { Path = "4-mira-oro", Scale = 2 })
-press(phone, "Back")
-task.wait(0.4)
-press(phone, "Book")
-task.wait(0.3)
-headless.screenshot(phone, { Path = "4-libro", Scale = 2 })
-press(phone, "Close")
-task.wait(0.2)
-assert(gui(phone, [[return hud:FindFirstChild("BookPanel") == nil]]), "il libro non si chiude")
 print("interfaccia ok")

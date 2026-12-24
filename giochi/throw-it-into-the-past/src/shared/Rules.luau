@@ -19,6 +19,7 @@ export type Save = {
 	streak: number, -- PERFECT di fila
 	best: number, -- la cosa più rara mai trovata: 1 su `best`
 	daily: { day: number, counts: { [string]: number } },
+	codes: { [string]: boolean }, -- codici regalo già usati
 	pending: Pending?,
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
@@ -40,6 +41,7 @@ function Rules.newSave(): Save
 		streak = 0,
 		best = 0,
 		daily = { day = 0, counts = {} },
+		codes = {},
 		history = {},
 	}
 end
@@ -101,6 +103,13 @@ function Rules.repair(save: Save)
 		counts[mission.id] = EconomyMath.sanitizeLevel(save.daily.counts[mission.id], mission.goal)
 	end
 	save.daily = { day = EconomyMath.sanitizeAmount(save.daily.day), counts = counts }
+	local codes: { [string]: boolean } = {}
+	for code, used in save.codes do
+		if used == true then
+			codes[code] = true
+		end
+	end
+	save.codes = codes
 	local objects: { [string]: boolean } = { seed = true }
 	for _, object in Config.objects do
 		if save.objects[object.id] == true then
@@ -126,7 +135,10 @@ function Rules.reachCost(level: number): number?
 	if level >= Config.reach.maxLevel then
 		return nil
 	end
-	return EconomyMath.levelCost(Config.reach.baseCost, Config.reach.costGrowth, level)
+	local early = math.min(level, Config.reach.lateFrom)
+	return math.floor(
+		Config.reach.baseCost * Config.reach.costGrowth ^ early * Config.reach.lateGrowth ^ (level - early)
+	)
 end
 
 -- Quanti livelli di gittata mancano per vedere un'epoca nuova.
@@ -183,10 +195,12 @@ function Rules.eventAt(unixTime: number): (Config.Event, boolean, number)
 	return event, active, if active then untilEnd else untilEnd - timing.seconds
 end
 
--- Dove si trova il cursore, da 0 a 1. Dipende solo dall'ora, così server e client vedono lo stesso.
-function Rules.cursor(unixTime: number): number
+-- Dove si trova il cursore, da 0 a 1. Dipende solo da ora e gittata, così server e client vedono lo stesso.
+function Rules.cursor(unixTime: number, level: number): number
 	local event, active = Rules.eventAt(unixTime)
-	local sweep = Config.sweepSeconds * (if active then event.sweep else 1)
+	local sweep = Config.sweepSeconds
+		* (if active then event.sweep else 1)
+		* math.max(1, Rules.reach(level) / Config.sweepEras)
 	return 1 - math.abs(1 - (unixTime / sweep) % 2)
 end
 
@@ -382,6 +396,21 @@ function Rules.startDay(save: Save, now: number): boolean
 	save.daily = { day = today, counts = {} }
 	save.golden += Config.daily.gift
 	return true
+end
+
+-- Un codice regalo scritto a mano: maiuscole e spazi non contano. Vale una volta sola per giocatore, per sempre.
+-- Restituisce i lanci d'oro, o perché no.
+function Rules.redeem(save: Save, text: string, codes: { [string]: number }): (number?, string)
+	local code = string.upper((string.gsub(text, "%s", "")))
+	local reward = codes[code]
+	if not reward then
+		return nil, "This code doesn't work"
+	elseif save.codes[code] then
+		return nil, "You already used this code"
+	end
+	save.codes[code] = true
+	save.golden += reward
+	return reward, `+{reward} GOLDEN THROWS!`
 end
 
 -- Le missioni di un giorno: a rotazione.

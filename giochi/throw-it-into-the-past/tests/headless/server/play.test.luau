@@ -27,7 +27,7 @@ end
 local Rules = require(rs.Shared.Rules)
 -- Lancia quando il cursore passa da quel punto della barra, come farebbe una persona.
 local function throwAt(player, object, fraction, golden)
-	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - fraction) > 0.03 do
+	while math.abs(Rules.cursor(workspace:GetServerTimeNow(), 0) - fraction) > 0.03 do
 		task.wait()
 	end
 	send(player, "Throw", object, workspace:GetServerTimeNow(), golden)
@@ -74,6 +74,27 @@ assert(finds(a) == 2 and finds(b) == 0)
 assert(headless.client(a, "return _G.save.golden") == golden - 1, "il lancio d'oro non si paga")
 assert(headless.client(a, "return _G.save.daily.counts.throws or 2") == 2, "la missione dei lanci non conta")
 task.wait(Rules.show(2, true).total)
+
+-- Codici: valgono una volta, quelli finti o storti non fanno nulla, la raffica viene fermata.
+local Codes = require(game:GetService("ServerScriptService").Server.Codes)
+assert(not rs:FindFirstChild("Codes", true), "la lista dei codici arriva ai client")
+headless.client(
+	a,
+	[[game.ReplicatedStorage.Code.OnClientEvent:Connect(function(won, text) _G.won, _G.text = won, text end)]]
+)
+local before = headless.client(a, "return _G.save.golden")
+local function redeem(value)
+	task.wait(1)
+	send(a, "Code", value)
+	return headless.client(a, "return _G.save.golden") - before
+end
+for _, junk in { "NOPE", "", string.rep("A", 5000), 5, 0 / 0, { "BIGBANG" }, "\255\254" } do
+	assert(redeem(junk) == 0, "un codice finto ha dato un premio")
+end
+assert(redeem("big bang") == Codes.BIGBANG, "il codice giusto non paga")
+assert(redeem("BIGBANG") == Codes.BIGBANG and headless.client(a, "return _G.won") == false, "un codice vale due volte")
+send(a, "Code", "QUACK")
+assert(headless.client(a, "return _G.save.golden") - before == Codes.BIGBANG, "la raffica di codici passa")
 
 -- Con il tempo i soldi arrivano e gli acquisti funzionano.
 task.wait(40)

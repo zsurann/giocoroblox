@@ -7,6 +7,7 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Codes = require(script.Codes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Ledger = require(script.Ledger)
@@ -26,6 +27,7 @@ type Session = {
 	rarest: StringValue,
 	nextThrow: number, -- quando finisce lo spettacolo del lancio di prima
 	lastBuy: number,
+	lastCode: number,
 }
 
 local store = ProfileStore.New("PlayerData", Rules.newSave() :: any)
@@ -147,6 +149,7 @@ local function onPlayerAdded(player: Player)
 		rarest = leaderstat("StringValue", "Rarest", leaderstats),
 		nextThrow = -math.huge,
 		lastBuy = -math.huge,
+		lastCode = -math.huge,
 	}
 	leaderstats.Parent = player
 	sessions[player] = session
@@ -223,7 +226,7 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
 	local golden = wantsGolden == true and save.golden >= 1
 	Rules.settle(save, now, session.friends)
-	local aim = Rules.aim(save.reach, Rules.cursor(at))
+	local aim = Rules.aim(save.reach, Rules.cursor(at, save.reach))
 	local luck, streak = Rules.throwLuck(save, aim, at, golden)
 	local size, mark = Rules.rollSize(luck, random:NextNumber()), Rules.rollMark(luck, random:NextNumber())
 	local rarity = Rules.rarity(size, mark)
@@ -279,6 +282,23 @@ onBuy(Net.BuyReach, function(save)
 	return Rules.buyReach(save)
 end)
 onBuy(Net.BuyObject, Rules.buyObject)
+
+Net.Code.OnServerEvent:Connect(function(player: Player, text: unknown)
+	local session = sessions[player]
+	if not session or type(text) ~= "string" or #text > Config.codes.maxLength then
+		return
+	end
+	if os.clock() - session.lastCode < Config.codes.every then -- indovinare a raffica non serve
+		Net.Code:FireClient(player, false, "Wait a second and try again")
+		return
+	end
+	session.lastCode = os.clock()
+	local reward, message = Rules.redeem(session.save, text, Codes)
+	if reward then
+		sync(player, session)
+	end
+	Net.Code:FireClient(player, reward ~= nil, message)
+end)
 
 Net.Rebirth.OnServerEvent:Connect(function(player: Player)
 	local session = sessions[player]

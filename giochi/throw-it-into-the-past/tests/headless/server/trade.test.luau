@@ -30,7 +30,7 @@ end
 local function throwAt(player, object, era)
 	local reach = Rules.reach(get(player, "save").reach)
 	local target = (era - 0.5) / reach
-	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - target) > 0.25 / reach do
+	while math.abs(Rules.cursor(workspace:GetServerTimeNow(), 0) - target) > 0.25 / reach do
 		task.wait()
 	end
 	send(player, "Throw", object, workspace:GetServerTimeNow())
