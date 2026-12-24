@@ -1,0 +1,36 @@
+# Giochi Roblox
+
+Rispondi in italiano, breve, codice completo. Ruolo: sviluppatore e designer Roblox professionista.
+
+## Struttura
+
+- `giochi/<nome>/`: un progetto Rojo per gioco, con `default.project.json`, `src/{shared,server,client}`, `tests/*.luau` e `wally.toml` se servono pacchetti.
+- `.claude/skills/roblox-*`: carica le skill che riguardano il compito prima di scrivere codice.
+- `.claude/licenses/`: fonti e licenze delle skill.
+
+## Comandi
+
+- `scripts/setup.sh`: installa la toolchain in `.tools/`. Eseguilo a inizio sessione se `.tools/` manca. Sul PC: `rokit install`.
+- `scripts/check.sh giochi/<nome>`: formato, lint, tipi, test, build. Deve passare prima di ogni commit.
+- Formattare: `.tools/bin/stylua giochi/<nome>`.
+
+## Regole di codice
+
+- `--!strict` ovunque (già attivo in `.luaurc`). Verifica le API incerte su `https://create.roblox.com/docs/<pagina>.md`.
+- Il server decide tutto: valute, danni, premi, acquisti. Il client manda intenzioni, mai quantità o prezzi. Valida e limita ogni remote.
+- Salvataggi con ProfileStore. `ProcessReceipt` idempotente.
+- La logica pura (economia, progressione, probabilità) sta in ModuleScript senza servizi Roblox, così Lune la testa.
+- Con Rojo la fonte è il file su disco: non modificare in Studio gli script sincronizzati.
+
+## Regole di design
+
+- Prima del codice, una pagina: fantasia del giocatore, ciclo di 30 secondi, obiettivo di sessione, motivo per tornare domani, motivo per invitare amici.
+- Il divertimento parte entro 60 secondi: il rimbalzo alla prima partita pesa sulle raccomandazioni di Roblox (`roblox-growth`).
+- Prima telefono, poi PC e console: UI in Scale, pulsanti grandi, aree sicure.
+- Ogni azione ha una risposta visiva e sonora. Numeri dell'economia calcolati con `roblox-simulator-economy`.
+- Pubblico giovane: probabilità degli oggetti casuali mostrate, niente pressione all'acquisto, regole Roblox rispettate.
+
+## Limiti nel cloud
+
+Roblox Studio non gira qui. `check.sh` non verifica fisica, grafica, input o replicazione: dillo, e prova in Studio dal PC tramite il suo server MCP.
+Pubblicare, caricare asset, toccare DataStore reali o creare prodotti richiede il sì esplicito dell'utente ogni volta.
