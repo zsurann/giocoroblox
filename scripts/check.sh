@@ -16,8 +16,12 @@ mkdir -p build
 rojo build -o build/game.rbxl
 
 if command -v rbx-headless >/dev/null; then
-	rbx-headless --play -p build/game.rbxl --players 2 --fail-on-warn
-	[ ! -d tests/headless ] || rbx-headless -p build/game.rbxl tests/headless
+	# In parallelo: avvio completo, test del server (senza client, veloci), test dei client.
+	sim() { rbx-headless --play -p build/game.rbxl --players 2 --fail-on-warn "$@"; }
+	sim & pids=($!)
+	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }
+	[ ! -d tests/headless/client ] || { sim --screenshots build/screenshots tests/headless/client & pids+=($!); }
+	for pid in "${pids[@]}"; do wait "$pid"; done
 else
 	echo "SALTATO: partita simulata (rbx-headless non installato)" >&2
 fi

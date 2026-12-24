@@ -1,0 +1,96 @@
+-- Partita vera con due giocatori: lanci, richieste truccate, acquisti, uscita e rientro.
+local Players = game:GetService("Players")
+local rs = game:GetService("ReplicatedStorage")
+local Config = require(rs.Shared.Config)
+local Artifacts = require(rs.Shared.Artifacts)
+
+local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
+assert(a and b, "servono 2 giocatori")
+task.wait(3)
+
+local function finds(player)
+	return player:WaitForChild("leaderstats", 5).Finds.Value
+end
+local function plotOf(player)
+	for _, plot in workspace.Map:GetChildren() do
+		if plot:GetAttribute("Owner") == player.UserId then
+			return plot
+		end
+	end
+	error("nessun museo per " .. player.Name)
+end
+local function send(player, remote, ...)
+	headless.client(player, `game.ReplicatedStorage.{remote}:FireServer(...)`, ...)
+	task.wait(0.2)
+end
+
+assert(plotOf(a) ~= plotOf(b), "due giocatori nello stesso museo")
+for _, player in { a, b } do
+	assert(player.Character, player.Name .. " non è nato")
+	local distance = (player.Character:GetPivot().Position - player.RespawnLocation.Position).Magnitude
+	assert(distance < 12, `{player.Name} è nato lontano dal suo museo: {distance}`)
+end
+
+-- Richieste truccate: nessun effetto e nessun errore.
+send(a, "Throw", "pizza", 0.5) -- oggetto non posseduto
+send(a, "Throw", "nope", 0.5)
+send(a, "Throw", "seed", "0.5")
+send(a, "Throw", "seed", 0 / 0)
+send(a, "BuyObject", "pizza")
+send(a, "BuyObject", 5)
+send(a, "BuyReach")
+assert(finds(a) == 0, "una richiesta truccata ha prodotto un reperto")
+
+-- Lancio valido, poi uno troppo presto che viene ignorato.
+send(a, "Throw", "seed", 0.1)
+assert(finds(a) == 1)
+send(a, "Throw", "seed", 0.95)
+assert(finds(a) == 1, "il tempo di attesa non è rispettato")
+task.wait(3)
+assert(plotOf(a).Artifacts:FindFirstChild("seed_grandpa"), "il reperto non è nel museo")
+assert(#plotOf(b).Artifacts:GetChildren() == 0, "il reperto è finito nel museo sbagliato")
+send(a, "Throw", "seed", 0.95)
+assert(finds(a) == 2 and finds(b) == 0)
+task.wait(3)
+
+-- Con il tempo i soldi arrivano e gli acquisti funzionano.
+task.wait(40)
+local state
+headless.client(
+	a,
+	[[
+	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)
+]]
+)
+send(a, "BuyReach")
+state = headless.client(a, "return _G.save")
+assert(state.reach == 1, "la gittata non è stata comprata")
+local perSecond = require(rs.Shared.Rules).income(state, 0)
+assert(state.cash >= 0 and state.cash < perSecond * 60, `saldo strano: {state.cash} con {perSecond}/s`)
+
+-- Morire fa rinascere nel proprio museo.
+a.Character.Humanoid.Health = 0
+task.wait(Players.RespawnTime + 2)
+assert(a.Character and a.Character.Humanoid.Health > 0, "non rinasce")
+
+-- Uscita e rientro: il museo resta, e paga il tempo da spento.
+local id, name = a.UserId, a.Name
+local plot = plotOf(a)
+headless.leave(a)
+task.wait(2)
+assert(plot:GetAttribute("Owner") == nil and #plot.Artifacts:GetChildren() == 0, "museo non liberato")
+task.wait(120)
+local again = headless.join(id, name)
+task.wait(5)
+assert(finds(again) == 2, "scoperte perse al rientro")
+assert(#plotOf(again).Artifacts:GetChildren() == 2, "reperti non rimessi al rientro")
+
+-- Ogni reperto si costruisce, sta nel suo posto e non è enorme.
+local build = require(rs.Shared.ModelBuilder)
+for key, artifact in Artifacts.finds do
+	local model = build(artifact.parts, CFrame.identity, Config.sizes[4].scale)
+	local size = model:GetExtentsSize()
+	assert(size.X < 19 and size.Z < 19 and size.Y < 24, `{key} troppo grande: {size}`)
+	model:Destroy()
+end
+print("partita ok")

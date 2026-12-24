@@ -1,0 +1,36 @@
+{
+	"name": "ThrowItIntoThePast",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": { "$path": "src/shared" }
+		},
+		"ServerScriptService": {
+			"Server": { "$path": "src/server" },
+			"ServerPackages": { "$path": "ServerPackages" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": { "$path": "src/client" }
+			}
+		},
+		"Workspace": {
+			"$properties": { "StreamingEnabled": false }
+		},
+		"Lighting": {
+			"$properties": {
+				"ClockTime": 15,
+				"Brightness": 2.5,
+				"OutdoorAmbient": [0.55, 0.55, 0.65]
+			},
+			"Atmosphere": {
+				"$className": "Atmosphere",
+				"$properties": { "Density": 0.25, "Haze": 1, "Color": [0.8, 0.85, 1] }
+			},
+			"Bloom": {
+				"$className": "BloomEffect",
+				"$properties": { "Intensity": 0.6, "Size": 24, "Threshold": 1.4 }
+			}
+		}
+	}
+}

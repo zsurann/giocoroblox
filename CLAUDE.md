@@ -6,7 +6,7 @@ Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin
 
 ## Struttura
 
-- `giochi/<nome>/`: un progetto Rojo per gioco, con `default.project.json`, `src/{shared,server,client}`, `tests/*.luau` (Lune, logica pura), `tests/headless/*.luau` (server e giocatori simulati) e `wally.toml` se servono pacchetti.
+- `giochi/<nome>/`: un progetto Rojo per gioco, con `default.project.json`, `src/{shared,server,client}`, `tests/*.luau` (Lune, logica pura), `tests/headless/{server,client}/*.test.luau` (partita simulata con 2 giocatori: solo server, oppure con interfaccia e foto in `build/screenshots`) e `wally.toml` se servono pacchetti.
 - `.claude/skills/roblox-*`: carica le skill che riguardano il compito prima di scrivere codice.
 - `.claude/licenses/`: fonti e licenze delle skill.
 

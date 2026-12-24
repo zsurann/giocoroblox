@@ -1,0 +1,52 @@
+--!strict
+-- Tutti i numeri del gioco. Niente tipi Roblox, così Lune lo può caricare.
+
+export type Object = { id: string, name: string, price: number, income: number }
+export type Era = { id: string, name: string, from: number, to: number, income: number, color: string }
+export type Size = { id: string, weight: number, income: number, scale: number, color: string }
+
+local Config = {}
+
+Config.objects = {
+	{ id = "seed", name = "Seed", price = 0, income = 1 },
+	{ id = "coin", name = "Coin", price = 80, income = 3 },
+	{ id = "bone", name = "Bone", price = 8000, income = 9 },
+	{ id = "duck", name = "Duck", price = 1000000, income = 25 },
+	{ id = "phone", name = "Phone", price = 100000000, income = 70 },
+	{ id = "pizza", name = "Pizza", price = 5000000000, income = 200 },
+} :: { Object }
+
+-- In ordine: dalla più recente alla più antica. from/to in anni fa.
+Config.eras = {
+	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F4A259" },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 500, income = 5, color = "2EC4B6" },
+	{ id = "castle", name = "Castle Age", from = 500, to = 1500, income = 22, color = "7B6CF6" },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 100, color = "F2C14E" },
+	{ id = "ice", name = "Ice Age", from = 10000, to = 1e6, income = 450, color = "8FD8FF" },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 2000, color = "6BBF59" },
+} :: { Era }
+
+Config.sizes = {
+	{ id = "Normal", weight = 74, income = 1, scale = 1, color = "FFFFFF" },
+	{ id = "Big", weight = 20, income = 2, scale = 1.2, color = "7CFF6B" },
+	{ id = "Huge", weight = 5, income = 5, scale = 1.45, color = "6BC8FF" },
+	{ id = "Colossal", weight = 1, income = 15, scale = 1.8, color = "FFB800" },
+} :: { Size }
+
+-- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
+Config.reach = { start = 1.3, step = 0.1, maxLevel = 47, baseCost = 15, costGrowth = 1.9 }
+
+Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
+Config.perfectLuck = 2
+Config.hotEraLuck = 3
+Config.copyBonus = 0.1
+Config.discoveryBonus = 0.1
+Config.friendBonus = 0.1
+Config.offline = { maxHours = 8, efficiency = 0.5 }
+
+Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
+Config.throwCooldown = 2.4
+Config.revealDelay = 1.7 -- dal lancio a quando il reperto sorge dal terreno
+Config.maxPlayers = 6
+
+return Config
