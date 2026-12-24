@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prova nel motore vero di Roblox, sull'ultima versione pubblicata e senza toccare i salvataggi: run.sh throws|interface|walk|meshes
-# Lì non ci sono grafica né fisica. Al massimo 5 prove insieme.
+# Lì non ci sono grafica né fisica. Al massimo 2 prove insieme: oltre, Roblox a volte rifiuta con un errore vuoto.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$(mktemp); trap 'rm -f "$out"' EXIT
 if [ "$1" = meshes ]; then cp "$here/meshes.luau" "$out"; else python3 "$here/bundle.py" "$here/$1.luau" "$out"; fi

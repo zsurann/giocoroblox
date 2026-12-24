@@ -72,18 +72,15 @@ local four = { items[1], items[2], items[3], items[4] }
 fire("TradeAsk", 43)
 task.wait(1)
 check("richiesta")
-fire(
-	"Trade",
-	{
-		partner = "TwentyCharacterNames",
-		mine = four,
-		theirs = four,
-		sendable = items,
-		meReady = true,
-		theyReady = false,
-		saving = false,
-	}
-)
+fire("Trade", {
+	partner = "TwentyCharacterNames",
+	mine = four,
+	theirs = four,
+	sendable = items,
+	meReady = true,
+	theyReady = false,
+	saving = false,
+})
 task.wait(1)
 check("scambio")
 fire("Trade", nil)
