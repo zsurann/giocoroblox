@@ -5,6 +5,8 @@ local Config = require("./Config")
 local EconomyMath = require("./EconomyMath")
 
 export type Find = { size: number, copies: number }
+-- Uno scambio accettato ma non ancora chiuso: decide il registro del server.
+export type Pending = { id: string, give: { string }, get: { [string]: Find } }
 export type Save = {
 	cash: number,
 	lastSeen: number,
@@ -12,6 +14,7 @@ export type Save = {
 	objects: { [string]: boolean },
 	finds: { [string]: Find },
 	rebirths: number,
+	pending: Pending?,
 }
 export type Aim = { era: number, years: number, perfect: boolean }
 
@@ -46,21 +49,12 @@ function Rules.objectById(objectId: unknown): Config.Object?
 	return nil
 end
 
--- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
-function Rules.repair(save: Save)
-	save.cash = EconomyMath.sanitizeAmount(save.cash)
-	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
-	save.reach = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
-	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
-	local objects: { [string]: boolean } = { seed = true }
+local function repairFinds(saved: { [string]: Find }): { [string]: Find }
 	local finds: { [string]: Find } = {}
 	for _, object in Config.objects do
-		if save.objects[object.id] == true then
-			objects[object.id] = true
-		end
 		for _, era in Config.eras do
 			local key = Rules.key(object.id, era.id)
-			local find = save.finds[key]
+			local find = saved[key]
 			if type(find) == "table" then
 				finds[key] = {
 					size = math.max(1, EconomyMath.sanitizeLevel(find.size, #Config.sizes)),
@@ -69,8 +63,26 @@ function Rules.repair(save: Save)
 			end
 		end
 	end
+	return finds
+end
+
+-- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
+function Rules.repair(save: Save)
+	save.cash = EconomyMath.sanitizeAmount(save.cash)
+	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
+	save.reach = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
+	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
+	local objects: { [string]: boolean } = { seed = true }
+	for _, object in Config.objects do
+		if save.objects[object.id] == true then
+			objects[object.id] = true
+		end
+	end
 	save.objects = objects
-	save.finds = finds
+	save.finds = repairFinds(save.finds)
+	if save.pending then
+		save.pending.get = repairFinds(save.pending.get)
+	end
 end
 
 -- Quante epoche copre la barra a questo livello di gittata.
@@ -273,28 +285,38 @@ local function canGive(giver: Save, receiver: Save, offer: { string }): boolean
 	return #offer >= 1 and #offer <= Config.trade.maxItems
 end
 
--- Scambio tutto o niente: prima controlla entrambi i lati, poi sposta senza mai fermarsi a metà.
--- Il reperto passa intero, con taglia e copie; se chi riceve lo ha già, si uniscono.
-function Rules.trade(a: Save, offerA: { string }, b: Save, offerB: { string }): boolean
-	if a == b or not canGive(a, b, offerA) or not canGive(b, a, offerB) then
+-- Lo scambio ha due tempi. Qui si controllano entrambi i lati e si scrive l'intenzione nei due salvataggi,
+-- senza spostare nulla: finché `pending` c'è, i reperti non vanno toccati.
+function Rules.prepareTrade(id: string, a: Save, offerA: { string }, b: Save, offerB: { string }): boolean
+	if a == b or a.pending or b.pending or not canGive(a, b, offerA) or not canGive(b, a, offerB) then
 		return false
 	end
-	local function take(save: Save, offer: { string }): { [string]: Find }
-		local taken: { [string]: Find } = {}
+	local function copyFinds(save: Save, offer: { string }): { [string]: Find }
+		local copy: { [string]: Find } = {}
 		for _, key in offer do
-			taken[key] = save.finds[key]
-			save.finds[key] = nil
+			copy[key] = table.clone(save.finds[key])
 		end
-		return taken
+		return copy
 	end
-	local fromA, fromB = take(a, offerA), take(b, offerB)
-	for key, find in fromA do
-		Rules.record(b, key, find.size, find.copies)
-	end
-	for key, find in fromB do
-		Rules.record(a, key, find.size, find.copies)
-	end
+	a.pending = { id = id, give = table.clone(offerA), get = copyFinds(b, offerB) }
+	b.pending = { id = id, give = table.clone(offerB), get = copyFinds(a, offerA) }
 	return true
+end
+
+-- Chiude lo scambio in un solo salvataggio, senza bisogno dell'altro. Ripeterlo non fa nulla.
+-- Il reperto passa intero, con taglia e copie; se chi riceve lo ha già, si uniscono.
+function Rules.finishTrade(save: Save, done: boolean)
+	local pending = save.pending
+	save.pending = nil
+	if not pending or not done then
+		return
+	end
+	for _, key in pending.give do
+		save.finds[key] = nil
+	end
+	for key, find in pending.get do
+		Rules.record(save, key, find.size, find.copies)
+	end
 end
 
 return Rules

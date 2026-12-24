@@ -184,11 +184,14 @@ local function openDeal(first: Net.TradeView)
 		end
 		local complete = #new.mine > 0 and #new.theirs > 0
 		ready.BackgroundColor3 = if complete and not new.meReady then Ui.GREEN else Ui.GREY
-		readyText.Text = if new.meReady then "WAIT!" else "READY"
+		readyText.Text = if new.saving then "SAVING" elseif new.meReady then "WAIT!" else "READY"
 	end
 
 	while panel.Parent and panel:IsDescendantOf(game) do
-		status.Text = if view.endsAt
+		status.Text = if view.saving
+			then "Saving the trade..."
+			elseif
+				view.endsAt
 			then `Trading in {math.max(0, math.ceil(view.endsAt - workspace:GetServerTimeNow()))}... Tap WAIT! to stop`
 			elseif #view.mine == 0 or #view.theirs == 0 then "Both of you must add at least one find"
 			elseif view.meReady then `Waiting for {view.partner}`

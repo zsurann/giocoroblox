@@ -1,6 +1,7 @@
 --!strict
 -- Il server decide tutto: dove cade un lancio, che taglia esce, quanto costa e quanto rende.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Ledger = require(script.Ledger)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -90,7 +92,17 @@ local function onPlayerAdded(player: Player)
 		sessions[player] = nil
 		player:Kick("Your museum was opened on another server. Please rejoin.")
 	end)
-	if player.Parent ~= Players then
+	local save = profile.Data :: Rules.Save
+	Rules.repair(save)
+	if save.pending then -- il server di prima si è fermato durante uno scambio
+		local done = Ledger.decide(save.pending.id, { done = false, at = os.time() }, { player.UserId }, function()
+			return player.Parent == Players and profile:IsActive()
+		end)
+		if done ~= nil then
+			Rules.finishTrade(save, done)
+		end
+	end
+	if player.Parent ~= Players or save.pending or not profile:IsActive() then
 		profile:EndSession()
 		return
 	end
@@ -109,8 +121,6 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 
-	local save = profile.Data :: Rules.Save
-	Rules.repair(save)
 	local offline = Rules.settleOffline(save, os.time())
 
 	World.setOwner(plot, player, save.rebirths)
@@ -249,26 +259,63 @@ Net.Rebirth.OnServerEvent:Connect(function(player: Player)
 	)
 end)
 
-Trade.start({
-	save = function(player)
-		local session = sessions[player]
-		return if session then session.save else nil
-	end,
-	-- Tutto in un colpo, senza attese: o cambiano entrambi i musei o nessuno. Poi si salvano subito tutti e due.
-	-- shortcut: se il server cade tra i due salvataggi un reperto può sdoppiarsi; serve un registro se accade davvero.
-	commit = function(a, offerA, b, offerB)
-		local sessionA, sessionB = sessions[a], sessions[b]
-		if not sessionA or not sessionB or not profiles[a]:IsActive() or not profiles[b]:IsActive() then
-			return false
-		end
-		local now = os.time()
-		Rules.settle(sessionA.save, now, sessionA.friends)
-		Rules.settle(sessionB.save, now, sessionB.friends)
-		if not Rules.trade(sessionA.save, offerA, sessionB.save, offerB) then
-			return false
-		end
-		for player, session in { [a] = sessionA, [b] = sessionB } do
+-- Vero quando entrambi i salvataggi su disco contengono l'intenzione `id`. Falso se qualcuno esce o il disco non risponde.
+local function saveIntents(id: string, parties: { [Player]: Session }): boolean
+	for _ = 1, Config.trade.saveTries do
+		local deadline = os.clock() + 5
+		for player, session in parties do
+			if sessions[player] ~= session or not profiles[player]:IsActive() then
+				return false
+			end
 			profiles[player]:Save()
+		end
+		while os.clock() < deadline do
+			local saved = 0
+			for player, session in parties do
+				if sessions[player] ~= session then
+					return false
+				end
+				local pending = profiles[player].LastSavedData.pending
+				saved += if pending and pending.id == id then 1 else 0
+			end
+			if saved == 2 then
+				return true
+			end
+			task.wait(0.1)
+		end
+	end
+	return false
+end
+
+-- 1) l'intenzione nei due salvataggi, 2) una sola scrittura nel registro che decide, 3) i reperti si spostano.
+-- Il server può cadere in qualunque punto: prima del 2 non è successo nulla, dopo ognuno completa la sua parte al rientro.
+local function commitTrade(a: Player, offerA: { string }, b: Player, offerB: { string }): boolean
+	local parties = { [a] = sessions[a], [b] = sessions[b] }
+	local id = HttpService:GenerateGUID(false)
+	if not parties[a] or not parties[b] then
+		return false
+	end
+	local saveA, saveB = parties[a].save, parties[b].save
+	if not Rules.prepareTrade(id, saveA, offerA, saveB, offerB) then
+		return false
+	end
+	local gave = {
+		[tostring(a.UserId)] = (saveB.pending :: Rules.Pending).get,
+		[tostring(b.UserId)] = (saveA.pending :: Rules.Pending).get,
+	}
+	local done: boolean? = false
+	if saveIntents(id, parties) then
+		done = Ledger.decide(id, { done = true, at = os.time(), gave = gave }, { a.UserId, b.UserId }, function()
+			return sessions[a] == parties[a] or sessions[b] == parties[b]
+		end)
+	end
+	if done == nil then
+		return false -- usciti entrambi: decide il registro al rientro
+	end
+	for player, session in parties do
+		if sessions[player] == session then
+			Rules.settle(session.save, os.time(), session.friends)
+			Rules.finishTrade(session.save, done)
 			for _, offer in { offerA, offerB } do
 				for _, key in offer do
 					refresh(session, key)
@@ -276,8 +323,16 @@ Trade.start({
 			end
 			sync(player, session)
 		end
-		return true
+	end
+	return done
+end
+
+Trade.start({
+	save = function(player)
+		local session = sessions[player]
+		return if session then session.save else nil
 	end,
+	commit = commitTrade,
 })
 
 -- Il personaggio nasce solo quando il museo è pronto.

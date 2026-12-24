@@ -11,7 +11,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 
 type Host = {
 	save: (Player) -> Rules.Save?,
-	commit: (Player, { string }, Player, { string }) -> boolean,
+	commit: (Player, { string }, Player, { string }) -> boolean, -- può attendere i salvataggi
 }
 type Deal = {
 	players: { Player },
@@ -19,6 +19,7 @@ type Deal = {
 	ready: { boolean },
 	revision: number,
 	endsAt: number?,
+	saving: boolean, -- da qui in poi nessuno può più cambiare o fermare lo scambio
 }
 
 local Trade = {}
@@ -75,6 +76,7 @@ local function push(deal: Deal)
 				meReady = deal.ready[index],
 				theyReady = deal.ready[3 - index],
 				endsAt = deal.endsAt,
+				saving = deal.saving,
 			} :: Net.TradeView
 		)
 	end
@@ -82,9 +84,11 @@ end
 
 local function close(deal: Deal, message: string)
 	for _, player in deal.players do
-		deals[player] = nil
-		Net.Trade:FireClient(player, nil)
-		Net.Notice:FireClient(player, message)
+		if deals[player] == deal then -- può essere uscito mentre si salvava
+			deals[player] = nil
+			Net.Trade:FireClient(player, nil)
+			Net.Notice:FireClient(player, message)
+		end
 	end
 end
 
@@ -114,6 +118,7 @@ local function ask(player: Player, userId: unknown)
 			offers = { {}, {} },
 			ready = { false, false },
 			revision = 0,
+			saving = false,
 		}
 		deals[player], deals[target] = deal, deal
 		push(deal)
@@ -169,6 +174,8 @@ local function setReady(deal: Deal, index: number, ready: unknown)
 		local a, b = deal.players[1], deal.players[2]
 		task.delay(Config.trade.countdown, function()
 			if deals[a] == deal and deal.revision == revision then
+				deal.saving, deal.endsAt = true, nil
+				push(deal)
 				local done = host.commit(a, deal.offers[1], b, deal.offers[2])
 				close(deal, if done then "Trade complete!" else "The trade didn't work. Nothing was moved.")
 			end
@@ -185,7 +192,9 @@ end
 function Trade.leave(player: Player)
 	lastAction[player] = nil
 	local deal = deals[player]
-	if deal then
+	if deal and deal.saving then
+		deals[player] = nil -- lo scambio si chiude da solo; chi è uscito lo ritrova al rientro
+	elseif deal then
 		close(deal, `{player.DisplayName} left the trade`)
 	end
 end
@@ -205,7 +214,7 @@ function Trade.start(newHost: Host)
 			return
 		end
 		local deal = deals[player]
-		if not deal then
+		if not deal or deal.saving then
 			return
 		end
 		local index = if deal.players[1] == player then 1 else 2

@@ -33,6 +33,7 @@ export type TradeView = {
 	meReady: boolean,
 	theyReady: boolean,
 	endsAt: number?, -- ora del server in cui lo scambio si chiude
+	saving: boolean, -- accettato: si sta salvando e non si può più fermare
 }
 
 local function remote(name: string): RemoteEvent

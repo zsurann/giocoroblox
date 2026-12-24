@@ -166,6 +166,14 @@ local function trader(keys: { [string]: { number } }): Rules.Save
 	end
 	return new
 end
+local function swap(x: Rules.Save, offerX: { string }, y: Rules.Save, offerY: { string }, done: boolean): boolean
+	if not Rules.prepareTrade("id", x, offerX, y, offerY) then
+		return false
+	end
+	Rules.finishTrade(x, done)
+	Rules.finishTrade(y, done)
+	return true
+end
 local a = trader({ seed_grandpa = { 4, 3 }, coin_castle = { 1, 1 }, seed_dino = { 1, 1 } })
 local b = trader({ seed_grandpa = { 1, 2 }, coin_pirate = { 2, 5 } })
 local function untouched(): boolean
@@ -181,15 +189,25 @@ for _, offers in
 		{ { "nope" }, { "coin_pirate" } },
 	} :: { { { string } } }
 do
-	assert(not Rules.trade(a, offers[1], b, offers[2]) and untouched(), "scambio non valido accettato")
+	assert(not swap(a, offers[1], b, offers[2], true) and untouched(), "scambio non valido accettato")
 end
-assert(not Rules.trade(a, { "seed_grandpa" }, a, { "coin_castle" }))
-assert(Rules.trade(a, { "seed_grandpa" }, b, { "coin_pirate" }))
+assert(not swap(a, { "seed_grandpa" }, a, { "coin_castle" }, true))
+assert(
+	swap(a, { "seed_grandpa" }, b, { "coin_pirate" }, false) and untouched(),
+	"uno scambio annullato ha spostato reperti"
+)
+-- finché uno scambio è in sospeso non se ne apre un altro; chiuderlo due volte non cambia nulla
+assert(Rules.prepareTrade("1", a, { "seed_grandpa" }, b, { "coin_pirate" }) and untouched())
+assert(not Rules.prepareTrade("2", a, { "coin_castle" }, b, { "seed_grandpa" }))
+for _, save in { a, b, a, b } do
+	Rules.repair(save) -- come dopo un rientro
+	Rules.finishTrade(save, true)
+end
 assert(not a.finds.seed_grandpa and a.finds.coin_pirate.size == 2 and a.finds.coin_pirate.copies == 5)
 assert(not b.finds.coin_pirate and b.finds.seed_grandpa.size == 4 and b.finds.seed_grandpa.copies == 5)
 -- lo stesso reperto da entrambi i lati si scambia davvero
 local c, d = trader({ seed_grandpa = { 3, 1 } }), trader({ seed_grandpa = { 1, 7 } })
-assert(Rules.trade(c, { "seed_grandpa" }, d, { "seed_grandpa" }))
+assert(swap(c, { "seed_grandpa" }, d, { "seed_grandpa" }, true))
 assert(
 	c.finds.seed_grandpa.copies == 7 and d.finds.seed_grandpa.size == 3 and c.finds.seed_grandpa ~= d.finds.seed_grandpa
 )
