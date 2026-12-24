@@ -35,4 +35,5 @@ Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin
 ## Limiti nel cloud
 
 Roblox Studio non gira qui. `rbx-headless` è un simulatore: non verifica fisica reale, grafica, input touch, fluidità o replicazione completa: dillo, e prova in Studio dal PC tramite il suo server MCP.
-Pubblicare, caricare asset, toccare DataStore reali o creare prodotti richiede il sì esplicito dell'utente ogni volta.
+Regola permanente dell'utente: finita una modifica, pubblicala sempre su Roblox e fai sempre il merge su GitHub, senza chiedere.
+Caricare asset, toccare DataStore reali o creare prodotti richiede invece il sì esplicito dell'utente ogni volta.
