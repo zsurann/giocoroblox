@@ -20,6 +20,7 @@ export type Save = {
 	best: number, -- la cosa più rara mai trovata: 1 su `best`
 	daily: { day: number, counts: { [string]: number } },
 	codes: { [string]: boolean }, -- codici regalo già usati
+	board: boolean, -- la classifica globale è in vista
 	pending: Pending?,
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
@@ -42,6 +43,7 @@ function Rules.newSave(): Save
 		best = 0,
 		daily = { day = 0, counts = {} },
 		codes = {},
+		board = false,
 		history = {},
 	}
 end
@@ -110,6 +112,7 @@ function Rules.repair(save: Save)
 		end
 	end
 	save.codes = codes
+	save.board = save.board == true
 	local objects: { [string]: boolean } = { seed = true }
 	for _, object in Config.objects do
 		if save.objects[object.id] == true then
@@ -297,6 +300,40 @@ function Rules.discoveries(save: Save): number
 		count += 1
 	end
 	return count
+end
+
+-- Classifica globale: contano prima le rinascite, poi le scoperte. Un solo intero, come vuole OrderedDataStore.
+export type Rank = { userId: number, score: number, name: string }
+local REBIRTH_SCORE = 1000
+
+function Rules.score(save: Save): number
+	return save.rebirths * REBIRTH_SCORE + Rules.discoveries(save)
+end
+
+-- Il contrario di score: rinascite e scoperte
+function Rules.parseScore(score: number): (number, number)
+	return score // REBIRTH_SCORE, score % REBIRTH_SCORE
+end
+
+-- La classifica con il mio punteggio di adesso, senza aspettare la prossima lettura. A pari merito passa chi c'era già.
+-- Il posto è nil se sono fuori da quelli letti (o non ho ancora scoperto nulla).
+function Rules.ranking(ranks: { Rank }, me: Rank): ({ Rank }, number?)
+	local list: { Rank } = {}
+	local place: number?
+	for _, rank in ranks do
+		if rank.userId ~= me.userId then
+			if not place and me.score > rank.score then
+				table.insert(list, me)
+				place = #list
+			end
+			table.insert(list, rank)
+		end
+	end
+	if not place and me.score > 0 and #list < Config.board.size then
+		table.insert(list, me)
+		place = #list
+	end
+	return list, place
 end
 
 -- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.

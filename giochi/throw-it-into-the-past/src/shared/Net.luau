@@ -2,11 +2,13 @@
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
 --   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth(), Code(testo)
+--   Board(vero/falso): mostrare o no la classifica, per ritrovarla così al rientro
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
 -- Dal server:
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
 --   Threw(Throw): a tutti, a ogni lancio valido
 --   Code(riuscito, messaggio): la risposta a un codice
+--   Board({ Rules.Rank }): i primi della classifica globale, all'ingresso e ogni minuto
 --   Notice(testo): un avviso da mostrare
 --   History({ Rules.PastTrade }): gli ultimi scambi, all'ingresso e dopo ogni scambio
 --   TradeAsk(userId): qualcuno vuole scambiare
@@ -58,6 +60,7 @@ return {
 	BuyObject = remote("BuyObject"),
 	Rebirth = remote("Rebirth"),
 	Code = remote("Code"),
+	Board = remote("Board"),
 	State = remote("State"),
 	Threw = remote("Threw"),
 	Notice = remote("Notice"),

@@ -38,6 +38,13 @@
 - Serve un numero di scoperte: 18, poi 24, 30, 36, 42, 48. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT e record.
 - Ritmo simulato: la prima arriva in circa 16 minuti, le successive in 22, 35, 45, 62 e 85; museo completo in circa 160 (6 secondi a lancio, senza rinascite). Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
 
+## Classifica globale
+
+- Contano prima le rinascite, poi le scoperte del museo di adesso. A pari merito resta davanti chi c'era.
+- Tasto TOP (dopo la prima scoperta): dice sempre a che posto sei e apre o chiude il riquadro con i primi 5 e la tua riga. Parte chiuso; la scelta resta salvata. Il riquadro non prende i tocchi.
+- `src/server/Board.luau`: OrderedDataStore `Museums`, chiave `User_<userId>`, valore `rinascite * 1000 + scoperte`. Ogni minuto si scrivono i punteggi cambiati e si leggono i primi 100; il proprio posto si aggiorna subito. Se Roblox non risponde resta l'ultima lettura.
+- Per le richieste di cancellazione dati va indicata anche questa chiave, oltre a `PlayerData`.
+
 ## Codici
 
 - Tasto CODES: si scrive il codice, il server risponde e paga in lanci d'oro. Ogni codice vale una volta per giocatore, anche dopo una rinascita. Non si vendono.
@@ -86,7 +93,7 @@ PC, tablet e telefono alla pari: interfaccia in proporzione allo schermo, solo o
 
 ## Fuori da questa versione
 
-Acquisti in Robux e classifica globale.
+Acquisti in Robux.
 
 ## Gioco di prova su Roblox
 

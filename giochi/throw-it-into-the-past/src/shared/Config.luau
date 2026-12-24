@@ -86,6 +86,9 @@ Config.missions = {
 -- Codici regalo: la lista sta sul server (Codes.luau).
 Config.codes = { maxLength = 30, every = 1 }
 
+-- Classifica globale: posti letti, righe mostrate, secondi tra un aggiornamento e l'altro
+Config.board = { size = 100, rows = 5, every = 60 }
+
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
 Config.events = {

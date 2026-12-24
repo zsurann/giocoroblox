@@ -96,6 +96,20 @@ assert(redeem("BIGBANG") == Codes.BIGBANG and headless.client(a, "return _G.won"
 send(a, "Code", "QUACK")
 assert(headless.client(a, "return _G.save.golden") - before == Codes.BIGBANG, "la raffica di codici passa")
 
+-- Classifica globale: ci finisce chi ha scoperto qualcosa, con il nome; la preferenza accetta solo vero o falso.
+headless.client(a, [[game.ReplicatedStorage.Board.OnClientEvent:Connect(function(list) _G.board = list end)]])
+task.wait(Config.board.every + 2)
+local board = headless.client(a, "return _G.board")
+assert(#board == 1 and board[1].userId == a.UserId, "in classifica deve esserci solo chi ha scoperto qualcosa")
+assert(board[1].score == finds(a), `punteggio sbagliato: {board[1].score}`)
+assert(headless.client(a, "return _G.save.board") == false, "la classifica non parte chiusa")
+for _, junk in { "true", 1, 0 / 0, { true } } do
+	send(a, "Board", junk)
+end
+send(a, "BuyObject", "nope") -- qualunque richiesta fa rispedire lo stato
+assert(headless.client(a, "return _G.save.board") == false, "la preferenza accetta di tutto")
+send(a, "Board", true)
+
 -- Con il tempo i soldi arrivano e gli acquisti funzionano.
 task.wait(40)
 local state
@@ -103,7 +117,7 @@ send(a, "BuyReach")
 state = headless.client(a, "return _G.save")
 assert(state.reach == 1, "la gittata non è stata comprata")
 local perSecond = Rules.income(state, 0)
-assert(state.cash >= 0 and state.cash < perSecond * 60, `saldo strano: {state.cash} con {perSecond}/s`)
+assert(state.cash >= 0 and state.cash < perSecond * 180, `saldo strano: {state.cash} con {perSecond}/s`)
 
 -- Morire fa rinascere nel proprio museo.
 a.Character.Humanoid.Health = 0
@@ -120,6 +134,9 @@ task.wait(120)
 local again = headless.join(id, name)
 task.wait(5)
 assert(finds(again) == 2, "scoperte perse al rientro")
+headless.client(again, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
+send(again, "BuyObject", "nope")
+assert(headless.client(again, "return _G.save.board") == true, "la classifica aperta non resta aperta al rientro")
 assert(#plotOf(again).Artifacts:GetChildren() == 2, "reperti non rimessi al rientro")
 
 -- Ogni reperto si costruisce, sta nel suo posto e non è enorme.

@@ -1,6 +1,7 @@
 --!strict
 -- L'interfaccia. Mostra lo stato e avvisa quando si preme qualcosa; non decide nulla.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -21,6 +22,7 @@ local make, round, text, title, button, icon = Ui.make, Ui.round, Ui.text, Ui.ti
 local DARK, GREEN, GREY, GOLD, PURPLE, WHITE = Ui.DARK, Ui.GREEN, Ui.GREY, Ui.GOLD, Ui.PURPLE, Ui.WHITE
 local gui = Ui.gui
 local format = EconomyMath.formatNumber
+local player = Players.LocalPlayer
 
 local Hud = {}
 
@@ -180,6 +182,39 @@ local tradeButton, tradeCount = side("TradeButton", 0.008, 0.61, PURPLE, "🤝",
 tradeCount.Text = "friends"
 local codesButton, codesCount = side("Codes", 0.122, 0.21, GREEN, "🎁", "CODES")
 codesCount.Text = "free"
+-- Classifica globale: il tasto la mostra o la nasconde e dice sempre a che posto sono.
+-- Il riquadro non prende i tocchi: sotto ci si muove e si gira la camera come sempre.
+local topButton, topPlace = side("Top", 0.122, 0.41, GOLD, "🏆", "TOP")
+topButton.Visible = false
+local board: Frame = make("Frame", {
+	Name = "Board",
+	Position = UDim2.fromScale(0.236, 0.3),
+	Size = UDim2.fromScale(0.23, 0.37),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.25,
+	Visible = false,
+}, main)
+round(board, 0.08, 3)
+local boardTitle = title(board, 0.04, 0.02, 0.92, 0.17)
+boardTitle.Text, boardTitle.TextColor3 = "WORLD TOP", GOLD
+type BoardRow = { frame: Frame, place: TextLabel, name: TextLabel, score: TextLabel }
+local boardRows: { BoardRow } = {}
+for index = 1, Config.board.rows + 1 do -- l'ultima riga sono io
+	local mine = index > Config.board.rows
+	local frame: Frame = make("Frame", {
+		Position = UDim2.fromScale(0.03, if mine then 0.84 else 0.2 + (index - 1) * 0.125),
+		Size = UDim2.fromScale(0.94, if mine then 0.14 else 0.12),
+		BackgroundColor3 = if mine then PURPLE else GOLD,
+		BackgroundTransparency = if mine then 0 else 1,
+	}, board)
+	round(frame, 0.3)
+	boardRows[index] = {
+		frame = frame,
+		place = text(frame, 0.01, 0.06, 0.17, 0.88),
+		name = left(text(frame, 0.19, 0.06, 0.47, 0.88)),
+		score = text(frame, 0.67, 0.06, 0.32, 0.88),
+	}
+end
 Hud.tradeButton = tradeButton
 -- Il pallino rosso: qui c'è qualcosa da fare
 local badge: Frame = make("Frame", {
@@ -354,6 +389,67 @@ function Hud.toggleGolden()
 end
 goldenButton.Activated:Connect(Hud.toggleGolden)
 
+local ranks: { Rules.Rank } = {}
+local boardShown: boolean? -- la prima volta lo dice il salvataggio, poi decide il tasto
+local announced: number? -- l'ultimo posto annunciato
+
+local function drawRow(row: BoardRow, place: string, name: string, score: number)
+	local rebirths, found = Rules.parseScore(score)
+	local cut = utf8.offset(name, 13) -- i nomi lunghi si accorciano: rimpiccioliti non si leggono sul telefono
+	if cut and cut <= #name then
+		name = `{string.sub(name, 1, cut - 1)}…`
+	end
+	row.place.Text, row.name.Text, row.score.Text = place, name, `🌀{rebirths} 🏺{found}`
+end
+
+local function drawBoard(current: Rules.Save): number?
+	local me = { userId = player.UserId, score = Rules.score(current), name = player.DisplayName }
+	local list, place = Rules.ranking(ranks, me)
+	topButton.Visible = Rules.discoveries(current) >= 1 or current.rebirths >= 1
+	board.Visible = topButton.Visible and boardShown == true
+	topPlace.Text = if place then `#{place}` else `{Config.board.size}+`
+	for index = 1, Config.board.rows do
+		local rank, row = list[index], boardRows[index]
+		row.frame.Visible = rank ~= nil
+		if rank then
+			drawRow(row, ({ "🥇", "🥈", "🥉" })[index] or tostring(index), rank.name, rank.score)
+			row.frame.BackgroundTransparency = if index == place then 0.55 else 1
+		end
+	end
+	drawRow(boardRows[Config.board.rows + 1], topPlace.Text, "YOU", me.score)
+	return place
+end
+
+Net.Board.OnClientEvent:Connect(function(newRanks: { Rules.Rank })
+	ranks = newRanks
+	if not save then
+		return
+	end
+	local place = drawBoard(save)
+	if place and announced and place < announced then
+		Hud.toast(`You are now #{place} in the world!`)
+		Sound.play("jackpot", 1.3)
+		Ui.pop(topButton, 1.4)
+	end
+	announced = place or announced
+end)
+
+topButton.Activated:Connect(function()
+	if save then
+		boardShown = not boardShown
+		Net.Board:FireServer(boardShown)
+		drawBoard(save)
+		Sound.play("click")
+		if boardShown then
+			Ui.pop(board, 0.6)
+			for index, row in boardRows do
+				row.frame.Rotation = if index % 2 == 0 then 4 else -4
+				Ui.tween(row.frame, 0.3 + index * 0.06, Enum.EasingStyle.Back, { Rotation = 0 })
+			end
+		end
+	end
+end)
+
 local function drawMissions(current: Rules.Save)
 	missionButton.Visible = Rules.discoveries(current) >= 1
 	local nearest: Config.Mission?
@@ -381,6 +477,10 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	drawSlots(newSave)
 	drawGolden(newSave)
 	drawMissions(newSave)
+	if boardShown == nil then
+		boardShown = newSave.board
+	end
+	drawBoard(newSave)
 	for era in Config.eras do
 		Effects.setBonus[era] = Rules.setBonus(Rules.eraFinds(newSave, era))
 	end

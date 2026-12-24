@@ -344,6 +344,37 @@ for _, object in Config.objects do
 end
 assert(Rules.rebirth(coder) and not Rules.redeem(coder, "BIGBANG", { BIGBANG = 5 }))
 
+-- Classifica: prima le rinascite, poi le scoperte; il mio punteggio vale subito; a pari merito resta davanti chi c'era.
+local champion = Rules.newSave()
+champion.rebirths = 3
+Rules.record(champion, "seed_grandpa", 1, 1, 1)
+assert(#Config.objects * #Config.eras < 1000, "le scoperte sconfinano nelle rinascite")
+local rebirths, found = Rules.parseScore(Rules.score(champion))
+assert(rebirths == 3 and found == 1 and Rules.score(champion) % 1 == 0)
+local others = {
+	{ userId = 1, score = 5000, name = "a" },
+	{ userId = 2, score = 3001, name = "b" },
+	{ userId = 9, score = 40, name = "io, vecchio" },
+	{ userId = 3, score = 12, name = "c" },
+}
+local list, place = Rules.ranking(others, { userId = 9, score = 3001, name = "io" })
+assert(place == 3 and #list == 4 and list[3].name == "io" and list[4].userId == 3)
+list, place = Rules.ranking(others, { userId = 9, score = 9000, name = "io" })
+assert(place == 1 and #list == 4)
+list, place = Rules.ranking({}, { userId = 9, score = 0, name = "io" })
+assert(place == nil and #list == 0)
+local crowd = {}
+for index = 1, Config.board.size do
+	crowd[index] = { userId = index, score = 5000 - index, name = "x" }
+end
+list, place = Rules.ranking(crowd, { userId = 999, score = 5, name = "io" })
+assert(place == nil and #list == Config.board.size)
+local shown = Rules.newSave()
+assert(shown.board == false, "la classifica parte chiusa")
+shown.board = true
+Rules.repair(shown)
+assert(shown.board == true)
+
 -- La gittata dice quanto manca all'epoca nuova.
 for level = 0, Config.reach.maxLevel do
 	local more = Rules.toNextAge(level)

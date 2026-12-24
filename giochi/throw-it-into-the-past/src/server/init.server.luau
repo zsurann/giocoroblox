@@ -7,6 +7,7 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Board = require(script.Board)
 local Codes = require(script.Codes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
@@ -164,6 +165,7 @@ local function onPlayerAdded(player: Player)
 		end)
 	end
 	Net.History:FireClient(player, save.history)
+	Board.send(player)
 
 	player.RespawnLocation = plot.spawn
 	player.CharacterAdded:Connect(function(character)
@@ -189,6 +191,7 @@ local function onPlayerRemoving(player: Player)
 	if session then
 		Rules.settle(session.save, os.time(), session.friends)
 		sessions[player] = nil
+		task.spawn(Board.write, player.UserId, Rules.score(session.save))
 	end
 	for _, plot in plots do
 		if plot.owner == player then
@@ -300,6 +303,13 @@ Net.Code.OnServerEvent:Connect(function(player: Player, text: unknown)
 	Net.Code:FireClient(player, reward ~= nil, message)
 end)
 
+Net.Board.OnServerEvent:Connect(function(player: Player, shown: unknown)
+	local session = sessions[player]
+	if session and type(shown) == "boolean" then
+		session.save.board = shown
+	end
+end)
+
 Net.Rebirth.OnServerEvent:Connect(function(player: Player)
 	local session = sessions[player]
 	if not session or Trade.isTrading(player) or not Rules.rebirth(session.save) then
@@ -392,6 +402,14 @@ Trade.start({
 	end,
 	commit = commitTrade,
 })
+
+Board.start(function()
+	local scores = {}
+	for player, session in sessions do
+		scores[player.UserId] = Rules.score(session.save)
+	end
+	return scores
+end)
 
 -- Il personaggio nasce solo quando il museo è pronto.
 Players.CharacterAutoLoads = false
