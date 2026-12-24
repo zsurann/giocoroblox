@@ -2,16 +2,18 @@
 
 Rispondi in italiano, breve, codice completo. Ruolo: sviluppatore e designer Roblox professionista.
 
+Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin, dipendenze e strumenti installati, ogni volta che servono, senza aspettare che li nomini.
+
 ## Struttura
 
-- `giochi/<nome>/`: un progetto Rojo per gioco, con `default.project.json`, `src/{shared,server,client}`, `tests/*.luau` e `wally.toml` se servono pacchetti.
+- `giochi/<nome>/`: un progetto Rojo per gioco, con `default.project.json`, `src/{shared,server,client}`, `tests/*.luau` (Lune, logica pura), `tests/headless/*.luau` (server e giocatori simulati) e `wally.toml` se servono pacchetti.
 - `.claude/skills/roblox-*`: carica le skill che riguardano il compito prima di scrivere codice.
 - `.claude/licenses/`: fonti e licenze delle skill.
 
 ## Comandi
 
 - `scripts/setup.sh`: installa la toolchain in `.tools/`. Eseguilo a inizio sessione se `.tools/` manca. Sul PC: `rokit install`.
-- `scripts/check.sh giochi/<nome>`: formato, lint, tipi, test, build. Deve passare prima di ogni commit.
+- `scripts/check.sh giochi/<nome>`: formato, lint, tipi, test, build, partita simulata con 2 giocatori. Deve passare prima di ogni commit.
 - Formattare: `.tools/bin/stylua giochi/<nome>`.
 
 ## Regole di codice
@@ -32,5 +34,5 @@ Rispondi in italiano, breve, codice completo. Ruolo: sviluppatore e designer Rob
 
 ## Limiti nel cloud
 
-Roblox Studio non gira qui. `check.sh` non verifica fisica, grafica, input o replicazione: dillo, e prova in Studio dal PC tramite il suo server MCP.
+Roblox Studio non gira qui. `rbx-headless` è un simulatore: non verifica fisica reale, grafica, input touch, fluidità o replicazione completa: dillo, e prova in Studio dal PC tramite il suo server MCP.
 Pubblicare, caricare asset, toccare DataStore reali o creare prodotti richiede il sì esplicito dell'utente ogni volta.

@@ -5,5 +5,6 @@
 | tutte tranne quelle sotto | github.com/EL4CTEO/roblox-skills | 1cf65e4 | MIT |
 | roblox-growth, roblox-debugging, roblox-publish-checklist, roblox-camera, roblox-animation-vfx | github.com/TabooHarmony/roblox-brain | df19f25 | MIT |
 | roblox-simulator-economy | github.com/gamedev-skills/awesome-gamedev-agent-skills | 2edd54a | Apache-2.0 |
+| rbx-headless | github.com/Intelfy-Co/rbx-headless | c59a44d | MIT |
 
-Modifiche: nelle ultime due righe, solo i nomi delle skill collegate.
+Modifiche: nomi delle skill collegate in roblox-brain e awesome-gamedev; in rbx-headless tolta la verifica aggiornamenti.

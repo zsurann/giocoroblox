@@ -22,4 +22,10 @@ tool stylua 0614b17b21f02f8ac6f39723c5a2f1920c3421ecefa4e5a79e0e7a871d821849 Joh
 tool wally 21fdbb53dfee397fd21ca7fdd208db65cff0f87f0fd045cdb594b951981bd73f UpliftGames/wally/releases/download/v0.3.2/wally-v0.3.2-linux.zip
 tool luau-lsp 8da6ed202c577bca5907ba40d43eb8f50c8807f427a866622c8831fdc11418c2 JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-x86_64.zip
 fetch e722cb7e0c4f50402f29c1d60d45fa9be107a5166627b0d3fa503c307df4069f raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.71.0/scripts/globalTypes.d.luau .tools/globalTypes.d.luau
+
+# rbx-headless non ha binari pubblicati: si compila (circa 3 minuti).
+if [ ! -x .tools/bin/rbx-headless ]; then
+	cargo install --locked --quiet --root .tools --git https://github.com/Intelfy-Co/rbx-headless \
+		--rev c59a44d53feb0f45f3323b8ce6336f8283183f9e
+fi
 echo "Toolchain pronta in .tools/bin"

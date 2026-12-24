@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Controlla un gioco: formato, lint e tipi, test Lune, build. Uso: scripts/check.sh giochi/<nome>
+# Controlla un gioco: formato, lint e tipi, test Lune, build, partita simulata. Uso: scripts/check.sh giochi/<nome>
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 export PATH="$root/.tools/bin:$PATH"
@@ -14,3 +14,10 @@ luau-lsp analyze --definitions=@roblox="$types" --sourcemap=sourcemap.json --bas
 for t in tests/*.luau; do lune run "$t"; done
 mkdir -p build
 rojo build -o build/game.rbxl
+
+if command -v rbx-headless >/dev/null; then
+	rbx-headless --play -p build/game.rbxl --players 2 --fail-on-warn
+	[ ! -d tests/headless ] || rbx-headless -p build/game.rbxl tests/headless
+else
+	echo "SALTATO: partita simulata (rbx-headless non installato)" >&2
+fi
