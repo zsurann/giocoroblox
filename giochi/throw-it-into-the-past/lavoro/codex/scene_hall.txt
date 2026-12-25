@@ -1,0 +1,28 @@
+# Architettura del museo per "Throw It Into The Past" (Roblox)
+
+Ogni giocatore ha un museo a corridoio: colonne ai lati, travi sopra, stendardi colorati, una rotonda in fondo, e sotto ogni oggetto trovato un piedistallo che cambia con il livello. In `art/props.mjs` (export `places`) ci sono i pezzi attuali, troppo semplici. Rifalli da zero, molto più belli, alla qualità di `art/plaza.mjs`, `art/lands.mjs` e `art/ahead.mjs` (guarda `sheets/plaza.png`, `sheets/lands.png`, `sheets/ahead.png`; gli attuali sono in `sheets/places.png`).
+
+## Compito
+Crea il file nuovo `art/hall.mjs` che esporta `hall` con queste voci, stessi nomi:
+- **pedestal_plain**: marmo crema e oro, intagli, piccole lancette e stelle in rilievo. Elegante, il più usato di tutti.
+- **pedestal_amber**: resina d'ambra che cola, con foglie e bollicine luminose intrappolate, anelli d'oro.
+- **pedestal_crystal**: geode di cristalli azzurri che cresce attorno al piatto, cornice d'argento.
+- **pedestal_cosmic**: disco di galassia, orbite con pianetini, stelle. Notte, viola, ciano, rosa.
+- **pedestal_paradox**: scala impossibile di cubi spezzati che galleggiano, nero, magenta, ciano: il livello più alto, deve lasciare a bocca aperta.
+- **column**: colonna scanalata con capitello a volute d'oro e base intagliata.
+- **banner**: stendardo di stoffa morbida con pieghe, frange, asta d'oro, stella al centro.
+- **finial**: pinnacolo d'oro con stella sulla cima delle travi.
+- **beam**: trave intagliata con modiglioni e una gemma.
+- **rotunda**: tempietto rotondo a colonne, cupola a costoloni dorati con lucernario di vetro, gioiello che gira al centro. Il pezzo più bello.
+
+## Vincoli da non rompere (il gioco ci conta)
+- Stesso ingombro, stessa origine e stesso verso delle voci attuali (larghezza, altezza, profondità entro il 3%). Nei piedistalli il piano d'appoggio (la faccia alta, dove sta l'oggetto) resta alla stessa altezza ESATTA, piatto e libero al centro per almeno l'80% del diametro. Nella rotonda il pavimento interno resta alla stessa altezza e ci si cammina: niente ostacoli nuovi tra le colonne.
+- In `banner` la stoffa ha la tinta `Era:FFFFFF` (il gioco la ricolora): le altre tinte sono libere.
+- Le animazioni `move` dello stesso tipo di adesso: cosmic, paradox, finial e rotunda le hanno; column, beam, plain mai.
+- Sono ripetuti decine di volte, anche su telefono. Mesh e triangoli massimi: plain 3 / 1.500; amber 4 / 2.000; crystal 5 / 2.000; cosmic 11 / 2.400; paradox 10 / 1.500; column 2 / 900; banner 4 / 700; finial 2 / 500; beam 4 / 800; rotunda 8 / 9.000.
+- Importa solo da ./kit.mjs e three. Non toccare altri file. Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `hall:hall:4`, aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/hall.png` con lo strumento immagini. Confronta con `sheets/places.png`. Almeno due giri di revisione severa, uno di tre quarti e da dietro. Mai scuro su scuro; niente facce coincidenti.
+Misure, mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{for(const [f,k] of [['props','places'],['hall','hall']]){const s=(await import('./'+f+'.mjs'))[k];for(const n of 'pedestal_plain pedestal_amber pedestal_crystal pedestal_cosmic pedestal_paradox column banner finial beam rotunda'.split(' ')){const p=b.pieces(s[n][1],1);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of p){const x=q.geometry.boundingBox;['x','y','z'].forEach((a,i)=>{lo[i]=Math.min(lo[i],x.min[a]);hi[i]=Math.max(hi[i],x.max[a])})}console.log(f,n,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri',lo.map(v=>v.toFixed(2)).join(),hi.map(v=>v.toFixed(2)).join())}}})"`
+Alla fine togli gli export di prova e lascia `sheets/hall.png` aggiornato. Risposta finale in massimo 6 righe.

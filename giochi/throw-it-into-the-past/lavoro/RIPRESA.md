@@ -6,13 +6,13 @@ Online: vedi `git log` (ultima revisione nel messaggio di `publish.sh`).
 
 ## Fatto
 
-Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E4 Il Futuro (Neon City, Robot Age, Mars Colony, End of Time, col secondo Portale; rev. 15 appena il giro è verde), G3 Compagni, G5 Crepa nel tempo, G6 Stili, G7 Albero del Tempo, W2 Epoche a piedi, W3 Treno, W4 Notte al museo, W5 Giganti, controller e console.
+Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E4 Il Futuro (Neon City, Robot Age, Mars Colony, End of Time, col secondo Portale; rev. 15), G3 Compagni, G5 Crepa nel tempo, G6 Stili, G7 Albero del Tempo, W2 Epoche a piedi, W3 Treno, W4 Notte al museo, W5 Giganti, controller e console. Rev. 16: arredo della piazza di Codex (`art/plaza.mjs`).
 
 ## Da fare
 
-1. **Rev. 15**: se `git log` non ha il commit del Futuro, il giro (`strumenti`, `$S/t/done.txt`) va finito, poi `faults` e avvio, poi `publish.sh`, poi il motore vero (`tests/engine/run.sh meshes|visit|interface|throws|walk`).
-2. **Arredo della piazza** rifatto da Codex: prova `codex/scene_plaza.txt`, risultato `$S/cx2/art/plaza.mjs` e `sheets/plaza.png`. Guardalo, poi in `art/build.mjs` aggiungi il file `plaza` e togli da `scenery` le nove voci con lo stesso nome (i nomi doppi non sono ammessi), carica, rigenera, foto, giro, pubblica.
-3. **Codex, dopo**: restano miei, in ordine di vista: `props`, `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
+1. **Rev. 17, architettura del museo** (piedistalli, colonne, stendardi, travi, rotonda): modelli di Codex `$S/cx2/art/hall.mjs`, già montati e caricati nella copia `$S/hl`. Manca il giro completo da lì, poi copiare `src`, `tests`, `art` nel gioco e pubblicare. Se `$S` non c'è più: rilanciare `codex/scene_hall.txt`.
+2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk`.
+3. **Codex, dopo**: restano miei, in ordine di vista: `props` (Portale, insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
 4. **Alla fine**, prima di rendere pubblico il gioco: questionario sui contenuti (risposte in DESIGN.md).
 
 ## Foto vere
