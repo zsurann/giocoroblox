@@ -26,7 +26,8 @@ export function pieces(draw, scale, height) { // [{ tint, geometry, motion }] ne
 
 const OBJECTS = { lotus: 'lotus', hourglass: 'hourglass', crown: 'crown', butterfly: 'butterfly', sword: 'sword', world: 'world', carousel: 'carousel', orrery: 'orrery',
   musicbox: 'musicbox', genie: 'genie', dragon: 'dragon', mask: 'mask', balloon: 'balloon', train: 'train', lighthouse: 'lighthouse', ship: 'ship' };
-const ERAS = ['viking'];
+const ERAS = ['viking', 'samurai', 'atlantis'];
+const F2 = (await import('./friends2.mjs')).friends2, PALS2 = Object.fromEntries(['kitsune', 'seahorse', 'salamander'].map(k => ['pal_' + k, F2['pal_' + k]]));
 const HERE = new URL('.', import.meta.url).pathname, GAME = HERE + '../', MARK = 10; // le tacche dicono scala e rotazione scelte da Roblox
 const num = v => String(+v.toFixed(3)).replace(/^-0$/, '0'), rgb = tint => { const h = parseInt(tint.split(':')[1], 16); return [h >> 16, h >> 8 & 255, h & 255].map(v => (v / 255) ** 2.2); };
 
@@ -52,8 +53,8 @@ async function main() {
     files[era] = [];
     for (const [id, [name, draw]] of Object.entries((await import(`./era_${era}.mjs`))[era])) { const key = `${id}_${era}`, [s] = size(draw); names[key] = name; files[era].push([key, draw, Math.min(8.4 / s.y, 7.6 / s.x, 7.6 / s.z)]); }
   }
-  const life = await import('./life.mjs'); Object.assign(props, { people: life.people, works: life.works, signs: life.icons, worlds: (await import('./worlds.mjs')).worlds, lands: (await import('./lands.mjs')).lands, friends: (await import('./friends.mjs')).friends }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
-  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs', 'worlds', 'lands', 'friends']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
+  const life = await import('./life.mjs'); Object.assign(props, { people: life.people, works: life.works, signs: life.icons, worlds: (await import('./worlds.mjs')).worlds, lands: (await import('./lands.mjs')).lands, friends: (await import('./friends.mjs')).friends, friends2: PALS2 }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
+  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs', 'worlds', 'lands', 'friends', 'friends2']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
   fs.mkdirSync(HERE + 'out', { recursive: true }); fs.mkdirSync(GAME + 'tests/assets', { recursive: true }); let total = 0;
   for (const [file, list] of Object.entries(files)) {
     const nodes = [], cube = new THREE.BoxGeometry(.4, .4, .4), cells = Math.ceil(Math.sqrt(list.length)), step = Math.max(...list.map(([, draw, k]) => { const [s] = size(draw); return Math.max(s.x, s.z) * k; })) + 2;

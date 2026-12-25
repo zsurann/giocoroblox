@@ -4,7 +4,7 @@
 
 **Ciclo di 30 secondi:** scegli un oggetto → tocchi THROW e resta in scena solo la mira → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, attraversa le epoche mentre prendo al volo le sfere del tempo → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
 
-**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 9 epoche = 144 scoperte. I posti vuoti sono sempre in vista.
+**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 11 epoche = 176 scoperte. I posti vuoti sono sempre in vista.
 
 **Obiettivo di sessione:** raggiungere l'epoca successiva (il tasto +REACH dice quanti livelli mancano), chiudere una serie d'epoca, finire le 3 missioni di oggi.
 
@@ -16,7 +16,7 @@
 
 ## Regole
 
-- Epoche: Grandpa 10-200 anni, Pirate 200-500, Castle 500-1.000, Viking 1.000-1.500, Pharaoh 1.500-10.000, Ice 10.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira. Oltre le 6 epoche il cursore rallenta in proporzione, così il PERFECT dura sempre almeno quanto a 6. Oltre l'ottava il viaggio non si allunga: si corre di più.
+- Epoche: Grandpa 10-200 anni, Pirate 200-400, Samurai 400-700, Castle 700-1.000, Viking 1.000-1.500, Pharaoh 1.500-10.000, Lost Atlantis 10.000-20.000, Ice 20.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira. Oltre le 6 epoche il cursore rallenta in proporzione, così il PERFECT dura sempre almeno quanto a 6. Oltre l'ottava il viaggio non si allunga: si corre di più.
 - Un'epoca nuova si può inserire ovunque in `Config.eras`: il salvataggio ricorda l'elenco che conosceva (`timeline`) e `Rules.repair` allunga la gittata di chi arrivava più in là, così nessuno perde un'epoca già raggiunta. Va rifatto il conto dei guadagni con `tests/pacing.luau`.
 - Ogni lancio è due sorteggi: la **taglia** (Normal x1, Big x2, Huge x5, Colossal x15) e il **segno del tempo**, cioè di cosa è fatto il reperto quando riemerge (Plain x1, Amber x2, Crystal x4, Cosmic x10, Paradox x30, Eclipse x100). Si combinano: un COLOSSAL PARADOX è 1 su 333.000, un ECLIPSE da solo 1 su 33.000.
 - "1 in N" è la rarità senza fortuna, uguale per tutti. Il record personale sta in classifica ("Rarest") e resta dopo la rinascita. Da 1 su 1.000 lo sa tutto il server.
@@ -39,7 +39,7 @@
 
 - Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT +2 gittata a ogni nuovo inizio; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
-- Ritmo simulato in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi. Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
+- Ritmo simulato (giocatore bravo: museo intero in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi. Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
 
 ## Museo a piani
 
@@ -101,9 +101,9 @@ In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti
 
 ## Compagni del tempo (G3)
 
-- Chi trova le cinque schegge di un'epoca riceve per sempre la sua creatura. Otto: Tick-Tock (topolino, soldi), Captain Beak (pappagallo, regali dei visitatori), Pebble (draghetto, soldi), Rune (corvo, fortuna), Goldie (scarabeo, soldi), Snowball (mammut, regali), Chomp (dinosauro, fortuna), Nebula (balenottera di stelle, fortuna).
+- Chi trova le cinque schegge di un'epoca riceve per sempre la sua creatura. Undici: Tick-Tock (topolino, soldi), Captain Beak (pappagallo, regali dei visitatori), Sakura (volpina, fortuna), Pebble (draghetto, soldi), Rune (corvo, fortuna), Goldie (scarabeo, soldi), Bubbles (cavalluccio marino, soldi), Snowball (mammut, regali), Chomp (dinosauro, fortuna), Ember (salamandra, soldi), Nebula (balenottera di stelle, fortuna).
 - Uno alla volta segue il giocatore, sulla mappa e nelle epoche; si sceglie in SETTINGS > PALS. Tutti lo vedono.
-- Crescono fino al livello 10: un lancio è un passo, un PERFECT due, e il livello N ne chiede 15 x N (675 in tutto). A ogni livello il bonus sale, la creatura diventa più grande e fa festa. Dal livello 1 al 10: soldi da +5% a +30%, fortuna da +5% a +33%, regali da +25% a +140%. La fortuna è scritta nella pagina delle probabilità.
+- Crescono fino al livello 10: un lancio è un passo, un PERFECT due, e il livello N ne chiede 15 x N (675 in tutto). A ogni livello il bonus sale, la creatura diventa più grande e fa festa. Dal livello 1 al 10: soldi da +5% a +42%, fortuna da +4% a +33%, regali da +25% a +140%. La fortuna è scritta nella pagina delle probabilità.
 
 ## Treno del Tempo (W3)
 
@@ -132,7 +132,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - Oggetti: loto di luce, clessidra, carillon, corona, faro, farfalla meccanica, mongolfiera, spada nella roccia, maschera, mondo sotto vetro, trenino a vapore, giostra delle lune, veliero in bottiglia, planetario, lampada magica, cucciolo di drago. Ognuno ha 8 reperti disegnati uno per uno (144 modelli, con pezzi che girano, battono le ali e galleggiano).
 - Portale del Tempo: tre anelli di marmo, oro e lune con un vortice dentro, su una scalinata con ingranaggi, obelischi e rocce sospese. Si gira sempre verso chi guarda; quando inghiotte un oggetto gli anelli rimbalzano e corrono.
 - Museo di marmo: colonne, uno stendardo per epoca, un piedistallo diverso per ogni segno del tempo (marmo, ambra, cristallo, cosmico, paradosso, eclissi). Cresce con le rinascite: 1 architravi, 2 stelle sulle colonne, 3 arco del sole, 4 e 5 rotonde di vetro.
-- Mondo: nove epoche giganti all'orizzonte, piazza con prato a scacchi, torri dell'orologio, fontane, bancarelle, alberi, lampioni e lucine. Dietro ogni pedana due tabelloni: classifica globale e reperti più rari del server (`src/client/Boards.luau`).
+- Mondo: undici epoche giganti all'orizzonte, piazza con prato a scacchi, torri dell'orologio, fontane, bancarelle, alberi, lampioni e lucine. Dietro ogni pedana due tabelloni: classifica globale e reperti più rari del server (`src/client/Boards.luau`).
 - Sopra la testa di ognuno il titolo scelto o quello del suo record, da TIME TOURIST a ECLIPSE KEEPER, e dietro un nastro che cambia con le rinascite (`src/client/Crowd.luau`). Il reperto che atterra spacca il pavimento.
 - La mira (`src/client/Aim.luau`) si apre solo con THROW: sparisce tutto il resto, il personaggio va sulla sua pedana con l'oggetto sopra la testa, la camera gli va alle spalle, traiettoria e squarcio prendono il colore dell'epoca puntata. Si lancia toccando ovunque, la X (o Q) torna indietro.
 - La barra (`src/client/TimeBar.luau`) è un quadrante d'oro con lampadine che si rincorrono: una vetrina per epoca con il righello degli anni, al centro il bersaglio PERFECT con il reperto da scoprire ("?") o già trovato, lancetta con gemma e scia, ticchettio più acuto per le epoche lontane, lucchetto col colore della prossima epoca. Stesse proporzioni su telefono, tablet e PC. Al tocco: anello, scintille, verdetto a tutto schermo.

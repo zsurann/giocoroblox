@@ -33,12 +33,18 @@ local SCREEN = { size = Vector3.new(17.6, 11.8, 0.2), at = Vector3.new(0, 8.6, 0
 local MONUMENTS: { [string]: { { any } } } = {
 	grandpa = { { "carousel_grandpa", 13, 6, 0 }, { "hourglass_grandpa", 8, -57, 14 }, { "lotus_grandpa", 6, 60, 20 } },
 	pirate = { { "world_pirate", 13, 0, 0 }, { "sword_pirate", 8, -58, 12 }, { "crown_pirate", 6, 58, 14 } },
+	samurai = { { "sword_samurai", 13, -14, -12 }, { "lotus_samurai", 9, 52, 14 }, { "mask_samurai", 7, -58, 24 } },
 	castle = { { "sword_castle", 13, -16, -14 }, { "carousel_castle", 9, 50, 14 }, { "crown_castle", 6, -56, 30 } },
 	viking = { { "carousel_viking", 13, -16, -12 }, { "world_viking", 9, 54, 14 }, { "sword_viking", 7, -58, 24 } },
 	pharaoh = {
 		{ "crown_pharaoh", 13, 4, -14 },
 		{ "hourglass_pharaoh", 9, -54, 18 },
 		{ "butterfly_pharaoh", 8, 56, 26 },
+	},
+	atlantis = {
+		{ "crown_atlantis", 13, 4, -14 },
+		{ "ship_atlantis", 9, -54, 18 },
+		{ "carousel_atlantis", 8, 56, 24 },
 	},
 	ice = { { "world_ice", 13, -24, -8 }, { "butterfly_ice", 10, 32, 8 }, { "lotus_ice", 7, 62, -10 } },
 	dino = { { "butterfly_dino", 14, -14, -12 }, { "lotus_dino", 11, 40, 10 }, { "orrery_dino", 7, -58, 24 } },
@@ -392,7 +398,9 @@ local function buildScenery(map: Instance)
 		local base = around * CFrame.new(0, 0, ISLANDS) * CFrame.Angles(0, math.pi, 0)
 		local color = Color3.fromHex(info.color)
 		local scene = Meshes.models[`era_{info.id}`] ~= nil
-		local radius, center = if scene then 138 else 82, base * CFrame.new(0, 0, if scene then ISLANDS - SCENES else 0)
+		local radius, center =
+			if scene then math.min(138, math.pi * SCENES / #Config.eras - 1) else 82,
+			base * CFrame.new(0, 0, if scene then ISLANDS - SCENES else 0)
 		disc(map, "Island", radius, 5, center * CFrame.new(0, 2.5, 0), color:Lerp(Color3.new(), 0.2)).CastShadow = false
 		disc(map, "Island", radius - 8, 7, center * CFrame.new(0, 3.5, 0), color:Lerp(Color3.new(1, 1, 1), 0.25)).CastShadow =
 			false

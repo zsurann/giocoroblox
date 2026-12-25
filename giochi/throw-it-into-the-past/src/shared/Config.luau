@@ -41,14 +41,16 @@ Config.objects = {
 -- salvataggi vecchi si adatta da sola (Rules.repair). Da rifare: `reach.maxLevel` e il conto dei tempi (tests/pacing.luau).
 Config.eras = {
 	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F4A259" },
-	{ id = "pirate", name = "Pirate Age", from = 200, to = 500, income = 5, color = "2EC4B6" },
-	{ id = "castle", name = "Castle Age", from = 500, to = 1000, income = 22, color = "7B6CF6" },
-	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 100, color = "D6455A" },
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 450, color = "F2C14E" },
-	{ id = "ice", name = "Ice Age", from = 10000, to = 1e6, income = 2000, color = "8FD8FF" },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 10000, color = "6BBF59" },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 50000, color = "FF5A36" },
-	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 250000, color = "E85DFF" },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5, color = "2EC4B6" },
+	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 22, color = "FF6F91" },
+	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 100, color = "7B6CF6" },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 450, color = "D6455A" },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F2C14E" },
+	{ id = "atlantis", name = "Lost Atlantis", from = 10000, to = 20000, income = 10000, color = "2F9BFF" },
+	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 50000, color = "8FD8FF" },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "6BBF59" },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF5A36" },
+	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E85DFF" },
 } :: { Era }
 
 Config.sizes = {
@@ -71,7 +73,7 @@ Config.marks = {
 -- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
 -- Da `lateFrom` in poi il prezzo cresce meno: ogni epoca in fondo rende solo 5 volte la precedente.
 Config.reach =
-	{ start = 1.3, step = 0.1, maxLevel = 77, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
+	{ start = 1.3, step = 0.1, maxLevel = 97, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
 
 Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
 -- La fortuna aumenta i pesi delle cose rare, tanto più quanto sono rare (Rules.sizeOutcomes). Queste si moltiplicano tra loro.
@@ -323,11 +325,14 @@ export type Pal = {
 Config.pals = {
 	{ id = "ticktock", name = "TICK-TOCK", era = "grandpa", kind = "cash", base = 0.05, step = 0.01 },
 	{ id = "parrot", name = "CAPTAIN BEAK", era = "pirate", kind = "gift", base = 0.25, step = 0.05 },
+	{ id = "kitsune", name = "SAKURA", era = "samurai", kind = "luck", base = 0.04, step = 0.01 },
 	{ id = "dragonet", name = "PEBBLE", era = "castle", kind = "cash", base = 0.08, step = 0.015 },
 	{ id = "raven", name = "RUNE", era = "viking", kind = "luck", base = 0.05, step = 0.01 },
 	{ id = "scarab", name = "GOLDIE", era = "pharaoh", kind = "cash", base = 0.12, step = 0.02 },
+	{ id = "seahorse", name = "BUBBLES", era = "atlantis", kind = "cash", base = 0.15, step = 0.02 },
 	{ id = "mammoth", name = "SNOWBALL", era = "ice", kind = "gift", base = 0.5, step = 0.1 },
 	{ id = "raptor", name = "CHOMP", era = "dino", kind = "luck", base = 0.1, step = 0.015 },
+	{ id = "salamander", name = "EMBER", era = "lava", kind = "cash", base = 0.2, step = 0.025 },
 	{ id = "nebula", name = "NEBULA", era = "space", kind = "luck", base = 0.15, step = 0.02 },
 } :: { Pal }
 Config.palLevels = 10

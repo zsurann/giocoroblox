@@ -28,9 +28,11 @@ type Look = { top: string, low: string, land: string }
 local LOOKS: { [string]: Look } = {
 	grandpa = { top = "5A3BB0", low = "FFB061", land = "D9833B" },
 	pirate = { top = "0B63B5", low = "86F5E2", land = "17A2B8" },
+	samurai = { top = "5B1F6B", low = "FFC2D4", land = "E58BA6" },
 	castle = { top = "3A2AA8", low = "D3AEFF", land = "54BF63" },
 	viking = { top = "0E3A5C", low = "9BF0D2", land = "4E7F73" },
 	pharaoh = { top = "D9602B", low = "FFE58F", land = "F2BE55" },
+	atlantis = { top = "06266B", low = "5FF0E0", land = "1F9EA8" },
 	ice = { top = "2456D6", low = "D8F6FF", land = "DDF3FF" },
 	dino = { top = "0F7F6B", low = "DCFF86", land = "46AE43" },
 	lava = { top = "2E0620", low = "FF6B2A", land = "451A1C" },

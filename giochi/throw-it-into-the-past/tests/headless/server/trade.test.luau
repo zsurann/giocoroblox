@@ -70,7 +70,7 @@ throwAt(b, "hourglass", 1)
 throwAt(b, "lotus", 1)
 local before = get(a, "save")
 assert(
-	before.finds.hourglass_viking and before.finds.crown_grandpa and before.finds.hourglass_grandpa,
+	before.finds.hourglass_castle and before.finds.crown_grandpa and before.finds.hourglass_grandpa,
 	"lanci di preparazione"
 )
 
@@ -93,7 +93,7 @@ assert(get(a, "asked") == nil, "il rifiuto non blocca nuove richieste")
 
 -- Offerte: solo ciò che si ha e che l'altro può ricevere.
 agree(a, b)
-for _, bad in { "hourglass_viking", "crown_grandpa", "nope", 7, { 1 } } do -- troppo antico, oggetto non comprato, falsi
+for _, bad in { "hourglass_castle", "crown_grandpa", "nope", 7, { 1 } } do -- troppo antico, oggetto non comprato, falsi
 	send(a, "Trade", "offer", bad)
 end
 assert(#get(a, "view").mine == 0, "offerta non valida accettata")

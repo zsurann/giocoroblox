@@ -306,7 +306,8 @@ assert(Rules.reveal("lotus_pirate", 4, 5, false) == "copy" and Rules.reveal("lot
 assert(Rules.reveal("lotus_pirate", 4, 4, true) ~= "giant")
 local seen: { [string]: boolean } = {}
 for mark in Config.marks do
-	for _, key in { "lotus_grandpa", "lotus_pirate", "lotus_castle" } do
+	for _, info in Config.eras do
+		local key = `lotus_{info.id}`
 		local reveal = Rules.reveal(key, 1, mark, true)
 		seen[reveal] = true
 		local show = Rules.show(#Config.eras, true, reveal)

@@ -34,7 +34,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 				if save.objects[object.id] then
 					local score = object.income * Config.eras[era].income
 					if not save.finds[Rules.key(object.id, Config.eras[era].id)] then
-						score += 1e9 -- prima le ricette mancanti
+						score += 1e15 -- prima le ricette mancanti
 					end
 					if score > bestScore then
 						bestObject, bestEra, bestScore = objectIndex, era, score
