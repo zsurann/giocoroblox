@@ -63,16 +63,19 @@ local function throw()
 		return
 	end
 	if not Hud.aiming then
+		if not Hud.ready() then
+			return -- il Portale del Futuro è ancora chiuso
+		end
 		aimedAt = os.clock()
 		Hud.setMode("aim")
-		Aim.enter(Hud.selected())
+		Aim.enter(Hud.selected(), Hud.forward)
 		return
 	end
 	if os.clock() - aimedAt < SETTLE then
 		return
 	end
 	local pressedAt = workspace:GetServerTimeNow()
-	Net.Throw:FireServer(Hud.selected(), pressedAt, Hud.golden)
+	Net.Throw:FireServer(Hud.selected(), pressedAt, Hud.golden, Hud.forward)
 	Aim.charge(Hud.strike(pressedAt))
 	local sentAt = os.clock()
 	waiting = sentAt
@@ -120,6 +123,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		press()
 	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
 		Hud.toggleGolden()
+	elseif input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.ButtonL3 then
+		Hud.turnWay()
 	elseif input.KeyCode == Enum.KeyCode.Q then
 		back()
 	end

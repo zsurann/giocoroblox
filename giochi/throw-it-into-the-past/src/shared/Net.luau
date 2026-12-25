@@ -1,7 +1,7 @@
 --!strict
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
---   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth(), Tree(ramo), Code(testo)
+--   Throw(objectId, istante del tocco, lancio d'oro?, verso il futuro?), BuyReach(futuro?), BuyObject(objectId), Rebirth(), Tree(ramo), Code(testo)
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
 --   Pal(id): il compagno che segue, "" per nessuno

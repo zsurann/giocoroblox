@@ -37,23 +37,60 @@ local player = Players.LocalPlayer
 local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local map = workspace:WaitForChild("Map")
 local rift = map:WaitForChild("Rift") :: Model
-local core = rift:WaitForChild("Core") :: BasePart
-local frame = rift:WaitForChild("portal_a") :: Model -- l'anello di marmo, fermo
-local rings = { rift:WaitForChild("portal_b") :: Model, rift:WaitForChild("portal_c") :: Model }
-local swirl = rift:WaitForChild("portal_swirl") :: Model
-local disc = rift:WaitForChild("portal_disc") :: Model
-for _, model in { frame, rings[1], rings[2], swirl, disc } do
-	Alive.ready(model)
+type Portal = {
+	core: BasePart,
+	size: number, -- il diametro del nucleo
+	center: CFrame,
+	frame: Model, -- l'anello di marmo, fermo
+	rings: { Model },
+	swirl: Model,
+	disc: Model,
+	scale: number,
+	water: { { part: BasePart, calm: Color3, deep: number } }, -- cerchi sempre più chiari verso il centro
+	calm: Color3,
+	punchedAt: number,
+	boost: number,
+	yaw: number,
+	turned: { number }, -- giri dei due anelli e del vortice
+}
+local function portal(model: Model): Portal
+	local function piece(name: string): Model
+		local found = model:WaitForChild(name) :: Model
+		Alive.ready(found)
+		return found
+	end
+	local core = model:WaitForChild("Core") :: BasePart
+	local disc = piece("portal_disc")
+	local water = {}
+	for index = 1, #disc:GetChildren() do
+		local part = disc:FindFirstChild(`{disc:GetAttribute("Look")}_{index}`) :: BasePart
+		water[index] = { part = part, calm = part.Color, deep = 0.75 - index * 0.13 }
+	end
+	return {
+		core = core,
+		size = core.Size.X,
+		center = core.CFrame,
+		frame = piece("portal_a"),
+		rings = { piece("portal_b"), piece("portal_c") },
+		swirl = piece("portal_swirl"),
+		disc = disc,
+		scale = (disc:GetAttribute("Scale") or 1) :: number,
+		water = water,
+		calm = core.Color,
+		punchedAt = -math.huge,
+		boost = 1,
+		yaw = 0,
+		turned = { 0, 0, 0 },
+	}
 end
-local water: { { part: BasePart, calm: Color3, deep: number } } = {} -- cerchi sempre più chiari verso il centro
-for index = 1, #disc:GetChildren() do
-	local part = disc:FindFirstChild(`portal_disc_{index}`) :: BasePart
-	water[index] = { part = part, calm = part.Color, deep = 0.75 - index * 0.13 }
-end
-local center = core.CFrame
-local CORE = core.Size.X
+local past, future = portal(rift), portal(map:WaitForChild("Future") :: Model)
+local core, center, water, swirl = past.core, past.center, past.water, past.swirl
 local hands = { rift:WaitForChild("Hand1") :: BasePart, rift:WaitForChild("Hand2") :: BasePart }
 Effects.core = core
+-- Il cuore del Portale da cui si raggiunge un'epoca.
+function Effects.target(era: number): BasePart
+	return (if Rules.isAhead(era) then future else past).core
+end
 
 function Effects.animate(seconds: number, step: (number, number) -> ())
 	local start = os.clock()
@@ -404,14 +441,15 @@ function Effects.crater(position: Vector3, color: Color3)
 end
 
 -- Lo squarcio inghiotte l'oggetto: si contrae di colpo, poi esplode e ondeggia; gli anelli rimbalzano e corrono.
-local punchedAt = -math.huge
-function Effects.swallow(color: Color3)
+function Effects.swallow(color: Color3, era: number?)
+	local gate = if era and Rules.isAhead(era) then future else past
+	local core = gate.core
 	local vortex = core:FindFirstChild("Vortex") :: ParticleEmitter?
 	if vortex then
 		vortex:Emit(3)
 	end
-	local size = Vector3.one * CORE
-	punchedAt = os.clock()
+	local size = Vector3.one * gate.size
+	gate.punchedAt = os.clock()
 	core.Size = size
 	TweenService:Create(core, TweenInfo.new(0.09, Enum.EasingStyle.Quad), { Size = size * 0.45 }):Play()
 	task.delay(0.09, function()
@@ -446,7 +484,7 @@ end
 function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ())?)
 	local thrower = Players:GetPlayerByUserId(throw.userId)
 	local character = thrower and thrower.Character
-	local to = core.Position
+	local to = Effects.target(throw.era).Position
 	local from = if character
 		then character:GetPivot().Position + Vector3.new(0, 5, 0)
 		else to + Vector3.new(0, -60, 100)
@@ -510,7 +548,7 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 	for _, ball in orbiters do
 		ball:Destroy()
 	end
-	Effects.swallow(spark)
+	Effects.swallow(spark, throw.era)
 end
 
 -- "+$" che sale da un reperto. Dieci scritte riusate a turno.
@@ -817,22 +855,22 @@ Alive.detail(weather, function(full)
 	rain.Rate = if full then 45 else 8
 end)
 rain.Parent = weather
-local calmCore, calmSky = core.Color, atmosphere.Color
+local calmSky = atmosphere.Color
 local ringSpeed = 1
 local riftColor: Color3? -- il colore dell'evento in corso
-local boost = 1
 
-local function paintRift(color: Color3?, seconds: number)
+local function paintRift(gate: Portal, color: Color3?, seconds: number)
 	local info = TweenInfo.new(seconds)
-	TweenService:Create(core, info, { Color = if color then color:Lerp(Color3.new(1, 1, 1), 0.5) else calmCore }):Play()
-	for _, circle in water do
+	local light = if color then color:Lerp(Color3.new(1, 1, 1), 0.5) else gate.calm
+	TweenService:Create(gate.core, info, { Color = light }):Play()
+	for _, circle in gate.water do
 		local tint = if color then color:Lerp(Color3.new(), circle.deep) else circle.calm
 		TweenService:Create(circle.part, info, { Color = tint }):Play()
 	end
 end
 
 -- Lo stile scelto da chi gioca: il suo portale cambia colore sotto i suoi occhi.
-local original = { core = calmCore, water = {} :: { Color3 }, swirl = {} :: { [BasePart]: Color3 } }
+local original = { core = past.calm, water = {} :: { Color3 }, swirl = {} :: { [BasePart]: Color3 } }
 for index, circle in water do
 	original.water[index] = circle.calm
 end
@@ -848,7 +886,7 @@ function Effects.setStyle(portal: string, party: string)
 	style.portal = portal
 	local plain = chosen.need == nil
 	local main = Color3.fromHex(chosen.colors[1])
-	calmCore = if plain then original.core else main:Lerp(Color3.new(1, 1, 1), 0.5)
+	past.calm = if plain then original.core else main:Lerp(Color3.new(1, 1, 1), 0.5)
 	for index, circle in water do
 		circle.calm = if plain then original.water[index] else main:Lerp(Color3.new(), circle.deep)
 	end
@@ -858,20 +896,52 @@ function Effects.setStyle(portal: string, party: string)
 		local goal = if plain then color else Color3.fromHex(chosen.colors[index % #chosen.colors + 1])
 		TweenService:Create(part, TweenInfo.new(0.6), { Color = goal }):Play()
 	end
-	paintRift(riftColor, 0.6)
+	paintRift(past, riftColor, 0.6)
 end
 
 -- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte (`speed`); nil per tornare normale.
-function Effects.tintRift(color: Color3?, speed: number?)
-	paintRift(color or riftColor, 0.15)
-	boost = if color then speed or 3 else 1
+function Effects.tintRift(color: Color3?, speed: number?, ahead: boolean?)
+	for _, gate in { past, future } do
+		local mine = if (gate == future) == (ahead == true) then color else nil
+		paintRift(gate, mine or (if gate == past then riftColor else nil), 0.15)
+		gate.boost = if mine then speed or 3 else 1
+	end
+end
+
+-- Finché non lo si apre, il Portale del Futuro dorme: grigio e lento. Aprirlo è una festa.
+local awake: boolean?
+local bright = { core = future.calm, water = {} :: { Color3 } }
+for index, circle in future.water do
+	bright.water[index] = circle.calm
+end
+function Effects.wake(open: boolean)
+	if open == awake then
+		return
+	end
+	local born = awake == false and open
+	awake = open
+	local ash = Color3.fromHex("8F8BA8")
+	future.calm = if open then bright.core else ash
+	for index, circle in future.water do
+		circle.calm = if open then bright.water[index] else ash:Lerp(Color3.new(), circle.deep)
+	end
+	paintRift(future, nil, 0.8)
+	if born then
+		local color = bright.core
+		Effects.swallow(color, #Config.eras)
+		Effects.shockwave(future.center, color, 200, 1.6)
+		for step = 0, 5 do
+			local angle = step * math.pi / 3
+			Effects.confetti(future.center.Position + Vector3.new(math.cos(angle) * 38, 8, math.sin(angle) * 38), 1.3)
+		end
+	end
 end
 
 function Effects.setEvent(event: Config.Event?)
 	local info = TweenInfo.new(2)
-	local color = if event then Color3.fromHex(event.color) else calmCore
+	local color = if event then Color3.fromHex(event.color) else past.calm
 	riftColor = if event then color else nil
-	paintRift(riftColor, 2)
+	paintRift(past, riftColor, 2)
 	TweenService:Create(atmosphere, info, { Color = if event then color else calmSky }):Play()
 	local wash = if event then Color3.new(1, 1, 1):Lerp(color, 0.22) else Color3.new(1, 1, 1)
 	TweenService:Create(tint, info, { TintColor = wash }):Play()
@@ -956,42 +1026,50 @@ function Effects.eclipse()
 	end)
 end
 
-local yaw = 0
-local turned = { 0, 0, 0 } -- giri dei due anelli e del vortice
 local BEHIND = 70 -- il Portale è tutto dietro la camera
 local SPIN = { -0.25, 0.5, -1.3 }
+-- Vero se non c'era niente da muovere: durante lo spettacolo la camera è altrove, e alle spalle non si vede.
+local function turn(gate: Portal, delta: number, way: number): boolean
+	local since = os.clock() - gate.punchedAt
+	local camera = workspace.CurrentCamera
+	if camera then
+		local to = camera.CFrame.Position - gate.center.Position
+		if since > 2.5 and (to.Magnitude > 1200 or camera.CFrame.LookVector:Dot(to) > BEHIND) then
+			return true
+		end
+		local gap = (math.atan2(to.X, to.Z) - gate.yaw + math.pi) % (2 * math.pi) - math.pi
+		gate.yaw += gap * math.min(delta * 5, 1)
+	end
+	local kick = math.exp(-2.2 * since)
+	local base = gate.center * CFrame.Angles(0, gate.yaw, 0)
+	local turned = gate.turned
+	for index, spin in SPIN do
+		turned[index] += delta * spin * way * (ringSpeed * gate.boost + 9 * kick)
+	end
+	gate.frame:PivotTo(base)
+	gate.disc:PivotTo(base)
+	for index, ring in gate.rings do
+		ring:PivotTo(base * CFrame.Angles(0, 0, turned[index]))
+	end
+	gate.swirl:PivotTo(base * CFrame.new(0, 0, 1.6 * gate.scale) * CFrame.Angles(0, 0, turned[3]))
+	if since < 2.5 then
+		local punch = 1 + 0.16 * kick * math.sin(since * 16)
+		gate.rings[2]:ScaleTo(punch)
+		gate.swirl:ScaleTo(punch)
+	end
+	return false
+end
+
 RunService.RenderStepped:Connect(function(delta)
 	-- Il Portale guarda sempre chi gioca, ognuno sul suo schermo: di taglio sarebbe una riga.
 	hop(os.clock(), delta)
 	if rain.Enabled and player.Character then
 		weather.CFrame = CFrame.new(player.Character:GetPivot().Position + Vector3.new(0, 55, 0))
 	end
-	local since = os.clock() - punchedAt
-	local camera = workspace.CurrentCamera
-	if camera then
-		local to = camera.CFrame.Position - center.Position
-		if since > 2.5 and (to.Magnitude > 1200 or camera.CFrame.LookVector:Dot(to) > BEHIND) then
-			return -- durante lo spettacolo la camera è altrove, e alle spalle non si vede: niente da muovere
-		end
-		local gap = (math.atan2(to.X, to.Z) - yaw + math.pi) % (2 * math.pi) - math.pi
-		yaw += gap * math.min(delta * 5, 1)
+	if turn(past, delta, 1) then
+		return
 	end
-	local kick = math.exp(-2.2 * since)
-	local base = center * CFrame.Angles(0, yaw, 0)
-	for index, spin in SPIN do
-		turned[index] += delta * spin * (ringSpeed * boost + 9 * kick)
-	end
-	frame:PivotTo(base)
-	disc:PivotTo(base)
-	for index, ring in rings do
-		ring:PivotTo(base * CFrame.Angles(0, 0, turned[index]))
-	end
-	swirl:PivotTo(base * CFrame.new(0, 0, 1.6) * CFrame.Angles(0, 0, turned[3]))
-	if since < 2.5 then
-		local punch = 1 + 0.16 * kick * math.sin(since * 16)
-		rings[2]:ScaleTo(punch)
-		swirl:ScaleTo(punch)
-	end
+	turn(future, delta, if awake then -1 else -0.12) -- verso il futuro gira al contrario
 	for index, hand in hands do -- all'indietro, naturalmente
 		hand:PivotTo(hand:GetPivot() * CFrame.Angles(0, delta * ringSpeed * (if index == 1 then 0.6 else 0.1), 0))
 	end

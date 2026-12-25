@@ -1,0 +1,88 @@
+-- Il Portale del Futuro sul telefono: si gira il tasto PAST, si apre il Portale, si lancia in avanti. Tutto vero, anche il server.
+local rs = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
+local a = Players:GetPlayers()[1]
+headless.viewport = Vector2.new(844, 390)
+-- qui si può aprire subito e gratis
+local free = "Config.leap.rebirths, Config.leap.baseCost = 0, 0"
+Config.leap.rebirths, Config.leap.baseCost = 0, 0
+headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
+task.wait(2)
+local HEAD = [[
+	local Client = game.Players.LocalPlayer.PlayerScripts.Client
+	local Config, Rules = require(game.ReplicatedStorage.Shared.Config), require(game.ReplicatedStorage.Shared.Rules)
+	local Hud, Effects, Net = require(Client.Hud), require(Client.Effects), require(game.ReplicatedStorage.Shared.Net)
+	local gui = game.Players.LocalPlayer.PlayerGui.Hud
+]]
+local function client(code, ...)
+	return headless.client(a, HEAD .. code, ...)
+end
+local function press(name)
+	headless.tap(
+		a,
+		client("local b = gui:FindFirstChild(..., true) return b.AbsolutePosition + b.AbsoluteSize / 2", name)
+	)
+	task.wait(0.6)
+end
+local function shot(name)
+	headless.screenshot(a, { Path = name, Scale = 2 })
+end
+client(free .. "\nNet.State.OnClientEvent:Connect(function(save) _G.save = save end)")
+assert(not client("return gui:FindFirstChild('Way', true).Visible"), "il tasto PAST si vede prima della rinascita")
+
+-- chiuso: chi prova a lanciare lo stesso non ottiene niente
+client([[Net.Throw:FireServer("lotus", workspace:GetServerTimeNow(), false, true)]])
+task.wait(0.4)
+assert(a.leaderstats.Finds.Value == 0, "un lancio dal Portale chiuso è passato")
+client([[Net.Pal:FireServer("")]]) -- fa arrivare uno stato nuovo
+task.wait(0.5)
+assert(client("return gui:FindFirstChild('Way', true).Visible"), "il tasto PAST non compare")
+local core = client("local c = Effects.target(#Config.eras).Color return c.R + c.G * 2")
+press("Way")
+assert(client("return Hud.forward"), "PAST non gira")
+shot("60-futuro-chiuso")
+press("Throw")
+assert(client("return Hud.atHome()"), "si mira a un Portale chiuso")
+press("Reach")
+assert(client("return _G.save.leap") == 1, "il Portale non si apre")
+task.wait(1.2)
+assert(client("local c = Effects.target(#Config.eras).Color return c.R + c.G * 2") ~= core, "il Portale resta spento")
+shot("60-futuro-aperto")
+press("Throw")
+task.wait(0.8)
+assert(client("return Hud.aiming"), "non si mira al futuro")
+shot("61-futuro-mira")
+client([[
+	require(Client.TripHud).travel = (function(old)
+		return function(era, years, ...)
+			_G.era, _G.years = era, years
+			return old(era, years, ...)
+		end
+	end)(require(Client.TripHud).travel)
+]])
+headless.tap(a, Vector2.new(420, 170))
+task.wait(0.5)
+assert(a.leaderstats.Finds.Value == 1, "il lancio verso il futuro non arriva")
+local seen
+for _ = 1, 40 do
+	task.wait(0.5)
+	if client("return _G.era ~= nil") then
+		if not seen then
+			seen = true
+			shot("62-futuro-viaggio")
+		end
+	end
+	if seen and client("return Hud.atHome()") then
+		break
+	end
+end
+local era, years = client("return _G.era"), client("return _G.years")
+assert(era == Config.past + 1 and years >= Config.eras[era].from, `il viaggio passa da {era}, {years}`)
+assert(client("return next(_G.save.finds)") == Rules.key("lotus", Config.eras[era].id), "reperto sbagliato")
+assert(client("return _G.save.forward"), "il salvataggio non ricorda il Portale scelto")
+press("Way")
+client([[Net.Throw:FireServer("lotus", workspace:GetServerTimeNow(), false, "sì")]])
+task.wait(0.6)
+assert(a.leaderstats.Finds.Value == 2, "tornati al passato non si lancia")
+print("futuro ok")

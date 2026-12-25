@@ -74,7 +74,7 @@ end
 
 local function drawOdds(page: Frame)
 	-- cosa moltiplica la fortuna, in fila: il prodotto è l'ultimo
-	local orbs = Rules.orbLuck(#Config.eras)
+	local orbs = Rules.orbLuck(Config.past)
 	local parts = {
 		{ `{Config.maxStreak} PERFECTs in a row`, 1 + Config.maxStreak, Ui.GREEN },
 		{ "Lucky age", Config.hotEraLuck, Ui.TEAL },
@@ -244,12 +244,12 @@ function Book.open(save: Rules.Save, multiplier: number)
 					`{find.copies} {if find.copies == 1 then "copy" else "copies"}: each one +{Config.copyBonus * 100}%`
 			else
 				name.Text = "???"
-				rare.Text = `{object.name} + {if tab - 1 < reach then info.name else "???"}`
+				rare.Text = `{object.name} + {if Rules.reached(save, tab) then info.name else "???"}`
 				rare.TextColor3 = Ui.GOLD
 				earns.Text = `+{Config.discoveryBonus * 100}% cash forever`
 				earns.TextColor3 = Ui.LIME
-				note.Text = if tab - 1 >= reach
-					then "Get more REACH to go there"
+				note.Text = if not Rules.reached(save, tab)
+					then if Rules.isAhead(tab) then "Reach it from the Future Portal" else "Get more REACH to go there"
 					elseif not save.objects[object.id] then `Get the {object.name} first`
 					else `Throw the {object.name} there!`
 			end
@@ -301,7 +301,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 	local start = math.min(math.ceil(reach - 1e-9), #Config.eras)
 	for tab = 1, #Config.eras + 1 do
 		local info = Config.eras[tab]
-		local known = info ~= nil and tab - 1 < reach
+		local known = info ~= nil and Rules.reached(save, tab)
 		local button = Ui.button(
 			if info then strip else panel,
 			`Tab{tab}`,

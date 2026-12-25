@@ -18,6 +18,7 @@ local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local TRACK = CFrame.new(0, 4000, 0) -- si percorre verso -Z
 local SECTION = 240 -- lunghezza di un'epoca
+local GAP = 1400 -- tra la fine del passato e l'inizio del futuro: da uno non si vede l'altro
 local GATE = 19
 local SLOW, PLUNGE = Config.orb.before, 0.94 -- rallenta davanti all'anello, poi lo sfonda
 local FAR = 460 -- distanza del cielo
@@ -37,6 +38,10 @@ local LOOKS: { [string]: Look } = {
 	dino = { top = "0F7F6B", low = "DCFF86", land = "46AE43" },
 	lava = { top = "2E0620", low = "FF6B2A", land = "451A1C" },
 	space = { top = "080426", low = "A834FF", land = "24104F" },
+	neon = { top = "0A0638", low = "FF3FA8", land = "2A1B6E" },
+	robot = { top = "1E88D6", low = "FFE3A8", land = "D9E3EE" },
+	mars = { top = "5A1B3A", low = "FFB27A", land = "C4532F" },
+	["end"] = { top = "3A2E7A", low = "FFF3D9", land = "F1E9FF" },
 }
 
 local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
@@ -55,6 +60,15 @@ local function block(size: Vector3, frame: CFrame, color: Color3, neon: boolean?
 	part.CFrame = frame
 	part.Parent = world
 	return part
+end
+
+-- Dove comincia il viaggio verso il passato o verso il futuro, e dove comincia un'epoca.
+local function origin(ahead: boolean): number
+	return if ahead then Config.past * SECTION + GAP else 0
+end
+local function depthOf(era: number): number
+	local ahead = Rules.isAhead(era)
+	return origin(ahead) + (era - 1 - Rules.before(ahead)) * SECTION
 end
 
 -- Le cose che sorgono da terra quando l'oggetto si avvicina
@@ -105,7 +119,8 @@ function Trip.build()
 	for era, info in Config.eras do
 		local look = LOOKS[info.id]
 		local color = Color3.fromHex(info.color)
-		local start = TRACK * CFrame.new(0, 0, -(era - 1) * SECTION)
+		local depth = depthOf(era)
+		local start = TRACK * CFrame.new(0, 0, -depth)
 		local middle = start * CFrame.new(0, 0, -SECTION / 2)
 		local land = Color3.fromHex(look.land)
 		for strip = 1, 6 do -- strisce chiare e scure: fanno sentire la velocità
@@ -137,21 +152,23 @@ function Trip.build()
 			block(mark, turn * CFrame.new(0, GATE - 2 - mark.Y / 2, 0), color:Lerp(WHITE, 0.5), true)
 		end
 		local left = if era % 2 == 0 then 1 else -1
-		riser(`era_{info.id}`, left * 92, (era - 0.42) * SECTION, 2.1, land)
+		riser(`era_{info.id}`, left * 92, depth + 0.58 * SECTION, 2.1, land)
 		local dark = Color3.fromHex(look.top):Lerp(Color3.new(), 0.45)
 		for index = 1, 3 do
 			local object = Config.objects[(era * 3 + index * 2) % #Config.objects + 1]
 			local far = index == 2
 			local x, scale = -left * (if far then 120 else 66), if far then 12 else 6.5
-			riser(Rules.key(object.id, info.id), x, (era - 1.05 + index * 0.3) * SECTION, scale, land, dark)
+			riser(Rules.key(object.id, info.id), x, depth + (index * 0.3 - 0.05) * SECTION, scale, land, dark)
 		end
 		task.wait() -- un'epoca per fotogramma: l'ingresso nel gioco resta fluido
 	end
-	block( -- oltre l'ultima epoca la terra continua
-		Vector3.new(FAR * 2, 4, FAR * 2),
-		TRACK * CFrame.new(0, -17, -#Config.eras * SECTION - FAR),
-		Color3.fromHex(LOOKS[Config.eras[#Config.eras].id].land)
-	)
+	for _, last in { Config.past, #Config.eras } do -- oltre l'ultima epoca la terra continua
+		block(
+			Vector3.new(FAR * 2, 4, FAR * 2),
+			TRACK * CFrame.new(0, -17, -depthOf(last) - SECTION - FAR),
+			Color3.fromHex(LOOKS[Config.eras[last].id].land)
+		)
+	end
 	local width = 2 * FAR * math.tan(math.pi / 12) + 2
 	for panel = 1, PANELS do
 		local turn = CFrame.Angles(0, (panel - (PANELS + 1) / 2) * math.pi / 6, 0)
@@ -229,8 +246,10 @@ end
 
 -- Gli anni e l'epoca a questa profondità, mai oltre il lancio.
 local function when(throw: Net.Throw, depth: number): (number, number)
-	local at = math.clamp(depth / SECTION, 0, throw.era - 0.001)
-	local era = math.floor(at) + 1
+	local ahead = Rules.isAhead(throw.era)
+	local before = Rules.before(ahead)
+	local at = math.clamp((depth - origin(ahead)) / SECTION, 0, throw.era - before - 0.001)
+	local era = before + math.floor(at) + 1
 	local info = Config.eras[era]
 	return era, math.min(info.from * (info.to / info.from) ^ (at % 1), throw.years)
 end
@@ -282,15 +301,17 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 	if rider then
 		forms[1] = { model = rider, entry = Alive.entry(rider) }
 	end
-	for index = 1, if rider then 0 elseif throw.full then throw.era else 1 do
-		local name = if index == 1 then throw.object else Rules.key(throw.object, Config.eras[index - 1].id)
+	local ahead = Rules.isAhead(throw.era)
+	local before = Rules.before(ahead)
+	for index = 1, if rider then 0 elseif throw.full then throw.era - before else 1 do
+		local name = if index == 1 then throw.object else Rules.key(throw.object, Config.eras[before + index - 1].id)
 		local model = build(name, TRACK, 2)
 		forms[index] = { model = model, entry = Alive.entry(model) }
 	end
 	local shape = form(1)
 
-	local finish = throw.era * SECTION
-	local from = if throw.full or rider then -70 else finish - SECTION - 60
+	local finish = depthOf(throw.era) + SECTION
+	local from = if throw.full or rider then origin(ahead) - 70 else finish - SECTION - 60
 	local slowAt, stop = finish - 58, finish + 40
 	if not throw.full then
 		slowAt, stop = finish - 60, finish - 60
@@ -302,7 +323,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 		piece.part.Parent = if throw.full then world else nil
 		piece.part.CFrame = TRACK * CFrame.new(0, 0, -finish) * piece.home
 	end
-	local passed, brokenAt = 0, nil :: number?
+	local passed, brokenAt = before, nil :: number?
 	local kick, kickAt = 0, -1
 	local top, low = WHITE, WHITE
 	Effects.shake = 1
@@ -353,7 +374,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 
 		-- il cielo segue la camera e sfuma nei colori dell'epoca
 		local look = LOOKS[Config.eras[era].id]
-		local blend = if passed == 0 then 1 else 0.12
+		local blend = if passed == before then 1 else 0.12
 		top, low = top:Lerp(Color3.fromHex(look.top), blend), low:Lerp(Color3.fromHex(look.low), blend)
 		local around = TRACK * CFrame.new(0, 0, -depth)
 		for _, item in sky do
@@ -373,8 +394,8 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			passed = era
 			local eraColor = Color3.fromHex(Config.eras[era].color)
 			kick, kickAt = if era % 2 == 0 then 1 else -1, time
-			if throw.full and era > 1 then
-				shape = form(era)
+			if throw.full and era > before + 1 then
+				shape = form(era - before)
 				Overlay.flash(eraColor:Lerp(WHITE, 0.5), 0.3, 0.55)
 				Effects.stars(place.Position, eraColor, 3)
 				Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), eraColor, 30, 0.5)
@@ -387,12 +408,12 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			end
 			dust.Color = ColorSequence.new(WHITE, eraColor)
 			weather.Color = ColorSequence.new(eraColor:Lerp(WHITE, 0.5), eraColor)
-			Sound.play("era", 0.8 + era * 0.12)
+			Sound.play("era", 0.8 + (era - before) * 0.12)
 			Sound.buzz("tap")
 			Effects.shake = math.max(Effects.shake, 0.6)
 			onMove(era, years, true, time, 0)
 		else
-			onMove(era, years, false, time, math.clamp(depth / SECTION - era + 1, 0, 1))
+			onMove(era, years, false, time, math.clamp((depth - depthOf(era)) / SECTION, 0, 1))
 		end
 
 		if throw.full and progress >= SLOW and kick ~= 0 then -- il fiato sospeso prima del colpo

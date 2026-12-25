@@ -23,6 +23,8 @@ export type Plot = {
 
 local PITCH, WIDTH, DEPTH, DECK, ROWS = Hall.PITCH, Hall.WIDTH, Hall.DEPTH, Hall.DECK, Hall.ROWS
 local RIFT_HEIGHT = 72
+local FUTURE_HEIGHT, FUTURE_SCALE = 146, 0.62
+local SKY = 190 -- le scene del futuro galleggiano in cielo
 local ISLANDS = Hall.RADIUS + DEPTH + DECK + 116 -- dietro le pedane
 local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "FFF3D6", "FBF7FF"
 local SCENES = ISLANDS + 62 -- il cerchio delle scene d'epoca giganti
@@ -335,6 +337,59 @@ local function buildRift(parent: Instance)
 	sparks.Parent = air
 	rift.PrimaryPart = core
 	rift.Parent = parent
+
+	-- Sopra, più piccolo, il Portale del Futuro: stessi pezzi, altri colori.
+	local future = Instance.new("Model")
+	future.Name = "Future"
+	local own = Meshes.models.ahead_a ~= nil
+	local high = CFrame.new(0, FUTURE_HEIGHT, 0)
+	for _, name in { "a", "b", "c", "disc", "swirl" } do
+		local piece = build(`{if own then "ahead" else "portal"}_{name}`, high, FUTURE_SCALE)
+		piece.Name = `portal_{name}`
+		for _, block in if own then {} else piece:GetChildren() do
+			local stone = block :: BasePart
+			local hue, depth, value = stone.Color:ToHSV()
+			stone.Color = if name == "disc"
+				then Color3.fromHSV(0.5, 0.9, value)
+				else Color3.fromHSV(if hue < 0.2 then 0.5 else 0.88, depth, value)
+		end
+		piece.Parent = future
+	end
+	local heart = core:Clone()
+	heart.Color = Color3.fromHex("7DF9FF")
+	heart.Size *= FUTURE_SCALE
+	heart.CFrame = high
+	for _, item in heart:GetDescendants() do
+		if item:IsA("ParticleEmitter") then
+			item.Color = ColorSequence.new(Color3.fromHex("8CFBFF"), Color3.fromHex("FF7AE0"))
+			item.Size = NumberSequence.new(52 * FUTURE_SCALE, 12 * FUTURE_SCALE)
+			item.RotSpeed = NumberRange.new(90, 160)
+		elseif item:IsA("PointLight") then
+			item.Color = Color3.fromHex("5FF3FF")
+		end
+	end
+	heart.Parent = future
+	future.PrimaryPart = heart
+	future.Parent = parent
+end
+
+-- Le epoche del futuro stanno in alto: un'isola di pietra che galleggia, con la sua scena sopra.
+local function buildSkyland(map: Instance, info: Config.Era, around: CFrame, scene: boolean)
+	local ground = around * CFrame.new(0, SKY, SCENES + 60) * CFrame.Angles(0, math.pi, 0)
+	local color = Color3.fromHex(info.color)
+	for step = 0, 4 do -- si restringe verso il basso
+		local shade = color:Lerp(Color3.new(), 0.15 + step * 0.12)
+		local slab = disc(map, "Skyland", 112 - step * 22, 12, ground * CFrame.new(0, -6 - step * 11, 0), shade)
+		decorative(slab)
+	end
+	decorative(disc(map, "Skyland", 104, 2, ground * CFrame.new(0, 1, 0), color:Lerp(Color3.new(1, 1, 1), 0.3)))
+	if scene then
+		local view = build(`era_{info.id}`, ground * CFrame.new(0, 2, 0), SCENE_SCALE)
+		for _, piece in view:GetChildren() do
+			(piece :: BasePart).CastShadow = false
+		end
+		view.Parent = map
+	end
 end
 
 -- La piazza viva: tra un sentiero e l'altro torri, bancarelle e fontane; lampioni e lucine sui sentieri, alberi tra i musei.
@@ -394,12 +449,18 @@ local function buildScenery(map: Instance)
 		end
 	end
 	for index, info in Config.eras do
-		local around = CFrame.Angles(0, (index - 0.5) * 2 * math.pi / #Config.eras, 0)
+		local ahead = Rules.isAhead(index)
+		local count = if ahead then #Config.eras - Config.past else Config.past
+		local around = CFrame.Angles(0, (index - Rules.before(ahead) - 0.5) * 2 * math.pi / count, 0)
 		local base = around * CFrame.new(0, 0, ISLANDS) * CFrame.Angles(0, math.pi, 0)
 		local color = Color3.fromHex(info.color)
 		local scene = Meshes.models[`era_{info.id}`] ~= nil
+		if ahead then
+			buildSkyland(map, info, around, scene)
+			continue
+		end
 		local radius, center =
-			if scene then math.min(138, math.pi * SCENES / #Config.eras - 1) else 82,
+			if scene then math.min(138, math.pi * SCENES / count - 1) else 82,
 			base * CFrame.new(0, 0, if scene then ISLANDS - SCENES else 0)
 		disc(map, "Island", radius, 5, center * CFrame.new(0, 2.5, 0), color:Lerp(Color3.new(), 0.2)).CastShadow = false
 		disc(map, "Island", radius - 8, 7, center * CFrame.new(0, 3.5, 0), color:Lerp(Color3.new(1, 1, 1), 0.25)).CastShadow =

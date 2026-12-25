@@ -10,6 +10,7 @@ local Cinematic = require(script.Parent.Cinematic)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Effects = require(script.Parent.Effects)
 local Overlay = require(script.Parent.Overlay)
+local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules)
 local Sound = require(script.Parent.Sound)
 
 local DOTS = 14
@@ -33,6 +34,7 @@ local back: CFrame? -- dove torna la camera alla fine
 local held: Model?
 local connections: { RBXScriptConnection } = {}
 local hands = Vector3.zero -- dove sta l'oggetto, sopra la testa
+local aimedAt = Vector3.zero -- il Portale scelto
 local chargedAt: number? -- quando è iniziato il caricamento
 local struckPerfect = false
 local shownEra, shownPerfect = 0, false
@@ -67,14 +69,15 @@ local function pose(character: Model, angles: () -> (number?, number?))
 	end)
 end
 
-function Aim.enter(objectId: string)
+function Aim.enter(objectId: string, future: boolean)
 	local camera = workspace.CurrentCamera
 	local character = player.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not camera or not character or not body then
 		return -- senza personaggio si mira lo stesso, con la camera dov'è
 	end
-	local target = Effects.core.Position
+	local target = Effects.target(if future then #Config.eras else 1).Position
+	aimedAt = target
 	local position = body.Position
 	local plot = Effects.plotOf(player.UserId)
 	local pad = plot and plot:FindFirstChild("LaunchDisc") :: BasePart?
@@ -123,7 +126,8 @@ function Aim.enter(objectId: string)
 		first = CFrame.lookAt((facing * CFrame.new(0, 5, 14)).Position, position)
 	end
 	local ahead = facing.LookVector
-	local shot = CFrame.lookAt((facing * CFrame.new(8, 0, 20)).Position, target - Vector3.new(0, 40, 0))
+	local shot =
+		CFrame.lookAt((facing * CFrame.new(8, 0, 20)).Position, target - Vector3.new(0, if future then 78 else 40, 0))
 	hands = position + Vector3.new(0, 5.6, 0)
 	local close = CFrame.lookAt((facing * CFrame.new(6, 0, 18)).Position, hands + ahead - Vector3.new(0, 2.5, 0))
 	local start = os.clock()
@@ -168,7 +172,7 @@ function Aim.show(era: number, perfect: boolean)
 		for _, dot in dots do
 			dot.Color = color
 		end
-		Effects.tintRift(color)
+		Effects.tintRift(color, nil, Rules.isAhead(era))
 	end
 	if perfect ~= shownPerfect then
 		shownPerfect = perfect
@@ -228,7 +232,7 @@ function Aim.release(thrown: boolean): CFrame?
 		end)
 		local gold = Color3.fromHex("FFC629")
 		local color = if struckPerfect then gold else Color3.new(1, 1, 1)
-		local aimed = CFrame.lookAt(hands, Effects.core.Position)
+		local aimed = CFrame.lookAt(hands, aimedAt)
 		local flat = aimed * CFrame.Angles(math.pi / 2, 0, 0)
 		Effects.shockwave(flat, color, 6, 0.35)
 		Effects.shockwave(

@@ -32,7 +32,60 @@ for level = 0, Config.reach.maxLevel do
 	end
 end
 assert(Rules.aim(0, 0).years == 10)
-assert(Rules.aim(Config.reach.maxLevel, 1).era == #Config.eras)
+assert(Rules.aim(Config.reach.maxLevel, 1).era == Config.past)
+
+-- Il Portale del Futuro: chiuso prima della rinascita, si apre comprandolo, ha la sua gittata e solo le sue epoche.
+for era, info in Config.eras do
+	assert((info.ahead == true) == (era > Config.past), `{info.id} sta dalla parte sbagliata`)
+	assert(info.from < info.to and (era == 1 or era == Config.past + 1 or info.from == Config.eras[era - 1].to))
+end
+for level = 1, Config.leap.maxLevel do
+	local reach = Rules.reach(level, true)
+	for place = 1, math.ceil(reach - 1e-9) do
+		local visible = math.min(1, reach - (place - 1))
+		local aim = Rules.aim(level, (place - 1 + visible / 2) / reach, true)
+		assert(aim.era == Config.past + place and aim.perfect, `futuro {level}: centro sbagliato`)
+		assert(aim.years >= Config.eras[aim.era].from and aim.years <= Config.eras[aim.era].to)
+	end
+	local cost = Rules.reachCost(level, true)
+	assert(if level == Config.leap.maxLevel then cost == nil else cost > Rules.reachCost(level - 1, true))
+end
+assert(Rules.aim(Config.leap.maxLevel, 1, true).era == #Config.eras)
+do
+	local save = Rules.newSave()
+	save.cash = 1e300
+	local new = Config.past + 1
+	save.objects.crown = true
+	assert(not Rules.buyReach(save, true) and not Rules.face(save, true) and save.leap == 0, "aperto senza rinascita")
+	save.rebirths = Config.leap.rebirths
+	assert(not Rules.face(save, true) and not Rules.reached(save, new), "aperto senza comprarlo")
+	assert(not Rules.canReceive(save, Rules.key("crown", Config.eras[new].id)), "un regalo salta il Portale")
+	assert(Rules.buyReach(save, true) and save.leap == 1 and save.reach == 0)
+	assert(Rules.reached(save, new) and not Rules.reached(save, new + 1))
+	assert(Rules.canReceive(save, Rules.key("crown", Config.eras[new].id)))
+	assert(
+		not Rules.face(save, "sì") and not Rules.face(save, 1) and Rules.face(save, true) and Rules.level(save) == 1
+	)
+	Rules.repair(save)
+	assert(save.forward and save.leap == 1, "riparare chiude il Portale")
+	assert(Rules.buyReach(save, "sì") and save.reach == 1 and save.leap == 1, "un argomento strano compra il futuro")
+	assert(Rules.face(save, false) and Rules.level(save) == save.reach)
+	while Rules.buyReach(save, true) do
+	end
+	assert(save.leap == Config.leap.maxLevel)
+	for index = 1, 60 do
+		save.finds[Rules.key(Config.objects[index % 16 + 1].id, Config.eras[index // 16 + 1].id)] =
+			{ size = 1, mark = 1, copies = 1 }
+	end
+	save.forward = true
+	assert(Rules.rebirth(save) and save.leap == 0 and not save.forward, "la rinascita richiude il Portale")
+	save.leap, save.forward, save.rebirths = 0 / 0, 7 :: any, 3
+	Rules.repair(save)
+	assert(save.leap == 0 and save.forward == false)
+	save.leap, save.forward, save.rebirths = 5, true, 0
+	Rules.repair(save)
+	assert(save.leap == 0 and not save.forward, "futuro senza rinascite")
+end
 for level = 1, Config.reach.maxLevel - 1 do
 	assert(Rules.reachCost(level) > Rules.reachCost(level - 1), "la gittata deve costare sempre di più")
 end
@@ -105,7 +158,7 @@ assert(not Rules.buyObject(buyer, "hourglass") and not Rules.buyObject(buyer, "n
 buyer.cash = math.huge
 while Rules.buyReach(buyer) do
 end
-assert(buyer.reach == Config.reach.maxLevel and Rules.reach(buyer.reach) == #Config.eras)
+assert(buyer.reach == Config.reach.maxLevel and Rules.reach(buyer.reach) == Config.past)
 
 -- Salvataggi rovinati si riparano.
 local broken = Rules.newSave()
@@ -149,10 +202,10 @@ assert(broken.finds.lotus_dino.size == 4 and broken.finds.lotus_dino.copies == 1
 
 -- L'epoca fortunata cambia ogni giorno e le tocca tutte.
 local seen: { [number]: boolean } = {}
-for day = 0, #Config.eras - 1 do
+for day = 0, Config.past - 1 do
 	seen[Rules.hotEra(day * 86400 + 5)] = true
 end
-assert(#seen == #Config.eras)
+assert(#seen == Config.past)
 
 -- Eventi: tutti si alternano, durano quanto detto, e il conto alla rovescia torna.
 local timing = Config.eventTiming
@@ -192,7 +245,7 @@ end
 local full = Config.reach.maxLevel
 local calmTime = slowStart + timing.every - timing.seconds - 60
 assert(math.abs(Rules.cursor(calmTime + 0.01, 0) - Rules.cursor(calmTime, 0)) * 6 < 0.0334 * 1.01)
-assert(math.abs(Rules.cursor(calmTime + 0.01, full) - Rules.cursor(calmTime, full)) * #Config.eras < 0.0334 * 1.01)
+assert(math.abs(Rules.cursor(calmTime + 0.01, full) - Rules.cursor(calmTime, full)) * Config.past < 0.0334 * 1.01)
 assert(math.abs(speed(slowStart) / speed(slowStart + timing.every - timing.seconds + 1) - 2) < 0.05)
 
 -- Rinascita: solo con abbastanza scoperte; azzera tutto tranne il bonus.
@@ -299,7 +352,12 @@ for era = 1, #Config.eras do
 		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 17,
 		"durata dello spettacolo sbagliata"
 	)
-	assert(era == 1 or era > Config.show.longest or new.total > Rules.show(era - 1, true).total)
+	assert(
+		era == 1
+			or era == Config.past + 1
+			or Rules.far(era) > Config.show.longest
+			or new.total > Rules.show(era - 1, true).total
+	)
 end
 -- Ogni rarità ha la sua rivelazione, più lunga di quella comune; i colossi cadono dal cielo.
 assert(Rules.reveal("lotus_pirate", 4, 5, false) == "copy" and Rules.reveal("lotus_pirate", 4, 3, true) == "giant")
@@ -320,7 +378,7 @@ for era = 1, #Config.eras do
 	local tunnel = Rules.show(era, true).tunnel
 	local orbs = Rules.orbs(era, tunnel)
 	assert(
-		#orbs == era and orbs[1] > 0 and orbs[era] + Config.orb.seconds < tunnel - 0.3,
+		#orbs == Rules.far(era) and orbs[1] > 0 and orbs[#orbs] + Config.orb.seconds < tunnel - 0.3,
 		`sfere fuori dal viaggio {era}`
 	)
 end
@@ -443,7 +501,7 @@ assert(shown.board == true)
 for level = 0, Config.reach.maxLevel do
 	local more = Rules.toNextAge(level)
 	local ages = math.ceil(Rules.reach(level) - 1e-9)
-	assert(if more then math.ceil(Rules.reach(level + more) - 1e-9) == ages + 1 else ages == #Config.eras)
+	assert(if more then math.ceil(Rules.reach(level + more) - 1e-9) == ages + 1 else ages == Config.past)
 end
 
 -- Officina: consuma le copie, sale di un segno, si ferma prima di Paradox e rende sempre più di prima.

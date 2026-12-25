@@ -25,6 +25,8 @@ export type Save = {
 	lastSeen: number,
 	nextVisit: number, -- da quando può arrivare il prossimo visitatore: uscire e rientrare non lo affretta
 	reach: number,
+	leap: number, -- la gittata verso il futuro
+	forward: boolean, -- si lancia dal Portale del Futuro
 	timeline: string, -- le epoche che c'erano al momento del salvataggio, nell'ordine
 	objects: { [string]: boolean },
 	finds: { [string]: Find },
@@ -79,6 +81,8 @@ function Rules.newSave(): Save
 		lastSeen = 0,
 		nextVisit = 0,
 		reach = 0,
+		leap = 0,
+		forward = false,
 		timeline = "",
 		objects = { lotus = true },
 		finds = {},
@@ -353,6 +357,8 @@ function Rules.repair(save: Save)
 	save.nextVisit = EconomyMath.sanitizeAmount(save.nextVisit)
 	repairReach(save)
 	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
+	save.leap = if Rules.canLeap(save) then EconomyMath.sanitizeLevel(save.leap, Config.leap.maxLevel) else 0
+	save.forward = save.forward == true and save.leap >= 1
 	local tree = save.tree
 	save.tree = {}
 	for _, branch in Config.tree do -- mai più semi di quante sono le rinascite
@@ -448,12 +454,65 @@ function Rules.grow(save: Save, id: unknown): boolean
 	return false
 end
 
--- Quante epoche copre la barra a questo livello di gittata.
-function Rules.reach(level: number): number
-	return math.min(Config.reach.start + Config.reach.step * level, #Config.eras)
+-- I due Portali hanno le stesse regole: `ahead` è vero per quello del futuro, che ha la sua gittata e le sue epoche.
+-- Quante epoche vengono prima della prima di questo Portale.
+function Rules.before(ahead: boolean?): number
+	return if ahead then Config.past else 0
 end
 
-function Rules.reachCost(level: number): number?
+function Rules.isAhead(era: number): boolean
+	return era > Config.past
+end
+
+-- Quanto è lungo il viaggio, in epoche: verso il futuro ognuna vale doppio.
+function Rules.far(era: number): number
+	return if Rules.isAhead(era) then (era - Config.past) * 2 else era
+end
+
+-- Da che parte del presente sta un'epoca, a parole.
+function Rules.side(era: number): string
+	return if Rules.isAhead(era) then "AHEAD" else "AGO"
+end
+
+function Rules.level(save: Save): number
+	return if save.forward then save.leap else save.reach
+end
+
+function Rules.canLeap(save: Save): boolean
+	return save.rebirths >= Config.leap.rebirths
+end
+
+-- Passa da un Portale all'altro. Quello del futuro si apre comprando il suo primo livello.
+function Rules.face(save: Save, forward: unknown): boolean
+	if type(forward) ~= "boolean" or forward and not (Rules.canLeap(save) and save.leap >= 1) then
+		return false
+	end
+	save.forward = forward
+	return true
+end
+
+-- Si può già lanciare in quest'epoca?
+function Rules.reached(save: Save, era: number): boolean
+	if Rules.isAhead(era) then
+		return Rules.canLeap(save) and save.leap >= 1 and era - Config.past - 1 < Rules.reach(save.leap, true)
+	end
+	return era - 1 < Rules.reach(save.reach)
+end
+
+-- Quante epoche copre la barra a questo livello di gittata.
+function Rules.reach(level: number, ahead: boolean?): number
+	if ahead then
+		return math.min(Config.leap.start + Config.leap.step * level, #Config.eras - Config.past)
+	end
+	return math.min(Config.reach.start + Config.reach.step * level, Config.past)
+end
+
+function Rules.reachCost(level: number, ahead: boolean?): number?
+	if ahead then
+		return if level >= Config.leap.maxLevel
+			then nil
+			else math.floor(Config.leap.baseCost * Config.leap.costGrowth ^ level)
+	end
 	if level >= Config.reach.maxLevel then
 		return nil
 	end
@@ -464,10 +523,10 @@ function Rules.reachCost(level: number): number?
 end
 
 -- Quanti livelli di gittata mancano per vedere un'epoca nuova.
-function Rules.toNextAge(level: number): number?
-	local shown = math.ceil(Rules.reach(level) - 1e-9)
-	for more = 1, Config.reach.maxLevel - level do
-		if math.ceil(Rules.reach(level + more) - 1e-9) > shown then
+function Rules.toNextAge(level: number, ahead: boolean?): number?
+	local shown = math.ceil(Rules.reach(level, ahead) - 1e-9)
+	for more = 1, (if ahead then Config.leap.maxLevel else Config.reach.maxLevel) - level do
+		if math.ceil(Rules.reach(level + more, ahead) - 1e-9) > shown then
 			return more
 		end
 	end
@@ -475,12 +534,13 @@ function Rules.toNextAge(level: number): number?
 end
 
 -- Dove cade un lancio fermato alla frazione `fraction` (0-1) della barra.
-function Rules.aim(level: number, fraction: number): Aim
-	local reach = Rules.reach(level)
+function Rules.aim(level: number, fraction: number, ahead: boolean?): Aim
+	local reach = Rules.reach(level, ahead)
 	local units = math.clamp(fraction, 0, 1) * reach
 	local era = math.min(math.floor(units) + 1, math.ceil(reach - 1e-9))
 	local within = units - (era - 1)
 	local visible = math.min(1, reach - (era - 1)) -- l'ultima epoca può essere raggiunta solo in parte
+	era += Rules.before(ahead)
 	local info = Config.eras[era]
 	return {
 		era = era,
@@ -506,7 +566,7 @@ function Rules.show(era: number, full: boolean, reveal: string?): Show
 	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
-	local tunnel = timing.tunnel + timing.perEra * math.min(era, Config.show.longest)
+	local tunnel = timing.tunnel + timing.perEra * math.min(Rules.far(era), Config.show.longest)
 	local landAt = Config.show.windup + timing.flight + tunnel + scene.open + scene.hold
 	return {
 		flight = timing.flight,
@@ -518,11 +578,11 @@ function Rules.show(era: number, full: boolean, reveal: string?): Show
 	}
 end
 
--- Quando compare ogni sfera del tempo, in secondi dall'inizio del viaggio: una per epoca attraversata.
+-- Quando compare ogni sfera del tempo, in secondi dall'inizio del viaggio: una per epoca attraversata, due verso il futuro.
 function Rules.orbs(era: number, tunnel: number): { number }
-	local times = {}
-	for index = 1, era do
-		times[index] = tunnel * Config.orb.before * (index - 0.75) / era
+	local times, count = {}, Rules.far(era)
+	for index = 1, count do
+		times[index] = tunnel * Config.orb.before * (index - 0.75) / count
 	end
 	return times
 end
@@ -534,7 +594,7 @@ end
 
 -- L'epoca fortunata cambia ogni giorno (UTC) ed è uguale per tutti.
 function Rules.hotEra(unixTime: number): number
-	return math.floor(unixTime / 86400) % #Config.eras + 1
+	return math.floor(unixTime / 86400) % Config.past + 1
 end
 
 -- L'evento in corso o il prossimo, se è attivo, e i secondi che mancano alla fine o all'inizio.
@@ -662,11 +722,11 @@ function Rules.stepPal(save: Save, perfect: boolean): boolean
 end
 
 -- Dove si trova il cursore, da 0 a 1. Dipende solo da ora e gittata, così server e client vedono lo stesso.
-function Rules.cursor(unixTime: number, level: number): number
+function Rules.cursor(unixTime: number, level: number, ahead: boolean?): number
 	local event, active = Rules.eventAt(unixTime)
 	local sweep = Config.sweepSeconds
 		* (if active then event.sweep else 1)
-		* math.max(1, Rules.reach(level) / Config.sweepEras)
+		* math.max(1, Rules.reach(level, ahead) / Config.sweepEras)
 	return 1 - math.abs(1 - (unixTime / sweep) % 2)
 end
 
@@ -904,7 +964,15 @@ local function spend(save: Save, price: number): boolean
 	return true
 end
 
-function Rules.buyReach(save: Save): boolean
+function Rules.buyReach(save: Save, ahead: unknown): boolean
+	if ahead == true then
+		local cost = Rules.reachCost(save.leap, true)
+		if not Rules.canLeap(save) or not cost or not spend(save, cost) then
+			return false
+		end
+		save.leap += 1
+		return true
+	end
 	local cost = Rules.reachCost(save.reach)
 	if not cost or not spend(save, cost) then
 		return false
@@ -999,6 +1067,7 @@ function Rules.rebirth(save: Save): boolean
 	end
 	save.rebirths += 1
 	save.cash, save.reach = 0, Rules.branch(save, "sprout")
+	save.leap, save.forward = 0, false
 	save.objects, save.finds = { lotus = true }, {}
 	return true
 end
@@ -1009,7 +1078,7 @@ function Rules.canReceive(save: Save, key: string): boolean
 	if not objectIndex or not era then
 		return false
 	end
-	return save.objects[Config.objects[objectIndex].id] == true and era - 1 < Rules.reach(save.reach)
+	return save.objects[Config.objects[objectIndex].id] == true and Rules.reached(save, era)
 end
 
 local function canGive(giver: Save, receiver: Save, offer: { string }): boolean

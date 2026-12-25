@@ -9,6 +9,9 @@ local save = Rules.newSave()
 while Rules.reachCost(save.reach) do
 	save.reach += 1
 end
+while Rules.reachCost(save.leap, true) do
+	save.leap += 1
+end
 save.tree = { luck = 5, roots = 3, fruit = 1, shade = 2 }
 for index, object in Config.objects do
 	save.objects[object.id] = index < #Config.objects -- l'ultimo si vede ancora con il prezzo

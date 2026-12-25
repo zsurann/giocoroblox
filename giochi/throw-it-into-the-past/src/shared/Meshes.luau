@@ -4,7 +4,7 @@
 export type Piece = { any }
 local Meshes = {
 	mark = 10,
-	assets = { { id = 111518042025967, models = { "lotus", "lotus_grandpa", "lotus_pirate", "lotus_castle", "lotus_pharaoh", "lotus_ice", "lotus_dino", "lotus_lava", "lotus_space" } }, { id = 109654706709063, models = { "hourglass", "hourglass_grandpa", "hourglass_pirate", "hourglass_castle", "hourglass_pharaoh", "hourglass_ice", "hourglass_dino", "hourglass_lava", "hourglass_space" } }, { id = 127038509978249, models = { "crown", "crown_grandpa", "crown_pirate", "crown_castle", "crown_pharaoh", "crown_ice", "crown_dino", "crown_lava", "crown_space" } }, { id = 138791027141814, models = { "butterfly", "butterfly_grandpa", "butterfly_pirate", "butterfly_castle", "butterfly_pharaoh", "butterfly_ice", "butterfly_dino", "butterfly_lava", "butterfly_space" } }, { id = 93801214128557, models = { "sword", "sword_grandpa", "sword_pirate", "sword_castle", "sword_pharaoh", "sword_ice", "sword_dino", "sword_lava", "sword_space" } }, { id = 87201184876812, models = { "world", "world_grandpa", "world_pirate", "world_castle", "world_pharaoh", "world_ice", "world_dino", "world_lava", "world_space" } }, { id = 81580148853703, models = { "carousel", "carousel_grandpa", "carousel_pirate", "carousel_castle", "carousel_pharaoh", "carousel_ice", "carousel_dino", "carousel_lava", "carousel_space" } }, { id = 109860853747654, models = { "orrery", "orrery_grandpa", "orrery_pirate", "orrery_castle", "orrery_pharaoh", "orrery_ice", "orrery_dino", "orrery_lava", "orrery_space" } }, { id = 130006634706098, models = { "musicbox", "musicbox_grandpa", "musicbox_pirate", "musicbox_castle", "musicbox_pharaoh", "musicbox_ice", "musicbox_dino", "musicbox_lava", "musicbox_space" } }, { id = 89855151938560, models = { "genie", "genie_grandpa", "genie_pirate", "genie_castle", "genie_pharaoh", "genie_ice", "genie_dino", "genie_lava", "genie_space" } }, { id = 116824255426594, models = { "dragon", "dragon_grandpa", "dragon_pirate", "dragon_castle", "dragon_pharaoh", "dragon_ice", "dragon_dino", "dragon_lava", "dragon_space" } }, { id = 134892949842749, models = { "mask", "mask_grandpa", "mask_pirate", "mask_castle", "mask_pharaoh", "mask_ice", "mask_dino", "mask_lava", "mask_space" } }, { id = 138025670899683, models = { "balloon", "balloon_grandpa", "balloon_pirate", "balloon_castle", "balloon_pharaoh", "balloon_ice", "balloon_dino", "balloon_lava", "balloon_space" } }, { id = 80060117193149, models = { "train", "train_grandpa", "train_pirate", "train_castle", "train_pharaoh", "train_ice", "train_dino", "train_lava", "train_space" } }, { id = 77757821448445, models = { "lighthouse", "lighthouse_grandpa", "lighthouse_pirate", "lighthouse_castle", "lighthouse_pharaoh", "lighthouse_ice", "lighthouse_dino", "lighthouse_lava", "lighthouse_space" } }, { id = 77702685028624, models = { "ship", "ship_grandpa", "ship_pirate", "ship_castle", "ship_pharaoh", "ship_ice", "ship_dino", "ship_lava", "ship_space" } }, { id = 100007398073013, models = { "lotus_viking", "sword_viking", "carousel_viking", "dragon_viking", "hourglass_viking", "musicbox_viking", "crown_viking", "lighthouse_viking", "butterfly_viking", "balloon_viking", "mask_viking", "world_viking", "train_viking", "ship_viking", "orrery_viking", "genie_viking" } }, { id = 104734720360634, models = { "lotus_samurai", "sword_samurai", "carousel_samurai", "dragon_samurai", "hourglass_samurai", "musicbox_samurai", "crown_samurai", "lighthouse_samurai", "butterfly_samurai", "balloon_samurai", "mask_samurai", "world_samurai", "train_samurai", "ship_samurai", "orrery_samurai", "genie_samurai" } }, { id = 97082863540403, models = { "lotus_atlantis", "sword_atlantis", "carousel_atlantis", "dragon_atlantis", "hourglass_atlantis", "musicbox_atlantis", "crown_atlantis", "lighthouse_atlantis", "butterfly_atlantis", "balloon_atlantis", "mask_atlantis", "world_atlantis", "train_atlantis", "ship_atlantis", "orrery_atlantis", "genie_atlantis" } }, { id = 72851933880964, models = { "pedestal_plain", "pedestal_amber", "pedestal_crystal", "pedestal_cosmic", "pedestal_paradox", "portal_base", "portal_a", "portal_b", "portal_c", "portal_swirl", "portal_disc", "lawn", "column", "banner", "crater", "beam", "finial", "rotunda", "arch" } }, { id = 92410411307137, models = { "plinth", "egg", "egg_cracks", "drop", "thread", "crystal", "crystal_deep", "shard", "chunk", "kite", "star", "spark", "accretion", "dial", "hand_long", "hand_short", "pane", "cracks_1", "cracks_2", "cracks_3", "house", "tower", "pine", "town", "fissures" } }, { id = 137745181876581, models = { "era_grandpa", "era_pirate", "era_castle", "era_pharaoh", "era_ice", "era_dino", "era_lava", "era_space", "stall", "lamp", "festoon", "tree", "board", "clocktower", "bench", "fountain", "orb", "gate_ring" } }, { id = 99013413469881, models = { "icon_book", "icon_trade", "icon_codes", "icon_missions", "icon_top", "icon_rebirth", "icon_golden", "icon_reach", "icon_luck", "icon_cash", "icon_auto", "icon_gift", "icon_friends", "icon_museum" } }, { id = 78675169369760, models = { "sun_core", "sun_flames", "sun_rays", "moon", "corona_a", "corona_b", "corona_c", "flare", "trilith", "glyphs", "halo_ring", "tile", "crane", "crane_wing", "fold_peak", "fold_snow", "fan", "leaf_fold", "bill", "phoenix", "phoenix_tail", "wing_in_r", "wing_in_l", "wing_mid_r", "wing_mid_l", "wing_out_r", "wing_out_l", "feather", "blaze", "ash", "embers", "chalet", "door_l", "door_r", "bird", "bird_jaw", "bird_wing", "spring", "bell", "cog", "cart", "cart_wheel", "rails", "cloche", "pinecone", "great_wave", "waterline", "shaft", "swirl", "foam_ring", "shell_half", "fish", "fish_tail", "whale", "whale_tail", "coral", "ruin" } }, { id = 113430551473607, models = { "visitor_grandpa", "visitor_pirate", "visitor_castle", "visitor_pharaoh", "visitor_ice", "visitor_dino", "visitor_lava", "visitor_space", "visitor_samurai", "visitor_viking", "visitor_atlantis", "visitor_neon", "visitor_robot", "visitor_mars", "visitor_end" } }, { id = 114359037272200, models = { "pedestal_eclipse", "lift_cab", "lift_gate", "lift_rail", "forge", "capsule_pit", "capsule_pod", "capsule_lid", "stratum", "cave_lamp", "rope_stand", "gift_shop" } }, { id = 77986132587425, models = { "icon_forge", "icon_capsule", "icon_lift", "icon_visitor", "icon_heart", "icon_companion", "icon_style", "icon_tree" } }, { id = 88717575757977, models = { "era_viking", "era_samurai", "era_atlantis" } }, { id = 76529930726167, models = { "land_isle", "land_step", "land_islet", "land_ledge", "land_bounce", "land_gate", "time_shard", "grow_grandpa", "grow_castle", "grow_samurai", "grow_atlantis", "grow_lava", "grow_space", "grow_pirate", "grow_pharaoh", "grow_viking", "grow_ice", "grow_dino", "nook_grandpa", "nook_pirate", "nook_castle", "nook_viking", "nook_samurai", "nook_pharaoh", "nook_atlantis", "nook_ice", "nook_dino", "nook_lava", "nook_space" } }, { id = 105768964751779, models = { "pal_ticktock", "pal_parrot", "pal_dragonet", "pal_raven", "pal_scarab", "pal_mammoth", "pal_raptor", "pal_nebula", "train_engine", "train_car", "train_station", "giant_longneck", "giant_mammoth", "giant_starwhale" } }, { id = 90885774205874, models = { "pal_kitsune", "pal_seahorse", "pal_salamander" } } } :: { { id: number, models: { string } } },
+	assets = { { id = 111518042025967, models = { "lotus", "lotus_grandpa", "lotus_pirate", "lotus_castle", "lotus_pharaoh", "lotus_ice", "lotus_dino", "lotus_lava", "lotus_space" } }, { id = 109654706709063, models = { "hourglass", "hourglass_grandpa", "hourglass_pirate", "hourglass_castle", "hourglass_pharaoh", "hourglass_ice", "hourglass_dino", "hourglass_lava", "hourglass_space" } }, { id = 127038509978249, models = { "crown", "crown_grandpa", "crown_pirate", "crown_castle", "crown_pharaoh", "crown_ice", "crown_dino", "crown_lava", "crown_space" } }, { id = 138791027141814, models = { "butterfly", "butterfly_grandpa", "butterfly_pirate", "butterfly_castle", "butterfly_pharaoh", "butterfly_ice", "butterfly_dino", "butterfly_lava", "butterfly_space" } }, { id = 93801214128557, models = { "sword", "sword_grandpa", "sword_pirate", "sword_castle", "sword_pharaoh", "sword_ice", "sword_dino", "sword_lava", "sword_space" } }, { id = 87201184876812, models = { "world", "world_grandpa", "world_pirate", "world_castle", "world_pharaoh", "world_ice", "world_dino", "world_lava", "world_space" } }, { id = 81580148853703, models = { "carousel", "carousel_grandpa", "carousel_pirate", "carousel_castle", "carousel_pharaoh", "carousel_ice", "carousel_dino", "carousel_lava", "carousel_space" } }, { id = 109860853747654, models = { "orrery", "orrery_grandpa", "orrery_pirate", "orrery_castle", "orrery_pharaoh", "orrery_ice", "orrery_dino", "orrery_lava", "orrery_space" } }, { id = 130006634706098, models = { "musicbox", "musicbox_grandpa", "musicbox_pirate", "musicbox_castle", "musicbox_pharaoh", "musicbox_ice", "musicbox_dino", "musicbox_lava", "musicbox_space" } }, { id = 89855151938560, models = { "genie", "genie_grandpa", "genie_pirate", "genie_castle", "genie_pharaoh", "genie_ice", "genie_dino", "genie_lava", "genie_space" } }, { id = 116824255426594, models = { "dragon", "dragon_grandpa", "dragon_pirate", "dragon_castle", "dragon_pharaoh", "dragon_ice", "dragon_dino", "dragon_lava", "dragon_space" } }, { id = 134892949842749, models = { "mask", "mask_grandpa", "mask_pirate", "mask_castle", "mask_pharaoh", "mask_ice", "mask_dino", "mask_lava", "mask_space" } }, { id = 138025670899683, models = { "balloon", "balloon_grandpa", "balloon_pirate", "balloon_castle", "balloon_pharaoh", "balloon_ice", "balloon_dino", "balloon_lava", "balloon_space" } }, { id = 80060117193149, models = { "train", "train_grandpa", "train_pirate", "train_castle", "train_pharaoh", "train_ice", "train_dino", "train_lava", "train_space" } }, { id = 77757821448445, models = { "lighthouse", "lighthouse_grandpa", "lighthouse_pirate", "lighthouse_castle", "lighthouse_pharaoh", "lighthouse_ice", "lighthouse_dino", "lighthouse_lava", "lighthouse_space" } }, { id = 77702685028624, models = { "ship", "ship_grandpa", "ship_pirate", "ship_castle", "ship_pharaoh", "ship_ice", "ship_dino", "ship_lava", "ship_space" } }, { id = 100007398073013, models = { "lotus_viking", "sword_viking", "carousel_viking", "dragon_viking", "hourglass_viking", "musicbox_viking", "crown_viking", "lighthouse_viking", "butterfly_viking", "balloon_viking", "mask_viking", "world_viking", "train_viking", "ship_viking", "orrery_viking", "genie_viking" } }, { id = 104734720360634, models = { "lotus_samurai", "sword_samurai", "carousel_samurai", "dragon_samurai", "hourglass_samurai", "musicbox_samurai", "crown_samurai", "lighthouse_samurai", "butterfly_samurai", "balloon_samurai", "mask_samurai", "world_samurai", "train_samurai", "ship_samurai", "orrery_samurai", "genie_samurai" } }, { id = 97082863540403, models = { "lotus_atlantis", "sword_atlantis", "carousel_atlantis", "dragon_atlantis", "hourglass_atlantis", "musicbox_atlantis", "crown_atlantis", "lighthouse_atlantis", "butterfly_atlantis", "balloon_atlantis", "mask_atlantis", "world_atlantis", "train_atlantis", "ship_atlantis", "orrery_atlantis", "genie_atlantis" } }, { id = 82617242434400, models = { "lotus_neon", "sword_neon", "carousel_neon", "dragon_neon", "hourglass_neon", "musicbox_neon", "crown_neon", "lighthouse_neon", "butterfly_neon", "balloon_neon", "mask_neon", "world_neon", "train_neon", "ship_neon", "orrery_neon", "genie_neon" } }, { id = 87121819094371, models = { "lotus_robot", "sword_robot", "carousel_robot", "dragon_robot", "hourglass_robot", "musicbox_robot", "crown_robot", "lighthouse_robot", "butterfly_robot", "balloon_robot", "mask_robot", "world_robot", "train_robot", "ship_robot", "orrery_robot", "genie_robot" } }, { id = 79402016809939, models = { "lotus_mars", "sword_mars", "carousel_mars", "dragon_mars", "hourglass_mars", "musicbox_mars", "crown_mars", "lighthouse_mars", "butterfly_mars", "balloon_mars", "mask_mars", "world_mars", "train_mars", "ship_mars", "orrery_mars", "genie_mars" } }, { id = 85634960947368, models = { "lotus_end", "sword_end", "carousel_end", "dragon_end", "hourglass_end", "musicbox_end", "crown_end", "lighthouse_end", "butterfly_end", "balloon_end", "mask_end", "world_end", "train_end", "ship_end", "orrery_end", "genie_end" } }, { id = 72851933880964, models = { "pedestal_plain", "pedestal_amber", "pedestal_crystal", "pedestal_cosmic", "pedestal_paradox", "portal_base", "portal_a", "portal_b", "portal_c", "portal_swirl", "portal_disc", "lawn", "column", "banner", "crater", "beam", "finial", "rotunda", "arch" } }, { id = 92410411307137, models = { "plinth", "egg", "egg_cracks", "drop", "thread", "crystal", "crystal_deep", "shard", "chunk", "kite", "star", "spark", "accretion", "dial", "hand_long", "hand_short", "pane", "cracks_1", "cracks_2", "cracks_3", "house", "tower", "pine", "town", "fissures" } }, { id = 137745181876581, models = { "era_grandpa", "era_pirate", "era_castle", "era_pharaoh", "era_ice", "era_dino", "era_lava", "era_space", "stall", "lamp", "festoon", "tree", "board", "clocktower", "bench", "fountain", "orb", "gate_ring" } }, { id = 99013413469881, models = { "icon_book", "icon_trade", "icon_codes", "icon_missions", "icon_top", "icon_rebirth", "icon_golden", "icon_reach", "icon_luck", "icon_cash", "icon_auto", "icon_gift", "icon_friends", "icon_museum" } }, { id = 78675169369760, models = { "sun_core", "sun_flames", "sun_rays", "moon", "corona_a", "corona_b", "corona_c", "flare", "trilith", "glyphs", "halo_ring", "tile", "crane", "crane_wing", "fold_peak", "fold_snow", "fan", "leaf_fold", "bill", "phoenix", "phoenix_tail", "wing_in_r", "wing_in_l", "wing_mid_r", "wing_mid_l", "wing_out_r", "wing_out_l", "feather", "blaze", "ash", "embers", "chalet", "door_l", "door_r", "bird", "bird_jaw", "bird_wing", "spring", "bell", "cog", "cart", "cart_wheel", "rails", "cloche", "pinecone", "great_wave", "waterline", "shaft", "swirl", "foam_ring", "shell_half", "fish", "fish_tail", "whale", "whale_tail", "coral", "ruin" } }, { id = 113430551473607, models = { "visitor_grandpa", "visitor_pirate", "visitor_castle", "visitor_pharaoh", "visitor_ice", "visitor_dino", "visitor_lava", "visitor_space", "visitor_samurai", "visitor_viking", "visitor_atlantis", "visitor_neon", "visitor_robot", "visitor_mars", "visitor_end" } }, { id = 114359037272200, models = { "pedestal_eclipse", "lift_cab", "lift_gate", "lift_rail", "forge", "capsule_pit", "capsule_pod", "capsule_lid", "stratum", "cave_lamp", "rope_stand", "gift_shop" } }, { id = 77986132587425, models = { "icon_forge", "icon_capsule", "icon_lift", "icon_visitor", "icon_heart", "icon_companion", "icon_style", "icon_tree" } }, { id = 106301554718181, models = { "era_viking", "era_samurai", "era_atlantis", "era_neon", "era_robot", "era_mars", "era_end" } }, { id = 76529930726167, models = { "land_isle", "land_step", "land_islet", "land_ledge", "land_bounce", "land_gate", "time_shard", "grow_grandpa", "grow_castle", "grow_samurai", "grow_atlantis", "grow_lava", "grow_space", "grow_pirate", "grow_pharaoh", "grow_viking", "grow_ice", "grow_dino", "nook_grandpa", "nook_pirate", "nook_castle", "nook_viking", "nook_samurai", "nook_pharaoh", "nook_atlantis", "nook_ice", "nook_dino", "nook_lava", "nook_space" } }, { id = 105768964751779, models = { "pal_ticktock", "pal_parrot", "pal_dragonet", "pal_raven", "pal_scarab", "pal_mammoth", "pal_raptor", "pal_nebula", "train_engine", "train_car", "train_station", "giant_longneck", "giant_mammoth", "giant_starwhale" } }, { id = 90885774205874, models = { "pal_kitsune", "pal_seahorse", "pal_salamander" } }, { id = 135460752387556, models = { "pal_hologato", "pal_boltpup", "pal_martian", "pal_eternal" } }, { id = 88348727242477, models = { "ahead_a", "ahead_b", "ahead_c", "ahead_disc", "ahead_swirl", "grow_neon", "grow_robot", "grow_mars", "grow_end", "nook_neon", "nook_robot", "nook_mars", "nook_end", "icon_way" } } } :: { { id: number, models: { string } } },
 	names = {
 		lotus_grandpa = "Ticktock Nectar",
 		lotus_pirate = "Pearl Buccaneer",
@@ -182,6 +182,70 @@ local Meshes = {
 		ship_atlantis = "Sails of Pearl",
 		orrery_atlantis = "Reef in Orbit",
 		genie_atlantis = "King of the Current",
+		lotus_neon = "Pixelheart Bloom",
+		sword_neon = "Arcade Thunder",
+		carousel_neon = "Sky Taxi Spin",
+		dragon_neon = "Kickflip Kiwi",
+		hourglass_neon = "Data Drip",
+		musicbox_neon = "Bunny Bass",
+		crown_neon = "Skyline Royalty",
+		lighthouse_neon = "Midnight Expressway",
+		butterfly_neon = "Circuit Swallowtail",
+		balloon_neon = "Meow Metro",
+		mask_neon = "Fox After Dark",
+		world_neon = "Sunset Snow Rush",
+		train_neon = "Voltline Rocket",
+		ship_neon = "Bottle Regatta",
+		orrery_neon = "Orbit Arcade",
+		genie_neon = "DJ Wishwave",
+		lotus_robot = "Honeyvolt Bloom",
+		sword_robot = "Thunderplug",
+		carousel_robot = "Rocket Roundabout",
+		dragon_robot = "Pixel Puff",
+		hourglass_robot = "Battery Rewind",
+		musicbox_robot = "Bunny Beatbox",
+		crown_robot = "King Kilowatt",
+		lighthouse_robot = "Crablight Cove",
+		butterfly_robot = "Circuit Flutter",
+		balloon_robot = "Skywhale Express",
+		mask_robot = "Fox Frequency",
+		world_robot = "Snowcode Station",
+		train_robot = "Turbo Toot",
+		ship_robot = "Bytewind Voyager",
+		orrery_robot = "Cosmo Command",
+		genie_robot = "Wishware 3000",
+		lotus_mars = "Eden Hatchling",
+		sword_mars = "Red Mesa Ranger",
+		carousel_mars = "Saucer County Fair",
+		dragon_mars = "Comet Scout",
+		hourglass_mars = "Phobos Sandfall",
+		musicbox_mars = "Little Green Waltz",
+		crown_mars = "Dawn of Two Moons",
+		lighthouse_mars = "Ares Landing Light",
+		butterfly_mars = "Sun Sail Skipper",
+		balloon_mars = "Tangerine Airlift",
+		mask_mars = "Valles Sky Fox",
+		world_mars = "First Spring on Mars",
+		train_mars = "Dustbug Express",
+		ship_mars = "Scarlet Dune Clipper",
+		orrery_mars = "Rover Moon Lab",
+		genie_mars = "Wish Pod Zuzu",
+		lotus_end = "Last Dawn Lotus",
+		sword_end = "Midnight Verdict",
+		carousel_end = "Eternity Parade",
+		dragon_end = "Ticktock Hatchling",
+		hourglass_end = "The Missing Second",
+		musicbox_end = "Swan Mirror",
+		crown_end = "Queen of Tomorrows",
+		lighthouse_end = "Beacon of Forever",
+		butterfly_end = "Prism Hour Moth",
+		balloon_end = "Celestial Regatta",
+		mask_end = "Masque of Echoes",
+		world_end = "Stairway to Dawn",
+		train_end = "Last Stop Express",
+		ship_end = "Bottled Horizon",
+		orrery_end = "Orbit of Infinity",
+		genie_end = "Keeper of Wishes",
 	} :: { [string]: string },
 	stars = {} :: { [string]: { number } }, -- xyz in fila, dal basso in alto
 	models = {} :: { [string]: { Piece } },
@@ -363,6 +427,70 @@ S.train_atlantis = {2.5,0,-1.7,0.8,0,1.7,-1.9,0,-1.7,-3.8,0.2,-1.1,3.8,0.2,-1.3,
 S.ship_atlantis = {-3.4,0,1,2.1,0.3,1,-2.3,0.3,-1.2,1.1,0.3,1.1,-2.4,0.4,1.3,1.4,0.6,-1.3,-2.3,0.9,0,1.5,0.9,0,-1.4,1.2,1.2,-3.2,1.2,-1.4,1.5,1.2,1.4,-0.8,1.3,-0.7,0.5,1.3,-0.9,0.5,1.3,0.8,-2.7,1.5,1.3,-1.8,1.7,-0.6,1.3,1.7,-1.8,2.8,1.8,-0.4,3.4,1.9,0.5,0.1,2.1,-0.1,-1.1,2.2,0.1,1.4,2.4,-0.4,-2.3,2.4,-0.1,4.1,2.5,-0.6,1.3,2.5,2,-2.5,2.5,-2,4.1,2.7,0.6,2.8,2.7,0.8,-2.5,2.9,1.9,1.3,2.9,-2,2.9,3,-0.5,-0.5,3.2,0,1.3,3.6,1.7,-1.8,4,-0.1,-2.6,4.1,-1.1,1.2,4.1,-1.1,-2.5,4.3,0.8,1.3,4.4,0.4}
 S.orrery_atlantis = {0,0,0,1.9,0.2,0.5,-0.5,0.2,1.9,0.5,0.2,-1.9,1,0.2,1.7,-1,0.2,-1.7,1.7,0.2,-1,-2,0.2,0,-0.9,1,0.3,-2,1.4,-1.6,2.5,1.5,-1.2,1,2,0.4,-0.2,2,-0.5,-0.7,2.2,1.8,-1.9,2.3,0.6,3.3,2.5,-0.4,-3.3,2.7,-0.9,0.8,2.8,2,-2.2,3.3,-0.4,-0.2,3.4,1.5,1.2,3.4,-0.4,1.9,3.6,1.6,-1.8,3.7,-1.6,0.7,3.7,0.7,0.4,3.7,-1.4,3.5,3.8,0.4,-3.5,4,-0.1,-1.4,4,0.7,-0.4,4.4,-0.2,2.2,4.6,0.6,0.1,4.9,-2.1,1.8,5.1,-0.9,-3.1,5.2,0.7,2.4,5.7,1.5,0.7,6,1.6,-2.1,6.1,1.3,-0.8,6.6,1.8,0.6,7.1,2.3}
 S.genie_atlantis = {-0.6,0,0,0.8,0.2,0.4,-0.2,0.2,-1.4,-1,0.2,1.4,-2,0.2,-0.4,-2.9,1,-0.1,1.9,1.1,0.1,0.6,1.4,0,-2.2,1.5,1,-0.7,1.6,2.3,-1.8,1.6,-1.4,0.4,1.7,-1.6,0.8,1.9,1.4,-3.8,1.9,0.1,2.7,2.2,-0.3,-0.9,2.3,1.1,-1.7,2.4,0,-0.6,2.4,-1.1,-0.3,3,0,2,3.5,0.1,3.2,3.5,0,-1.9,3.8,0.5,0.9,4.3,0.4,-0.4,4.9,0.4,0,5.1,-1,1.2,5.3,-0.3,-2.3,5.4,0,2.4,6,-0.1,-1,6,-0.4,0.2,6,1.3,0.8,6.5,-0.1,-2.9,7,0.5,0,7.3,0,-1.2,7.5,0,0,7.5,-1.2,0,7.9,1.3,1.1,8.3,0,-0.8,8.3,-0.8}
+S.lotus_neon = {-0.6,0,-2.2,2.2,0,-0.6,-1.9,0,-1.1,0,0.3,2.5,0,0.3,0,1.7,0.3,1.7,-2.3,0.5,0.6,-1.6,0.5,1.8,0.9,1,-1.5,-1.1,1.1,-0.5,-1.7,1.5,-1.7,0.1,1.7,-2.5,-1.1,1.8,1.6,0.4,1.8,1.9,1.3,1.8,0.5,1.7,2.3,-2.7,-3.1,2.3,0.8,3,2.4,-0.9,-1.7,2.4,0.2,-0.4,2.5,-0.5,-1.3,2.6,-3.3,1.3,2.6,3.3,-3.3,2.6,-1.4,3.3,2.6,1.4,-1.4,2.6,3.3,2.5,3,0.3,1.7,3,1.7,-2.1,3.2,2,0,3.2,-2.9,0.1,3.3,1.5,-0.9,3.6,-1.7,0.8,3.6,-1.7,0,4.1,0.1,1.6,4.5,0,-1.6,4.7,-0.1,1.6,6.2,0,-1.6,6.4,0.1,0,6.9,0}
+S.sword_neon = {0,0,0,0,0.3,2.2,0,0.3,-2.2,-2.2,0.3,0,2.2,0.3,0,-1.6,0.3,1.6,1.6,0.3,1.6,1.6,0.3,-1.6,-1.6,0.3,-1.6,0.4,0.9,1.2,1.1,1,-0.6,-1.8,1,0.7,0.9,1.2,-1.7,1.8,1.2,0.4,-0.2,1.2,-1.3,-0.1,1.3,-0.3,-0.8,1.3,0.5,-1.5,1.6,-1,1.1,1.9,0.8,-0.5,1.9,1.7,0.7,2.2,-1.2,-0.2,2.3,-0.3,-1.3,3,0.3,1.1,3,0.3,-0.1,3.7,-0.4,1.3,4.1,0,-1.5,4.5,0.2,-0.3,4.7,0.6,-0.4,4.9,-0.6,0.9,5.4,0,2,5.5,-0.7,-2.3,5.6,0.7,-0.9,5.8,0.5,-0.1,6,-0.6,2.4,6.6,-0.7,-2.5,6.6,0.4,0.2,7.1,0.3,-0.1,8.4,-0.2}
+S.carousel_neon = {1.6,0,-2.7,2.7,0,1.6,3,0,-0.8,0,0.3,3.4,-2.4,0.3,-2.4,-2.4,0.3,2.4,-3.3,0.5,0.2,-0.2,0.5,-3.3,1.5,0.7,2.6,0,0.7,0,0.5,2,1.9,0.4,2.1,-2,-1,2.2,-3.2,-2.7,2.2,2,-2.5,2.2,-2.2,2.2,2.4,2.7,-0.6,2.4,0.4,3.4,2.5,-0.3,2,2.7,-2.5,1.8,2.7,0.7,-2.3,2.8,-0.5,-0.7,3.2,3.1,0,4,0,-3.2,4.7,2,3.4,4.7,-1.8,-1.7,5,3.4,-3.8,5,0.1,-0.9,5,-3.4,1.6,5.1,3.3,-3.3,5.2,-1.9,3.4,5.2,0.9,1.8,5.3,-3.2,-1,5.7,1.7,1.8,5.7,-0.7,1.3,5.7,1.3,-0.7,6.3,-0.7,0.3,6.9,0.6,0,8.4,-0.1}
+S.dragon_neon = {-1.9,0.2,1,1.5,0.3,-0.9,-2.3,0.3,-0.5,1.5,0.7,0.8,-0.7,1,0.6,3.1,1.1,1,-3.1,1.1,1,-3.1,1.1,-1,0.6,1.1,0,3.2,1.3,-0.9,-1.7,1.4,-1.9,0,1.8,-1.3,-2.5,2.1,-0.7,-0.5,2.2,1.2,1.1,2.3,-0.4,1,2.3,1.5,-1.5,2.7,0.6,-1.4,3.2,-0.6,-3.3,3.3,0.1,0,3.3,-0.2,-0.6,3.4,1.8,2.6,3.5,-0.1,0.8,3.7,0.9,-2.1,4,0.5,0.3,4.2,2,-0.2,4.3,0.5,-2,4.4,-0.8,1.3,4.6,-0.9,-1.3,5,1,2.2,5,0.3,1.1,5.1,1.5,-0.3,5.1,-1.2,-3.8,5.5,0,3.7,5.5,0.2,-1.2,5.7,-0.3,0.1,6.1,0.4,1.3,6.4,-0.4,-1,7.1,-0.6}
+S.hourglass_neon = {0,0.4,2.5,0,0.4,-2.5,-2.5,0.4,0,2.5,0.4,0,0,1,0,1.3,1.5,1.3,-1.3,1.5,1.3,-1.3,1.5,-1.3,1.3,1.5,-1.3,0,2,-1.1,3,2.4,0.5,-3.4,2.6,-0.3,-0.3,2.9,0,-1.6,3.5,0.7,-0.4,3.7,-1.7,1.3,3.9,-1.2,0.1,4.2,1.6,2.9,4.2,-0.5,-1.7,4.2,-0.6,-0.1,4.4,0.1,-2.8,4.5,0.5,1.6,4.6,0.7,0.5,4.9,-1.7,3.4,5.8,0.3,-2.7,6.1,-0.4,0.9,6.2,-1.2,-1.2,6.2,0.9,0.9,6.2,1.2,-1.3,6.9,-1.3,0,7.4,0,2.6,7.5,0.5,1.1,7.6,-1.9,-1.7,7.9,1.7,0,8,2.5,-2.5,8,0,1.7,8,1.7,0,8.4,-2.2,1.9,8.4,-1.1}
+S.musicbox_neon = {2,0,1.7,-3.2,0.1,-2,3.6,0.6,2.1,-2.7,0.7,2.4,0.9,0.7,-2,2.7,0.9,-2.1,3.7,1,-0.5,-0.9,1.1,-2.1,0.5,1.4,2.3,2.2,1.5,2.7,-3.8,1.8,0.3,-1.3,1.9,2.2,-2.7,1.9,-2.1,1.8,2.5,-2.5,-3.3,2.7,2.2,1.8,2.7,0,-1.8,2.7,0,3.3,2.8,2.1,-0.5,3,-1.8,3.6,3,-2.3,0.8,3.1,1.5,-3,3.5,-1.5,1.4,4.1,-1.4,-0.3,4.1,0.6,1.3,4.5,0.1,-1.4,4.8,-1.4,2.8,5.1,-2.3,-2.8,5.1,-2.5,2.7,5.2,0.4,0.6,5.4,-2.8,-1,5.5,0,-2.6,5.5,0.3,0.6,5.9,0.2,-1.5,6.4,-2.5,1.6,6.5,-1.3,-0.7,7.3,-0.1,-3.6,7.3,-2.3,3.3,7.7,-1.6}
+S.crown_neon = {-1.8,0.1,-1.8,1.4,0.1,2.1,-1.6,0.2,2.2,-2.7,0.2,-0.4,2.3,0.2,-0.4,0.6,0.2,-2.8,3.1,0.8,1,0,1.1,3.5,2.4,1.4,-1.3,-2.3,1.5,0.4,-2.3,1.7,-1.4,-2,1.8,2,1.9,1.8,1.8,0.7,2.1,-2.6,0.3,2.4,2.1,-1,2.5,-2.1,1.9,2.8,-1,-2.1,2.8,-0.3,2.6,2.9,0.4,-0.1,3,3.9,2,3.2,2.7,-2,3.2,2.7,2,3.3,-2.8,-3.3,3.3,1.1,-2,3.3,-2.8,-3.1,3.7,-1,0,3.8,-3.4,3.1,3.9,-1.1,3.1,4.9,1.2,0,5.1,3.5,-2.1,5.1,-2.9,-3.3,5.2,1.1,2,5.2,-2.8,3.1,5.9,-1,0,5.9,-3.3,-1.9,5.9,2.7,-3.1,5.9,-1,1.9,5.9,2.7}
+S.lighthouse_neon = {-0.6,0,-2.2,1.9,0,1.1,0,0.2,2.5,-1.7,0.2,1.7,2.4,0.3,-0.6,0,0.3,0,1.2,0.3,-2.1,-2.4,0.4,-0.2,-1.7,0.5,-1.5,0.7,0.6,1.3,-1.7,1.4,0.8,0,1.7,2,1.6,1.9,1.3,-1.1,1.9,-0.7,1.6,2.5,-1,-0.8,2.5,1,-0.4,2.8,-2,-0.3,2.9,-0.7,-1.8,3.4,-0.5,1,3.4,0.6,0.6,3.8,-1.2,-2,4,0.9,-0.9,4.4,2,2,4.5,-0.3,1.3,4.5,1.7,0,4.5,0.1,-1.1,5.1,-1.1,0,5.2,1.4,-2.2,5.5,0.1,1.2,5.7,0.7,0.7,5.7,-1.2,-0.3,6,-0.2,2.2,6.7,0.1,-0.7,6.7,1.2,-1,6.8,-1,0.7,6.9,1.2,0.7,7,-0.6,0,8.4,0}
+S.butterfly_neon = {0,0,0,0,0.2,1.8,0,0.2,-1.8,1.8,0.2,0,-1.8,0.2,0,-1.3,0.2,1.3,1.3,0.2,1.3,1.3,0.2,-1.3,-1.3,0.2,-1.3,0,1,-0.7,-0.6,1,0.4,0.7,1,0.2,1.8,1.3,0.6,-1.8,1.3,0.6,0.2,2.1,0.1,1.9,2.2,0.1,-2.2,2.3,0.3,-1.4,3,0.5,3.2,3.1,0.8,-3.2,3.1,0.8,2.2,3.1,0.9,0.1,3.2,-0.4,-0.2,3.5,0.7,1.3,3.7,0.5,-2.4,4.1,0.7,2.4,4.4,0.4,-0.2,4.4,-0.3,1.5,4.8,0,-1.8,4.9,0.1,3.5,5.3,0.7,-0.7,5.3,0.2,-3.4,5.3,0.6,1.9,5.6,0.7,0.4,5.9,0,-1.6,6.4,0.5,1.6,6.6,0.2,-3.8,7.4,0.8,3.8,7.4,0.8}
+S.balloon_neon = {0,0.2,0.8,-1,0.8,0.2,1,0.9,-0.4,-0.6,1,-1,0.7,1.8,0.7,-0.9,2.6,0.9,1,2.7,-0.6,-0.8,2.7,-0.8,1,3.2,1.3,0.2,3.2,-1.6,2,3.8,0,-0.2,3.9,1.3,-2.1,3.9,1.5,2.1,3.9,1.4,-2.7,4.1,-0.3,-1.5,4.1,-1.5,1.1,4.1,-1.9,1,4.4,2.4,-0.4,4.5,2.6,0,5,-2.4,3,5,-0.5,1.8,5.2,1.7,-0.6,5.2,0.8,-1.6,5.4,1.9,-2.7,5.4,0.6,2.3,5.9,0.4,-1.9,5.9,-1.1,0.3,5.9,2.2,1.3,5.9,-1.7,-0.4,6.5,-0.4,0,6.6,-1.7,1.6,6.6,-0.7,-1.7,6.6,0.2,1.2,6.6,1.2,-0.3,7,1,0.7,7.2,0.1,2,8.1,0.4,-2,8.1,-0.4}
+S.mask_neon = {0,0,0,0,0.3,2.2,0,0.3,-2.2,-2.2,0.3,0,2.2,0.3,0,-1.5,0.3,1.5,1.5,0.3,1.5,1.5,0.3,-1.5,-1.5,0.3,-1.5,0.9,1.2,0.2,-0.9,1.2,-0.2,-0.3,1.3,1,0.3,1.3,-1,-1,2.9,0.2,2.8,3,0.3,0.7,3,0.2,-2.7,3.6,0,0.8,4.2,1.2,2.7,4.2,-0.6,-0.9,4.2,1.2,2.2,4.5,0.7,0.2,4.8,-0.2,-3.3,5,0.5,-2.2,5.2,-0.6,3,5.5,-0.3,1.2,5.5,1.1,-1.2,5.5,1.1,0,6.1,1.8,-2.5,6.2,0.8,2.5,6.2,0.8,-0.9,6.4,0.1,1.1,6.6,0.1,2.7,7,-0.4,-2.6,7,-0.5,-2.1,7.5,0.6,2.1,7.6,0.7,-2.8,8.4,-0.3,3,8.4,0.2}
+S.world_neon = {2.8,0,-0.8,0,0,0,0,0.3,3.2,0,0.3,-3.2,-3.2,0.3,0,-2.3,0.3,2.3,-2.3,0.3,-2.3,1.7,1.1,-2.3,2.4,1.4,1.5,-1.2,1.6,2.1,-1.4,2,-2.5,-2.3,2.2,0.8,-0.5,2.3,0.6,0.9,2.4,-0.9,0.6,2.4,2.7,-2.9,2.7,-0.8,1.2,3,0.9,1.5,3,-2.8,-2,3.2,2.6,2.6,3.5,-0.1,2.4,3.7,2.2,-2.1,3.8,-2.8,-1.5,3.9,0,-3.3,4.4,0.8,0.6,4.7,3.4,0,4.8,-3.4,0.1,5,-0.3,3.4,5,-0.3,1.8,5.6,-2.4,1.6,5.6,-0.7,-1.8,5.6,-0.1,-2.9,5.7,-1.4,2.5,5.8,1.7,-1.5,5.9,2.8,-2,7.1,0.8,1.7,7.3,-0.3,0.7,7.4,1.9,-0.3,7.6,-1.5}
+S.train_neon = {-1.1,0,-1.1,2.5,0,-0.4,-2.5,0,0.4,1.1,0,1.1,-1.4,0.2,0.6,2.2,0.2,1.3,3.5,0.9,0.1,-3.5,0.9,-0.1,1.4,1,0.6,3.3,1.2,1.2,-0.7,1.5,-0.6,-2.7,1.5,0.3,0.2,1.6,1,-1,1.6,0.6,-1.9,1.6,-1.2,0.6,1.7,-0.9,2.2,1.7,-0.5,-3,2.1,-1.5,-3.7,2.3,-0.7,2.2,2.4,1.4,-3.4,2.4,0.3,3.3,2.5,1,-0.3,2.7,0.9,3.5,2.7,-0.2,-1.8,2.8,0.6,-0.9,2.8,-1.1,1.2,2.9,-0.7,-2.5,3.4,-1.5,0.4,3.5,1.3,-3.3,3.8,0.2,-1.9,3.8,-0.7,0.2,3.9,-0.8,2.1,3.9,-0.4,1.8,3.9,1.2,-0.8,4.7,0.5,-2.1,4.7,0.2,-1.9,4.9,-1,-0.6,4.9,-0.7}
+S.ship_neon = {2.8,0,-1.1,-3.2,0.1,-1.2,-3.2,0.1,1.2,1.4,0.4,1.7,-2.1,0.4,-1.7,2.6,0.4,1.2,1.6,0.7,0.4,-2.6,0.9,1.7,-0.5,1.2,0.1,1.2,1.2,-0.9,-1.6,1.2,0.9,-2.8,1.3,-0.1,0.5,1.4,0.9,1.7,1.6,2,-1.4,1.6,-0.7,1.6,1.7,-1.9,-2.5,1.7,-1.8,-2.6,2.1,2.1,0.2,2.1,-0.5,3.5,2.3,-0.6,3.5,2.3,0.6,-0.8,2.5,0,1.8,2.8,-0.1,1.6,2.9,-2.3,1.7,2.9,2.4,-1.9,3,0.2,0.7,3.1,0.2,4.3,3.4,0.2,-2.3,3.4,-2.3,3.5,3.6,-0.6,-0.4,3.7,-0.1,-2.2,3.8,2.1,0.9,4.5,-0.1,-2.5,4.8,-1.2,1.5,4.8,1.3,-1,4.9,0,1.7,4.9,-1.3,-2.3,5.3,0.5}
+S.orrery_neon = {0,0,0,0,0.2,1.8,0,0.2,-1.8,1.8,0.2,0,-1.8,0.2,0,-1.3,0.2,1.3,1.3,0.2,1.3,1.3,0.2,-1.3,-1.3,0.2,-1.3,-0.6,1.3,-0.3,0.8,1.7,-0.8,0.5,1.7,0.9,-2.7,2,1.6,-3.3,2,-0.1,-1.3,2.3,3,2.1,2.4,0.5,-2.9,2.5,-1.7,0.3,2.5,-2.1,-1.2,2.5,0,0.5,3,3.4,0.9,3.1,-0.2,-0.3,3.3,-1,1.6,3.3,1.8,-1.3,3.4,-1.9,-0.3,3.5,1,-0.9,3.9,-3.4,1.7,3.9,3.1,0.3,4.3,2.2,1.1,4.4,0.6,3.4,4.5,2.1,-0.2,4.6,-0.3,-2,4.6,-0.8,3.1,4.8,0.8,1.4,4.9,-3,-1.1,5,1.6,-1.8,5,0.5,2.4,5.2,-2,3.1,5.2,-0.7}
+S.genie_neon = {-1.2,0,-0.7,1.4,0,-0.4,0,0.2,1.1,0,0.8,-1,2.8,1,0.2,-1.8,1.2,0,-1.2,1.4,-1.6,1.8,1.5,-0.9,0.1,1.5,2,0.6,1.6,-2.1,1.8,1.6,1,-1.5,1.7,1.5,-3.3,1.9,-0.1,3.6,2.1,-0.1,-0.7,2.4,-0.2,-2.1,2.7,0.1,0.7,3.2,0.1,3.8,4,0,2,4,0.2,-1.8,4.2,-0.1,0.1,4.3,-0.7,-0.4,4.4,1,0.9,4.8,0.2,-3.1,5,0.4,2.1,5.6,0.6,-0.7,5.7,0.3,1.4,5.7,-0.7,-0.9,5.8,-1.2,0.9,5.9,1,-2,6,0,3.1,6.3,0,-1,6.4,1.5,0.4,6.5,-1,1.4,6.7,0.3,-1.1,7.3,-0.5,0.4,7.7,0.2,-2.7,7.7,0,2.7,7.7,0}
+S.lotus_robot = {2.2,0.3,-1.7,-1.7,0.3,-2.2,1.7,0.3,2.2,-1.7,0.3,2.2,-2.8,0.3,0.6,1.2,0.4,-0.1,-1.2,0.4,-0.1,0,0.4,1.7,2.8,0.5,0.7,0.4,0.5,-2.7,1.9,1.9,-1,0.3,2,-0.6,-1.6,2.2,1,-0.6,2.5,2.5,1.1,2.5,-2.4,-0.9,2.5,-2.5,1.9,2.5,1.8,1.6,3.2,0,-1.3,3.2,-1,-3.3,3.2,0,0.1,3.3,1.2,0,3.4,-3.6,3.6,3.6,0,2.6,3.6,-2.6,-2.6,3.6,2.6,-2.6,3.6,-2.6,0,3.8,3.4,-1.7,4.3,0.7,0.7,4.3,-1.7,0.1,4.7,-0.2,1.3,5.8,1,-1.1,6.5,-0.3,1.1,6.5,-0.5,-0.6,6.7,1.4,0,7,-1.6,0.6,7.8,0.5,-2.3,8,-0.5,2.3,8,-0.3}
+S.sword_robot = {0,0,0,-1,0.1,1.7,-1.4,0.2,-1.4,2,0.4,0,0,0.4,-2,-2,0.4,0,1.4,0.4,-1.4,-1.7,0.4,1,0.8,0.4,1.8,1.2,0.6,0.7,0.2,1.1,0.9,-0.8,1.1,0.5,0.5,1.2,-0.9,-0.7,1.5,-0.7,1,1.5,0,-0.6,2.2,1.3,0.1,2.3,0.3,0.6,2.6,-1.1,1.3,3,0.2,-1.3,3.4,0,-0.1,3.6,-0.3,0.6,4.2,1.1,-0.6,4.2,-1.1,1.5,4.7,-0.3,-1.5,4.8,0.3,-0.1,4.8,-0.3,-2.2,5.2,-0.4,-0.6,5.4,0.7,0.7,5.5,0.6,-0.8,5.7,-0.5,2,5.7,0.4,0.4,5.8,-0.7,2.8,6.3,-0.3,-2.8,6.3,0.3,0.1,6.9,0.4,-0.5,7.4,-0.3,0.5,7.7,-0.3,-0.3,8.4,-0.1}
+S.carousel_robot = {0,0,0,0,0.3,3.2,3.2,0.3,0,0,0.3,-3.2,2.3,0.6,2.3,2.3,0.6,-2.3,-2.3,0.6,-2.3,-2.3,0.6,2.3,-3.3,0.6,0,2.2,1.5,0.2,-0.2,1.8,0.5,-1.8,2.5,-1,0.3,2.8,2.9,1.6,2.9,-2.1,2.9,3,-0.3,-1.6,3,2.3,-0.3,3,-3,-2.5,3.1,0.7,2,3.1,1.6,0.2,3.2,-0.5,-0.9,3.9,-1.8,1.8,4,-0.9,2.8,4.7,1.6,-2.8,4.7,-1.6,0,4.8,-3.3,-1.6,4.8,-2.8,-1.6,5.1,2.8,1.6,5.1,-2.8,0,5.2,2.1,1.1,5.2,3.2,-3.2,5.2,1.1,3.2,5.2,-1.1,0,5.4,0.5,-0.7,5.7,-1.9,1.8,5.7,1,0,6.7,-0.8,-0.4,7,0.9,0,8.4,0}
+S.dragon_robot = {0,0,-2.4,-1.7,0,1.7,2.1,0.2,1.1,2.1,0.3,-1.1,-2.5,0.4,0,0,0.5,2.4,0,0.6,0,0.4,1.2,-1.1,1.2,1.3,1.7,-1.6,1.4,1.3,-0.9,1.5,-0.8,1.7,1.6,0.3,1.3,1.6,-1.7,3.5,1.9,-0.5,-0.2,2.2,1.5,-2.3,2.3,-1.1,-1.4,2.4,0,-3.4,2.7,-1.5,0.5,2.8,-1,1.5,2.9,1.4,-1.6,2.9,1.4,1.8,3.1,-0.7,3,3.2,-1.4,-0.8,3.3,-0.7,0.2,3.7,0.3,0.4,4.1,2.4,-0.9,4.2,1.4,1.9,4.3,-0.3,-1.8,4.3,-0.5,3.7,5,-1.5,-3.8,5,-1.4,0.3,5.2,-1.3,1,5.3,1.3,1.1,5.5,-0.1,-0.8,5.5,1.3,0,6.2,0.1,-1.5,6.5,-0.4,1.4,6.8,-0.5}
+S.hourglass_robot = {0,0,0,-2.5,0,0.7,-1.5,0.2,2.6,1.5,0.2,-2.6,2.1,0.2,2.1,-2.1,0.5,-2.1,0.4,0.8,2.9,-0.4,0.8,-2.9,-2.8,0.9,-0.7,3,0.9,-0.5,-2.9,1.9,0.6,0,2,0,-1.5,2.1,1.6,2.8,2.1,0.8,-1.8,2.6,-1.1,1.6,2.6,-0.4,0,2.7,-2,0,2.7,2,0,3.8,0.1,2.9,4,0.6,-2.3,4,0.6,1.9,4.6,-0.7,-2.2,5,-1,-3.5,5.4,0.7,-1.7,5.4,0.7,-0.1,5.4,-0.1,2.2,5.8,0.9,3,6,-0.7,1.2,6.8,-0.4,-0.8,6.8,1,-1,6.8,-0.8,-3.1,7,-0.1,0,7.8,-2,1.8,8.1,1.3,1.8,8.4,-1.3,-0.7,8.4,2.1,-1.8,8.4,-1.3,-2.1,8.4,0.7}
+S.musicbox_robot = {2.8,0,-1.8,2.1,0,1.8,-2.9,0,1.5,-2.4,0.5,-1.1,3.3,1,2.1,3.6,1.1,0.3,-0.3,1.2,-3.1,-2.4,1.2,2.4,1.4,1.9,2.4,-0.8,2,2.5,-3.5,2.1,0.1,0.4,2.1,-2.1,-3.3,2.2,-2.1,3.4,2.8,2.2,-3.4,2.8,2.2,3.4,2.8,-2.2,1.7,3.2,0.3,-1,3.3,-1.3,0,3.3,1.9,0.6,3.7,-1.8,-2.9,3.7,-1.7,2.2,3.7,-1.7,-1,3.8,0.3,0.3,4.7,1,-1.3,4.9,-3.3,2.7,5.3,-2.2,-2.9,5.3,-2.2,0.9,5.4,-3.2,-1,5.5,-0.6,1.6,5.7,0.3,-1.2,6.4,1,-3.2,6.4,-3.6,0.3,6.7,0.1,-1.9,6.7,-2.5,-0.2,7.1,-2.8,2.4,7.5,-3.7,-1,8,0.2,0.7,8.3,0.4}
+S.crown_robot = {0,0.1,2.3,0.4,0.1,-2.3,-2.6,0.1,1.1,2.3,0.1,1,-2.4,0.2,-1.6,-1.1,0.3,3.2,2.8,0.5,-1.1,-3.4,0.6,0,-1,0.8,-3.1,1.1,1,3.6,-2,1,2.4,3.6,1,0.7,2.2,1.1,2.2,1.7,1.2,-2.5,-2.5,1.5,-0.6,-0.7,1.7,3.7,-2.6,1.7,1.1,0.2,2.2,-3.1,-3.8,2.2,0,3.8,2.2,-0.3,2.5,2.5,0.6,0.6,2.5,2.9,2.1,2.7,2.1,-2.1,2.7,2.1,-2.1,2.8,-1.9,2.1,3,-2.1,-3.1,3.7,0,3,3.8,0,-0.1,4.2,-3,0.8,4.2,-1.5,0,4.3,-0.2,0,4.3,2.8,1.7,4.6,0,-1.7,4.6,0,-0.8,4.6,-1.5,0.8,4.6,1.5,-0.8,4.6,1.5,0,5.7,0.2}
+S.lighthouse_robot = {-1.4,0.1,0.8,0.8,0.1,1.4,1.4,0.1,-0.8,-0.8,0.1,-1.4,2.7,0.2,0.7,-2.6,0.3,1.5,1.5,0.3,2.6,-1.5,0.3,-2.6,-0.8,0.3,2.9,-2.9,0.3,-0.8,2.6,0.3,-1.5,1,0.4,-2.4,0,0.6,0,2.1,1.1,-0.2,-2.3,1.5,0.1,-1,1.6,1.4,1,1.6,1.4,-1.5,1.7,-1.3,1.5,1.7,-1.3,3.3,2,-0.3,1.2,2.4,-0.2,0,2.5,-1.3,-3.3,2.9,-0.3,2.4,3,0.3,-1,3.1,0,0.2,3.2,1.2,0.9,4.4,0.2,-0.8,4.4,0.2,0,4.9,-1.5,0.8,5,1.3,-0.8,5.1,1.4,-1.5,5.6,-0.4,1.3,5.6,-0.8,0.7,6.6,1.2,0.4,6.6,-1.3,0,6.6,0,-1.2,6.8,0.7,0,8.4,-0.1}
+S.butterfly_robot = {0,0,0,0.8,0.1,-1.5,1.2,0.3,1.2,-1.2,0.3,1.2,-0.8,0.3,-1.5,0,0.3,1.7,0.9,0.6,-0.2,-0.9,0.6,-0.2,0,0.6,-1,2,0.9,-0.3,-2,0.9,-0.3,0,1.5,0.2,1,1.8,-0.1,-1,1.8,-0.1,2.2,2,-0.8,-2.2,2,-0.8,0,2.3,-0.4,-1.6,2.8,-0.1,-3,2.8,-0.9,3.1,2.8,-0.9,1.6,2.8,-0.1,-0.2,3.2,0.6,-2.2,3.7,-0.6,1,4,-0.4,-0.4,4,-0.6,2.9,4.1,-0.8,0.2,4.4,0.8,0.5,4.8,-0.2,2,4.9,-0.7,-3.3,5,-0.7,-1.7,5,-0.7,3.6,5.1,-0.8,-0.6,5.3,0.1,1.1,5.8,0.1,-2.5,6.1,-0.5,2.5,6.1,-0.5,-3.8,6.6,-0.9,3.8,6.6,-0.9}
+S.balloon_robot = {0.9,0.1,0.7,-0.8,0.4,-1,-1,0.9,1,1,1,-0.9,0.3,1.2,0.4,0,2.2,-0.9,1.2,2.5,-1,-1.1,2.5,1,0.7,2.5,0.5,-1.2,2.5,-0.9,3.8,3.2,0.2,-3.7,3.3,0.3,1,3.6,1.7,0,3.6,-2,1.8,3.7,-0.3,-1.8,3.7,0.3,2.9,4.1,0.4,-1.2,4.1,2.3,-2.1,4.5,1.2,-2.8,4.5,-0.2,-1.6,4.6,-1.9,1.6,4.6,-1.9,1.6,4.8,0.2,0.2,4.9,2.6,1.5,5.5,1.8,-0.4,5.5,-2.4,-2.3,5.5,-0.8,0.8,5.5,-2.3,2.6,5.7,0,-2.1,5.7,0.4,-1.2,5.9,2.3,-0.7,6.9,-1.1,-0.4,6.9,1.2,0.8,6.9,-1,1,6.9,0.8,-0.1,7.1,0.1,-1,7.9,0.1,0.8,8,-0.1}
+S.mask_robot = {0,0,0,1.6,0.4,1.6,1.6,0.4,-1.6,-1.6,0.4,-1.6,-1.6,0.4,1.6,0,0.4,2.2,2.2,0.4,0,0,0.4,-2.2,-2.2,0.4,0,-0.4,1.6,-0.4,1.1,2.3,-0.3,-1.4,2.8,0.4,0,2.9,1.3,2.8,2.9,-0.3,-2.8,2.9,-0.3,-0.6,3.2,-0.8,1,3.6,-0.6,1.8,4,0.6,-3.7,4,0.5,3.2,4.2,-0.7,0.2,4.2,0.8,-2.3,4.2,-0.6,3.8,4.4,0.5,0.1,4.7,-0.4,-1.3,4.9,0.6,1.5,5,-0.6,-2.6,5,0.5,-3.4,5.3,-0.6,2.1,5.5,0.6,2.7,5.5,-0.5,0.2,5.8,0.8,-2.1,6,-0.6,0,6.3,-0.7,1.5,6.7,0.5,-2.6,6.8,0.6,2.6,6.8,-0.6,-3.4,8.2,0.4,3.4,8.2,-0.4}
+S.world_robot = {0,0,0,3.3,0.1,0,0.7,0.3,-3.4,-3.5,0.3,0,2.9,0.5,1.7,-1.8,0.6,3.1,0.1,0.7,3.5,3.1,0.9,-1.7,-1.7,0.9,-3.1,-3.1,0.9,1.7,-1.1,1.2,-1.5,1.6,1.4,-2.4,-2.8,1.7,-0.9,1.7,1.7,2.4,1.7,2.1,0.6,0.4,2.2,-1.2,-0.7,2.5,1.3,-2.3,3.2,1.4,-1.6,3.3,-2.4,-0.5,3.4,3.2,2.1,3.5,-1.5,2.1,3.6,2.4,0.8,3.7,-3.1,0.6,4.3,1.5,0.4,4.4,-0.3,-2.3,4.4,-0.3,-1.2,4.5,1.4,3.2,4.6,-0.2,2.1,5.4,-2.4,1.8,5.4,1,0.8,5.7,3,-0.5,5.8,-3.1,-1.6,6,2.5,-0.1,6.5,0.4,-2.6,6.5,0.4,-1.6,7.1,-1.5,0.1,7.2,-2,1.5,7.6,0.3}
+S.train_robot = {2.6,0,2.2,2.2,0,-0.9,-1,0,-1.7,0.6,0,-1.3,-3.2,0.1,-1.9,3.8,0.1,-0.2,-3.3,0.2,0.6,-1.7,0.2,1,0.9,0.4,1.2,1.8,1.1,2.2,1.7,1.4,-0.9,-0.8,1.4,1.4,0.4,1.4,-1.3,-1.3,1.5,-1.3,-2.7,1.5,0.8,0.9,1.6,0.2,2.9,1.6,1.1,3.3,1.7,-0.3,-2.6,1.8,-2,1.6,2.3,1.5,-3.1,2.4,-0.6,-0.5,2.7,-0.1,-1.5,3,1,1.6,3,-0.7,-2.9,3.1,0.4,-1.2,3.1,-1.8,-2.9,3.2,-1.6,3.2,3.2,-0.1,2.9,3.3,1.5,0.7,3.5,0.9,0,4.2,-0.1,0,4.5,-1.4,-0.9,4.5,1.3,2.6,4.7,0.4,-2.5,4.9,-1.9,-3.1,4.9,0.3,1.3,5.3,0.5,0.4,6.2,0.4}
+S.ship_robot = {2.1,0.1,1.2,2.2,0.1,-1.1,-3.1,0.1,-1.2,0.7,0.2,1.2,0.9,0.2,-1.2,-1.2,0.2,-1.2,-1.7,0.3,1.2,2,0.7,0,0,0.8,0,-3.1,0.9,0.7,-2.4,0.9,-0.3,-0.6,1.4,1.2,0.8,1.4,-0.9,0.8,1.4,0.9,1.9,1.4,1.6,-0.8,1.5,-0.7,-1.8,1.5,0.5,-2.3,1.5,-1.4,1.9,1.8,-1.7,3.1,1.8,-0.5,4,1.9,0.2,-3.1,2.1,1.8,1,2.2,0.1,3.1,2.2,0.7,4,2.5,-0.7,-2.1,2.7,0.1,-0.4,2.7,0.1,4,3.1,0.2,3.1,3.1,-0.5,1.8,3.2,1.7,1.8,3.2,-1.7,-3.1,3.2,-1.7,-3.1,3.4,1.4,0.6,3.6,0,-0.6,4.1,0,2,4.2,-0.7,1.9,4.2,0.7,-3.1,4.3,0.4}
+S.orrery_robot = {0,0,0,-0.7,0,1.2,0.8,0.1,-1.3,-1.1,0.1,-1.1,1.5,0.1,0,-1.5,0.1,0,0.8,0.3,1.3,-1.7,0.8,0.8,-0.7,1.1,2.1,-2.2,1.2,-0.6,0.1,1.2,0.2,1.2,1.3,-0.4,-0.3,1.6,-1.6,1.9,2.2,0.8,-2,2.2,-2.1,0,2.5,1.4,1.1,2.8,2.9,-1.6,2.9,0,1.2,2.9,0,-1.5,3,-1.3,0.1,3.1,-0.1,1.8,3.2,1.5,-0.7,3.5,0.9,0.5,3.7,0.9,-1.1,3.7,-2.9,1.8,3.8,0,-2.3,3.9,-1.7,-0.5,3.9,-1.3,0.8,4.1,-1.2,1.4,4.1,2.7,0,4.5,0,2.4,4.6,2,-1.8,4.6,-0.5,0.6,4.8,1.7,0,4.9,-2.7,-0.7,5.3,1,1.1,5.6,-1.8,2,5.7,-0.4}
+S.genie_robot = {0,0,0,1.2,0.2,-0.7,-1.3,0.2,0,-0.7,0.3,-1.2,-0.4,0.3,1.3,-2.7,0.9,-0.2,1.1,1,1,-1.8,1.3,0.7,2.5,1.4,0.1,1,1.5,-1.3,-1.1,1.9,-1.1,-3.4,2,-0.1,0,2.1,1.4,-0.9,2.3,0.2,0.4,2.4,-0.1,3.5,2.5,0,-2.3,2.7,0.1,3.2,4,0,0,4.1,-0.2,-1.6,4.4,2.5,1.6,4.7,-2.7,1.5,4.8,0.1,-0.2,4.9,0.9,-1.8,5,-0.1,3.2,5.7,0,1.4,5.8,-0.8,-1.4,5.8,0.8,0.3,5.8,0.1,0.1,6.1,-1.3,-0.2,6.2,1.4,-3.2,6.3,0,2.3,6.6,-0.2,1.2,6.7,1,-1.4,6.9,0,-1.6,7.4,-2.7,1.6,7.4,2.7,0.9,7.4,-0.8,0,8.4,0.1}
+S.lotus_mars = {0,0,0,-1.2,0.4,-2,2.2,0.4,0.6,-2.2,0.4,0.6,1.1,0.4,-2,0,0.4,2.2,1.9,0.7,-0.8,0.6,1.4,-0.1,-0.8,1.5,0.6,-2,1.7,-0.6,-1.9,2,1.7,1.9,2,0.5,-0.5,2,-1.9,2.8,2.3,-1.2,0.1,2.3,3,0.9,2.3,-1.3,0.4,2.4,1.2,-3.4,2.7,0.6,2.2,2.7,2.6,1.1,2.7,-3.2,-2.9,2.7,-1.7,3.3,2.7,0.6,-1.2,2.7,-3.2,-0.7,2.9,-0.5,-1,3.5,2.4,-1.6,3.5,-2,2.2,3.5,1.3,0.8,3.5,2.4,1.3,3.8,0,-0.4,3.9,0.5,-2.1,4,0.4,0.7,4.3,-2,-1.4,4.7,1.6,0,4.7,2.1,-1.8,4.8,-1.1,1.4,5.4,1.7,-0.3,5.5,0.2,-0.7,5.6,-2}
+S.sword_mars = {-2,0,1.2,2,0,-1.2,1.2,0,2,0,0.4,2.5,0,0.4,-2.5,-2.5,0.4,0,2.5,0.4,0,1.3,0.4,-2.2,-1.3,0.4,2.2,2.2,0.4,1.3,1.2,0.5,0.6,0,0.5,1.3,-1.2,0.5,-1.5,0.6,0.5,-1,0,1,0,-1.4,1.2,1.3,1.5,1.3,1.4,-1.4,1.4,0,1.4,1.5,0,2.2,1.5,-0.7,1.3,1.5,-1.3,0,1.8,0.9,-0.4,1.8,-0.8,-1.8,2.3,-1.1,0,3,0.5,-0.1,4.1,-0.4,1.4,4.9,0.3,0,4.9,0.7,-2.1,5,-0.2,2.4,5,-0.2,0.5,5.3,-0.6,-1,5.8,-0.1,2.9,6,0,1.7,6.1,0.1,0.1,6.2,0.3,-2.9,6.6,0,0.4,7.3,-0.3,0,8.4,0}
+S.carousel_mars = {2.9,0,-0.8,-2.9,0,0.8,-2.3,0.3,-2.3,0,0.4,3.3,2.3,0.4,2.3,0,0.6,-3.3,2.1,0.6,-2.5,-2.1,0.6,2.5,0,0.9,0,-2.6,0.9,-0.7,2.6,0.9,0.7,-0.4,2.5,-1,0.2,2.6,-2.6,0.8,2.6,1,-1.6,2.7,-2,1.2,3,2.5,-1.1,3.3,1.3,-1.7,3.3,-0.3,1.1,3.4,-0.4,-3.1,3.4,0.4,1.9,3.4,-1.9,2.6,3.6,0.1,0.2,4.8,-0.8,-3.3,5.2,0.9,0.9,5.2,-3.4,0.5,5.3,1.3,0,5.4,3.6,-1.4,5.4,-3.3,2.5,5.4,2.5,-2.5,5.4,2.5,-3.2,5.6,-1.3,2.4,5.7,-2.4,3.5,5.7,0,-1.6,6.1,0.9,1.7,6.1,-0.7,-0.7,6.1,-1.7,0,6.9,0.7,0.2,8.3,-0.3}
+S.dragon_mars = {0,0,0,0,0.3,-2.3,-2.3,0.3,0,-1.6,0.3,1.6,2.2,0.3,0,0,0.3,2.2,-1.6,0.4,-1.6,1.6,0.4,1.6,1.8,0.6,-1.7,-0.8,1.2,0,0.3,1.3,1.1,3,1.4,-0.5,0.7,2,-0.8,-0.2,2,-2.2,1.4,2.1,1.4,-1,2.4,1,-1.7,2.4,-1,3.7,2.7,-0.8,-3.7,2.7,-1,1.4,3.2,0.4,1.8,3.3,-1,-0.9,3.4,-0.3,-2.2,4,-1.1,-0.3,4,-1.3,0.2,4,0.5,-3.8,4.3,-0.9,3.7,4.5,-0.9,-1.8,4.6,0.4,-0.3,4.6,2.1,1.9,4.6,0.2,1.2,5.2,1.6,-1.1,5.6,1.2,1.3,5.7,-0.9,0,6,-1.7,0.2,6.3,0.8,-1.6,6.7,-0.5,0,6.9,-0.5,1.4,7.1,-0.8}
+S.hourglass_mars = {0,0,0,1.7,0.3,1.7,0,0.4,2.4,0.6,0.4,-2.4,2.2,0.4,-1.3,-2.4,0.5,-0.3,-1.4,0.7,-1.9,2.5,0.9,0.3,-1.2,1.3,1.2,1.2,1.7,-1.2,1.2,1.7,1.2,3,2.3,-0.7,-2.9,2.3,-0.7,0,2.4,0,1.4,3.9,0,-1.4,4.1,0,0,4.1,-1.5,-3.5,4.1,-0.3,3.5,4.1,-0.3,0,4.2,1.5,-2.6,4.2,0.8,2.6,4.2,0.8,0,4.3,0,2.9,5.6,-0.7,-1,5.9,-1,1.3,5.9,0.7,-1,5.9,1,1,5.9,-1,-2.9,6.1,-0.8,-0.5,7.2,-1.7,2.4,7.3,-0.4,-2.2,7.4,0.4,-1.9,7.9,-1.4,0.6,8,2.4,-1.3,8,2.2,1.7,8.1,-1.7,0,8.4,-2.2,1.9,8.4,1.1}
+S.musicbox_mars = {-2.6,0,1.9,2.8,0,1.8,2.3,0.1,-1.7,-2.6,0.8,-1.9,3.4,1,-2.6,2.1,1.3,2.5,-3.4,1.3,0.6,0.6,1.5,2.9,-2.5,1.8,2.7,3.4,1.8,0.5,3.4,2.5,2.7,-3.4,2.8,-2.7,-2.2,2.9,0,1.6,2.9,1.6,-1.1,2.9,-1.9,3,2.9,-2.1,2,3.2,-0.5,1.5,3.3,-3.1,-0.5,3.3,1.8,0.5,3.3,-1.8,-0.1,3.7,-0.2,-0.1,4,-3,2.4,4.7,-2.6,-2.4,4.8,-2.4,1.3,5.4,-3.8,1.1,5.7,0.7,-1,5.7,0.7,0.7,5.9,-0.9,-1,6.2,-4,-1.7,6.2,-2.5,0.2,6.3,-2.5,1.2,7.1,-4,-2.7,7.1,-3.8,2.8,7.2,-3.7,-1,7.5,0,0.9,7.6,-0.1,-1.5,7.9,-3.2,0,8.4,-3.6}
+S.crown_mars = {3,0.1,1.2,2,0.2,-2.7,-3.1,0.2,-1.3,0,0.2,-3.3,3.1,0.2,-1.3,1.9,0.5,2.8,-2.9,0.5,1.9,-1.3,0.5,3.2,0.3,0.8,3.6,-1.9,1.1,-3.2,3.6,1.7,0,3,1.8,2,1.2,1.8,-3.4,-2.9,1.8,0.6,-2.1,1.8,2.1,1.5,1.8,3.3,2.5,1.9,-1.7,-0.6,1.9,-3,-3.1,2,-1.3,0,2.5,3.3,0,3.3,-3.6,2.1,3.3,2.9,-2.1,3.3,2.9,-2.1,3.3,-2.9,-3.4,3.7,-1.1,3.4,3.7,-1.1,0.1,4.4,-0.3,0,4.5,3.6,2.1,4.5,-2.9,-1.7,4.9,-0.8,-1,5.2,1.6,-3.2,5.2,1,3.2,5.2,1,-2,5.2,-2.7,0,5.4,-2,1,5.7,1.6,1.8,5.9,-0.8,-0.2,6.5,0.2}
+S.lighthouse_mars = {0,0,0,1.3,0,2,-1.8,0,-1.6,-1.3,0,2,0,0.4,2.6,-0.7,0.4,-2.5,2.6,0.4,-0.4,-2.3,0.6,0.3,-1,0.7,0.7,1.2,0.9,-1.8,-0.2,0.9,-1.2,0.2,1.1,1.2,-1.2,1.4,1.8,1.8,1.4,1.2,1.3,1.5,-0.3,-1.8,1.7,-1.2,-1.2,2.4,0.2,0.3,2.4,-1.1,0,2.6,1.3,1.2,2.8,0,0.7,3.5,-0.9,-0.9,4,-0.2,3.1,4,-0.2,-3.1,4.1,0.1,1.1,4.1,0.3,0,5,1.8,0,5,-1.8,-1.2,5,-1.2,1.2,5,1.2,0,5.1,0,-1.5,5.1,0.9,1.5,5.1,-0.9,-1.3,6.5,0,1.3,6.5,0.3,0,6.5,0,0.3,6.7,-1.2,-0.3,6.7,1.2,0.1,8.4,-0.1}
+S.butterfly_mars = {-0.5,0,-1.8,1.8,0,-0.5,0,0,0,1.7,0,1,-1.7,0,-1,-1.2,0.3,1.2,0,0.4,1.7,-1.7,0.4,0,0.8,0.9,0.3,0.8,0.9,-1.4,-0.6,0.9,-0.8,-0.4,1.3,0.7,-2.4,1.4,0.2,1.8,1.7,0.1,-1,1.7,-0.1,0,2,-0.3,-1.8,2.3,-0.2,-3.3,2.6,0.1,3.3,2.6,0.1,-0.2,2.9,0.4,1,3.4,0.1,-2.5,3.5,-0.1,2.5,3.5,-0.1,-1.1,3.6,0.2,0.2,3.9,0.4,0,4.5,-0.3,-1.7,4.6,0.3,1.7,4.6,0.3,-2.6,4.8,-0.2,2.6,4.8,-0.2,-0.3,4.8,0.7,0.2,5.3,0,-3,5.7,0.2,3,5.7,0.2,-1.1,5.8,0.1,1.1,5.8,0.1,-3.8,6.7,-0.1,3.8,6.7,-0.1}
+S.balloon_mars = {0,0,-0.7,-0.8,0.5,0.7,1.1,0.7,0.1,-0.7,1.2,-0.6,0.1,1.8,0.5,2.3,2.3,0,0.3,2.5,-1.2,-1.2,2.5,0.3,0.4,2.9,1.5,-3,3.2,0,-1.4,3.2,-1.4,1.6,3.5,-1.5,-1.6,3.7,1.5,1.6,3.7,1.5,2.9,3.7,0.5,-2.1,4.1,-0.1,-0.7,4.1,-2.4,0.7,4.1,-2.4,0.6,4.1,2.4,-1.9,5.1,-2,0,5.1,-3.1,0,5.1,3.1,2,5.1,-1.9,2.7,5.1,1.6,-2.7,5.1,1.6,-3.3,5.2,0,3.3,5.2,0,1.1,5.8,2.6,-1.7,5.8,2.2,-1.7,7,-1.6,-1.6,7,1.7,1.7,7,1.7,1.7,7,-1.7,0,7.4,-2,2,7.4,0,0,7.4,2,-2,7.4,0,0,8.4,0}
+S.mask_mars = {0,0,0,-2.2,0.4,0,0,0.4,2.2,2.2,0.4,0,1.5,0.4,1.5,0.6,0.4,-2.1,-1.1,0.4,-1.9,-1.5,0.5,1.5,0.9,0.7,-0.9,-1.6,0.8,-1,0.3,1.1,0.6,-0.3,1.1,-0.6,-2.8,3.2,-1.1,3.1,3.2,-1,0.7,3.2,-0.5,-0.9,3.2,0,0,3.7,1.4,2,4.1,-0.2,-2.4,4.3,-0.3,-1,4.4,-0.9,0.5,4.6,0.1,2.9,4.7,-0.4,-3.2,4.9,-1.4,3.3,5.1,-1.4,-1.1,5.3,0.2,-1.5,5.5,-1,1.3,5.6,-0.9,-2.5,5.8,-0.3,2.7,6,-0.2,-3.2,6,-1.4,0,6.1,0.7,1.3,6.3,0.3,-0.9,6.6,-0.6,-2.6,7,-0.2,0,7.2,0.4,2.4,7.5,-1.2,-2.7,8.4,-1.1,2.8,8.4,-0.6}
+S.world_mars = {-0.7,0,-2.7,-2.7,0,0.7,2.2,0.4,2.2,0,0.5,0,0,0.5,3.1,1.7,0.7,-2.5,-1.7,0.7,2.5,3,0.9,-0.3,-2.6,1.2,-1.5,-1.4,1.3,-2.4,-2.6,1.7,0.7,2.4,1.7,1.4,0,1.7,-2.7,-1.1,1.9,1.2,-1.7,1.9,-0.4,-0.7,1.9,2.7,1.9,2.5,-0.5,-1.2,2.5,-1.7,0.2,2.6,0.2,1.3,2.9,1.6,0.9,3,-1.8,-2.5,3.2,0.4,-1.1,3.4,2.8,2.8,3.6,0.3,-0.2,3.7,1.4,0.5,4,-2.8,-1.5,4.1,-2.4,1,4.2,0.2,2.3,4.2,-1.8,1.9,4.4,2.1,-0.7,4.4,-0.7,-2.5,4.8,1.3,2.9,5.6,-0.8,-0.5,5.8,-2.8,1,5.9,2.6,-0.2,6,-1,-1.5,6.5,0.4,1,6.9,0.1}
+S.train_mars = {-2.3,0,-1.4,-1.1,0,1.4,-0.6,0,-1.4,0.6,0,1.4,2.7,0.2,1.4,3.8,0.4,-0.9,-3.8,0.4,-0.9,2.2,0.4,-0.9,0.7,0.9,-1.6,-3,1,1.6,-1.7,1.1,0.9,-2,1.3,-1.6,-1,1.3,-0.6,0.4,1.5,1.6,2.6,1.7,-1.6,3.4,1.8,1,2.2,1.9,1.4,-0.5,1.9,0.9,0.8,1.9,0,2.6,1.9,0,-2.6,2.3,-1,-1.6,2.5,1,-3.4,3,0.2,3.3,3,0.7,3.3,3,-0.7,1.7,3.3,-1.1,1.4,3.3,1,-0.8,3.6,-1,-2.1,3.9,1.1,0.2,3.9,0.4,2.4,4.1,0,-3.6,4.2,-1.3,-3.6,4.4,1.3,-0.7,4.4,1.3,-2.6,4.4,-0.1,0,5.1,-0.3,1.9,5.9,0,-0.2,6.9,0.1}
+S.ship_mars = {-2.7,0,1,2.7,0,-1,1.2,0.2,1,0,0.3,1.1,-1.2,0.3,0.9,2.7,0.3,1,-1.8,0.4,-1,0.9,0.7,-0.3,-0.4,0.7,-0.7,1.5,1.3,1.5,-3.1,1.3,0,2,1.4,0,2.3,1.4,-1.4,-1.2,1.6,0.9,-2.9,1.6,-1.7,-2.9,1.6,1.7,-1.8,1.7,-0.8,0.3,1.9,0.6,1,1.9,-0.7,3.6,1.9,0,-0.3,2,-0.7,1.5,2.7,0.1,-2.3,2.7,0,-0.9,2.7,0.2,1.5,2.7,2.1,3,2.9,0.8,2.9,2.9,-0.8,4.3,2.9,-0.4,-2.9,3.1,2,1.5,3.5,-1.9,-2.8,3.5,-1.9,0.5,3.8,0.2,1.5,3.9,1.8,-2.3,3.9,0,-0.9,4.2,0.2,-2.8,4.5,1.2,-2.9,4.6,-0.8,1.6,4.8,0.4}
+S.orrery_mars = {1.2,0,-1.7,1.2,0,1.7,0,0.3,0,-2.2,0.3,-0.7,0,0.3,2.3,-1.3,0.3,-1.8,-1.3,0.3,1.8,2.2,0.3,-0.7,-2,0.9,0.8,0.2,1.3,-1.4,1.9,1.4,1.3,-0.4,1.5,1.3,1.7,1.8,-0.1,2.7,1.9,-1,-1.7,2,-0.9,0,2.4,0,0.7,2.9,1.1,-0.7,2.9,1.1,-2,2.9,1.6,-0.3,3.3,2.8,-2.8,3.5,-0.8,1.9,3.5,0.6,0.7,3.6,-0.5,0.9,3.9,2.9,-0.2,4.1,1.1,1.6,4.2,-1.4,-0.5,4.3,-1,-2.2,4.4,-2.3,-1.5,4.9,1.6,2.1,5,2.2,-1.3,5.2,-2.9,1.1,5.3,0.1,-0.2,5.6,-1.9,-0.7,5.7,0.6,-2,5.7,-0.7,2.7,6.1,0,1,6.3,-2.5,2,6.5,-1.6}
+S.genie_mars = {-1.2,0,-0.7,1.4,0,-0.4,0.4,0.3,-1.6,-1.4,0.3,0.8,0,0.3,1.5,0.6,0.9,0.4,-2.7,1,0,-0.8,1.2,-0.9,2.3,1.7,0.5,0.6,2,-1.5,2,2,-0.8,-1.5,2.1,1,-1.6,2.1,-1,0.6,2.3,1,3.4,2.7,-0.2,-3.6,2.9,0,-0.3,3,-0.3,-2.3,3,0.1,1.6,3.9,0.2,3.5,4.1,0.1,0.2,4.1,-0.5,-1.2,4.4,-0.2,-0.2,4.5,0.8,0.9,5.1,0,0,5.3,-1,-2.1,5.5,0.2,1.9,5.9,-0.1,-1.1,6,-0.5,-0.8,6.1,0.9,0.8,6.1,0.9,1,6.6,-2.2,0,6.8,2.3,-1.1,7,-2.2,-1.9,7,1.5,0,7.1,0,1.7,7.5,-0.2,1.8,7.6,1.4,-2.3,7.6,-0.5}
+S.lotus_end = {0,0,0,1.1,0.2,1.1,-1.1,0.2,-1.1,-1.6,0.3,0.9,1.6,0.3,-0.9,1,0.5,-2.3,-1,0.5,2.3,2.8,0.8,0,-2.8,0.8,0,1.4,1.2,2.4,-1.4,1.2,-2.4,-0.2,1.7,-1.3,1,1.9,-0.2,-1,1.9,0.2,0.3,2,1.4,1.9,2.3,-2.6,-1.9,2.3,2.6,0,2.3,3.2,-3,2.3,1,0,2.3,-3.2,1.9,2.7,2.6,-1.1,3,-1.2,3.1,3.1,-1.1,-2,3.2,-2.8,-1,3.3,1.8,3.1,3.3,1,-3.1,3.3,-1,1.5,3.4,-1.3,0,3.7,0,0.1,3.8,-2.2,0.7,3.8,2.1,-2,3.9,0.9,1.8,4.3,0.9,0,5,-1,1.5,5.3,-0.4,-1.5,5.5,-0.3,0,5.6,1,0,7,-0.3}
+S.sword_end = {0,0,0,0,0.5,1,1.4,0.5,-0.4,-1.4,0.6,-0.4,-0.4,0.9,-1.2,1.6,1.4,0.9,-1.2,1.4,1.4,2.6,1.4,-1,0.1,1.4,0.4,-1.7,1.7,0.3,-2.5,1.8,-0.8,0.1,1.8,-1.7,1.2,1.9,-0.5,0,2.2,1.5,2.2,2.3,0,-1.1,2.4,-1.1,-0.1,2.4,-0.4,1.2,2.6,1.1,0.1,3,0.5,-1.6,3.1,-0.1,1.6,3.2,0,1.3,3.3,-1.1,-1.1,3.5,1.1,-0.1,4.3,-0.5,1.4,4.4,-0.1,-1.4,4.4,0.4,-2.5,4.6,0.7,2.6,4.6,-0.2,-0.4,4.7,0.9,0.7,5.6,0.7,-0.1,5.7,-0.6,-0.5,5.9,0.6,1.9,6,-0.2,-1.7,6.1,0.6,0.3,7,0.1,2.9,7.1,-0.6,-3,7.1,0.4,0,8.4,0}
+S.carousel_end = {0,0,0,-0.7,0,-2.7,-1.4,0,2.5,2.3,0.1,-2.3,-3.2,0.1,0,2.1,0.4,2.5,0,0.6,3.4,-3,0.6,-1.7,3.4,0.6,0.6,-3,0.6,1.7,0.8,0.8,-3,0,1.9,0.4,1.7,1.9,-0.7,0.1,2.4,-2.7,-1.8,2.4,0,-0.7,2.7,2,1.6,2.7,2.3,2.8,3.2,0.6,0.5,3.8,0.3,-1.5,4,0.9,-0.9,4.1,-1.7,0,4.4,3.3,2.9,4.4,-1.7,-2.9,4.4,-1.7,3.2,4.9,1.8,-3.2,4.9,1.8,3.7,4.9,0,-3.7,4.9,0,1.8,4.9,3.2,-1.8,4.9,3.2,1.8,4.9,-3.2,-1.8,4.9,-3.2,0,5.3,-3.3,-1.5,5.7,0,1.1,5.7,-0.9,0.5,5.7,1.4,0,6.6,0,0,8.4,0}
+S.dragon_end = {-2.1,0,0,-1.6,0.1,1.6,0,0.2,-2.3,2.3,0.2,0,1.6,0.2,-1.6,1.6,0.2,1.6,0,0.4,2.2,-1.6,0.4,-1.6,0.2,0.8,0.1,-0.9,1.3,0.8,1.3,1.3,0,-2.4,1.5,1.3,-2.7,1.6,-0.3,0.2,1.6,-1.2,-1.3,1.8,-0.4,2.3,2,-0.4,1.3,2.1,1.3,-0.3,2.1,1.9,-3.6,2.5,-0.2,0.4,2.6,0,-2.6,3,-0.6,-1.1,3.1,0.8,0.4,3.2,1,3.7,3.4,-0.5,0,3.4,-1.4,-0.4,3.6,2.1,-1.4,3.7,-0.8,1.7,4.1,-0.2,-2.4,4.3,0.1,0.9,4.3,1.8,-3.8,4.4,-0.5,-0.9,4.8,1.4,-0.1,5,-0.3,1.2,5.1,0.2,-1.3,5.3,0.2,1.5,6.2,-0.4,0,6.3,1.1,-1.4,6.3,-0.4}
+S.hourglass_end = {1.4,0,-0.8,-1.7,0.1,-1,0,0.4,-2.3,0,0.4,2.3,-2.1,0.4,0.9,1.6,0.4,1.6,0,0.7,0,2.5,1.2,0.1,-0.5,1.6,1.2,-0.9,1.6,-1,-1.3,1.6,0.2,0.5,1.6,-1.2,0.9,1.6,1,-2.8,2,-0.7,0,2.2,0,2.2,2.4,-0.2,0.3,3.1,-1.3,1.6,3.5,0.2,-1.8,3.6,0.3,-3.2,3.6,-0.7,3,3.7,-0.7,0,3.8,1.3,-0.1,3.9,-0.2,1,5,-0.6,-1,5,0.6,-2.8,5.2,-0.7,-0.8,5.3,-1,0.8,5.3,1,2.4,5.4,0.2,-2.3,5.9,0.4,0.3,6.5,-0.7,-1.6,6.7,1.6,2.1,6.7,-0.9,0,6.7,2.3,-1.6,6.7,-1.6,0,7,-2,1.4,7,1.4,-1.5,7.1,-0.4}
+S.musicbox_end = {3.3,0.1,-2,2.8,0.1,2.4,-2.9,0.2,2.5,-3.3,0.6,-2,0.5,1,3,-1.2,1.3,-2.3,1.2,1.3,-2.3,-1.7,1.3,2,-3.3,1.8,0.5,3.4,1.9,-0.3,3,2.1,-2.6,3.5,2.3,2.1,-2.9,2.4,2.6,1.7,2.5,-0.7,1,2.5,1.9,0,2.5,-1.8,-3.2,2.6,-1.9,-0.9,2.8,1.9,-1,2.8,-0.5,1.4,3.4,-2.6,-1.2,3.5,-2.8,1,3.7,0.8,-2.2,3.9,-1.4,-0.5,4.4,0.7,0,4.4,-1.5,2.9,4.4,-1.6,1.7,5.1,-3.1,-1.9,5.2,1.6,-2,5.3,-0.5,-2.8,5.4,-2.5,0.5,5.6,0.4,-0.1,5.8,-3.3,2.4,5.8,0.4,2.6,6.5,-2.6,1.1,6.8,-2,1.2,7.1,0.4,-1.8,7.3,-2.7,0,8.5,-2.5}
+S.crown_end = {0,0,0,-2.6,0.1,0,-0.4,0.4,-2,-0.4,0.4,2,1.4,0.4,1.4,1.4,0.4,-1.4,-1.7,0.4,-1.1,-1.7,0.4,1.1,3,0.4,0,1.2,0.8,3,1.2,0.8,-3,-1.2,0.8,-3,-2.8,1.3,-0.7,-2.3,1.3,2.3,-2.3,1.3,-2.3,2.4,1.6,1.7,2.1,1.7,-1.3,3,1.8,0.4,2.5,1.8,-2.7,-2.8,1.9,0.6,-0.6,2,-2.5,-0.6,2,2.5,0,2.5,3.7,0,2.5,-3.7,3.3,3.3,0,-2.1,3.3,2.1,-2.2,3.3,-2.2,1.9,3.3,2.2,2,3.5,-2.2,-3.2,3.7,0,-1.2,4.2,-1.1,-1.3,4.4,1.2,0.9,4.4,1.5,0.5,4.4,-1.7,0,4.7,3.2,0,4.7,-3.2,3.2,4.7,0,1.7,4.8,0}
+S.lighthouse_end = {0,0,0,-1.8,0.2,-0.7,0.6,0.8,-1.1,-1,0.8,0.5,-0.6,0.8,-0.6,-2.2,0.9,0.2,-1.4,1.3,1.7,1.8,1.4,0.3,-0.6,1.4,-1.8,0.7,1.7,1.7,0,1.7,0,1.5,1.8,-0.9,-2.7,1.8,-0.4,-1.3,1.8,-0.4,-0.6,2.4,1.1,1.1,2.5,0.3,0.3,2.5,-1.2,1.7,2.6,1.5,1.8,3.1,-1,2.2,3.2,0.4,-1.4,3.2,0,0.1,3.5,1.3,-0.5,4,-0.8,0.9,4.1,-0.3,2.7,4.2,-1,0.7,4.2,-2.1,-1.6,4.7,-1.6,-1.4,5,0.4,1.2,5,0.7,0,5,1.5,1.2,5.4,-0.7,0,5.5,-1.4,0.1,5.8,0.1,-0.9,6.7,-0.9,-0.9,6.7,0.9,0.9,6.7,-0.9,0.6,6.8,1.1,0,8.4,0}
+S.butterfly_end = {0,0,0,0,0,-1.5,1.4,0,0.7,-1.4,0,0.7,0.7,0,1.4,-1,0.8,-1.1,1,0.8,-1.1,0,0.8,1.4,0,1.1,-1,-1.5,1.2,0.7,1.5,1.2,0.7,0,2.4,0.1,-1.4,2.4,-0.3,1.4,2.4,-0.3,-2.1,2.6,0.5,2.1,2.6,0.5,-3,3.1,0.1,3,3.1,0.1,-1.3,3.5,0.3,1.3,3.5,0.3,-0.1,3.6,-0.4,2.1,4.2,-0.1,-2.1,4.2,-0.1,1.2,4.5,-0.6,-1.2,4.5,-0.5,0,4.7,0.2,-1.3,5.1,0.3,1.3,5.2,0.2,-2.3,5.3,-0.1,2.3,5.3,0,-3.5,5.4,-0.4,3.5,5.4,-0.4,-0.9,5.9,-0.4,0.9,5.9,-0.4,-1.9,6.4,-0.6,1.9,6.4,-0.6,3.8,7.1,-0.7,-3.8,7.1,-0.5}
+S.balloon_end = {0.7,0.2,0.2,-0.9,0.6,-0.3,-0.3,1,0.9,0.3,1,-0.9,0,2,0,0.6,2.2,1.1,-0.6,2.2,-1.1,-1.3,2.4,0,0.7,2.4,-1.1,1.4,2.7,0,0.9,3.3,1.5,0,3.3,-1.7,-1.3,3.3,1.1,1.8,3.7,-1,-1.8,3.7,-1,-3,3.7,0.2,2.1,4.1,0.6,-1.1,4.5,1.9,1.2,4.6,-1.9,-1.1,4.6,-1.9,-2.2,4.6,1.3,1.2,4.6,1.9,-2.2,4.9,0,0,4.9,2.6,0,4.9,-2.6,-3.8,5.1,0.1,3.8,5.1,0.1,2.2,5.3,0,-1.8,5.5,-1.1,1.5,5.8,-1.3,1.6,6,0.9,-1.6,6,0.9,0,6.2,-2.3,-0.8,6.3,-1.3,0,6.3,1.5,0.5,6.6,-0.5,-0.8,6.7,0,0,7.8,0}
+S.mask_end = {0,0,0,0,0,-1.6,1.6,0.2,0,0,0.2,1.6,-1.5,0.4,0,1,0.7,-1.1,1.1,0.7,1.1,-1.1,0.7,1.1,-1.1,0.7,-1.1,0,1,-1.1,1.9,1.8,-0.3,0,2.1,0.5,-2.1,2.2,-0.4,-0.9,2.3,-0.2,1.4,3,0.2,-1.1,3.2,0.3,-0.2,3.5,-0.5,2.3,3.8,-0.6,-2.4,3.8,-0.3,0.3,3.8,0.6,1.3,4.1,0.1,-1.4,4.4,-0.7,0.7,4.5,-0.7,-0.7,4.6,0.4,-2.7,4.8,-0.2,0.5,4.9,0.4,2.5,4.9,-0.2,1.4,5.2,-0.4,-0.5,5.3,-0.6,3.6,5.3,-0.4,-3.6,5.3,-0.4,-1.9,5.7,-0.4,0,5.9,0.4,2.6,6,-0.7,0.7,6,-0.6,-2.7,6.2,-0.4,-1.3,7,-0.6,1.3,7,-0.4}
+S.world_end = {0,0,0,-2.7,0,-0.6,1.2,0,2.5,-1.8,0,-2.2,3.2,0.2,0,0,0.2,-3.2,-0.7,0.2,3.1,2.1,0.9,-2.5,-2.8,1.5,1.6,2.2,1.7,2.2,-2.2,1.7,-2.2,-3.2,1.7,0,0.8,1.7,-1,2.2,1.8,0.4,-1.2,1.9,0.4,-0.1,2.4,1.9,-1.3,3,-3.1,1.6,3,-0.7,-1.3,3.2,2.9,3.4,3.6,-0.7,-1.8,3.8,0.2,0,3.8,-0.3,1.7,3.9,0.9,1.2,4.1,-1.9,0,4.3,3.5,0,4.3,-3.5,-3.4,4.6,-0.7,1.9,4.9,-0.5,1.3,5.5,3.1,1.3,5.5,-3.1,2.6,5.8,1.8,2.6,5.8,-1.9,-0.4,5.9,-0.5,-2,6.4,2,-1.4,6.4,-2.1,-2,7.1,-0.1,0.4,7.2,2.1,0.8,7.6,-0.7}
+S.train_end = {3.6,0,-0.3,0.8,0,-1,-0.8,0,1,-2.7,0,-1.9,2.2,0,-0.6,-3.3,0.2,0.4,1,0.2,1.4,-0.5,0.5,-1.4,2.8,0.9,2,-2.1,1.3,0.8,-0.6,1.4,1.2,0.4,1.5,-1.2,-3.4,1.6,0.2,-2.6,1.7,-1.9,-0.5,1.7,-0.1,2.6,1.7,0.3,-1.1,1.9,-1.6,1.9,1.9,1.6,0.5,2.2,1.3,1.4,2.2,-0.8,-1.1,2.8,0.7,-2.9,2.9,0.4,-2.9,3,-1.4,2.7,3.1,1.7,-0.3,3.1,-1.1,0.3,3.2,0.2,3.4,3.2,0,1.5,3.9,0.6,-1.6,4,-1.4,-2,4,0.6,-0.2,4.6,-1.4,-0.8,4.8,1,2.6,4.8,0.1,-2.8,4.9,-1.7,-3.3,4.9,0.1,1.8,6,0.4,0.4,6,0.1,-0.7,7.2,-0.2}
+S.ship_end = {-2.8,0,-1,-2.8,0,1,2.8,0.3,-1,-0.5,0.4,1,2,0.4,0.9,0.5,0.4,-1,-1.1,0.4,-0.9,-2.1,0.7,-0.5,0.2,0.8,-0.1,0.7,1,1,-1.9,1,1,-2.8,1.1,-1.9,-3,1.1,0.3,1.4,1.2,-0.3,-0.7,1.4,0.6,-0.5,1.5,-0.7,2.7,1.6,0.6,-1.8,1.9,-0.2,1.6,1.9,0.8,0.4,1.9,0.1,-2.6,2,-1,-2.6,2.3,-2.3,1.6,2.3,-1.6,3.7,2.3,1.1,2.7,2.4,-0.2,-0.7,2.5,0.1,1.1,2.6,1.9,-3.3,2.7,1.3,2.6,2.7,1,-1.8,3.3,-0.3,0.6,3.3,0.1,1.6,3.4,-1.2,-2.8,3.7,-1.6,-3.2,3.7,0.6,-0.6,3.8,-0.1,1.3,3.9,1,1.5,4.1,-0.2,-3,4.1,-0.5}
+S.orrery_end = {0,0,0,-1.7,0.2,0.4,-0.8,0.2,-1.6,1.8,0.2,0,-0.4,0.4,1.6,1.2,0.7,1.2,1.2,0.7,-1.2,-1,0.9,-0.5,-1.5,1.5,1.6,1.4,1.7,-0.5,-2.4,1.9,-0.9,-0.1,2.2,-0.1,2.1,2.3,0.7,0,2.5,2.9,1.2,2.5,1.6,2.3,2.7,-0.5,-2,2.8,-2.2,-1.7,3.1,0.7,-2.5,3.2,-0.3,-1.2,3.4,-1.1,1.3,3.4,-2,1.2,3.6,0.1,0.1,3.8,1,-1.2,4.1,-2.9,-1.3,4.3,2,0.3,4.3,-0.8,1.8,4.4,2.5,-2.5,4.5,-0.3,2.4,4.6,-0.5,-0.9,4.7,0.1,-1.9,4.9,1.1,-1.2,5.2,-1.6,0,5.2,-2.9,2.3,5.5,1.3,1.1,6,-2,0.7,6.3,-0.3,2.4,6.5,0.1,-0.9,6.5,-0.4}
+S.genie_end = {0,0,0,0.5,0.2,1.4,-0.5,0.2,-1.4,1.4,0.2,-0.5,-1.2,0.3,0.8,-2.2,1,-0.3,2.5,1.1,0.3,1.3,1.2,0.8,1.7,1.6,-1.2,-1.8,1.9,1.3,1.3,1.9,1.8,-1.3,1.9,-1.8,-0.4,2.1,2,0.4,2.1,-2,-1.9,2.2,-0.3,1.9,2.2,0.3,3,2.5,0.8,-0.8,2.5,-0.1,0.3,2.6,0.9,1,2.6,-0.2,-2.9,2.9,-0.5,4.1,3.4,0.7,0.7,4.4,0.1,2.4,4.4,0.9,-0.9,5.3,-0.2,1.6,5.6,0.6,3.2,6.1,0.8,1.4,6.1,-0.9,0,6.1,-0.8,0.7,6.3,1.6,0.6,6.5,0.3,2.3,7,-0.3,2,7,1,-1.5,7,-0.2,-0.2,7.6,0.8,0.1,7.6,-1,1,7.9,1.5,1.4,8.1,0.2}
 M.lotus = {
 {"Paint:05877B",0,-0.917,0.023,1.315,0.37,1.383},
 {"Paint:2CC8BE",0,-0.953,0.023,2.153,0.224,2.153},
@@ -2985,6 +3113,881 @@ M.genie_atlantis = {
 {"Paint:FF5164",0,7.132,0.496,3.57,1.991,1.506,{{"bob",0,1,0,0,5.989,0,0.159,0.468,0}}},
 {"Neon:86FFF4",0,7.745,1.271,0.245,0.245,0.245,{{"bob",0,1,0,0,5.989,0,0.159,0.468,0}}},
 }
+M.lotus_neon = {
+{"Paint:141338",0,0.366,0,4.915,0.732,4.915},
+{"Neon:21FAFF",0,0.427,0,4.817,0.328,4.817},
+{"Paint:4931BB",0,0.95,0,4.929,1.13,4.929},
+{"Paint:FA258A",0,0.957,0,3.752,0.45,3.752},
+{"Neon:FF39AA",0,1.107,0,3.321,0.161,3.321},
+{"Neon:FFF169",0,1.163,0,4.36,0.435,4.36},
+{"Paint:4931BB",0,1.827,0,6.676,1.508,6.676,{{"swing",0,1,0,0,1.126,0,0.32,0.19,0}}},
+{"Neon:21FAFF",0,2.316,0,6.622,2.386,6.622,{{"swing",0,1,0,0,1.126,0,0.32,0.19,0}}},
+{"Paint:FA258A",0,2.174,0,5.741,2.128,5.741,{{"swing",0,1,0,0,1.126,0,0.32,0.19,0}}},
+{"Neon:FF39AA",0,2.341,0,5.717,2.445,5.717,{{"swing",0,1,0,0,1.126,0,0.32,0.19,0}}},
+{"Neon:FFF169",0,2.635,0.093,3.668,1.868,3.576,{{"swing",0,1,0,0,1.126,0,0.32,0.19,0}}},
+{"Neon:FFF169",0,5.46,0,3.375,2.878,0.563,{{"bob",0,1,0,0,5.46,0,0.206,0.54,0}}},
+{"Neon:FF39AA",0,5.46,0,1.957,1.677,0.447,{{"bob",0,1,0,0,5.46,0,0.206,0.54,0}}},
+{"Neon:21FAFF",0,5.362,0,4.081,1.649,0.366,{{"bob",0,1,0,0,5.46,0,0.206,0.54,0}}},
+}
+M.sword_neon = {
+{"Paint:141338",0,3.697,0,5.032,7.395,4.472},
+{"Neon:FF39AA",0,3.789,0,4.383,7.052,4.383},
+{"Paint:2A62E8",0,2.953,0,4.472,5.135,4.472},
+{"Paint:4931BB",0,0.977,0,2.631,0.545,2.631},
+{"Neon:21FAFF",0,3.179,0,3.741,4.749,3.741},
+{"Neon:FFF169",0.009,5.293,-0.002,0.894,5.967,1.601},
+{"Paint:FFAC16",0,6.065,0,4.553,3.035,1.629},
+{"Paint:FA258A",0,7.911,0,0.939,0.977,0.962},
+{"Neon:FFF169",0,2.969,0.188,2.092,1.356,0.305,{{"bob",0,1,0,0,0,0,0.395,0.68,0}}},
+{"Neon:21FAFF",0,3.514,0.188,2.731,1.356,0.305,{{"bob",0,1,0,0,0,0,0.395,0.68,0}}},
+}
+M.carousel_neon = {
+{"Paint:141338",0,3.315,0,7.283,6.63,7.283},
+{"Neon:FFF169",0,4.336,0,7.565,8.127,7.565},
+{"Paint:FA258A",0,3.5,0,7.244,6.202,7.244},
+{"Neon:21FAFF",0,3.98,0,7.38,6.527,7.38},
+{"Paint:4931BB",0,3.671,0,7.244,5.861,7.244},
+{"Neon:FF39AA",0,4.047,0,2.064,5.255,2.064},
+{"Paint:FFAC16",0.024,2.648,-0.086,6.807,1.246,6.52,{{"spin",0,1,0,0,0,0,0.092,0,0},{"bob",0,1,0,0,0,0,0.428,0.45,0}}},
+{"Paint:141338",-0.003,2.544,-0.008,6.808,1.322,6.48,{{"spin",0,1,0,0,0,0,0.092,0,0},{"bob",0,1,0,0,0,0,0.428,0.45,0}}},
+{"Neon:FFF169",0.063,2.535,-0.017,6.487,0.266,6.429,{{"spin",0,1,0,0,0,0,0.092,0,0},{"bob",0,1,0,0,0,0,0.428,0.45,0}}},
+{"Neon:21FAFF",-0.003,2.248,0.033,6.844,0.489,6.515,{{"spin",0,1,0,0,0,0,0.092,0,0},{"bob",0,1,0,0,0,0,0.428,0.45,0}}},
+{"Neon:FF39AA",-0.066,2.395,-0.176,6.574,0.317,6.56,{{"spin",0,1,0,0,0,0,0.092,0,0},{"bob",0,1,0,0,0,0,0.428,0.45,0}}},
+{"Neon:FFF169",0,2.785,0.246,5.034,4.031,4.801,{{"spin",0,1,0,0,0,0,0.092,0,0}}},
+}
+M.dragon_neon = {
+{"Paint:FA258A",0,2.925,-0.397,7.025,4.695,2.753,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Paint:141338",0,0.455,0,4.582,0.402,2.099,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Neon:21FAFF",0,0.28,0,4.624,0.173,2.14,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Paint:4931BB",0,4.114,-0.292,7.571,2.872,1.016,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Neon:FFF169",-0.044,2.777,0.146,6.349,4.105,2.342,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Neon:FF39AA",0,4.134,-0.121,7.168,2.646,0.806,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Paint:13CFBF",-0.668,2.474,-0.259,4.414,3.06,3.597,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0}}},
+{"Paint:13CFBF",0,4.582,0.309,3.498,3.113,3.372,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+{"Neon:FF39AA",0,5.316,0.06,3.896,2.428,3.061,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+{"Paint:141338",0,5.063,0.621,4.477,2.898,2.756,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+{"Neon:21FAFF",0.027,4.764,1.566,2.254,0.649,0.281,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+{"Neon:FFF169",0,4.218,0.848,4.611,1.549,2.099,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+{"Paint:FFAC16",0,6.241,-0.21,2.758,1.723,0.745,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+{"Paint:FA258A",0,4.547,0.07,4.281,1.434,1.412,{{"bob",0,1,0,0,0.822,0,0.14,0.48,0},{"swing",0,0,1,0,4.582,0.07,0.113,0.68,0}}},
+}
+M.hourglass_neon = {
+{"Paint:141338",0,4.2,0,6.741,8.4,4.914},
+{"Paint:13CFBF",0,4.2,0,4.998,7.602,4.998},
+{"Neon:21FAFF",0,4.2,0,6.288,7.682,4.96},
+{"Neon:FF39AA",0,4.373,0,6.288,7.002,3.515},
+{"Glass:D8F2FF",0,4.2,0,3.575,6.573,3.612},
+{"Neon:FFF169",0.007,4.185,0,4.914,0.779,1.381},
+{"Paint:FFAC16",0,4.2,0,5.813,1.34,0.924},
+{"Neon:FF39AA",0.051,3.785,-0.085,3.425,2.191,3.289,{{"spin",0,1,0,0,4.2,0,0.32,0,0}}},
+{"Neon:FFF169",-0.051,3.748,0.015,3.425,2.356,3.491,{{"spin",0,1,0,0,4.2,0,0.32,0,0}}},
+}
+M.musicbox_neon = {
+{"Paint:FA258A",0,3.89,-0.171,7.282,7.676,4.388},
+{"Paint:141338",0,3.827,0.021,7.406,7.261,5.102},
+{"Paint:4931BB",0,1.488,-0.031,6.053,2.977,4.958},
+{"Neon:FF39AA",0,3.192,-0.257,6.36,5.524,5.128},
+{"Neon:21FAFF",0,2.538,0.477,7.448,3.685,4.452},
+{"Neon:FFF169",0,3.987,-0.623,7.6,6.433,1.85},
+{"Paint:141338",0,4.382,0,2.83,2.869,2.83,{{"spin",0,1,0,0,3.05,0,0.2,0,0}}},
+{"Neon:FF39AA",0,5.14,0,2.477,4.034,2.477,{{"spin",0,1,0,0,3.05,0,0.2,0,0}}},
+{"Paint:F4FAFF",-0.01,5.197,0,2.449,4.336,1.952,{{"spin",0,1,0,0,3.05,0,0.2,0,0}}},
+{"Neon:21FAFF",0,5.041,1.089,0.992,0.544,0.154,{{"spin",0,1,0,0,3.05,0,0.2,0,0}}},
+{"Paint:4931BB",0,5,0,2.886,1.037,0.962,{{"spin",0,1,0,0,3.05,0,0.2,0,0}}},
+{"Neon:FFF169",0.082,5.694,0.353,5.951,1.432,0.441,{{"bob",0,1,0,0,0,0,0.27,0.54,0}}},
+}
+M.crown_neon = {
+{"Paint:141338",0,1.754,0.434,5.653,3.152,6.521},
+{"Metal:FFB52E",0,2.542,0.121,6.972,5.035,7.089},
+{"Neon:21FAFF",0,1.867,0.324,6.599,2.948,6.292},
+{"Paint:4931BB",0,2.808,0.095,6.811,2.659,6.972},
+{"Neon:FFF169",0,4.41,0.122,6.816,1.493,6.922},
+{"Paint:FA258A",0,0.814,0,5.931,0.651,6.025},
+{"Neon:FF39AA",0,1.738,0.272,6.446,2.428,7.322},
+{"Neon:FFF169",0,4.885,0.323,6.428,0.461,6.113,{{"spin",0,1,0,0,0,0,0.088,0,0}}},
+{"Neon:FF39AA",0,5.505,-0.33,6.569,0.793,6.248,{{"spin",0,1,0,0,0,0,0.088,0,0}}},
+}
+M.lighthouse_neon = {
+{"Paint:141338",0,4.042,0,4.917,8.084,4.917},
+{"Neon:21FAFF",0,3.579,0,4.819,6.68,4.819},
+{"Paint:2A62E8",0,0.478,0,4.917,0.256,4.917},
+{"Paint:F4FAFF",0,2.851,0,2.902,4.422,2.902},
+{"Paint:FA258A",0,4.419,0,2.834,6.318,2.834},
+{"Neon:FFF169",0,3.654,0,3.001,3.141,2.678},
+{"Paint:FFAC16",-0.199,4.244,1.339,3.653,1.263,1.676},
+{"Neon:FF39AA",0,6.774,0,3.302,3.251,3.302},
+{"Neon:FFF169",0,6.151,0,4.439,1.375,0.44,{{"spin",0,1,0,0,6.078,0,0.245,0,0}}},
+}
+M.butterfly_neon = {
+{"Paint:141338",0,3.078,0,3.631,6.156,3.631},
+{"Neon:FF39AA",0,2.278,0,3.566,4.058,3.566},
+{"Paint:4931BB",0,2.858,0,3.631,4.986,3.631},
+{"Neon:21FAFF",0,3.524,0.071,0.762,2.92,0.904},
+{"Neon:FFF169",0,4.868,0.283,2.179,2.766,0.857},
+{"Paint:141338",-1.99,4.133,0.422,3.605,6.434,1.128,{{"swing",0,1,0,-0.249,3.809,0,0.343,0.64,0}}},
+{"Neon:21FAFF",-1.986,4.773,0.394,3.336,4.853,1.187,{{"swing",0,1,0,-0.249,3.809,0,0.343,0.64,0}}},
+{"Neon:FF39AA",-1.751,3.892,0.436,2.888,5.629,1.147,{{"swing",0,1,0,-0.249,3.809,0,0.343,0.64,0}}},
+{"Neon:FFF169",-2.301,4.281,0.451,1.451,4.097,0.992,{{"swing",0,1,0,-0.249,3.809,0,0.343,0.64,0}}},
+{"Paint:141338",1.99,4.133,0.422,3.605,6.434,1.128,{{"swing",0,1,0,0.249,3.809,0,0.343,0.64,0}}},
+{"Neon:21FAFF",1.986,4.773,0.394,3.336,4.853,1.187,{{"swing",0,1,0,0.249,3.809,0,0.343,0.64,0}}},
+{"Neon:FF39AA",1.751,3.892,0.436,2.888,5.629,1.147,{{"swing",0,1,0,0.249,3.809,0,0.343,0.64,0}}},
+{"Neon:FFF169",2.301,4.281,0.451,1.451,4.097,0.992,{{"swing",0,1,0,0.249,3.809,0,0.343,0.64,0}}},
+}
+M.balloon_neon = {
+{"Paint:141338",0,0.513,0.037,2.096,1.027,2.17},
+{"Paint:FFAC16",0,0.653,0,2.146,0.855,2.146},
+{"Neon:FF39AA",0,1.02,0,2.299,0.182,2.299},
+{"Neon:21FAFF",0,0.621,1.165,0.633,0.543,0.145},
+{"Paint:141338",0,4.158,0.715,5.711,6.348,3.781,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+{"Neon:FFF169",0,3.445,0.904,6.161,3.842,3.457,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+{"Neon:21FAFF",0,4.331,0.772,4.845,6.028,3.703,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+{"Paint:F4FAFF",0,4.806,0,4.718,4.611,4.718,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+{"Paint:FFAC16",-0.002,5.276,0,4.721,5.55,4.718,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+{"Paint:FA258A",0,5.787,0,5.473,3.571,1.681,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+{"Neon:FF39AA",0,4.663,2.48,2.639,0.362,0.433,{{"swing",0,0,1,0,0.993,0,0.069,0.264,0}}},
+}
+M.mask_neon = {
+{"Paint:F4FAFF",0,0.743,0,4.305,1.485,4.305},
+{"Neon:FF39AA",0,0.786,0,4.228,0.98,4.228},
+{"Paint:141338",0,2.63,0,4.305,4.394,4.305},
+{"Paint:F4FAFF",0,5.644,0.455,6.304,5.513,1.793,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0}}},
+{"Paint:141338",0,4.943,0.418,6.6,4.019,2.544,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0}}},
+{"Paint:FA258A",0,5.617,0.549,5.629,4.559,1.887,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0}}},
+{"Neon:FF39AA",0,5.75,0.14,6.482,3.245,1.733,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0}}},
+{"Neon:21FAFF",0,5.503,0.701,6.625,2.223,2.19,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0}}},
+{"Paint:FFAC16",0,6.121,0.069,6.691,4.236,1.833,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0}}},
+{"Paint:FFAC16",-2.675,3.642,0.017,0.133,1.016,0.127,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0},{"swing",-0.333,0,0.943,-2.675,4.123,0.017,0.156,0.464,-0.6}}},
+{"Neon:21FAFF",-2.675,3.044,0.017,0.533,1.138,0.533,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0},{"swing",-0.333,0,0.943,-2.675,4.123,0.017,0.156,0.464,-0.6}}},
+{"Paint:FFAC16",2.675,3.642,0.017,0.133,1.016,0.127,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0},{"swing",0.333,0,0.943,2.675,4.123,0.017,0.156,0.464,0.6}}},
+{"Neon:21FAFF",2.675,3.044,0.017,0.533,1.138,0.533,{{"swing",0,1,0,0,4.542,0.431,0.235,0.273,0},{"swing",0.333,0,0.943,2.675,4.123,0.017,0.156,0.464,0.6}}},
+}
+M.world_neon = {
+{"Paint:141338",0,3.182,0,6.46,6.363,6.46},
+{"Neon:21FAFF",0,3.187,0,6.331,5.76,6.331},
+{"Neon:FF39AA",0,2.608,0,6.46,4.316,6.46},
+{"Neon:FFF169",0,3.995,0,5.038,6.041,5.64},
+{"Glass:D8F2FF",0,4.421,0,7.6,7.6,7.6},
+{"Paint:F4FAFF",0,1.824,0,5.688,0.434,5.688},
+{"Paint:FFAC16",0,5.352,-1.756,4.026,1.077,1.37},
+{"Paint:FFAC16",0.112,3.222,1.588,3.732,1.633,2.263,{{"bob",0,1,0,0,2.89,1.566,0.215,0.52,0}}},
+{"Paint:141338",-0.012,3.085,1.563,3.111,1.733,2.309,{{"bob",0,1,0,0,2.89,1.566,0.215,0.52,0}}},
+{"Neon:FFF169",0.517,3.073,1.597,2.548,0.348,1.927,{{"bob",0,1,0,0,2.89,1.566,0.215,0.52,0}}},
+{"Neon:21FAFF",-0.012,2.697,1.563,2.836,0.641,2.389,{{"bob",0,1,0,0,2.89,1.566,0.215,0.52,0}}},
+{"Neon:FF39AA",-1.841,2.89,1.259,1.276,0.416,1.364,{{"bob",0,1,0,0,2.89,1.566,0.215,0.52,0}}},
+{"Paint:F4FAFF",0.034,4.954,-0.024,6.886,5.657,6.925,{{"spin",0,1,0,0,4.421,0,0.062,0,0}}},
+}
+M.train_neon = {
+{"Paint:141338",0,0.649,0,7.006,1.296,2.574},
+{"Paint:4931BB",0,0.579,0,4.465,0.753,1.483},
+{"Neon:FF39AA",0,0.579,0,4.562,0.463,1.563},
+{"Neon:21FAFF",0,1.133,0,7.121,0.106,2.435},
+{"Paint:141338",-0.013,3.127,-0.003,6.66,3.443,3.048,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Neon:21FAFF",-0.393,2.647,-0.012,7.058,2.255,3.031,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Paint:4931BB",-0.4,2.641,-0.035,5.859,2.421,2.806,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Neon:FFF169",0.23,2.178,-0.022,6.528,0.89,3.004,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Paint:F4FAFF",0.041,2.744,-0.025,6.902,2.013,3.076,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Paint:FA258A",0.042,2.369,0.008,6.819,0.601,3.088,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Paint:FFAC16",-0.369,3.971,0.16,3.434,1.867,2.41,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+{"Neon:FF39AA",-1.352,3.067,0.167,5.318,1.17,2.533,{{"bob",0,1,0,0,1.658,0,0.064,0.562,0}}},
+}
+M.ship_neon = {
+{"Paint:141338",0.447,1.85,0,7.453,3.646,2.333},
+{"Neon:FF39AA",0.451,2.019,0,7.035,3.459,2.48},
+{"Paint:FFAC16",0.922,2.94,0,6.797,4.749,4.749},
+{"Neon:21FAFF",-0.396,2.94,0,5.046,4.601,4.601},
+{"Paint:4931BB",-0.328,0.634,0,4.524,0.525,3.344},
+{"Glass:D8F2FF",0.234,2.94,0,6.873,4.438,4.438},
+{"Paint:F4FAFF",-0.36,1.297,0.026,4.953,0.47,1.834},
+{"Paint:4931BB",-0.242,2.784,0,4.678,3.086,1.213,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+{"Paint:FFAC16",-0.258,3.266,0.007,4.438,2.551,1.33,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+{"Neon:FF39AA",-0.424,2.749,0,3.281,2.288,1.36,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+{"Neon:21FAFF",0.182,2.546,0,3.256,1.881,1.36,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+{"Paint:141338",-0.199,3.017,0,2.886,3.415,0.467,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+{"Paint:F4FAFF",0.091,3.386,0,2.138,2.153,0.192,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+{"Paint:FA258A",-0.494,4.688,0,1.012,0.413,0.119,{{"swing",0,0,1,-0.353,1.31,0,0.059,0.381,0}}},
+}
+M.orrery_neon = {
+{"Paint:141338",0,0.644,0,3.694,1.287,3.694},
+{"Neon:FFF169",0,2.717,0,6.452,5.031,6.962},
+{"Paint:4931BB",0,1.006,0,3.694,1.422,3.694},
+{"Neon:FF39AA",0,3.125,0,4.152,3.868,4.566},
+{"Neon:21FAFF",0,2.631,0,2.38,4.01,2.962},
+{"Glass:D8F2FF",0,2.412,0,1.498,1.387,1.498},
+{"Paint:FFAC16",0,3.567,0,2.126,0.524,2.126},
+{"Neon:FF39AA",-1.082,2.552,0.175,0.398,0.396,0.387,{{"spin",-0.637,0.724,0.265,0,3.567,0,0.186,0,0}}},
+{"Neon:21FAFF",-0.118,3.527,0.021,2.629,2.341,3.008,{{"spin",-0.637,0.724,0.265,0,3.567,0,0.186,0,0}}},
+{"Neon:21FAFF",-1.488,3.772,-1.843,0.562,0.57,0.566,{{"spin",0.515,0.792,-0.327,0,3.567,0,-0.104,0,0}}},
+{"Neon:FF39AA",0.025,3.605,-0.02,4.091,3.138,4.622,{{"spin",0.515,0.792,-0.327,0,3.567,0,-0.104,0,0}}},
+{"Paint:4931BB",2.913,4.576,1.677,0.8,0.798,0.787,{{"spin",-0.42,0.886,0.195,0,3.567,0,0.059,0,0}}},
+{"Neon:FFF169",0.152,3.524,0.019,6.836,3.25,6.175,{{"spin",-0.42,0.886,0.195,0,3.567,0,0.059,0,0}}},
+}
+M.genie_neon = {
+{"Paint:141338",0,1.282,0,2.854,2.561,2.854},
+{"Neon:FF39AA",0.547,1.615,0,7.219,2.917,3.829},
+{"Paint:FFAC16",0.328,1.622,0,7.501,2.764,3.53},
+{"Paint:4931BB",0.881,1.686,0,5.853,2.188,4.091},
+{"Neon:21FAFF",0.872,3.135,0,6.014,3.321,4.27},
+{"Neon:FFF169",0,1.33,0,3.649,0.548,4.075},
+{"Neon:21FAFF",-0.447,5.636,0,5.462,3.819,2.598,{{"bob",0,1,0,-0.447,4.728,0,0.157,0.52,0}}},
+{"Paint:141338",-0.447,5.767,0.554,4.348,2.759,2.063,{{"bob",0,1,0,-0.447,4.728,0,0.157,0.52,0}}},
+{"Neon:FF39AA",-0.447,6.773,0.168,4.697,2.299,2.945,{{"bob",0,1,0,-0.447,4.728,0,0.157,0.52,0}}},
+{"Paint:4931BB",-0.447,6.573,-0.302,3.778,2.693,2.138,{{"bob",0,1,0,-0.447,4.728,0,0.157,0.52,0}}},
+{"Paint:FFAC16",-0.447,5.453,0.117,4.998,2.333,1.486,{{"bob",0,1,0,-0.447,4.728,0,0.157,0.52,0}}},
+{"Neon:FFF169",-0.447,5.431,1.333,1.743,2.007,0.692,{{"bob",0,1,0,-0.447,4.728,0,0.157,0.52,0}}},
+{"Neon:FFF169",0,6.997,0,6.626,1.464,0.439,{{"swing",0,0,1,0,3.916,0,0.129,0.384,0}}},
+}
+M.lotus_robot = {
+{"Paint:192541",0,1.687,0,5.207,3.373,5.207},
+{"Paint:12D4C0",0,1.954,0,6.699,3.243,6.699},
+{"Neon:74FF99",0,2.272,0,5.546,3.854,5.546},
+{"Paint:059DFA",0,2.349,0,5.552,4.33,5.552},
+{"Paint:F4FAFF",0,2.4,0,7.213,2.784,7.213},
+{"Paint:FF6021",0,2.75,0,2.947,2.392,2.947},
+{"Neon:FFD04A",0,3.977,0,1.178,1.536,1.178},
+{"Paint:192541",0,6.39,-0.204,2.315,2.104,3.101,{{"bob",0,1,0,0,6.39,0,0.274,0.63,0}}},
+{"Paint:FFB315",0,6.39,-0.151,2.546,2.02,3.107,{{"bob",0,1,0,0,6.39,0,0.274,0.63,0}}},
+{"Neon:74FF99",-0.004,7.069,0.881,2.034,1.841,1.119,{{"bob",0,1,0,0,6.39,0,0.274,0.63,0}}},
+{"Paint:F4FAFF",0,7.537,0.508,1.751,0.529,0.125,{{"bob",0,1,0,0,6.39,0,0.274,0.63,0}}},
+{"Paint:F4FAFF",-1.536,7.253,-0.379,2.258,1.622,0.505,{{"bob",0,1,0,0,6.39,0,0.274,0.63,0},{"flap",0,0,1,-0.652,6.769,-0.379,0.32,2.8,0}}},
+{"Paint:F4FAFF",1.536,7.253,-0.379,2.258,1.622,0.505,{{"bob",0,1,0,0,6.39,0,0.274,0.63,0},{"flap",0,0,1,0.652,6.769,-0.379,0.32,2.8,0}}},
+}
+M.sword_robot = {
+{"Paint:192541",0,3.796,0,3.935,7.592,3.935},
+{"Paint:FF6021",0,3.916,0,5.603,7.538,4.014},
+{"Paint:F4FAFF",0,4.221,0,5.019,7.281,3.385},
+{"Neon:5FE8FF",0,4.396,0,4.128,8.007,3.951},
+{"Paint:059DFA",0,3.955,0,3.156,6.723,3.156},
+{"Neon:74FF99",0,5.283,0,0.827,0.338,1.653},
+{"Neon:5FE8FF",0,2.97,0,2.929,2.449,2.591,{{"spin",0,1,0,0,2.97,0,0.18,0,0}}},
+}
+M.carousel_robot = {
+{"Paint:192541",0,3.896,0,6.411,7.793,6.411},
+{"Paint:059DFA",0,2.496,0,6.54,4.511,6.54},
+{"Paint:F4FAFF",0,4.574,0,5.514,7.256,5.514},
+{"Neon:FFD04A",0,4.52,0,6.437,7.76,6.437},
+{"Paint:FF6021",0,1.126,0,5.877,0.218,5.877},
+{"Neon:5FE8FF",0,2.805,0,1.107,2.71,1.107},
+{"Paint:FFB315",0,3.26,0,6.717,4.154,6.717,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Paint:F4FAFF",0,4.482,0,6.564,4.966,6.564,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Paint:FF6021",0,4.154,0,6.564,5.622,6.564,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Paint:192541",0,2.755,0,5.805,1.747,5.805,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Neon:FFD04A",0,3.46,0,5.989,3.377,5.989,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Paint:059DFA",0,3.352,0,6.45,3.714,6.45,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Neon:5FE8FF",0,4.98,0,6.557,0.336,6.557,{{"spin",0,1,0,0,0,0,0.103,0,0}}},
+{"Neon:74FF99",0,7.053,0.84,0.867,0.355,0.114},
+}
+M.dragon_robot = {
+{"Paint:192541",0,1.455,0,4.829,2.911,4.829},
+{"Paint:FF6021",0.508,1.808,0,5.99,3.321,4.974},
+{"Paint:F4FAFF",0,1.846,0,4.62,2.871,4.62},
+{"Neon:74FF99",0,1.42,0,4.545,2.495,4.545},
+{"Paint:12D4C0",0.73,2.188,-0.238,5.096,3.185,3.501},
+{"Paint:FF6021",-2.287,3.604,-1.028,3.008,2.695,1.081,{{"flap",0,1,0,-0.836,3.072,-0.595,0.31,0.78,3.142}}},
+{"Paint:F4FAFF",-2.153,3.637,-0.988,2.413,1.891,1,{{"flap",0,1,0,-0.836,3.072,-0.595,0.31,0.78,3.142}}},
+{"Paint:FF6021",2.287,3.604,-1.028,3.008,2.695,1.081,{{"flap",0,1,0,0.836,3.072,-0.595,0.31,0.78,0}}},
+{"Paint:F4FAFF",2.153,3.637,-0.988,2.413,1.891,1,{{"flap",0,1,0,0.836,3.072,-0.595,0.31,0.78,0}}},
+{"Paint:12D4C0",0,4.601,0.546,3.635,3.217,3.813,{{"swing",0,0,1,0,3.491,0.097,0.105,0.41,0}}},
+{"Paint:192541",0,4.478,0.915,3.909,2.091,2.829,{{"swing",0,0,1,0,3.491,0.097,0.105,0.41,0}}},
+{"Neon:74FF99",0,4.834,1.437,2.418,0.995,0.404,{{"swing",0,0,1,0,3.491,0.097,0.105,0.41,0}}},
+{"Paint:F4FAFF",0.082,4.273,1.836,2.046,1.784,0.605,{{"swing",0,0,1,0,3.491,0.097,0.105,0.41,0}}},
+{"Paint:FF6021",0,5.376,-0.684,3.828,2.862,2.342,{{"swing",0,0,1,0,3.491,0.097,0.105,0.41,0}}},
+}
+M.hourglass_robot = {
+{"Paint:192541",0,3.18,0,7.002,6.36,5.851},
+{"Paint:12D4C0",0,0.38,0,5.968,0.322,5.968},
+{"Paint:F4FAFF",0,3.85,0,6.037,5.975,5.032},
+{"Neon:74FF99",-0.006,3.831,0,6.35,6.493,5.875},
+{"Paint:FF6021",0,3.236,0,6.028,5.009,4.3},
+{"Paint:192541",0,5.208,0,4.122,6.051,4.122,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Paint:F4FAFF",0,5.208,0,4.344,6.383,4.344,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Neon:74FF99",0,5.208,0,4.242,5.508,4.242,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Paint:FF6021",0,5.208,0,4.345,6.259,4.411,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Glass:D8F2FF",0,5.208,0,3.369,5.275,3.369,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Paint:12D4C0",0,5.208,0,3.28,5.353,3.28,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Neon:FFD04A",0,5.208,0,1.986,1.454,1.986,{{"spin",1,0,0,0,5.208,0,0.066,0,0}}},
+{"Paint:059DFA",0,5.208,0.016,6.643,1.485,1.689},
+}
+M.musicbox_robot = {
+{"Paint:192541",0,3.705,-0.309,7.121,7.411,5.844},
+{"Paint:059DFA",0,4.114,-0.769,6.763,7.006,6.13},
+{"Paint:F4FAFF",0,4.261,-0.654,6.868,3.422,5.964},
+{"Neon:FF6AD0",0,4.141,-0.171,5.078,5.965,5.419},
+{"Neon:74FF99",0,4.067,-0.159,5.598,5.817,5.396},
+{"Paint:FF6021",0,1.622,-0.31,5.797,1.15,5.613},
+{"Paint:192541",0,3.097,0.316,3.835,0.316,3.835,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0}}},
+{"Neon:FF6AD0",0,3.255,0.316,3.624,0.2,3.624,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0}}},
+{"Paint:059DFA",0,3.287,0.316,1.896,0.105,1.896,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0}}},
+{"Paint:F4FAFF",0,5.961,0.316,2.641,4.715,1.77,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0},{"swing",0,0,1,0,3.771,0.316,0.16,1,0}}},
+{"Neon:FF6AD0",0,6.186,0.555,3.219,3.814,1.781,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0},{"swing",0,0,1,0,3.771,0.316,0.16,1,0}}},
+{"Paint:192541",0,5.878,1.157,1.993,1.268,0.497,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0},{"swing",0,0,1,0,3.771,0.316,0.16,1,0}}},
+{"Neon:74FF99",0,5.927,1.393,1.363,0.557,0.179,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0},{"swing",0,0,1,0,3.771,0.316,0.16,1,0}}},
+{"Paint:F4FAFF",0,3.472,0.449,1.761,0.535,1.003,{{"spin",0,1,0,0,2.95,0.316,0.18,0,0}}},
+}
+M.crown_robot = {
+{"Paint:059DFA",0,1.635,0,7.6,3.153,6.259},
+{"Paint:FFB315",0,2.078,0.157,6.195,4.155,6.508},
+{"Paint:F4FAFF",0,2.386,0,7.391,2.729,6.346},
+{"Neon:74FF99",0,2.485,0.345,6.119,3.663,6.808},
+{"Paint:192541",0,1.711,0.247,6.772,2.305,6.786},
+{"Paint:FF6021",0,1.74,0.542,7.178,2.009,6.322},
+{"Neon:FFD04A",0,4.851,0,1.823,1.734,0.536,{{"bob",0,1,0,0,4.759,0,0.232,0.58,0}}},
+{"Neon:74FF99",0,4.431,0,3.78,0.414,3.329,{{"bob",0,1,0,0,4.759,0,0.232,0.58,0}}},
+}
+M.lighthouse_robot = {
+{"Paint:059DFA",0,0.319,0,5.958,0.637,5.958},
+{"Neon:5FE8FF",0.208,4.368,0,5.028,8.065,5.195},
+{"Paint:F4FAFF",-0.246,4.236,0,5.028,7.8,5.195},
+{"Paint:FF6021",0,3.94,0,3.522,6.932,3.091},
+{"Paint:192541",0,4.132,0.07,5.618,6.916,3.197},
+{"Paint:FF6021",-2.613,2.392,0,1.471,1.397,0.66,{{"swing",0,0,1,-2.642,1.761,0,0.21,0.71,-1}}},
+{"Paint:F4FAFF",-2.642,2.046,0.337,0.435,0.457,0.15,{{"swing",0,0,1,-2.642,1.761,0,0.21,0.71,-1}}},
+{"Paint:FF6021",2.67,2.392,0,1.471,1.397,0.66,{{"swing",0,0,1,2.642,1.761,0,0.21,0.71,1}}},
+{"Paint:F4FAFF",2.642,2.046,0.337,0.435,0.457,0.15,{{"swing",0,0,1,2.642,1.761,0,0.21,0.71,1}}},
+{"Neon:FFD04A",0,5.846,0,1.398,1.428,1.398},
+{"Paint:192541",0,5.958,0,2.211,1.203,1.203,{{"spin",0,1,0,0,5.958,0,0.23,0,0}}},
+{"Neon:FFD04A",0,5.958,0,2.409,0.956,0.909,{{"spin",0,1,0,0,5.958,0,0.23,0,0}}},
+}
+M.butterfly_robot = {
+{"Paint:192541",0,2.861,0,3.289,5.721,3.289},
+{"Paint:12D4C0",0,1.476,0,3.355,2.706,3.355},
+{"Paint:F4FAFF",0,2.767,0,2.829,4.564,2.829},
+{"Neon:FF6AD0",0,3.095,0,3.303,5.533,3.303},
+{"Paint:FF6021",0,3.063,0,1.096,1.485,1.096},
+{"Neon:74FF99",0,3.855,0.607,0.915,1.445,0.426},
+{"Paint:192541",-1.959,3.718,-0.487,3.647,5.791,1.266,{{"flap",0,1,0,-0.204,3.588,0,0.38,0.7,3.142}}},
+{"Paint:12D4C0",-1.934,3.71,-0.48,3.097,5.07,1.187,{{"flap",0,1,0,-0.204,3.588,0,0.38,0.7,3.142}}},
+{"Paint:F4FAFF",-1.737,4.733,-0.422,2.443,1.761,1.14,{{"flap",0,1,0,-0.204,3.588,0,0.38,0.7,3.142}}},
+{"Neon:74FF99",-2.071,4.112,-0.493,2.446,3.911,1.19,{{"flap",0,1,0,-0.204,3.588,0,0.38,0.7,3.142}}},
+{"Paint:192541",1.959,3.718,-0.487,3.647,5.791,1.266,{{"flap",0,1,0,0.204,3.588,0,0.38,0.7,0}}},
+{"Paint:12D4C0",1.934,3.71,-0.48,3.097,5.07,1.187,{{"flap",0,1,0,0.204,3.588,0,0.38,0.7,0}}},
+{"Paint:F4FAFF",1.737,4.733,-0.422,2.443,1.761,1.14,{{"flap",0,1,0,0.204,3.588,0,0.38,0.7,0}}},
+{"Neon:74FF99",2.071,4.112,-0.493,2.446,3.911,1.19,{{"flap",0,1,0,0.204,3.588,0,0.38,0.7,0}}},
+}
+M.balloon_robot = {
+{"Paint:192541",0,3.012,0.745,5.314,5.711,3.707},
+{"Paint:FF6021",0,3.176,0.335,5.23,4.974,4.696},
+{"Paint:F4FAFF",0,3.689,0.185,4.053,7.379,4.31},
+{"Neon:74FF99",0,2.885,0.907,2.215,5.356,3.671},
+{"Paint:F4FAFF",0,1.658,0,1.226,1.346,1.163,{{"bob",0,1,0,0,1.49,0,0.132,0.57,0}}},
+{"Paint:192541",0,1.625,0.297,1.034,0.938,0.765,{{"bob",0,1,0,0,1.49,0,0.132,0.57,0}}},
+{"Neon:74FF99",0,1.91,0.324,0.694,1.072,0.838,{{"bob",0,1,0,0,1.49,0,0.132,0.57,0}}},
+{"Paint:059DFA",0,4.744,0,4.812,4.901,4.812},
+{"Paint:12D4C0",0,4.744,-0.161,4.812,4.901,4.49},
+{"Paint:F4FAFF",-2.711,4.012,0,2.177,1.631,0.647,{{"flap",0,0,1,-2.045,4.35,0,0.24,0.47,3.142}}},
+{"Paint:FF6021",-2.904,3.83,0,0.915,0.807,0.771,{{"flap",0,0,1,-2.045,4.35,0,0.24,0.47,3.142}}},
+{"Neon:5FE8FF",0,7.551,0,2.664,0.929,0.384},
+{"Paint:F4FAFF",2.711,4.012,0,2.177,1.631,0.647,{{"flap",0,0,1,2.045,4.35,0,0.24,0.47,0}}},
+{"Paint:FF6021",2.904,3.83,0,0.915,0.807,0.771,{{"flap",0,0,1,2.045,4.35,0,0.24,0.47,0}}},
+}
+M.mask_robot = {
+{"Paint:192541",0,0.349,0,4.367,0.699,4.367},
+{"Paint:FF6021",0,0.284,0,4.454,0.24,4.454},
+{"Paint:F4FAFF",0,2.251,0,3.755,3.215,3.755},
+{"Neon:5FE8FF",0,1,0,4.384,1.129,4.384},
+{"Paint:059DFA",0,1.076,0,1.101,0.782,1.101},
+{"Paint:FF6021",0,5.112,0,6.852,6.18,1.529,{{"swing",0,1,0,0,4.326,0,0.239,0.28,0}}},
+{"Paint:192541",0,4.916,0.296,7.6,4.892,2.057,{{"swing",0,1,0,0,4.326,0,0.239,0.28,0}}},
+{"Neon:5FE8FF",0,6.219,0,5.268,1.147,1.271,{{"swing",0,1,0,0,4.326,0,0.239,0.28,0}}},
+{"Paint:F4FAFF",0,3.933,0,6.82,3.434,1.365,{{"swing",0,1,0,0,4.326,0,0.239,0.28,0}}},
+{"Neon:74FF99",0,4.706,0.105,4.923,2.175,1.474,{{"swing",0,1,0,0,4.326,0,0.239,0.28,0}}},
+{"Paint:059DFA",0,4.354,0,7.257,1.125,1.078,{{"swing",0,1,0,0,4.326,0,0.239,0.28,0}}},
+}
+M.world_robot = {
+{"Paint:059DFA",0,2.934,0,6.948,5.867,6.948},
+{"Paint:F4FAFF",0,3.653,0,6.939,7.089,6.939},
+{"Paint:12D4C0",0,3.259,0,6.45,4.367,6.45},
+{"Paint:192541",0,3.636,0,6.794,6.232,6.794},
+{"Neon:74FF99",0,4.02,0,7.049,6.785,7.049},
+{"Paint:FF6021",0.001,4.694,0.508,5.154,3.808,3.08},
+{"Neon:74FF99",0.394,4.383,0.013,6.172,5.774,6.223,{{"spin",0,1,0,0,4.573,0,0.097,0,0}}},
+{"Paint:F4FAFF",0.181,4.496,0.044,5.748,6.201,6.335,{{"spin",0,1,0,0,4.573,0,0.097,0,0}}},
+{"Glass:D8F2FF",0,4.48,0,7.6,7.626,7.6},
+}
+M.train_robot = {
+{"Paint:059DFA",0,1.844,0,7.556,3.689,4.587},
+{"Paint:F4FAFF",0,2.509,0,7.6,4.721,4.163},
+{"Paint:192541",-0.073,2.528,-0.097,6.713,4.423,4.239},
+{"Paint:FF6021",0.002,2.558,-0.025,6.631,4.26,4.219},
+{"Neon:5FE8FF",-0.238,3.164,-0.205,5.137,1.726,3.59},
+{"Neon:74FF99",0.234,2.789,-0.008,6.111,3.913,4.378},
+{"Neon:5FE8FF",1.546,5.312,0.399,1.28,1.191,0.722,{{"bob",0,1,0,1.989,4.909,0.542,0.131,0.58,0}}},
+{"Paint:F4FAFF",0.998,5.637,0.259,2.148,1.295,0.993,{{"bob",0,1,0,1.989,4.909,0.542,0.131,0.58,0}}},
+{"Paint:F4FAFF",-2.266,1.154,-0.617,1.857,1.236,3.086,{{"spin",-0.263,0,0.965,-2.266,1.154,-0.617,-0.36,0,0}}},
+{"Paint:F4FAFF",-0.601,1.154,-0.164,1.857,1.236,3.086,{{"spin",-0.263,0,0.965,-0.601,1.154,-0.164,-0.36,0,0}}},
+{"Paint:F4FAFF",0.938,0.956,0.256,1.613,0.944,3.02,{{"spin",-0.263,0,0.965,0.938,0.956,0.256,-0.36,0,0}}},
+{"Paint:F4FAFF",2.239,0.956,0.61,1.613,0.944,3.02,{{"spin",-0.263,0,0.965,2.239,0.956,0.61,-0.36,0,0}}},
+}
+M.ship_robot = {
+{"Paint:192541",0.413,1.543,0,7.243,3.087,2.385},
+{"Paint:12D4C0",-0.499,0.476,0,5.282,0.147,2.228},
+{"Paint:FF6021",0.59,1.842,0,6.743,2.777,2.821},
+{"Paint:F4FAFF",-0.594,2.266,0,5.109,4.19,3.76},
+{"Neon:74FF99",0.868,1.747,0,6.434,3.152,2.435},
+{"Glass:D8F2FF",0.04,2.481,0,7.112,3.606,3.606},
+{"Paint:059DFA",0.22,2.006,0,6.603,2.52,2.583},
+{"Paint:FF6021",-0.595,2.794,0,4.532,2.815,1.088,{{"swing",0,0,1,-0.567,1.63,0,0.068,0.53,0}}},
+{"Paint:192541",-0.567,2.854,0,2.926,2.565,1.211,{{"swing",0,0,1,-0.567,1.63,0,0.068,0.53,0}}},
+{"Neon:74FF99",-0.567,2.268,0,2.773,1.233,1.362,{{"swing",0,0,1,-0.567,1.63,0,0.068,0.53,0}}},
+{"Paint:F4FAFF",-0.592,2.77,0,3.295,1.339,0.154,{{"swing",0,0,1,-0.567,1.63,0,0.068,0.53,0}}},
+{"Paint:059DFA",-0.595,2.556,0,3.107,0.464,0.208,{{"swing",0,0,1,-0.567,1.63,0,0.068,0.53,0}}},
+{"Paint:12D4C0",-0.6,3.047,0,1.311,1.771,0.203,{{"swing",0,0,1,-0.567,1.63,0,0.068,0.53,0}}},
+{"Neon:5FE8FF",-0.576,1.413,0,4.298,0.276,1.803},
+}
+M.orrery_robot = {
+{"Paint:192541",0,1.862,0,3.05,3.725,3.05},
+{"Paint:059DFA",0,2.918,0,4.535,5.608,5.789},
+{"Paint:F4FAFF",0,2.895,0,3.911,4.891,3.567},
+{"Neon:74FF99",0,2.221,0,3.189,3.833,3.062},
+{"Paint:FF6021",0,2.619,0.104,2.422,3.856,1.822},
+{"Paint:FFB315",0,3.274,0,1.872,1.872,1.872},
+{"Paint:FF6021",1.548,3.601,0.058,0.571,0.562,0.572,{{"spin",-0.199,0.855,0.478,0,3.274,0,0.095,0,0}}},
+{"Paint:F4FAFF",0.096,3.3,0.006,3.547,0.976,0.39,{{"spin",-0.199,0.855,0.478,0,3.274,0,0.095,0,0}}},
+{"Paint:059DFA",-1.834,3.474,-1.423,0.83,0.847,0.852,{{"spin",0.567,0.49,-0.662,0,3.274,0,-0.069,0,0}}},
+{"Paint:FFB315",-0.195,3.474,-0.152,4.327,1.312,3.417,{{"spin",0.567,0.49,-0.662,0,3.274,0,-0.069,0,0}}},
+{"Paint:F4FAFF",0.131,3.458,0.228,4.563,2.599,4.924,{{"spin",-0.69,0.621,0.372,0,3.274,0,0.053,0,0}}},
+{"Paint:FF6021",1.915,4.125,2.172,1.015,1.375,1.153,{{"spin",-0.69,0.621,0.372,0,3.274,0,0.053,0,0}}},
+{"Paint:192541",2.019,4.128,2.39,0.803,0.907,0.531,{{"spin",-0.69,0.621,0.372,0,3.274,0,0.053,0,0}}},
+}
+M.genie_robot = {
+{"Paint:FF6021",0.185,1.599,0,7.262,3.198,2.762},
+{"Neon:74FF99",0,1.026,0,2.74,1.646,3.084},
+{"Paint:059DFA",0.778,1.772,0,5.804,2.609,2.624},
+{"Paint:F4FAFF",0,2.004,0,4.414,1.418,2.807},
+{"Paint:192541",0,1.71,0,4.563,1.35,2.989},
+{"Neon:5FE8FF",1.589,3.901,0.014,3.731,1.86,0.91},
+{"Paint:192541",0,6.672,0.047,4.331,2.2,2.626,{{"bob",0,1,0,0,4.482,0,0.142,0.57,0}}},
+{"Neon:74FF99",0,7.23,0.069,1.675,2.34,2.807,{{"bob",0,1,0,0,4.482,0,0.142,0.57,0}}},
+{"Paint:12D4C0",0,4.931,0,4.456,1.967,1.434,{{"bob",0,1,0,0,4.482,0,0.142,0.57,0}}},
+{"Paint:F4FAFF",0,6.363,0,4.459,3.663,2.305,{{"bob",0,1,0,0,4.482,0,0.142,0.57,0}}},
+{"Paint:FF6021",0.005,6.574,0.325,5.283,2.171,2.205,{{"bob",0,1,0,0,4.482,0,0.142,0.57,0}}},
+{"Neon:74FF99",0,6.031,0,6.686,3.281,5.381,{{"spin",0,1,0,0,6.031,0,0.119,0,0}}},
+}
+M.lotus_mars = {
+{"Paint:282149",0,0.214,0,4.452,0.427,4.452},
+{"Paint:FFF6E5",0,1.963,0,4.523,3.124,4.523},
+{"Neon:71FFBD",0,1.904,0,4.609,3.173,4.609},
+{"Paint:139978",0,1.607,0.096,6.711,2.177,6.609},
+{"Paint:87E74A",0.008,2.225,-0.063,5.041,2.588,4.981},
+{"Paint:87E74A",0,4.799,0,1.995,2.189,1.567,{{"bob",0,1,0,0,4.541,0,0.232,0.53,0}}},
+{"Paint:282149",0,4.546,0.681,1.168,0.596,0.24,{{"bob",0,1,0,0,4.541,0,0.232,0.53,0}}},
+{"Paint:FFF6E5",0,4.13,0,2.443,1.259,2.443,{{"bob",0,1,0,0,4.541,0,0.232,0.53,0}}},
+{"Neon:71FFBD",0,4.354,0.534,1.663,0.153,0.142,{{"bob",0,1,0,0,4.541,0,0.232,0.53,0}}},
+{"Glass:D8F2FF",0,4.541,0,3.032,3.063,3.032,{{"bob",0,1,0,0,4.541,0,0.232,0.53,0}}},
+{"Paint:139978",0,3.686,0,2.796,0.22,2.796,{{"bob",0,1,0,0,4.541,0,0.232,0.53,0}}},
+{"Neon:71FFBD",0.013,4.587,0.041,4.376,2.078,4.282,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+}
+M.sword_mars = {
+{"Paint:D74A30",0,1.065,0,5.036,2.13,5.036},
+{"Paint:F2CB82",0,1.331,0,5.075,1.913,5.075},
+{"Paint:FF833D",0,1.123,-0.16,4.639,0.562,2.308},
+{"Neon:5FE8FF",0.126,0.769,0.877,2.911,0.563,0.7},
+{"Paint:FFF6E5",0.011,0.869,1.308,3.251,0.776,0.472},
+{"Paint:FFF6E5",0,4.484,0,5.709,6.372,1.24,{{"swing",0,1,0,0,0,0,0.29,0.28,0}}},
+{"Paint:282149",0,4.582,0,4.977,5.945,1.096,{{"swing",0,1,0,0,0,0,0.29,0.28,0}}},
+{"Neon:5FE8FF",0,5.016,0,4.551,5.73,1.411,{{"swing",0,1,0,0,0,0,0.29,0.28,0}}},
+{"Paint:425DCF",0,5.534,0,5.213,1.553,0.231,{{"swing",0,1,0,0,0,0,0.29,0.28,0}}},
+{"Paint:D74A30",0,6.513,0,5.877,3.773,0.961,{{"swing",0,1,0,0,0,0,0.29,0.28,0}}},
+}
+M.carousel_mars = {
+{"Paint:282149",0,0.224,0,6.565,0.449,6.565},
+{"Paint:D74A30",0,0.591,0,6.565,0.347,6.565},
+{"Paint:8143C8",0,3.094,0,5.913,4.72,5.913},
+{"Neon:FFD04A",0,0.398,0,6.655,0.163,6.655},
+{"Paint:FFF6E5",0,0.601,0,6.518,0.298,6.618},
+{"Metal:FFB52E",0,3.039,0,5.309,4.34,5.309},
+{"Paint:FFF6E5",0,6.483,0,6.891,1.794,6.891,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+{"Paint:D74A30",0,5.265,0,6.891,6.269,6.891,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+{"Paint:282149",0,4.057,0,6.85,3.079,6.85,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+{"Metal:FFB52E",0,4.129,0,7.087,6.545,7.087,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+{"Neon:FFD04A",0,5.373,0,7.205,5.703,7.205,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+{"Glass:D8F2FF",0,3.293,0,5.677,2.353,5.677,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+{"Paint:87E74A",0,3.476,0,6.272,1.651,5.282,{{"spin",0,1,0,0,0,0,0.082,0,0}}},
+}
+M.dragon_mars = {
+{"Paint:282149",0,1.787,0,4.492,3.573,4.492},
+{"Paint:FF833D",0,2.422,0,7.583,4.231,4.529},
+{"Neon:5FE8FF",0,2.129,0,7.386,3.743,4.614},
+{"Paint:D74A30",0.643,1.683,-0.282,4.933,2.446,3.961},
+{"Paint:FFF6E5",0,2.172,-0.193,3.758,3.564,4.098},
+{"Paint:D74A30",0,4.826,0,3.861,3.341,3.108,{{"swing",0,1,0,0,4.826,0,0.24,0.26,0}}},
+{"Paint:FF833D",0,5.348,0.042,2.23,3.356,4.189,{{"swing",0,1,0,0,4.826,0,0.24,0.26,0}}},
+{"Paint:282149",0,5.006,0.691,3.861,2.071,2.942,{{"swing",0,1,0,0,4.826,0,0.24,0.26,0}}},
+{"Paint:FFF6E5",0,5.482,0.593,3.129,3.337,2.868,{{"swing",0,1,0,0,4.826,0,0.24,0.26,0}}},
+{"Neon:5FE8FF",0,5.347,0.531,4.041,1.904,2.277,{{"swing",0,1,0,0,4.826,0,0.24,0.26,0}}},
+{"Paint:425DCF",0,3.074,-0.928,7.6,2.742,0.226},
+}
+M.hourglass_mars = {
+{"Paint:282149",0,4.2,0,6.426,8.4,4.872},
+{"Paint:D74A30",0,4.2,0,5.77,7.644,4.901},
+{"Neon:FFD04A",0,4.2,0,5.985,7.766,5.002},
+{"Paint:F2CB82",0,4.2,0,4.158,7.037,4.158},
+{"Paint:FFF6E5",0,4.2,0,7.193,7.418,4.851},
+{"Glass:D8F2FF",0,4.2,0,3.583,6.762,3.583},
+{"Metal:FFB52E",0,4.204,0,6.019,6.909,3.503},
+{"Paint:FF833D",0,1.764,0,3.368,1.806,3.368},
+{"Neon:FFD04A",0,3.326,0,0.741,1.451,0.76,{{"spin",0,1,0,0,3.297,0,0.24,0,0}}},
+{"Paint:425DCF",0,4.2,-0.46,7.095,1.912,0.252},
+{"Neon:FFD04A",0.032,4.232,-0.016,2.999,1.827,2.967,{{"spin",0,1,0,0,0,0,-0.1,0,0}}},
+}
+M.musicbox_mars = {
+{"Metal:FFB52E",0,4.187,-0.703,6.841,8.374,6.722},
+{"Paint:8143C8",0,4.542,-0.794,6.441,7.122,6.506},
+{"Paint:282149",0,2.114,0,6.745,1.554,4.719},
+{"Paint:FFF6E5",0,3.747,-0.673,6.52,5.561,6.664},
+{"Neon:71FFBD",0,4.752,-0.753,5.295,6.945,6.825},
+{"Metal:FFB52E",0,1.698,2.703,1.751,0.97,1.244,{{"spin",0,0,1,0,1.698,2.966,0.134,0,0}}},
+{"Paint:D74A30",0,5.473,-3.095,2.963,3.086,1.51},
+{"Paint:87E74A",0,5.474,0,2.904,4.495,2.296,{{"spin",0,1,0,0,3.322,0,0.126,0,0}}},
+{"Paint:282149",0,5.336,0.764,1.569,1.952,0.624,{{"spin",0,1,0,0,3.322,0,0.126,0,0}}},
+{"Paint:FFF6E5",0,4.889,0.268,1.329,2.622,1.653,{{"spin",0,1,0,0,3.322,0,0.126,0,0}}},
+{"Neon:71FFBD",0,5.096,0.71,2.234,1.323,0.205,{{"spin",0,1,0,0,3.322,0,0.126,0,0}}},
+}
+M.crown_mars = {
+{"Paint:D74A30",0,1.12,0,6.954,1.332,6.954},
+{"Metal:FFB52E",0,2.593,0,7.225,5.187,7.183},
+{"Paint:8143C8",0,2.668,-0.118,7.237,3.778,7.364},
+{"Neon:71FFBD",0,3.046,0.212,7.228,4.533,7.176},
+{"Paint:FFF6E5",0,2.295,-0.015,7.237,2.871,7.098},
+{"Paint:D74A30",0,5.468,0,2.142,2.164,2.142,{{"spin",0,1,0,0,5.468,0,0.102,0,0}}},
+{"Paint:FFF6E5",0.07,5.538,0,4.446,1.693,0.819,{{"spin",0,1,0,0,5.468,0,0.102,0,0}}},
+{"Paint:FF833D",0,5.937,0.724,1.552,0.384,0.384,{{"spin",0,1,0,0,5.468,0,0.102,0,0}}},
+{"Neon:71FFBD",0,5.468,0,3.893,1.136,4.032,{{"spin",0,1,0,0,5.468,0,0.102,0,0}}},
+}
+M.lighthouse_mars = {
+{"Paint:D74A30",0,3.617,0.053,5.164,7.233,5.112},
+{"Paint:F2CB82",0,1.097,0.053,5.164,1.439,5.112},
+{"Paint:FF833D",0,0.991,0,4.384,0.395,4.384},
+{"Neon:5FE8FF",0,4.878,0,3.646,7.043,3.646},
+{"Paint:FFF6E5",0,4.086,0,6.677,7.056,4.254},
+{"Paint:282149",0,5.039,0,4.138,6.21,3.425},
+{"Glass:D8F2FF",0,5.782,0,1.957,1.472,1.957},
+{"Neon:5FE8FF",0,5.8,0,1.069,1.443,1.794,{{"spin",0,1,0,0,5.8,0,0.285,0,0}}},
+{"Paint:425DCF",0,3.909,0,6.531,1.452,0.806},
+}
+M.butterfly_mars = {
+{"Paint:139978",0,0.719,0,3.829,1.438,3.829},
+{"Paint:87E74A",0,2.962,0,3.363,5.188,3.363},
+{"Neon:71FFBD",0,3.059,0,3.583,5.597,3.583},
+{"Paint:FFF6E5",0,2.621,0.096,0.578,4.373,1.152},
+{"Paint:282149",0,3.906,0.1,2.018,3.686,1.125},
+{"Paint:FFF6E5",-1.978,3.836,0,3.643,5.676,0.665,{{"flap",0,1,0,-0.229,3.612,0,-0.339,0.54,0}}},
+{"Paint:425DCF",-1.989,5.006,0,3.2,2.79,0.381,{{"flap",0,1,0,-0.229,3.612,0,-0.339,0.54,0}}},
+{"Paint:139978",-1.793,2.295,0,2.719,2.124,0.381,{{"flap",0,1,0,-0.229,3.612,0,-0.339,0.54,0}}},
+{"Neon:71FFBD",-1.591,3.323,0,1.86,3.826,0.683,{{"flap",0,1,0,-0.229,3.612,0,-0.339,0.54,0}}},
+{"Paint:FFF6E5",1.978,3.836,0,3.643,5.676,0.665,{{"flap",0,1,0,0.229,3.612,0,0.339,0.54,0}}},
+{"Paint:425DCF",1.989,5.006,0,3.2,2.79,0.381,{{"flap",0,1,0,0.229,3.612,0,0.339,0.54,0}}},
+{"Paint:139978",1.793,2.295,0,2.719,2.124,0.381,{{"flap",0,1,0,0.229,3.612,0,0.339,0.54,0}}},
+{"Neon:71FFBD",1.591,3.323,0,1.86,3.826,0.683,{{"flap",0,1,0,0.229,3.612,0,0.339,0.54,0}}},
+}
+M.balloon_mars = {
+{"Paint:FFF6E5",0,4.161,0,6.86,7.609,5.36,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Metal:FFB52E",0,4.333,0,5.469,7.105,5.469,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Paint:D74A30",0,4.225,0,6.209,7.482,5.36,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Paint:FF833D",0,4.86,0,5.549,6.212,5.549,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Paint:282149",0,3.999,0,6.894,7.997,6.107,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Neon:FFD04A",0,4.465,0,6.035,7.87,6.285,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Paint:87E74A",0,1.408,0.288,1.211,1.33,0.952,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+{"Neon:71FFBD",0,1.138,0.612,1.01,0.093,0.086,{{"swing",0,1,0,0,0,0,0.37,0.17,0}}},
+}
+M.mask_mars = {
+{"Paint:282149",0,0.546,0,4.323,1.093,4.323},
+{"Paint:D74A30",0,0.571,0,4.372,0.369,4.372},
+{"Neon:5FE8FF",0,0.438,0,4.404,0.144,4.404},
+{"Paint:FFF6E5",0,0.648,0,4.147,0.338,4.147},
+{"Metal:FFB52E",0,2.004,0,0.604,2.842,0.604},
+{"Paint:D74A30",0,5.793,-0.29,5.632,5.213,1.737,{{"swing",0,1,0,0,4.861,0,0.36,0.21,0}}},
+{"Neon:5FE8FF",0,4.854,-0.201,6.858,4.365,1.852,{{"swing",0,1,0,0,4.861,0,0.36,0.21,0}}},
+{"Paint:282149",0,5.488,-0.029,7.124,4.2,2.798,{{"swing",0,1,0,0,4.861,0,0.36,0.21,0}}},
+{"Paint:FFF6E5",0,4.921,-0.524,7.016,3.387,1.74,{{"swing",0,1,0,0,4.861,0,0.36,0.21,0}}},
+{"Metal:FFB52E",0,4.517,-0.865,7.111,2.302,1.254,{{"swing",0,1,0,0,4.861,0,0.36,0.21,0}}},
+}
+M.world_mars = {
+{"Paint:139978",0,2.171,0,6.217,4.342,6.217},
+{"Paint:FFF6E5",0,3.344,0,6.221,5.618,6.221},
+{"Metal:FFB52E",0,0.524,0,6.411,0.212,6.411},
+{"Neon:71FFBD",0,1.657,0,6.225,1.853,6.225},
+{"Glass:D8F2FF",0,4.015,0,7.6,7.6,7.6},
+{"Paint:D74A30",0,3.743,0,5.453,4.821,5.453},
+{"Paint:FF833D",0,2.458,0,5.573,1.525,5.573},
+{"Paint:F2CB82",-0.815,3.902,-0.833,3.41,1.397,2.874},
+{"Paint:87E74A",0.149,2.784,0.781,1.981,0.546,1.458},
+{"Paint:425DCF",-1.399,2.632,1.127,1.349,0.887,0.686},
+{"Neon:71FFBD",0,4,-0.006,5.878,3.842,5.853,{{"spin",0,1,0,0,0,0,0.061,0,0}}},
+{"Paint:F2CB82",-0.054,6.494,0,3.34,1.139,0.871,{{"spin",0,1,0,0,0,0,0.061,0,0}}},
+}
+M.train_mars = {
+{"Paint:282149",0,2.573,0,7.6,4.722,3.274},
+{"Paint:D74A30",0,2.568,0,7.156,5.136,2.862},
+{"Paint:FF833D",0,2.532,0,6.918,3.666,3.138},
+{"Paint:FFF6E5",-0.26,2.87,0,6.687,4.688,3.02},
+{"Neon:5FE8FF",-0.057,3.184,0,6.851,1.353,2.27},
+{"Paint:425DCF",-2.144,4.302,0,2.69,0.204,2.355},
+{"Paint:FFF6E5",1.015,6.087,0,2.59,2.063,0.93,{{"bob",0,1,0,2.117,5.249,0,0.168,0.626,0}}},
+{"Paint:87E74A",-0.204,4.905,0,1.303,1.431,1.024},
+{"Neon:71FFBD",-0.204,4.614,0.349,1.087,0.1,0.093},
+{"Glass:D8F2FF",-0.204,4.67,0,1.886,1.886,1.886},
+}
+M.ship_mars = {
+{"Paint:282149",0.741,1.7,0,6.882,3.399,1.917},
+{"Metal:FFB52E",0.408,2.461,0,6.58,4.755,4.22},
+{"Paint:D74A30",0.889,1.839,0,6.442,3.05,2.827},
+{"Neon:5FE8FF",1.165,1.664,0.338,6.216,2.977,1.526},
+{"Glass:D8F2FF",0.177,2.728,0,7.01,4.104,4.104},
+{"Paint:FF833D",-0.435,1.201,0,5.329,1.105,2.519},
+{"Paint:D74A30",-0.317,3.098,0,4.793,3.274,1.223,{{"swing",0,0,1,-0.403,1.622,0,0.049,0.27,0}}},
+{"Metal:FFB52E",-0.403,3.346,0,4.561,1.985,1.319,{{"swing",0,0,1,-0.403,1.622,0,0.049,0.27,0}}},
+{"Paint:282149",-0.403,3.218,0,3.249,2.839,1.341,{{"swing",0,0,1,-0.403,1.622,0,0.049,0.27,0}}},
+{"Neon:5FE8FF",-0.403,1.997,0,3.137,0.282,1.443,{{"swing",0,0,1,-0.403,1.622,0,0.049,0.27,0}}},
+{"Paint:FFF6E5",-0.403,2.673,0,3.817,2.267,1.923,{{"swing",0,0,1,-0.403,1.622,0,0.049,0.27,0}}},
+{"Paint:425DCF",-0.403,3.449,0.178,3.272,1.582,0.222,{{"swing",0,0,1,-0.403,1.622,0,0.049,0.27,0}}},
+}
+M.orrery_mars = {
+{"Paint:D74A30",0,1.308,0,4.304,2.617,4.526},
+{"Paint:FF833D",0,0.36,0,4.304,0.15,4.526},
+{"Paint:FFF6E5",0,1.744,0,5.401,2.252,2.709},
+{"Paint:282149",0,1.621,0,3.923,2.433,2.521},
+{"Paint:425DCF",0,1.876,0,5.286,0.203,1.825},
+{"Metal:FFB52E",0,4.48,0,5.6,4.071,5.929},
+{"Neon:5FE8FF",0,4.143,0,3.922,3.651,4.152},
+{"Paint:D74A30",0,4.664,0,2.672,2.672,2.672,{{"spin",0,1,0,0,4.664,0,0.069,0,0}}},
+{"Paint:FFF6E5",0,5.888,0,1.854,0.383,1.902,{{"spin",0,1,0,0,4.664,0,0.069,0,0}}},
+{"Paint:FF833D",-0.053,4.677,0.004,2.594,1.83,2.587,{{"spin",0,1,0,0,4.664,0,0.069,0,0}}},
+{"Paint:F2CB82",-0.106,4.758,-0.093,3.974,2.994,1.691,{{"spin",0.462,0.816,0.347,0,4.664,0,-0.122,0,0}}},
+{"Paint:FFF6E5",0.106,4.758,-0.093,5.47,4.05,2.18,{{"spin",-0.462,0.816,0.347,0,4.664,0,0.122,0,0}}},
+}
+M.genie_mars = {
+{"Paint:282149",0,0.166,0,3.075,0.332,3.075},
+{"Metal:FFB52E",0.006,1.773,0,7.6,3.106,3.224},
+{"Paint:8143C8",0.652,1.751,0,5.779,2.869,2.896},
+{"Neon:71FFBD",0.691,3.328,0,5.864,3.712,3.029},
+{"Paint:FFF6E5",0,5.174,0.189,4.189,2.302,1.739,{{"bob",0,1,0,0,5.857,0,0.19,0.471,0}}},
+{"Paint:87E74A",0,6.375,0,4.421,2.845,2.037,{{"bob",0,1,0,0,5.857,0,0.19,0.471,0}}},
+{"Paint:282149",0,6.046,0.885,1.518,0.775,0.312,{{"bob",0,1,0,0,5.857,0,0.19,0.471,0}}},
+{"Neon:71FFBD",0,6.088,0.299,3.816,3.018,1.129,{{"bob",0,1,0,0,5.857,0,0.19,0.471,0}}},
+{"Paint:8143C8",0,5.889,0,3.816,2.798,2.314,{{"bob",0,1,0,0,5.857,0,0.19,0.471,0}}},
+{"Glass:D8F2FF",0,6.256,0,3.65,3.65,3.594,{{"bob",0,1,0,0,5.857,0,0.19,0.471,0}}},
+{"Neon:71FFBD",0,7.04,0.107,4.786,1.172,4.591,{{"spin",0,1,0,0,0,0,0.087,0,0}}},
+}
+M.lotus_end = {
+{"Paint:191439",0,0.607,0,5.416,1.214,5.416},
+{"Metal:FFB52E",0,1.639,0,6.349,3.004,6.666},
+{"Neon:FFFFFF",0,2.819,0,6.472,4.503,6.805},
+{"Neon:5FE8FF",0,0.766,0,5.132,0.397,5.132},
+{"Gem:4786FA",0,2.092,0,5.999,2.368,6.278},
+{"Gem:55E6DB",0.01,2.507,-0.048,4.399,2.697,4.359},
+{"Paint:F4FAFF",0,2.563,0,2.992,2.538,2.992},
+{"Neon:FF6AD0",0,2.595,0,2.185,2.217,2.223},
+{"Metal:FFB52E",0,5.28,-0.336,3.289,3.473,0.471,{{"bob",0,1,0,0,5.117,0,0.261,0.38,0}}},
+{"Neon:FFFFFF",0,5.006,0.279,3.321,3.098,1.435,{{"bob",0,1,0,0,5.117,0,0.261,0.38,0}}},
+{"Metal:FFB52E",0,5.117,0,2.133,3.325,2.133,{{"bob",0,1,0,0,5.117,0,0.261,0.38,0},{"spin",0,1,0,0,5.117,0,0.13,0,0}}},
+{"Neon:5FE8FF",0,5.155,0,2.002,2.843,2.002,{{"bob",0,1,0,0,5.117,0,0.261,0.38,0},{"spin",0,1,0,0,5.117,0,0.13,0,0}}},
+}
+M.sword_end = {
+{"Gem:4786FA",0.027,2.686,0.056,5.709,5.444,3.617},
+{"Metal:FFB52E",0.041,4.257,0,5.172,8.213,3.777},
+{"Neon:5FE8FF",-0.193,4.212,0,4.967,7.95,3.271},
+{"Paint:F4FAFF",0.014,3.737,0,6.019,6.627,2.772},
+{"Paint:191439",0.088,4.411,0.135,1.621,6.021,1.531},
+{"Neon:FFFFFF",0.075,5.243,0.137,1.351,1.226,1.565},
+{"Neon:FFFFFF",0.376,5.431,0.799,0.475,0.399,0.14,{{"spin",0.179,0,0.984,0.112,5.243,0.618,-0.14,0,0}}},
+{"Metal:FFB52E",0.012,5.394,0.865,0.289,0.309,0.14,{{"spin",0.179,0,0.984,0.112,5.243,0.618,-0.14,0,0}}},
+{"Neon:FFFFFF",0,2.76,0,3.492,1.528,2.998,{{"spin",0,1,0,0,0,0,0.08,0,0}}},
+}
+M.carousel_end = {
+{"Paint:8144CF",0,2.507,0,6.712,5.015,6.712},
+{"Metal:FFB52E",0,3.771,0,7.172,7.243,7.172},
+{"Neon:FFFFFF",0,0.608,0.103,6.751,0.408,6.648},
+{"Neon:FF6AD0",0,2.764,0,7.349,4.72,7.349},
+{"Paint:8144CF",0,2.972,0,5.93,3.95,6.022,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+{"Metal:FFB52E",0,3.051,0,6.098,3.717,6.098,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+{"Paint:F4FAFF",0,3.011,0,5.587,2.211,5.587,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+{"Paint:191439",0,3.835,0,4.775,0.192,4.775,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+{"Neon:FF6AD0",0,2.595,0,5.675,1.271,5.675,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+{"Gem:FC599B",0,2.272,0,5.486,0.376,5.486,{{"spin",0,1,0,0,0,0,0.075,0,0}}},
+{"Paint:F4FAFF",0,5.974,0,6.75,1.937,6.75},
+{"Gem:FC599B",0,5.974,0,6.75,1.937,6.75},
+{"Neon:FFFFFF",0,7.517,0,1.177,1.765,0.215,{{"swing",0,1,0,0,7.517,0,0.6,0.42,0}}},
+}
+M.dragon_end = {
+{"Paint:191439",0,2.43,0,4.335,4.844,4.335},
+{"Metal:FFB52E",-0.068,3.165,0,4.658,6.351,4.522},
+{"Neon:FFFFFF",0,3.18,0,4.583,6.25,4.583},
+{"Neon:5FE8FF",0,2.228,0,4.798,4.345,4.234},
+{"Gem:55E6DB",-0.035,2.99,0.159,4.943,5.311,3.164},
+{"Paint:F4FAFF",0,3.197,0.226,3.048,5.3,3.667},
+{"Paint:F4FAFF",-2.395,2.965,-0.349,2.811,2.825,0.485,{{"flap",0,1,0,-1.051,2.397,-0.443,0.26,0.56,0}}},
+{"Metal:FFB52E",-2.452,2.848,-0.372,1.719,2.188,0.719,{{"flap",0,1,0,-1.051,2.397,-0.443,0.26,0.56,0}}},
+{"Paint:F4FAFF",2.395,2.965,-0.349,2.811,2.825,0.485,{{"flap",0,1,0,1.051,2.397,-0.443,0.26,0.56,0}}},
+{"Metal:FFB52E",2.452,2.848,-0.372,1.719,2.188,0.719,{{"flap",0,1,0,1.051,2.397,-0.443,0.26,0.56,0}}},
+{"Neon:FFFFFF",0.228,1.978,1.868,0.484,0.4,0.143,{{"spin",0,0,1,0,1.79,1.642,-0.14,0,0}}},
+{"Metal:FFB52E",-0.144,1.941,1.868,0.295,0.31,0.143,{{"spin",0,0,1,0,1.79,1.642,-0.14,0,0}}},
+}
+M.hourglass_end = {
+{"Paint:191439",0,3.543,0,5.453,7.086,4.074},
+{"Metal:FFB52E",0.157,3.543,0,6.582,6.991,4.491},
+{"Neon:FFFFFF",-0.205,3.543,0,6.034,6.683,4.596},
+{"Neon:5FE8FF",0,1.226,0,4.246,2.048,4.246},
+{"Glass:D8F2FF",0,3.543,0,3.054,5.633,3.054},
+{"Paint:F4FAFF",0,3.543,0,5.234,6.344,0.482},
+{"Gem:FC599B",0,3.543,0,5.005,5.309,0.702},
+{"Neon:FF6AD0",0,5.24,0,4.246,3.288,4.246},
+{"Neon:FFFFFF",0.037,3.543,0.019,2.821,1.829,2.633,{{"spin",0,1,0,0,3.543,0,0.09,0,0}}},
+}
+M.musicbox_end = {
+{"Metal:FFB52E",0,4.336,-0.298,7.274,8.39,6.636},
+{"Gem:FC599B",0,1.331,0,6.467,1.827,4.779},
+{"Paint:F4FAFF",0,4.92,-0.34,6.593,5.405,5.586},
+{"Paint:191439",0,4.177,-0.556,6.789,6.964,5.517},
+{"Neon:FFFFFF",0,4.087,-0.371,7.042,6.934,6.049},
+{"Neon:FF6AD0",0,4.944,-1.673,5.394,4.099,0.897},
+{"Paint:F4FAFF",0.11,4.621,0.443,3.362,3.666,1.765,{{"spin",0,1,0,0,2.864,0.443,0.092,0,0}}},
+{"Metal:FFB52E",0.386,4.811,0.395,3.971,3.706,2.302,{{"spin",0,1,0,0,2.864,0.443,0.092,0,0}}},
+{"Paint:191439",1.501,6.126,0.443,0.216,0.216,0.93,{{"spin",0,1,0,0,2.864,0.443,0.092,0,0}}},
+{"Neon:FF6AD0",-0.337,4.921,0.443,3.36,4.283,2.628,{{"spin",0,1,0,0,2.864,0.443,0.092,0,0}}},
+{"Gem:FC599B",-0.694,3.397,0.305,2.383,0.741,2.207,{{"spin",0,1,0,0,2.864,0.443,0.092,0,0}}},
+}
+M.crown_end = {
+{"Paint:8144CF",0,0.675,0,5.6,1.35,5.6},
+{"Metal:FFB52E",0,2.404,0,6.396,4.576,6.396},
+{"Gem:FC599B",0,1.691,0,7.376,2.594,7.376},
+{"Paint:F4FAFF",0,2.21,0,6.461,3.15,6.461},
+{"Gem:55E6DB",0,0.767,0,5.971,0.745,5.971},
+{"Paint:191439",0,2.234,0,7.259,2.062,7.259},
+{"Neon:FFFFFF",0,3.222,0,7.505,3.091,7.505},
+{"Neon:5FE8FF",0,1.854,0,5.144,1.015,5.144},
+{"Metal:FFB52E",0,4.4,0,3.51,0.117,3.51,{{"bob",0,1,0,0,4.4,0,0.207,0.38,0}}},
+{"Neon:FFFFFF",0,4.4,0,3.848,0.772,3.465,{{"bob",0,1,0,0,4.4,0,0.207,0.38,0}}},
+{"Neon:5FE8FF",0,4.4,0,2.604,0.37,2.459,{{"bob",0,1,0,0,4.4,0,0.207,0.38,0}}},
+}
+M.lighthouse_end = {
+{"Paint:F4FAFF",0,2.547,0.057,5.571,5.136,3.637},
+{"Metal:FFB52E",0,4.06,0,5.556,7.786,4.501},
+{"Neon:5FE8FF",-0.117,2.305,0.044,5.287,4.605,3.57},
+{"Gem:4786FA",0.249,4.173,-0.001,4.949,7.385,4.452},
+{"Paint:191439",0,3.987,0,2.926,2.386,2.926},
+{"Neon:FFFFFF",0,5.66,-0.07,2.835,5.437,2.694},
+{"Neon:FFFFFF",0.164,3.644,1.299,0.348,0.288,0.103,{{"spin",0,0,1,0,3.508,1.136,-0.14,0,0}}},
+{"Metal:FFB52E",-0.104,3.617,1.299,0.212,0.223,0.103,{{"spin",0,0,1,0,3.508,1.136,-0.14,0,0}}},
+{"Neon:FFFFFF",0,5.973,0,1.261,1.892,0.216,{{"spin",0,1,0,0,5.973,0,0.18,0,0}}},
+{"Neon:5FE8FF",0,5.973,0,0.201,1.682,1.121,{{"spin",0,1,0,0,5.973,0,0.18,0,0}}},
+{"Gem:55E6DB",0.183,3.142,-0.423,4.47,2.682,0.716},
+}
+M.butterfly_end = {
+{"Metal:FFB52E",0,2.889,0,3.077,5.779,3.077},
+{"Paint:191439",0,2.868,0,2.769,4.794,2.769},
+{"Neon:5FE8FF",0,1.608,0,3.044,2.206,2.893},
+{"Neon:FFFFFF",0,4.693,0.031,1.959,2.479,1.012},
+{"Metal:FFB52E",-1.953,4.08,-0.101,3.694,6.039,1.507,{{"flap",0,0.982,-0.189,-0.162,3.903,0,0.37,0.46,0}}},
+{"Neon:FF6AD0",-1.943,4.2,0.028,3.276,5.45,1.574,{{"flap",0,0.982,-0.189,-0.162,3.903,0,0.37,0.46,0}}},
+{"Neon:5FE8FF",-1.724,3.79,-0.082,2.893,5.049,1.53,{{"flap",0,0.982,-0.189,-0.162,3.903,0,0.37,0.46,0}}},
+{"Paint:191439",-1.875,5.455,-0.258,2.89,2.659,1.143,{{"flap",0,0.982,-0.189,-0.162,3.903,0,0.37,0.46,0}}},
+{"Neon:FFFFFF",-1.894,4.049,-0.105,2.524,3.115,1.333,{{"flap",0,0.982,-0.189,-0.162,3.903,0,0.37,0.46,0}}},
+{"Metal:FFB52E",1.953,4.08,-0.101,3.694,6.039,1.507,{{"flap",0,0.982,-0.189,0.162,3.903,0,0.37,0.46,0}}},
+{"Neon:FF6AD0",1.943,4.2,0.028,3.276,5.45,1.574,{{"flap",0,0.982,-0.189,0.162,3.903,0,0.37,0.46,0}}},
+{"Neon:5FE8FF",1.724,3.79,-0.082,2.893,5.049,1.53,{{"flap",0,0.982,-0.189,0.162,3.903,0,0.37,0.46,0}}},
+{"Paint:191439",1.875,5.455,-0.258,2.89,2.659,1.143,{{"flap",0,0.982,-0.189,0.162,3.903,0,0.37,0.46,0}}},
+{"Neon:FFFFFF",1.894,4.049,-0.105,2.524,3.115,1.333,{{"flap",0,0.982,-0.189,0.162,3.903,0,0.37,0.46,0}}},
+}
+M.balloon_end = {
+{"Gem:4786FA",0,4.366,0,4.493,4.802,4.493,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Metal:FFB52E",0,3.767,0,6.898,7.071,5.196,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Gem:55E6DB",0,3.09,0,7.367,5.014,5.528,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Neon:5FE8FF",0,5.596,0,3.599,4.356,4.156,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Paint:F4FAFF",0,4.186,0,7.6,5.162,4.493,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Neon:FFFFFF",0,3.235,0,3.931,5.303,5.3,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Paint:191439",0,3.229,0,1.873,5.981,5.321,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0}}},
+{"Neon:FFFFFF",0,1.523,0,0.576,0.863,0.131,{{"bob",0,1,0,0,4.517,0,0.181,0.28,0},{"spin",0,1,0,0,1.523,0,0.176,0,0}}},
+}
+M.mask_end = {
+{"Metal:FFB52E",0,1.726,0,3.198,3.451,3.198},
+{"Paint:8144CF",0,0.666,0,2.878,0.484,2.878},
+{"Gem:FC599B",0,0.605,0,3.116,0.303,2.98},
+{"Metal:FFB52E",0,4.382,0.154,7.28,5.148,1.535,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Paint:191439",-1.053,3.763,-0.061,3.315,2.96,1.357,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Gem:FC599B",0.317,4.208,0.161,3.593,4.977,1.754,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Neon:5FE8FF",0,4.028,-0.043,6.449,4.616,0.73,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Paint:8144CF",0,5.214,-0.495,5.153,1.617,0.387,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Neon:FF6AD0",0,5.236,-0.242,4.761,1.058,0.301,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Gem:4786FA",0,4.791,-0.495,6.933,0.844,0.331,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Paint:F4FAFF",1.305,3.763,-0.131,2.812,2.96,1.217,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Neon:FFFFFF",0,4.934,0.445,0.96,2.011,0.42,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0}}},
+{"Neon:FFFFFF",0.178,4.555,0.679,0.378,0.312,0.111,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0},{"spin",0,0,1,0,4.408,0.502,-0.14,0,0}}},
+{"Metal:FFB52E",-0.112,4.526,0.679,0.23,0.242,0.111,{{"swing",0,1,0,0,3.429,-0.38,0.247,0.219,0},{"spin",0,0,1,0,4.408,0.502,-0.14,0,0}}},
+}
+M.world_end = {
+{"Gem:4786FA",0,2.35,0,6.368,4.699,6.368},
+{"Metal:FFB52E",0,3.871,0,6.591,7.43,6.591},
+{"Neon:FFFFFF",0,0.934,0.099,6.446,0.613,6.348},
+{"Gem:55E6DB",0,2.541,-0.099,6.446,4.951,6.348},
+{"Glass:D8F2FF",0,4.264,0,7.6,7.6,7.6},
+{"Neon:5FE8FF",0.083,2.298,-0.405,5.47,3.795,2.103},
+{"Paint:F4FAFF",0,4.71,0.317,6.193,4.973,4.604},
+{"Paint:191439",0.689,3.099,1.441,1.731,1.376,1.123},
+{"Neon:FFFFFF",0.774,5.847,-0.707,1.329,1.993,0.237,{{"spin",0,1,0,0.774,5.847,-0.707,0.144,0,0}}},
+{"Neon:FF6AD0",-0.363,3.913,-0.159,5.414,1.86,0.766},
+{"Neon:FF6AD0",0.368,4.475,0.186,6.164,5.579,6.695,{{"spin",0,1,0,0,4.264,0,0.065,0,0}}},
+{"Neon:FFFFFF",0,4.221,-0.186,7.005,5.915,6.695,{{"spin",0,1,0,0,4.264,0,0.065,0,0}}},
+}
+M.train_end = {
+{"Paint:F4FAFF",-0.013,2.163,-0.003,7.312,4.271,3.913},
+{"Metal:FFB52E",0,2.546,0.006,7.6,4.743,4.219},
+{"Paint:191439",0.024,3.063,0,6.82,3.709,3.521},
+{"Gem:4786FA",0.015,2.993,0.016,6.213,2.614,3.359},
+{"Neon:FFFFFF",0.095,2.885,-0.164,6.696,1.64,3.263},
+{"Gem:55E6DB",1.565,2.173,0.49,2.067,0.505,2.479},
+{"Metal:FFB52E",0.243,1.128,0.061,5.457,0.289,4.133,{{"bob",0,1,0,0,0,0,0.172,0.86,0}}},
+{"Paint:8144CF",0.005,2.72,-0.052,6.75,4.775,4},
+{"Neon:FFFFFF",3.373,2.937,0.588,0.15,0.434,0.51,{{"spin",0.97,0,0.243,3.075,2.733,0.769,-0.14,0,0}}},
+{"Metal:FFB52E",3.275,2.897,0.98,0.15,0.337,0.311,{{"spin",0.97,0,0.243,3.075,2.733,0.769,-0.14,0,0}}},
+{"Neon:5FE8FF",0.103,1.26,0.038,6.39,1.666,3.941},
+{"Neon:FFFFFF",0.512,6.06,0.119,3.269,2.185,0.931,{{"bob",0,1,0,1.926,5.296,0.481,0.112,0.53,0}}},
+{"Neon:FF6AD0",1.056,5.973,0.26,1.967,1.594,0.606,{{"bob",0,1,0,1.926,5.296,0.481,0.112,0.53,0}}},
+}
+M.ship_end = {
+{"Glass:D8F2FF",-0.154,2.255,-0.136,6.792,3.59,4.292},
+{"Metal:FFB52E",0.306,2.069,-0.118,7.34,4.113,4.397},
+{"Paint:8144CF",3.359,2.255,0.6,0.878,1.094,1.129},
+{"Paint:191439",0.624,1.485,0.109,6.509,2.521,2.03},
+{"Neon:FFFFFF",3.824,2.255,0.643,0.179,0.778,0.772},
+{"Gem:4786FA",-0.498,1.851,-0.084,4.622,2.053,1.888,{{"swing",-0.166,0,0.986,-0.576,1.383,-0.097,0.058,0.274,0}}},
+{"Metal:FFB52E",-0.483,2.427,-0.076,4.48,2.692,1.953,{{"swing",-0.166,0,0.986,-0.576,1.383,-0.097,0.058,0.274,0}}},
+{"Neon:FFFFFF",-0.576,2.203,-0.097,2.686,2.103,1.913,{{"swing",-0.166,0,0.986,-0.576,1.383,-0.097,0.058,0.274,0}}},
+{"Paint:F4FAFF",-0.599,2.246,-0.089,3.502,1.32,1.045,{{"swing",-0.166,0,0.986,-0.576,1.383,-0.097,0.058,0.274,0}}},
+{"Neon:FF6AD0",-0.861,3.421,-0.145,3.058,0.871,0.572,{{"swing",-0.166,0,0.986,-0.576,1.383,-0.097,0.058,0.274,0}}},
+{"Gem:FC599B",-0.605,2.445,-0.086,1.344,1.693,0.809,{{"swing",-0.166,0,0.986,-0.576,1.383,-0.097,0.058,0.274,0}}},
+{"Neon:5FE8FF",-0.754,0.7,-0.131,4.822,0.912,2.409},
+{"Paint:F4FAFF",-0.845,0.912,-0.13,4.324,0.459,0.977},
+}
+M.orrery_end = {
+{"Metal:FFB52E",0.102,3.269,0,5.417,6.537,3.508},
+{"Paint:191439",0,2.6,0,3.157,4.379,3.157},
+{"Neon:FF6AD0",0,2.757,0,3.38,4.635,3.248},
+{"Neon:FFFFFF",-0.047,3.826,-0.133,5.16,5.253,0.699},
+{"Neon:FFFFFF",0,3.826,0,1.386,1.386,2.147,{{"spin",0,0,1,0,3.826,0,0.047,0,0}}},
+{"Neon:FF6AD0",0,3.826,0,1.762,1.762,2.161,{{"spin",0,0,1,0,3.826,0,0.047,0,0}}},
+{"Metal:FFB52E",-0.106,3.748,0,3.438,1.634,3.414,{{"spin",-0.361,0.933,0,0,3.826,0,0.19,0,0}}},
+{"Gem:55E6DB",-1.433,3.272,0.645,0.624,0.638,0.628,{{"spin",-0.361,0.933,0,0,3.826,0,0.19,0,0}}},
+{"Neon:5FE8FF",0,3.826,0,3.984,2.994,4.803,{{"spin",0.579,0.795,0.181,0,3.826,0,-0.109,0,0}}},
+{"Gem:FC599B",1.663,2.391,0.976,0.735,0.74,0.741,{{"spin",0.579,0.795,0.181,0,3.826,0,-0.109,0,0}}},
+{"Metal:FFB52E",0.127,3.709,0,3.946,3.472,4.13,{{"spin",0.579,0.795,0.181,0,3.826,0,-0.109,0,0}}},
+{"Metal:FFB52E",0.18,3.975,0,5.182,5.088,6.018,{{"spin",-0.668,0.671,0.322,0,3.826,0,0.061,0,0}}},
+{"Gem:4786FA",2.229,6.039,0.01,0.834,0.834,0.834,{{"spin",-0.668,0.671,0.322,0,3.826,0,0.061,0,0}}},
+}
+M.genie_end = {
+{"Paint:8144CF",0,1.297,0,4.015,2.595,4.015},
+{"Metal:FFB52E",0.386,1.619,0,7.362,3.099,4.267},
+{"Neon:FFFFFF",0,1.884,0,4.361,0.343,4.361},
+{"Neon:5FE8FF",0,1.884,0,4.331,0.343,4.331},
+{"Gem:FC599B",0,3.156,0,0.455,0.763,0.455},
+{"Gem:55E6DB",1.317,5.237,0.309,5.624,5.013,2.738,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0}}},
+{"Neon:FFFFFF",1.219,5.417,0.644,5.465,4.765,1.976,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0}}},
+{"Metal:FFB52E",0.914,6.624,0.182,4.383,2.681,3.065,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0}}},
+{"Paint:191439",0.725,7.039,1.314,1.463,1.728,0.614,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0}}},
+{"Paint:F4FAFF",0.935,6.474,0.2,2.955,3.295,2.975,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0}}},
+{"Neon:FF6AD0",1.347,6.498,0.2,3.901,1.812,0.921,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0}}},
+{"Neon:FFFFFF",0.809,7.523,1.607,0.308,0.259,0.091,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0},{"spin",-0.178,0,0.984,0.69,7.402,1.437,-0.14,0,0}}},
+{"Metal:FFB52E",0.572,7.499,1.565,0.188,0.201,0.091,{{"swing",-0.178,0,0.984,3.639,2.775,0.658,0.064,0.324,0},{"spin",-0.178,0,0.984,0.69,7.402,1.437,-0.14,0,0}}},
+}
 M.pedestal_plain = {
 {"Paint:F6EFE6",0,0.85,0,7.4,1.7,7.4},
 {"Metal:FFB52E",0,0.94,0,7.58,1.476,7.58},
@@ -4264,6 +5267,60 @@ M.era_atlantis = {
 {"Neon:E98AFF",8,39.543,-5,7.314,3.909,7.36,{{"bob",0,1,0,8,38,-5,1.25,0.21,8}}},
 {"Neon:5FE8FF",8.372,35.243,-4.963,7.188,6.585,4.852,{{"bob",0,1,0,8,38,-5,1.25,0.21,8}}},
 }
+M.era_neon = {
+{"Paint:374CD8",0.087,22.5,0.04,57.355,45,34.995},
+{"Neon:18F9FF",0,26.5,0,58,51,34.92},
+{"Paint:222365",0.452,24,0,57.369,46,36.1},
+{"Neon:FF29AC",2.32,26.9,0,53.604,51.8,35.4},
+{"Neon:FFEB32",0.435,23.031,-0.028,56.442,44.063,23.999},
+{"Paint:884AE5",0,17.5,0,32.649,33,33.418},
+{"Paint:F4FAFF",0.011,12.9,-0.001,26.386,3.98,37.749,{{"spin",0,1,0,0,0,0,0.049,0,0}}},
+{"Paint:374CD8",0.011,13.1,-0.001,26.021,1.909,37.904,{{"spin",0,1,0,0,0,0,0.049,0,0}}},
+{"Neon:18F9FF",0.011,13.15,-0.001,25.401,1,37.715,{{"spin",0,1,0,0,0,0,0.049,0,0}}},
+{"Neon:FFEB32",-1.514,30.5,-1.765,47.182,17.969,33.884,{{"bob",0,1,0,0,0,0,1.3,0.28,0}}},
+{"Neon:FF29AC",-1.552,30.365,-0.75,53.387,16.762,35.374,{{"bob",0,1,0,0,0,0,1.3,0.28,0}}},
+{"Paint:374CD8",-1.514,31.286,-2.233,43.094,18.045,31.21,{{"bob",0,1,0,0,0,0,1.3,0.28,0}}},
+{"Neon:18F9FF",24,30,-2,10.7,8.666,10.7,{{"bob",0,1,0,24,30,-2,0.7,0.34,0}}},
+{"Neon:FF29AC",24,30,-2,13.938,9.038,14.976,{{"bob",0,1,0,24,30,-2,0.7,0.34,0}}},
+}
+M.era_robot = {
+{"Paint:18A8F6",-0.268,18.29,0.04,56.645,36.579,34.995},
+{"Paint:293459",0,22.047,0.141,53.414,42.894,28.761},
+{"Gem:F1FCFF",-0.423,20.87,0.963,48.272,39.272,24.925},
+{"Paint:FF651A",0,24.782,-0.609,50.3,42.913,28.219},
+{"Neon:5FE8FF",-8.116,20.548,9.492,27.393,28.005,7.951},
+{"Neon:72FF30",0,11.497,-2.5,50.363,16.351,21.363},
+{"Paint:18A8F6",-12,9,9,12.318,12.318,1.8,{{"spin",0,0,1,-12,9,9,-0.08,0,0}}},
+{"Paint:FF651A",12,9,9,12.318,12.318,1.8,{{"spin",0,0,1,12,9,9,0.08,0,0}}},
+}
+M.era_mars = {
+{"Paint:C64825",-0.277,21.5,0.04,57.627,43,34.995},
+{"Paint:FF9656",-0.515,15.2,0.161,57.687,29.2,32.87},
+{"Paint:FFD18C",-0.209,12.132,-0.068,54.727,21.895,31.044},
+{"Paint:8045CD",-19,40,-7.871,11.818,12,12.585,{{"bob",0,1,0,-19,40,-8,1,0.09,-19}}},
+{"Paint:FFD18C",-6,46,-9.925,6.894,7,7.341,{{"bob",0,1,0,-6,46,-10,1,0.09,-6}}},
+{"Paint:F4FAFF",0,21.93,-0.377,43.44,40.14,30.204},
+{"Paint:8045CD",-0.437,18.884,-0.424,39.874,29.218,30.467},
+{"Neon:5FE8FF",0,18.463,-1.6,49.606,26.989,21.307},
+{"Paint:099755",-4.638,12.287,-0.112,28.968,13.293,24.468},
+{"Glass:79EBFF",-4.71,11.1,-0.04,29.449,10.5,24.949},
+{"Paint:79E736",-3.469,12.902,2.317,24.281,13.177,22.071},
+{"Paint:302960",0,14.83,3.867,49.544,22.84,23.682},
+}
+M.era_end = {
+{"Paint:F4FAFF",0.347,26.82,1.019,59.06,53.64,29.504},
+{"Metal:FFB52E",0,23.894,1.122,59.048,47.129,29.476},
+{"Paint:6650CA",0,14.54,0.839,57.68,13.45,28.251},
+{"Gem:60DFFF",-0.399,20.003,-0.114,52.505,39.347,24.141},
+{"Neon:FFD04A",0.432,32.245,2.839,54.406,42.851,19.262},
+{"Glass:96F8FF",0,14.72,10,5.312,7.72,5.312},
+{"Paint:252C79",0.508,28.107,3.274,35.23,36.244,19.891},
+{"Neon:FFD04A",1.328,33.374,-3.215,6.071,9.785,9.162,{{"spin",0,0.09,0.996,0,31,-3,-0.018,0,0}}},
+{"Neon:FFD04A",-3.282,33.557,-3.233,10.718,9.778,11.238,{{"spin",0,0.09,0.996,0,31,-3,-0.074,0,0}}},
+{"Neon:FF86D9",-0.003,36.142,-11.056,58.096,24.741,9.348,{{"bob",0,1,0,0,0,0,1.15,0.105,0}}},
+{"Neon:B092FF",-0.005,38.935,-11.049,58.089,24.73,9.369,{{"bob",0,1,0,0,0,0,1.15,0.105,0.8}}},
+{"Neon:53FFDF",-0.008,41.803,-11.014,58.077,24.874,9.46,{{"bob",0,1,0,0,0,0,1.15,0.105,1.6}}},
+}
 M.land_isle = {
 {"Era:7CCB42",0.2,-6.934,0.115,261.157,13.868,261.924},
 {"Paint:9986AA",0.198,-38.507,0.114,258.545,63.223,259.304},
@@ -4611,6 +5668,130 @@ M.pal_salamander = {
 {"Paint:20183C",0,1.583,1.488,1.97,1.253,0.443},
 {"Neon:FF6923",0.89,1.69,-1.688,2.462,3.153,1.421,{{"swing",0,1,0,0,0.611,-1.16,0.155,1.1,0}}},
 {"Neon:FFD04A",1.547,2.146,-2.01,0.542,1.051,1.156,{{"swing",0,1,0,0,0.611,-1.16,0.155,1.1,0}}},
+}
+M.pal_hologato = {
+{"Paint:9160F4",-0.014,1.687,0.117,2.319,3.313,1.803},
+{"Neon:5FE8FF",0,1.739,0.176,2.702,2.988,1.991},
+{"Paint:20183C",0,2.292,0.289,2.631,1.822,1.736},
+{"Neon:FF49C6",0,1.543,0.137,2.568,3.086,1.882},
+{"Neon:5FE8FF",0.89,0.677,-0.97,1.93,0.989,0.945,{{"swing",0,1,0,0,0.652,-0.54,0.265,1.21,0}}},
+{"Neon:FF49C6",1.712,1.146,-1.148,0.612,0.6,0.215,{{"swing",0,1,0,0,0.652,-0.54,0.265,1.21,0}}},
+}
+M.pal_boltpup = {
+{"Paint:2677E9",0,1.571,-0.207,3.327,2.564,1.51},
+{"Paint:F4FAFF",-0.008,1.372,0.091,2.795,2.743,2.174},
+{"Paint:20183C",0,1.713,0.17,1.938,3.047,2.129},
+{"Paint:FFB52E",0,1.338,0.317,3.583,2.382,1.596},
+{"Neon:64FF87",0,2.585,0.22,1.378,1.632,1.593},
+{"Paint:FFB52E",0,1.292,-1.332,0.423,1.12,0.899,{{"swing",0,0,1,0,0.833,-0.912,0.524,1.79,0}}},
+}
+M.pal_martian = {
+{"Paint:20183C",0,1.318,0.052,1.984,2.636,2.088},
+{"Paint:FF6043",0,1.724,0,2.294,2.867,2.294},
+{"Paint:F4FAFF",0,1.42,0,2.3,2.535,2.3},
+{"Paint:F4FAFF",0,1.087,0,3.412,0.529,0.288,{{"flap",1,0,0,0,1.083,0,0.38,1.54,0}}},
+{"Glass:D8F2FF",0,2.072,0,2.712,2.712,2.712},
+{"Paint:ADF654",0,1.999,0.077,2.154,2.136,1.627},
+}
+M.pal_eternal = {
+{"Paint:F4FAFF",0,1.536,0.135,4.139,3.071,3.085},
+{"Paint:20183C",0,2.383,1.539,1.155,0.541,0.282},
+{"Metal:FFB52E",0,1.922,0.725,4.403,3.041,2.72},
+{"Neon:5FE8FF",0,1.436,-0.12,4.34,2.298,2.861},
+{"Neon:FF6AD0",0,1.549,-0.976,4.644,2.298,1.475},
+{"Paint:F4FAFF",0,1.313,-1.56,1.523,1.369,1.205,{{"swing",1,0,0,0,0.725,-1.02,0.164,0.711,0}}},
+}
+M.ahead_a = {
+{"Glass:50CCFF",0,0,0,83.08,83.08,6.08},
+{"Metal:F3FBFF",0,0,0,83.98,83.98,7.2},
+{"Neon:5FE8FF",0,0,0,82.2,82.2,8},
+}
+M.ahead_b = {
+{"Paint:3476E8",0,0,0,67.2,67.2,2.4},
+{"Gem:12E5FF",0,0,0,68.664,68.664,5.9},
+}
+M.ahead_c = {
+{"Paint:7044C9",0,0,0,59.86,59.86,3.12},
+{"Neon:FF309F",0,0,0,60.311,60.311,3.79},
+}
+M.ahead_disc = {
+{"Paint:091550",0,0,0,55,55,1},
+{"Paint:133BA2",0,0,0,43,43,1.12},
+{"Paint:007CD8",0,0,0,31,31,1.24},
+{"Paint:20D7EF",0,0,0,19,19,1.36},
+}
+M.ahead_swirl = {
+{"Neon:5FE8FF",2.308,-1.594,0.077,47.186,45.742,3.501},
+{"Neon:FF309F",-3.049,-0.651,0,43.36,45.227,2.64},
+{"Neon:FFFFFF",0.078,-3.343,0,48.323,46.068,4.325},
+}
+M.grow_neon = {
+{"Metal:F3FBFF",-0.462,5.997,0.396,9.576,11.994,9.357},
+{"Neon:FF309F",0.567,6.216,-0.31,7.164,11.627,7.402},
+{"Paint:7044C9",-0.462,7.504,0.396,9.399,13.107,9.18},
+{"Neon:5FE8FF",-0.724,7.331,0.396,8.699,12.678,9.003},
+{"Neon:FFFFFF",-0.462,11.374,0.396,9.373,7.293,9.153},
+}
+M.grow_robot = {
+{"Metal:F3FBFF",-0.157,6.181,0.364,8.457,12.363,7.6},
+{"Paint:3476E8",-0.115,6.253,0.406,8.576,11.7,7.948},
+{"Metal:FFB52E",-0.198,7.451,-1.097,10.642,12.79,6.297},
+{"Paint:FF7928",2.013,9.464,0.956,5.566,3.872,6.081},
+}
+M.grow_mars = {
+{"Paint:FF7928",0,0.86,0,8.9,1.72,8.9},
+{"Metal:F3FBFF",0,7.146,0,9.36,11.537,9.36},
+{"Neon:5FE8FF",0,6.95,0,8.72,12.8,8.72},
+{"Glass:91E8FF",0,7.19,0,8.94,11,8.94},
+{"Paint:13C99F",0,5.978,0,6.527,8.725,6.527},
+{"Neon:FFD04A",0,6.625,0,7.365,9.13,7.365},
+{"Neon:FF309F",0,7.839,0,6.368,6.52,6.368},
+}
+M.grow_end = {
+{"Metal:F3FBFF",0,6.635,0,5.1,13.27,5.1},
+{"Metal:FFB52E",0.313,7.786,-0.297,9.198,14.767,9.953},
+{"Paint:F4FAFF",0.327,9.847,-0.257,9.554,9.098,10.347},
+{"Gem:12E5FF",0.269,7.335,-0.409,6.196,6.539,6.943},
+}
+M.nook_neon = {
+{"Paint:7044C9",0,2.833,0,8.18,5.665,4.26},
+{"Neon:5FE8FF",0,4.162,0.132,7.36,7.575,3.755},
+{"Neon:FF309F",0,4.167,0,8.27,4.525,4.32},
+{"Metal:F3FBFF",0,2.34,0,7.59,0.18,3.85},
+{"Metal:FFB52E",0,4.49,1.26,6.58,1.63,0.58},
+{"Neon:FFD04A",0,3.952,0,7.044,6.315,3.729},
+{"Paint:F4FAFF",0,5.169,0.459,4.788,4.55,1.749},
+{"Paint:FF7928",0.326,3.293,0.607,4.027,1.02,0.229},
+{"Neon:FF6AD0",0,3.06,0.073,5.24,4.531,3.874},
+{"Paint:231C52",0,6.46,0,2.64,2.64,0.46},
+}
+M.nook_robot = {
+{"Paint:3476E8",0,3.155,0,7.18,6.31,3},
+{"Metal:F3FBFF",0,3.259,0,6.9,5.988,3.17},
+{"Paint:FF7928",-0.295,2.875,0,6.94,4.71,3.35},
+{"Metal:FFB52E",0,2.12,0,7.94,0.46,3.68},
+{"Paint:231C52",-0.363,4.72,0.908,2.463,1.46,0.724},
+{"Neon:5FE8FF",-0.333,4.731,1.096,1.451,0.829,0.416},
+{"Neon:FF309F",-0.51,6.36,0,0.486,0.5,0.491},
+}
+M.nook_mars = {
+{"Paint:FF7928",0,2.728,0,5.92,4.436,4.84},
+{"Metal:F3FBFF",0,3.022,0,5.7,5.485,5.3},
+{"Paint:231C52",0,0.93,0,5.49,1.86,5.86},
+{"Paint:3476E8",0,2.565,0,9.793,5.22,5.95},
+{"Neon:FF309F",0,3.745,-1.86,3,4.63,1.24},
+{"Neon:5FE8FF",0,3.218,1.964,3,3.576,1.033},
+{"Metal:FFB52E",0,2.84,-0.21,10.143,1.48,3.748},
+}
+M.nook_end = {
+{"Metal:F3FBFF",0,4.28,-0.285,6.82,8.56,1.85},
+{"Metal:FFB52E",0,4.318,-0.035,7.96,8.152,2.749},
+{"Paint:F4FAFF",0,2.352,-0.022,7.93,1.975,2.695},
+{"Gem:12E5FF",0,6.14,-0.94,6.368,6.368,0.68},
+}
+M.icon_way = {
+{"Metal:FFB52E",-0.441,0,0,1.3,1.765,0.659},
+{"Paint:F4FAFF",0.439,0,0,1.3,1.765,0.659},
 }
 
 return Meshes

@@ -124,7 +124,7 @@ local function flight(throw: Net.Throw, start: CFrame)
 	local color = Color3.fromHex(Config.eras[throw.era].color)
 	Sound.play("zoom", 1.1)
 	Overlay.bars(true)
-	Effects.tintRift(color, 7)
+	Effects.tintRift(color, 7, Rules.isAhead(throw.era))
 	local slowed, dived = false, false
 	Effects.fly(throw, function(position, direction, progress)
 		local slow = smooth((progress - 0.38) / 0.22) * (1 - smooth((progress - 0.74) / 0.12))
@@ -132,7 +132,7 @@ local function flight(throw: Net.Throw, start: CFrame)
 		local heading = CFrame.lookAt(position, position + direction)
 		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - 0.85 * slow, 0)
 		local eye = (heading * orbit * CFrame.new(0, 3.5 - 1.5 * slow, 15 - 3 * slow + 6 * dive)).Position
-		local look = position:Lerp(Effects.core.Position, 0.25 - 0.15 * slow + 0.4 * dive)
+		local look = position:Lerp(Effects.target(throw.era).Position, 0.25 - 0.15 * slow + 0.4 * dive)
 		local roll = CFrame.Angles(0, 0, 0.22 * slow - 0.5 * dive)
 		local chase = CFrame.lookAt(eye, look) * roll
 		shoot(

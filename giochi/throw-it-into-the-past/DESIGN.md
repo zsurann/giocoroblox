@@ -4,7 +4,7 @@
 
 **Ciclo di 30 secondi:** scegli un oggetto → tocchi THROW e resta in scena solo la mira → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, attraversa le epoche mentre prendo al volo le sfere del tempo → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
 
-**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 11 epoche = 176 scoperte. I posti vuoti sono sempre in vista.
+**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 scoperte. I posti vuoti sono sempre in vista.
 
 **Obiettivo di sessione:** raggiungere l'epoca successiva (il tasto +REACH dice quanti livelli mancano), chiudere una serie d'epoca, finire le 3 missioni di oggi.
 
@@ -39,7 +39,7 @@
 
 - Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT +2 gittata a ogni nuovo inizio; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
-- Ritmo simulato (giocatore bravo: museo intero in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi. Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
+- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi. Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
 
 ## Museo a piani
 
@@ -99,11 +99,20 @@ In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti
 - Il server accetta una scheggia solo se esiste, l'epoca è aperta e il personaggio è entro 30 stud. L'isola la costruisce ogni client per sé: gli altri giocatori nella stessa epoca si vedono.
 - Chi cade torna all'arrivo. HOME, B o il cancello riportano sulla propria pedana. Con meno movimento (accessibilità) la camera non trema, come nel resto del gioco.
 
+## Il Futuro (E4)
+
+- Sopra il Portale del Tempo ne galleggia un altro, più piccolo, ciano e magenta: gira al contrario. Finché non lo si apre dorme, grigio e lento.
+- Dalla prima rinascita compare il tasto PAST / FUTURE (T, levetta sinistra premuta, o tocco): decide da che Portale si lancia. +REACH compra la gittata di quella parte; il primo livello del futuro è l'apertura ($8B), poi x2.4 a livello, 38 livelli (`Config.leap`).
+- Quattro epoche: Città al neon (tra 50 anni), Era dei robot (200), Colonia su Marte (2.000), Fine del Tempo (da 1 milione a 1.000 miliardi). Le loro scene galleggiano in cielo attorno alla piazza.
+- Il viaggio corre sullo stesso binario dopo un vuoto, e ogni epoca vale doppio in durata e in sfere. L'epoca fortunata del giorno resta tra quelle del passato.
+- La rinascita richiude il Portale: riaprirlo è più veloce ogni volta. Il server decide: un lancio dal Portale chiuso o un acquisto prima della rinascita non fanno nulla.
+- Ritmo (simulato, giocatore bravo): Portale aperto a 34 minuti, Marte a 2 ore, museo intero (240 reperti) in meno di 4 ore.
+
 ## Compagni del tempo (G3)
 
-- Chi trova le cinque schegge di un'epoca riceve per sempre la sua creatura. Undici: Tick-Tock (topolino, soldi), Captain Beak (pappagallo, regali dei visitatori), Sakura (volpina, fortuna), Pebble (draghetto, soldi), Rune (corvo, fortuna), Goldie (scarabeo, soldi), Bubbles (cavalluccio marino, soldi), Snowball (mammut, regali), Chomp (dinosauro, fortuna), Ember (salamandra, soldi), Nebula (balenottera di stelle, fortuna).
+- Chi trova le cinque schegge di un'epoca riceve per sempre la sua creatura. Quindici: Tick-Tock (topolino, soldi), Captain Beak (pappagallo, regali dei visitatori), Sakura (volpina, fortuna), Pebble (draghetto, soldi), Rune (corvo, fortuna), Goldie (scarabeo, soldi), Bubbles (cavalluccio marino, soldi), Snowball (mammut, regali), Chomp (dinosauro, fortuna), Ember (salamandra, soldi), Nebula (balenottera di stelle, fortuna), Pixel (gattino olografico, soldi), Bolt (cagnolino robot, regali), Zip (marziano, fortuna), Eternity (cigno di porcellana, fortuna).
 - Uno alla volta segue il giocatore, sulla mappa e nelle epoche; si sceglie in SETTINGS > PALS. Tutti lo vedono.
-- Crescono fino al livello 10: un lancio è un passo, un PERFECT due, e il livello N ne chiede 15 x N (675 in tutto). A ogni livello il bonus sale, la creatura diventa più grande e fa festa. Dal livello 1 al 10: soldi da +5% a +42%, fortuna da +4% a +33%, regali da +25% a +140%. La fortuna è scritta nella pagina delle probabilità.
+- Crescono fino al livello 10: un lancio è un passo, un PERFECT due, e il livello N ne chiede 15 x N (675 in tutto). A ogni livello il bonus sale, la creatura diventa più grande e fa festa. Dal livello 1 al 10: soldi da +5% a +42%, fortuna da +4% a +52%, regali da +25% a +210%. La fortuna è scritta nella pagina delle probabilità.
 
 ## Treno del Tempo (W3)
 

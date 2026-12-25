@@ -536,10 +536,10 @@ function Visit.go(era: number)
 		-- ai piedi del Portale: la luce lo solleva a spirale, sempre più in fretta, fin dentro
 		Overlay.flash(WHITE, 0.4)
 		Overlay.bars(true)
-		Effects.tintRift(color, 7)
+		Effects.tintRift(color, 7, Rules.isAhead(era))
 		Sound.play("riser", 0.8)
 		local foot = turn * CFrame.new(0, 11 + tall, 34)
-		local core = Effects.core.Position
+		local core = Effects.target(era).Position
 		Effects.shockwave(foot * CFrame.new(0, -tall, 0), color, 18, 0.8)
 		Effects.animate(2.1, function(progress, time)
 			local up = Cinematic.smooth(progress) ^ 1.7
@@ -552,7 +552,7 @@ function Visit.go(era: number)
 			Cinematic.shoot(CFrame.lookAt(eye.Position, spot:Lerp(core, 0.25)), 62 + 22 * up)
 			Effects.shake = math.max(Effects.shake, up * 0.5)
 		end)
-		Effects.swallow(color)
+		Effects.swallow(color, era)
 		Sound.play("boom")
 		Sound.buzz("boom")
 		Overlay.flash(WHITE, 0.6)
@@ -577,8 +577,8 @@ function Visit.go(era: number)
 			luck = 1,
 		}
 		banner.TextColor3, row.Visible, exit.Visible, hud.Visible = WHITE, false, false, true
-		Trip.run(throw, 2 + 0.4 * era, Cinematic.shoot, function(now, years)
-			banner.Text = if years == 1 then "1 YEAR AGO" else `{EconomyMath.formatNumber(years)} YEARS AGO`
+		Trip.run(throw, 2 + 0.4 * Rules.far(era), Cinematic.shoot, function(now, years)
+			banner.Text = `{EconomyMath.formatNumber(years)} YEAR{if years == 1 then "" else "S"} {Rules.side(era)}`
 			banner.TextColor3 = Color3.fromHex(Config.eras[now].color):Lerp(WHITE, 0.4)
 		end, double(character))
 		while not made and coroutine.status(raising) ~= "dead" do
@@ -687,7 +687,7 @@ function Visit.open()
 	end
 	local panel, close = Ui.panel("VisitPanel", "TIME TRAVEL", Ui.PURPLE, "icon_lift", "🌀")
 	local note = Ui.text(panel, 0.5, 0.03, 0.42, 0.085)
-	note.Text = "Walk into the past and find 5 shards in each age"
+	note.Text = "Walk through time and find 5 shards in each age"
 	local rows = math.ceil(#Config.eras / 4)
 	local pages = math.max(rows / 2, 1)
 	local shelf = Ui.shelf(panel, UDim2.fromScale(0.018, 0.18), UDim2.fromScale(0.964, 0.79), pages)
@@ -749,7 +749,7 @@ local function prompt(
 	end)
 	return new
 end
-prompt(Vector3.new(0, 14, 0), "Walk into the past", "Time Portal", 46, Visit.open)
+prompt(Vector3.new(0, 14, 0), "Walk through time", "Time Portal", 46, Visit.open)
 for era in Config.eras do
 	prompt(
 		(Lands.center(era) * Lands.GATE * CFrame.new(0, 5, 0)).Position,

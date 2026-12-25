@@ -150,14 +150,14 @@ function Lift.open(plot: Instance)
 	end
 	local here = Hall.level(character:GetPivot().Position.Y)
 	local panel, close = Ui.panel("LiftPanel", "MUSEUM FLOORS", Ui.TEAL, "icon_lift", "🛗")
-	local height = 0.79 / (Hall.FLOORS + 1)
+	local height, top = 0.815 / (Hall.FLOORS + 1), 0.166 -- con quattro piani ogni tasto resta alto 44 px sul telefono
 	for floor = 1, Hall.FLOORS do
-		local y = 0.18 + (floor - 1) * height
+		local y = top + (floor - 1) * height
 		local go = Ui.button(
 			panel,
 			`Floor{floor}`,
 			UDim2.fromScale(0.025, y),
-			UDim2.fromScale(0.95, height - 0.03),
+			UDim2.fromScale(0.95, height - 0.014),
 			if floor == here then Ui.GREEN else Ui.SLATE
 		)
 		local number = Ui.title(go, 0.01, 0.1, 0.12, 0.8)
@@ -189,17 +189,17 @@ function Lift.open(plot: Instance)
 	local travel = Ui.button(
 		panel,
 		"Travel",
-		UDim2.fromScale(0.025, 0.18 + Hall.FLOORS * height),
-		UDim2.fromScale(0.56, height - 0.03),
+		UDim2.fromScale(0.025, top + Hall.FLOORS * height),
+		UDim2.fromScale(0.56, height - 0.014),
 		Ui.PURPLE
 	)
-	Ui.title(travel, 0.05, 0.14, 0.9, 0.72).Text = "🌀 WALK INTO THE PAST"
+	Ui.title(travel, 0.05, 0.14, 0.9, 0.72).Text = "🌀 WALK THROUGH TIME"
 	travel.Activated:Connect(Visit.open)
 	local train = Ui.button(
 		panel,
 		"Train",
-		UDim2.fromScale(0.6, 0.18 + Hall.FLOORS * height),
-		UDim2.fromScale(0.375, height - 0.03),
+		UDim2.fromScale(0.6, top + Hall.FLOORS * height),
+		UDim2.fromScale(0.375, height - 0.014),
 		Ui.TEAL
 	)
 	Ui.title(train, 0.05, 0.14, 0.9, 0.72).Text = "🚂 TIME TRAIN"

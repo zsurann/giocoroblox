@@ -66,6 +66,7 @@ local sparks: { { frame: Frame, angle: number, speed: number } } = {}
 local ring: Frame, ringStroke: UIStroke
 local bands: { Band } = {}
 local lastFraction, lastEra = 0, 0
+local ahead = false -- si mira al futuro
 local bulbStep = -1
 local struckAt: number?
 local struckPerfect = false
@@ -222,24 +223,28 @@ local function drawBand(
 end
 
 -- Prepara la barra per un nuovo lancio: le epoche si aprono una dopo l'altra.
-function TimeBar.open(current: Rules.Save, objectId: string)
+function TimeBar.open(current: Rules.Save, objectId: string, forward: boolean)
 	for _, band in bands do
 		band.frame:Destroy()
 	end
 	table.clear(bands)
-	local reach = Rules.reach(current.reach)
+	ahead = forward
+	local before = Rules.before(ahead)
+	local reach = Rules.reach(if ahead then current.leap else current.reach, ahead)
 	local hot = Rules.hotEra(workspace:GetServerTimeNow())
-	for era = 1, math.ceil(reach - 1e-9) do
-		local width = math.min(1, reach - (era - 1)) / reach
-		local band = drawBand(era, (era - 1) / reach, width, current, objectId, era == hot)
+	for place = 1, math.ceil(reach - 1e-9) do
+		local width = math.min(1, reach - (place - 1)) / reach
+		local era = before + place
+		local band = drawBand(era, (place - 1) / reach, width, current, objectId, era == hot)
 		bands[era] = band
 		local scale: UIScale = make("UIScale", { Scale = 0 }, band.frame)
-		task.delay(0.12 + 0.36 * era / math.ceil(reach), function()
+		task.delay(0.12 + 0.36 * place / math.ceil(reach), function()
 			Ui.tween(scale, 0.35, Enum.EasingStyle.Back, { Scale = 1 })
 		end)
 	end
 	-- l'epoca successiva si intravede: è il traguardo della gittata
-	local nextEra = Config.eras[math.floor(reach + 1e-9) + 1]
+	local place = math.floor(reach + 1e-9) + 1
+	local nextEra = if ahead or place <= Config.past then Config.eras[before + place] else nil
 	cap.BackgroundColor3 = if nextEra then Color3.fromHex(nextEra.color):Lerp(NIGHT, 0.25) else GOLD
 	capText.Text = if nextEra then "🔒" else "🏆"
 	struckAt, lastEra, openedAt = nil, 0, os.clock()
@@ -274,12 +279,12 @@ function TimeBar.aim(fraction: number, aim: Rules.Aim, now: number, level: numbe
 	local color = Color3.fromHex(Config.eras[aim.era].color)
 	gemCore.BackgroundColor3 = if aim.perfect then GOLD else color
 	for index, ghost in ghosts do
-		ghost.Position = UDim2.fromScale(Rules.cursor(now - index * 0.022, level), 0.5)
+		ghost.Position = UDim2.fromScale(Rules.cursor(now - index * 0.022, level, ahead), 0.5)
 		ghost.BackgroundColor3 = if aim.perfect then GOLD else WHITE
 	end
 	if aim.era ~= lastEra then
 		if lastEra ~= 0 then
-			Sound.play("click", 1.5 + aim.era * 0.15, 0.35) -- ticchettio: più acuto, più lontano
+			Sound.play("click", 1.5 + (aim.era - Rules.before(ahead)) * 0.15, 0.35) -- ticchettio: più acuto, più lontano
 		end
 		lastEra = aim.era
 		local medal = bands[aim.era] and bands[aim.era].medal

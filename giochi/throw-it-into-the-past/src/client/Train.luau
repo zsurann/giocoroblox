@@ -255,7 +255,7 @@ end
 -- Mentre si gira, il nome e gli anni dell'epoca più vicina; alla stazione, chi c'è a bordo.
 local function announce(along: number, waiting: boolean)
 	local angle = STATION + along / RADIUS
-	local index = math.floor(angle / TURN * #Config.eras) % #Config.eras + 1
+	local index = math.floor(angle / TURN * Config.past) % Config.past + 1
 	if waiting then
 		index = -1
 	end

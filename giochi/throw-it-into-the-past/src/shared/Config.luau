@@ -2,7 +2,7 @@
 -- Tutti i numeri del gioco. Niente tipi Roblox, così Lune lo può caricare.
 
 export type Object = { id: string, name: string, price: number, income: number }
-export type Era = { id: string, name: string, from: number, to: number, income: number, color: string }
+export type Era = { id: string, name: string, from: number, to: number, income: number, color: string, ahead: boolean? }
 export type Event = {
 	id: string,
 	name: string,
@@ -51,7 +51,13 @@ Config.eras = {
 	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "6BBF59" },
 	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF5A36" },
 	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E85DFF" },
+	-- il Futuro: si lancia dal Portale di sopra, dopo la prima rinascita. Gli anni sono quelli che mancano.
+	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 4000, color = "FF2FB3", ahead = true },
+	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 80000, color = "FF9A3D", ahead = true },
+	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 1.6e6, color = "D9573F", ahead = true },
+	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 3.2e7, color = "FFE9B8", ahead = true },
 } :: { Era }
+Config.past = 11 -- le prime sono il passato, le altre il futuro
 
 Config.sizes = {
 	{ id = "Normal", weight = 74, income = 1, scale = 1, color = "FFFFFF" },
@@ -74,6 +80,9 @@ Config.marks = {
 -- Da `lateFrom` in poi il prezzo cresce meno: ogni epoca in fondo rende solo 5 volte la precedente.
 Config.reach =
 	{ start = 1.3, step = 0.1, maxLevel = 97, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
+
+-- Il Portale del Futuro: un'altra gittata, a livelli. Al livello 0 è chiuso; il primo lo apre.
+Config.leap = { rebirths = 1, start = 0.2, step = 0.1, maxLevel = 38, baseCost = 8e9, costGrowth = 2.4 }
 
 Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
 -- La fortuna aumenta i pesi delle cose rare, tanto più quanto sono rare (Rules.sizeOutcomes). Queste si moltiplicano tra loro.
@@ -334,6 +343,10 @@ Config.pals = {
 	{ id = "raptor", name = "CHOMP", era = "dino", kind = "luck", base = 0.1, step = 0.015 },
 	{ id = "salamander", name = "EMBER", era = "lava", kind = "cash", base = 0.2, step = 0.025 },
 	{ id = "nebula", name = "NEBULA", era = "space", kind = "luck", base = 0.15, step = 0.02 },
+	{ id = "hologato", name = "PIXEL", era = "neon", kind = "cash", base = 0.18, step = 0.025 },
+	{ id = "boltpup", name = "BOLT", era = "robot", kind = "gift", base = 0.75, step = 0.15 },
+	{ id = "martian", name = "ZIP", era = "mars", kind = "luck", base = 0.18, step = 0.02 },
+	{ id = "eternal", name = "ETERNITY", era = "end", kind = "luck", base = 0.25, step = 0.03 },
 } :: { Pal }
 Config.palLevels = 10
 Config.palGrowth = 15 -- passi per il livello 2; il 3 ne chiede il doppio, il 4 il triplo... Un lancio è un passo, un PERFECT due

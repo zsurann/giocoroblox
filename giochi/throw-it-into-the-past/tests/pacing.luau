@@ -8,9 +8,12 @@ local ORBS_CAUGHT = 0.6
 local AIM_ERROR = 0.05 -- deviazione della mira, in frazione di barra
 
 local REBIRTHS = 6
+local PAST = #Config.objects * Config.past
+local EVERYTHING = #Config.objects * #Config.eras
 
+-- Con `beyond` rinasce una volta sola, apre il Portale del Futuro e finisce tutto il museo.
 -- Senza rinascite si ferma al museo completo; con le rinascite segna quanto dura ognuna.
-local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [string]: number }
+local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyond: boolean?): { [string]: number }
 	math.randomseed(seed)
 	local save = Rules.newSave()
 	local times: { [string]: number } = {}
@@ -22,16 +25,17 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 	end
 	while
 		now - start < 24 * 3600
-		and (if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < #Config.objects * #Config.eras)
+		and (
+			if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < if beyond then EVERYTHING else PAST
+		)
 	do
 		now += SECONDS_TO_AIM
 		Rules.settle(save, now, 0)
 		-- obiettivo: la ricetta mancante che rende di più, altrimenti la migliore
-		local reach = Rules.reach(save.reach)
 		local bestObject, bestEra, bestScore = 1, 1, -1
 		for objectIndex, object in Config.objects do
-			for era = 1, math.ceil(reach - 1e-9) do
-				if save.objects[object.id] then
+			for era in Config.eras do
+				if save.objects[object.id] and Rules.reached(save, era) then
 					local score = object.income * Config.eras[era].income
 					if not save.finds[Rules.key(object.id, Config.eras[era].id)] then
 						score += 1e15 -- prima le ricette mancanti
@@ -42,9 +46,12 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 				end
 			end
 		end
-		local center = (bestEra - 1 + math.min(1, reach - bestEra + 1) / 2) / reach
+		local ahead = Rules.isAhead(bestEra)
+		local level = if ahead then save.leap else save.reach
+		local reach, place = Rules.reach(level, ahead), bestEra - Rules.before(ahead)
+		local center = (place - 1 + math.min(1, reach - place + 1) / 2) / reach
 		local error = (math.random() + math.random() + math.random() - 1.5) * 2 * AIM_ERROR
-		local aim = Rules.aim(save.reach, center + error)
+		local aim = Rules.aim(level, center + error, ahead)
 		local event, active = Rules.eventAt(now)
 		Rules.startDay(save, now // 1)
 		local golden = save.golden > 0 and Rules.discoveries(save) >= 3
@@ -58,7 +65,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 			or Rules.rarity(size, matter) >= Config.show.rare
 		if full then -- le sfere prese in viaggio
 			local caught = 0
-			for _ = 1, aim.era do
+			for _ = 1, Rules.far(aim.era) do
 				caught += if math.random() < ORBS_CAUGHT then 1 else 0
 			end
 			save.lifetime.orbs += caught
@@ -85,8 +92,11 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 			mark("prima gittata")
 			mark(`gittata {save.reach}`)
 		end
+		while Rules.buyReach(save, true) do
+			mark(`futuro {save.leap}`)
+		end
 		mark(`{Rules.discoveries(save)} scoperte`)
-		if rebirths and Rules.rebirth(save) then
+		if (rebirths or beyond and save.rebirths == 0) and Rules.rebirth(save) then
 			Rules.grow(save, Config.tree[(save.rebirths - 1) % #Config.tree + 1].id)
 			times[`rinascita {save.rebirths}`] = now - lastRebirth
 			lastRebirth = now
@@ -100,11 +110,18 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 	return times
 end
 
-local RUNS = 201
+local RUNS = 101
 local all: { [string]: { number } } = {}
 local base, paid = {}, {}
 for seed = 1, RUNS do
 	local times = simulate(seed, false, true)
+	local whole = simulate(seed, false, true, true)
+	for name in whole do
+		if string.find(name, "futuro") then
+			times[name] = whole[name]
+		end
+	end
+	times.tutto = whole[`{EVERYTHING} scoperte`]
 	local without = simulate(seed, true)
 	for name, seconds in simulate(seed, true, true) do
 		if string.find(name, "rinascita") then
@@ -127,12 +144,12 @@ local function median(name: string): number
 	return list[RUNS // 2 + 1] / 60
 end
 
-local FULL = #Config.objects * #Config.eras
+local FULL = PAST
 local names = { "prima gittata" }
 for index = 2, #Config.objects do
 	table.insert(names, `oggetto {Config.objects[index].id}`)
 end
-for index = 2, #Config.eras do
+for index = 2, Config.past do
 	table.insert(names, `era {index}`)
 end
 for share = 1, 8 do
@@ -141,6 +158,10 @@ end
 for index = 1, REBIRTHS do
 	table.insert(names, `rinascita {index}`)
 end
+for _, level in { 1, 9, 19, 29, 38 } do
+	table.insert(names, `futuro {level}`)
+end
+table.insert(names, "tutto")
 for _, name in names do
 	print(string.format("%-20s %7.1f min", name, median(name)))
 end
@@ -150,6 +171,8 @@ assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro
 assert(median("era 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
 local full = median(`{FULL} scoperte`)
 assert(full >= 120 and full <= 600, "museo completo tra 2 e 10 ore")
+assert(median("futuro 1") <= 120, "il Portale del Futuro deve aprirsi in una serata")
+assert(median("tutto") <= 720, "tutto il museo in meno di 12 ore")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")

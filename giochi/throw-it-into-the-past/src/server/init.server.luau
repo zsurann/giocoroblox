@@ -342,95 +342,102 @@ local function onPlayerRemoving(player: Player)
 	updateFriends()
 end
 
-Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pressedAt: unknown, wantsGolden: unknown)
-	local session = sessions[player]
-	local object = Rules.objectById(objectId)
-	if not session or not object or not session.save.objects[object.id] or Trade.isTrading(player) then
-		return
-	end
-	if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
-		return
-	end
-	if os.clock() < session.nextThrow then
-		return
-	end
-
-	-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
-	-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
-	local serverTime = workspace:GetServerTimeNow()
-	local at = math.clamp(pressedAt, serverTime - Config.maxThrowLag, serverTime)
-	local event, active = Rules.eventAt(at)
-
-	land(player, session) -- la rete può far arrivare questo lancio un attimo prima della caduta del precedente
-	local save, now = session.save, os.time()
-	Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
-	local golden = wantsGolden == true and save.golden >= 1
-	Rules.settle(save, now, session.friends)
-	local aim = Rules.aim(save.reach, Rules.cursor(at, save.reach))
-	local luck, streak = Rules.throwLuck(save, aim, at, golden)
-	local units = { random:NextNumber(), random:NextNumber() }
-	local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
-	local rarity = Rules.rarity(size, mark)
-	save.streak = streak
-	Rules.stepPal(save, aim.perfect)
-	save.golden -= if golden then 1 else 0
-	local key = Rules.key(object.id, Config.eras[aim.era].id)
-	Rules.recordBest(save, key, rarity)
-	local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
-	local full = isNew or rarity >= Config.show.rare
-	local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full))
-	local trip: Trip = {
-		startedAt = os.clock(),
-		show = show,
-		key = key,
-		era = aim.era,
-		size = size,
-		mark = mark,
-		streak = streak,
-		perfect = aim.perfect,
-		isNew = isNew,
-		full = full,
-		luck = luck,
-		units = units,
-		orbs = if full then Rules.orbs(aim.era, show.tunnel) else {},
-		caught = 0,
-	}
-	watchCrack(serverTime)
-	if crack then
-		crack.points += if aim.perfect then Config.crack.perfect else 1
-		crack.helpers[player] = true
-		mendCrack()
-	end
-	session.trip = trip
-	session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
-	Net.Threw:FireAllClients({
-		userId = player.UserId,
-		object = object.id,
-		era = aim.era,
-		years = aim.years,
-		perfect = aim.perfect,
-		size = size,
-		mark = mark,
-		isNew = isNew,
-		full = full,
-		golden = golden,
-		copies = save.finds[key].copies,
-		rarity = rarity,
-		luck = luck,
-	} :: Net.Throw)
-	sync(player, session)
-
-	task.spawn(function()
-		while sessions[player] == session and session.trip == trip do
-			local left = trip.startedAt + trip.show.landAt - os.clock() -- una sfera può cambiare la rivelazione
-			if left <= 0 then
-				land(player, session)
-			else
-				task.wait(left)
-			end
+Net.Throw.OnServerEvent:Connect(
+	function(player: Player, objectId: unknown, pressedAt: unknown, wantsGolden: unknown, forward: unknown)
+		local session = sessions[player]
+		local object = Rules.objectById(objectId)
+		if not session or not object or not session.save.objects[object.id] or Trade.isTrading(player) then
+			return
 		end
-	end)
-end)
+		if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
+			return
+		end
+		if os.clock() < session.nextThrow then
+			return
+		end
+
+		if not Rules.face(session.save, forward == true) then
+			return -- il Portale del Futuro è ancora chiuso
+		end
+
+		-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
+		-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
+		local serverTime = workspace:GetServerTimeNow()
+		local at = math.clamp(pressedAt, serverTime - Config.maxThrowLag, serverTime)
+		local event, active = Rules.eventAt(at)
+
+		land(player, session) -- la rete può far arrivare questo lancio un attimo prima della caduta del precedente
+		local save, now = session.save, os.time()
+		Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
+		local golden = wantsGolden == true and save.golden >= 1
+		Rules.settle(save, now, session.friends)
+		local level = Rules.level(save)
+		local aim = Rules.aim(level, Rules.cursor(at, level, save.forward), save.forward)
+		local luck, streak = Rules.throwLuck(save, aim, at, golden)
+		local units = { random:NextNumber(), random:NextNumber() }
+		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
+		local rarity = Rules.rarity(size, mark)
+		save.streak = streak
+		Rules.stepPal(save, aim.perfect)
+		save.golden -= if golden then 1 else 0
+		local key = Rules.key(object.id, Config.eras[aim.era].id)
+		Rules.recordBest(save, key, rarity)
+		local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
+		local full = isNew or rarity >= Config.show.rare
+		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full))
+		local trip: Trip = {
+			startedAt = os.clock(),
+			show = show,
+			key = key,
+			era = aim.era,
+			size = size,
+			mark = mark,
+			streak = streak,
+			perfect = aim.perfect,
+			isNew = isNew,
+			full = full,
+			luck = luck,
+			units = units,
+			orbs = if full then Rules.orbs(aim.era, show.tunnel) else {},
+			caught = 0,
+		}
+		watchCrack(serverTime)
+		if crack then
+			crack.points += if aim.perfect then Config.crack.perfect else 1
+			crack.helpers[player] = true
+			mendCrack()
+		end
+		session.trip = trip
+		session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
+		Net.Threw:FireAllClients({
+			userId = player.UserId,
+			object = object.id,
+			era = aim.era,
+			years = aim.years,
+			perfect = aim.perfect,
+			size = size,
+			mark = mark,
+			isNew = isNew,
+			full = full,
+			golden = golden,
+			copies = save.finds[key].copies,
+			rarity = rarity,
+			luck = luck,
+		} :: Net.Throw)
+		sync(player, session)
+
+		task.spawn(function()
+			while sessions[player] == session and session.trip == trip do
+				local left = trip.startedAt + trip.show.landAt - os.clock() -- una sfera può cambiare la rivelazione
+				if left <= 0 then
+					land(player, session)
+				else
+					task.wait(left)
+				end
+			end
+		end)
+	end
+)
 
 -- Una sfera presa al volo rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare.
 -- shortcut: un bot le prende tutte; il guadagno ha un tetto (una per epoca), basta finché non si vendono i reperti.
@@ -480,9 +487,7 @@ local function onBuy(remote: RemoteEvent, buy: (Rules.Save, unknown) -> boolean)
 		sync(player, session)
 	end)
 end
-onBuy(Net.BuyReach, function(save)
-	return Rules.buyReach(save)
-end)
+onBuy(Net.BuyReach, Rules.buyReach)
 onBuy(Net.BuyObject, Rules.buyObject)
 onBuy(Net.Tree, Rules.grow)
 

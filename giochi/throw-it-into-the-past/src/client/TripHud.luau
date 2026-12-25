@@ -264,7 +264,7 @@ end
 -- Un passo del viaggio (Trip.Move).
 function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number)
 	trip.Visible = true
-	yearsLabel.Text = TripHud.yearsText(math.floor(years))
+	yearsLabel.Text = TripHud.yearsText(math.floor(years), era)
 	if changed or era ~= shownEra then
 		shownEra = era
 		local info = Config.eras[era]
@@ -272,6 +272,7 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		eraLabel.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.3)
 		Ui.pop(eraLabel, 1.7, 0.4)
 		for index, fill in fills do
+			(fill.Parent :: Frame).Visible = Rules.isAhead(index) == Rules.isAhead(era)
 			fill.Size = UDim2.fromScale(if index < era then 1 else 0, 1)
 		end
 	end
@@ -300,8 +301,8 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 	luckIcon.Rotation = math.sin(time * 5) * 10
 end
 
-function TripHud.yearsText(years: number): string
-	return `{if years >= 1e6 then EconomyMath.formatNumber(years) else TripHud.commas(years)} YEARS AGO`
+function TripHud.yearsText(years: number, era: number): string
+	return `{if years >= 1e6 then EconomyMath.formatNumber(years) else TripHud.commas(years)} YEARS {Rules.side(era)}`
 end
 
 function TripHud.commas(value: number): string
