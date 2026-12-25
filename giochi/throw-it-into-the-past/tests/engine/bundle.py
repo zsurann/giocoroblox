@@ -52,6 +52,7 @@ local shims = {
 		GetPlayers = function() return { player } end,
 		GetPlayerByUserId = function(_, id) return if id == 42 then player else nil end,
 		GetNameFromUserIdAsync = function(_, id) return "Name" .. id end },
+	ContextActionService = { BindActionAtPriority = function() end, BindAction = function() end, UnbindAction = function() end }, -- vuole un LocalScript
 	RunService = setmetatable({ RenderStepped = RunReal.Heartbeat, PreRender = RunReal.Heartbeat }, { __index = function(_, k)
 		local v = RunReal[k]
 		if type(v) == "function" then return function(_, ...) if k == "IsClient" then return true elseif k == "IsServer" then return false end return v(RunReal, ...) end end
@@ -85,6 +86,7 @@ def body(p):
     s=open(p).read(); s=re.sub(r'^export type','type',s,flags=re.M); s=re.sub(r'^--!.*$','',s,flags=re.M)
     s=re.sub(r'([A-Za-z_.\[\]]+)\.Activated:Connect\(',r'ACT(\1, ',s)
     s=s.replace('IsDescendantOf(game)','IsDescendantOf(workspace)')
+    s=s.replace('playerGui.SelectionImageObject = ','local _ = ') # qui PlayerGui è una cartella, che non ha questa proprietà
     return s
 for n in names: out.append(f'sources["{n}"] = function(game, script, require)\n{body(R+n+".luau")}\nend\n')
 out.append(f'local function start() task.spawn(function(game, script, require)\n{body(R+"init.client.luau")}\nend, fake, fakeScript, load) end\n')
