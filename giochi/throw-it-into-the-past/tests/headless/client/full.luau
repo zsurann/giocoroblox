@@ -134,7 +134,8 @@ return function(size: Vector2)
 	end
 	headless.viewport = size
 	headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
-	task.wait(1.5)
+	require("./ready")
+	task.wait(0.3)
 	rs.State:FireClient(a, save, 2)
 	rs.History:FireClient(a, { past, past, past })
 	task.wait(0.1)

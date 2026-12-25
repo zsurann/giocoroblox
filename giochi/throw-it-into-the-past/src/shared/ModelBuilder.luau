@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Meshes = require("./Meshes")
+local glow = require("./Glow")
 
 local SHADOW = 3.5 -- sotto questa misura un pezzo non fa ombra: su telefono conta
 
@@ -87,7 +88,7 @@ end
 
 function Builder.finish(part: BasePart, kind: string, color: Color3)
 	local finish = FINISHES[kind]
-	part.Color = color
+	part.Color = if kind == "Neon" then glow(color) else color
 	part.Material, part.Reflectance, part.Transparency = finish.material, finish.reflectance, finish.transparency
 end
 

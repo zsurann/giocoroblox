@@ -123,7 +123,7 @@ local launchArea: TextButton = make("TextButton", {
 	Selectable = false, -- con il controller si lancia con R2 o A, senza sceglierla
 	ZIndex = 0,
 }, aimPanel)
-local yearsLabel = title(aimPanel, 0.15, -0.05, 0.7, 0.16) -- appena sopra l'area sicura: al centro è libero
+local yearsLabel = title(aimPanel, 0.15, 0, 0.7, 0.11)
 local luckLabel = title(aimPanel, 0.2, 0.11, 0.6, 0.09)
 luckLabel.Name = "Luck"
 local tipLabel = text(aimPanel, 0.25, 0.205, 0.5, 0.06)
@@ -567,6 +567,9 @@ Ui.onOpen = function()
 end
 
 Hud.news = News.show
+News.onShow = function(shown) -- lo striscione sta dove c'è l'evento: uno alla volta
+	top.Visible = not shown
+end
 
 local ranks: { Rules.Rank } = {}
 local boardShown: boolean? -- la prima volta lo dice il salvataggio, poi decide il tasto

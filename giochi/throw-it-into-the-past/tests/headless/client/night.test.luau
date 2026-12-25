@@ -3,6 +3,7 @@ local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
+require("./ready")
 task.wait(1)
 local Config = require(rs.Shared.Config)
 local plot

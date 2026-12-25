@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local LINES = 18
+local VEIL = 0.38
 
 local Overlay = {}
 
@@ -61,10 +62,10 @@ flash.Size = UDim2.fromScale(1, 1)
 flash.BackgroundTransparency = 1
 flash.ZIndex = 5
 
--- `strength` da 0 a 1: quanto copre all'inizio.
+-- `strength` da 0 a 1: quanto copre all'inizio. Mai più di VEIL: la scena sotto si deve sempre vedere, e i lampi pieni stancano gli occhi.
 function Overlay.flash(color: Color3, seconds: number, strength: number?)
 	flash.BackgroundColor3 = color
-	flash.BackgroundTransparency = 1 - (strength or 1)
+	flash.BackgroundTransparency = 1 - (strength or 1) * VEIL
 	TweenService:Create(flash, TweenInfo.new(seconds), { BackgroundTransparency = 1 }):Play()
 end
 
@@ -103,7 +104,7 @@ RunService.RenderStepped:Connect(function()
 		line.Position = UDim2.fromScale(0.5 + math.cos(angle) * distance, 0.5 + math.sin(angle) * distance)
 		line.Size = UDim2.new(length, 0, 0, 2 + math.random(3))
 		line.Rotation = math.deg(math.atan2(math.sin(angle) * gui.AbsoluteSize.Y, math.cos(angle) * gui.AbsoluteSize.X))
-		line.BackgroundTransparency = 1 - strength * (0.35 + math.random() * 0.4)
+		line.BackgroundTransparency = 1 - strength * (0.2 + math.random() * 0.3)
 		line.Visible = true
 	end
 end)

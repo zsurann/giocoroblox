@@ -12,6 +12,7 @@ local Effects = require(script.Parent.Effects)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules)
 local Sound = require(script.Parent.Sound)
+local glow = require(game:GetService("ReplicatedStorage").Shared.Glow)
 
 local DOTS = 14
 local FOV = 62
@@ -170,7 +171,7 @@ function Aim.show(era: number, perfect: boolean)
 		shownEra = era
 		local color = Color3.fromHex(Config.eras[era].color)
 		for _, dot in dots do
-			dot.Color = color
+			dot.Color = glow(color)
 		end
 		Effects.tintRift(color, nil, Rules.isAhead(era))
 	end

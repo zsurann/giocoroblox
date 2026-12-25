@@ -75,7 +75,7 @@ local function decorate(root: BasePart, level: number, color: Color3, home: CFra
 	local sparkles = Instance.new("ParticleEmitter")
 	sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	sparkles.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	sparkles.LightEmission = 1
+	sparkles.LightEmission = 0.35
 	sparkles.LightInfluence = 0
 	sparkles.Size = NumberSequence.new(1.8, 0)
 	sparkles.Lifetime = NumberRange.new(1, 1.6)
@@ -91,8 +91,8 @@ local function decorate(root: BasePart, level: number, color: Color3, home: CFra
 		beam.Attachment0, beam.Attachment1 = glow, sky
 		beam.Width0, beam.Width1 = 9, 13
 		beam.Color = ColorSequence.new(color)
-		beam.Transparency = NumberSequence.new(0.45, 1)
-		beam.LightEmission = 0.8
+		beam.Transparency = NumberSequence.new(0.7, 1)
+		beam.LightEmission = 0.25
 		beam.LightInfluence = 0
 		beam.FaceCamera = true
 		beam.Parent = root

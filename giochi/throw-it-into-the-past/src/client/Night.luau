@@ -13,7 +13,7 @@ local Hud = require(script.Parent.Hud)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 
-local DAY = Lighting.ClockTime
+local DAY, CALM = Lighting.ClockTime, Lighting.ExposureCompensation
 local MOONLIGHT = Color3.fromHex("AFC0FF")
 
 local tint = Instance.new("ColorCorrectionEffect")
@@ -32,7 +32,7 @@ local fireflies = Instance.new("ParticleEmitter")
 fireflies.Enabled = false
 fireflies.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 fireflies.Color = ColorSequence.new(Color3.fromHex("FFF27A"), Color3.fromHex("9CFF6B"))
-fireflies.LightEmission, fireflies.LightInfluence = 1, 0
+fireflies.LightEmission, fireflies.LightInfluence = 0.5, 0
 fireflies.Size = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
 	NumberSequenceKeypoint.new(0.3, 0.9),
@@ -60,6 +60,7 @@ RunService.RenderStepped:Connect(function()
 		shown = share
 		-- la sera va avanti fino a mezzanotte, l'alba da mezzanotte al giorno dopo: il sole non torna mai indietro
 		Lighting.ClockTime = (if falling then DAY + (24 - DAY) * share else DAY * (1 - share)) % 24
+		Lighting.ExposureCompensation = CALM + 0.5 * share -- di notte si deve ancora vedere dove si va
 		tint.Enabled = share > 0
 		tint.TintColor = Color3.new(1, 1, 1):Lerp(MOONLIGHT, share)
 	end

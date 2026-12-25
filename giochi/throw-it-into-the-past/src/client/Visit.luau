@@ -23,6 +23,7 @@ local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
 local Ui = require(script.Parent.Ui)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local glow = require(ReplicatedStorage.Shared.Glow)
 
 local WHITE, GOLD, ICE = Color3.new(1, 1, 1), Color3.fromHex("FFD23F"), Color3.fromHex("7CF3FF")
 local REACH = 7 -- da quanto vicino si prende una scheggia
@@ -182,7 +183,7 @@ local function shard(parent: Instance, spot: Vector3): Model
 	end
 	local body = (model :: Model):FindFirstChildWhichIsA("BasePart") :: BasePart
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = ICE, 16, 3
+	light.Color, light.Range, light.Brightness = ICE, 16, 1
 	light.Parent = body
 	Effects.dust(body, ICE, 9)
 	return model :: Model
@@ -211,7 +212,7 @@ local function raise(era: number, save: Rules.Save): Land
 	Hall.disc(model, "Path", Lands.WALK + 7, 0.3, center * CFrame.new(0, 0.05, 0), color:Lerp(WHITE, 0.55))
 	Hall.disc(model, "Path", Lands.WALK - 7, 0.3, center * CFrame.new(0, 0.12, 0), grass:Lerp(WHITE, 0.12))
 	Hall.disc(model, "Landing", 11, 0.4, center * Lands.ARRIVE * CFrame.new(0, 0.1, 0), color:Lerp(WHITE, 0.55))
-	Hall.disc(model, "Landing", 8, 0.4, center * Lands.ARRIVE * CFrame.new(0, 0.2, 0), color).Material =
+	Hall.disc(model, "Landing", 8, 0.4, center * Lands.ARRIVE * CFrame.new(0, 0.2, 0), glow(color)).Material =
 		Enum.Material.Neon
 	local top = center * CFrame.new(0, Lands.RISE, 0)
 	Hall.disc(model, "PlateauEdge", Lands.PLATEAU, Lands.RISE, top * CFrame.new(0, -Lands.RISE / 2 - 0.4, 0), "FFC629")

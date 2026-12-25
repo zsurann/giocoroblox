@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
+require("./ready")
 task.wait(2)
 local HEAD = [[
 	local Client = game.Players.LocalPlayer.PlayerScripts.Client

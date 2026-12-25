@@ -10,6 +10,7 @@ for _, list in { Config.sizes, Config.marks } do
 		list[index].weight = 1e-9
 	end
 end
+require("./ready")
 task.wait(2)
 
 local function gui(player, source)

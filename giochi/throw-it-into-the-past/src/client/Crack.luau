@@ -10,6 +10,7 @@ local Effects = require(script.Parent.Effects)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
+local glow = require(game:GetService("ReplicatedStorage").Shared.Glow)
 
 local TALL = 250
 local LEAN = math.rad(73) -- quasi coricata: attraversa il Portale da un lato all'altro
@@ -62,7 +63,7 @@ end
 local function block(parent: Instance, color: Color3, transparency: number, wedge: boolean?): Part
 	local part: Part = Instance.new(if wedge then "WedgePart" else "Part") :: any
 	part.Material = Enum.Material.Neon
-	part.Color, part.Transparency = color, transparency
+	part.Color, part.Transparency = glow(color), transparency
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 	part.Parent = parent

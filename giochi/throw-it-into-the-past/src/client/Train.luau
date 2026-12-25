@@ -92,7 +92,7 @@ local function lay()
 				"Rail",
 				Vector3.new(0.5, 0.4, long),
 				frame * CFrame.new(side * 2.3, -0.2, 0),
-				"FFC629"
+				"C99A1E"
 			)
 			Hall.decorative(line).Material = Enum.Material.Neon
 		end

@@ -166,6 +166,16 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - Suoni: solo audio ufficiale Roblox (`src/client/Sound.luau`).
 - Chi attiva "riduci movimento" in Roblox non ha scosse né cambi di campo visivo.
 
+### Luci
+
+- Il pubblico gioca dal telefono: quello che conta (reperto, scritte, oggetto in volo) si deve vedere sempre. Sole, esposizione e bagliore stanno in `default.project.json`: un bianco pieno al sole non deve mai arrivare a coprire i pezzi vicini.
+- Ogni pezzo Neon passa da `src/shared/Glow.luau`, che smorza i colori chiari. I lampi a tutto schermo (`Overlay.flash`) non coprono mai più del 38% della scena.
+- Pavimenti in marmo in penombra, non bianchi. Di notte l'esposizione sale, così si vede dove si va.
+
+### Schermata di caricamento
+
+`src/first/Loading.client.luau`, in ReplicatedFirst: un orologio che corre all'indietro in un tunnel del tempo, con i tesori che ci cadono dentro e le epoche che passano mentre la barra sale. La percentuale conta i pezzi davvero arrivati: modelli replicati dal server, ogni mesh e ogni suono scaricati (chi fallisce si riprova una volta), partita pronta. Se ne va solo al 100%; il gioco sotto resta fermo e coperto. Se per 30 secondi non arriva più nemmeno un pezzo compare PLAY NOW, così una rete rotta non chiude fuori nessuno.
+
 ## Modelli 3D
 
 - Si disegnano in `art/*.mjs` (three.js). `cd art && npm i && node build.mjs` scrive i `.glb` da caricare, `src/shared/Meshes.luau` (misure, colori, movimenti, stelle) e le copie finte per i test in `tests/assets`.

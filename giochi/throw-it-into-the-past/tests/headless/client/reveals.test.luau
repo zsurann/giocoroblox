@@ -1,5 +1,6 @@
 -- Tutte le rivelazioni, a passi larghi: nessun errore, nessun pezzo perso, e alla fine la scena torna vuota.
 local a = game:GetService("Players"):GetPlayers()[1]
+require("./ready")
 task.wait(1)
 local names = headless.client(
 	a,

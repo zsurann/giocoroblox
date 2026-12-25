@@ -60,7 +60,7 @@ local function raise(model: Model, origin: CFrame, floor: number)
 	slab(Vector3.new(wide, Hall.HEIGHT, 2), Vector3.new(0, Hall.HEIGHT / 2, Hall.FRONT - 1), ROCK)
 	slab(Vector3.new(wide, Hall.HEIGHT, 2), Vector3.new(0, Hall.HEIGHT / 2, Hall.BACK + 1), ROCK)
 	-- l'atrio davanti all'ascensore
-	slab(Vector3.new(Hall.WIDTH, 1, 42), Vector3.new(0, 0.35, Hall.DEPTH / 2 + 25), Color3.fromHex("EFE6FF"))
+	slab(Vector3.new(Hall.WIDTH, 1, 42), Vector3.new(0, 0.35, Hall.DEPTH / 2 + 25), Color3.fromHex("CFC3E6"))
 	slab(Vector3.new(10, 1.1, 42), Vector3.new(0, 0.36, Hall.DEPTH / 2 + 25), Color3.fromHex("C2255C")) -- la passatoia
 	local lift = ground * Hall.LIFT
 	Hall.disc(model, "Shaft", 6.6, 1, lift * CFrame.new(0, 0.42, 0), Hall.GOLD)
@@ -87,7 +87,7 @@ local function raise(model: Model, origin: CFrame, floor: number)
 			local holder = Instance.new("Attachment")
 			holder.Position = (ground * CFrame.new(0, 20, z)).Position
 			local light = Instance.new("PointLight")
-			light.Color, light.Range, light.Brightness = color:Lerp(WHITE, 0.5), 60, 1.6
+			light.Color, light.Range, light.Brightness = color:Lerp(WHITE, 0.5), 60, 0.8
 			Alive.detail(model, function(full)
 				light.Enabled = full
 			end)
@@ -156,7 +156,7 @@ function Strata.mood(eye: Vector3)
 	end
 	under = now
 	local info = TweenInfo.new(0.8)
-	local light = Color3.fromHex("CFC3E8")
+	local light = Color3.fromHex("8F86AB")
 	TweenService:Create(Lighting, info, {
 		Ambient = if under then light else above.ambient,
 		OutdoorAmbient = if under then light else above.outdoor,

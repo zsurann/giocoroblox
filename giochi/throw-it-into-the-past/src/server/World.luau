@@ -26,7 +26,7 @@ local RIFT_HEIGHT = 72
 local FUTURE_HEIGHT, FUTURE_SCALE = 146, 0.62
 local SKY = 190 -- le scene del futuro galleggiano in cielo
 local ISLANDS = Hall.RADIUS + DEPTH + DECK + 116 -- dietro le pedane
-local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "FFF3D6", "FBF7FF"
+local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "E8D8B2", "FBF7FF"
 local SCENES = ISLANDS + 62 -- il cerchio delle scene d'epoca giganti
 local SCENE_SCALE = 3
 local SCREEN = { size = Vector3.new(17.6, 11.8, 0.2), at = Vector3.new(0, 8.6, 0.05) } -- lo schermo di `board`, a grandezza 1
@@ -152,11 +152,11 @@ local function buildPlot(parent: Instance, index: number): Plot
 		end
 	end
 	disc(model, "LaunchRim", 7.4, 1, origin * deck * CFrame.new(0, 0.35, 2), GOLD)
-	disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "39E6FF").Material = Enum.Material.Neon
+	disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "2A9DB8") -- non Neon: sotto i piedi abbaglia
 	for step = 0, 2 do
 		for _, side in { -1, 1 } do
 			local chevron = CFrame.new(side * 2, 0.62, -6.4 - step * 1.9) * CFrame.Angles(0, side * -0.6, 0)
-			decorative(part(model, "Chevron", Vector3.new(5, 0.2, 1), origin * deck * chevron, "FFFFFF")).Material =
+			decorative(part(model, "Chevron", Vector3.new(5, 0.2, 1), origin * deck * chevron, "B9B2D0")).Material =
 				Enum.Material.Neon
 		end
 	end
@@ -173,7 +173,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 	Hall.lay(model, origin, 1)
 	-- Il cortile dietro la pedana: ascensore, officina, capsula del tempo. Ciò che si muove lo aggiunge ogni client.
 	part(model, "YardEdge", Vector3.new(WIDTH + 2, 1, 32), origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17), GOLD)
-	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "EFE6FF")
+	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "CFC3E6")
 	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD)
 	disc(model, "ShaftHole", 5.9, 1, origin * Hall.LIFT * CFrame.new(0, 0.24, 0), "17102E")
 	local yard: { [string]: CFrame } = { lift_gate = Hall.LIFT, forge = Hall.FORGE, capsule_pit = Hall.CAPSULE }
@@ -293,23 +293,23 @@ local function buildRift(parent: Instance)
 	for _, name in { "portal_a", "portal_b", "portal_c", "portal_disc", "portal_swirl" } do
 		build(name, center, 1).Parent = rift
 	end
-	local core = decorative(ball(rift, "Core", 9, center, "FFF4DC"))
+	local core = decorative(ball(rift, "Core", 9, center, "BDB08F"))
 	core.Material = Enum.Material.Neon
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromHex("B388FF")
 	light.Range = 60
-	light.Brightness = 3
+	light.Brightness = 1
 	light.Parent = core
 	local vortex = Instance.new("ParticleEmitter")
 	vortex.Name = "Vortex"
 	vortex.Texture = "rbxasset://textures/particles/forcefield_vortex_main.dds"
 	vortex.Color = ColorSequence.new(Color3.fromHex("E6CCFF"), Color3.fromHex("39E6FF"))
-	vortex.LightEmission = 1
+	vortex.LightEmission = 0.25
 	vortex.LightInfluence = 0
 	vortex.Size = NumberSequence.new(52, 12)
 	vortex.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.3, 0.2),
+		NumberSequenceKeypoint.new(0.3, 0.6),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	vortex.Speed = NumberRange.new(0)
@@ -323,7 +323,7 @@ local function buildRift(parent: Instance)
 	sparks.Name = "Sparks"
 	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	sparks.Color = ColorSequence.new(Color3.fromHex("FFE58A"), Color3.fromHex("39E6FF"))
-	sparks.LightEmission = 1
+	sparks.LightEmission = 0.35
 	sparks.LightInfluence = 0
 	sparks.Size = NumberSequence.new(0.6, 3.4)
 	sparks.Lifetime = NumberRange.new(1.8, 2.4)

@@ -235,9 +235,12 @@ end
 
 -- La fluidità vera, misurata mentre si gioca: vale per ogni telefono, PC e console senza doverli conoscere.
 -- Sotto SLOW fotogrammi al secondo per due misure di fila si passa alla grafica leggera. Chi è fermo a 30 non c'entra.
-local SLOW, SAMPLE, SETTLE = 26, 5, 25 -- secondi di una misura, e di attesa all'ingresso mentre tutto si carica
+local SLOW, SAMPLE, SETTLE = 26, 5, 10 -- secondi di una misura, e di attesa dopo la schermata di caricamento
 Alive.onSlow = nil :: (() -> ())?
-local frames, since, bad = 0, os.clock() + SETTLE, 0
+local frames, since, bad = 0, math.huge, 0
+game:GetService("Players").LocalPlayer:GetAttributeChangedSignal("Loaded"):Once(function()
+	since = os.clock() + SETTLE
+end)
 local function measure(now: number)
 	frames += 1
 	if now < since + SAMPLE then

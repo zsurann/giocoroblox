@@ -16,6 +16,7 @@ local throw = {
 	rarity = 48_600,
 	luck = 6,
 }
+require("./ready")
 task.wait(3)
 local function client(source, ...)
 	return headless.client(

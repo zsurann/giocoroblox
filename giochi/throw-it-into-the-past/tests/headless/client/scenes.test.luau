@@ -2,6 +2,7 @@
 local rs = game:GetService("ReplicatedStorage")
 local a = game:GetService("Players"):GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
+require("./ready")
 task.wait(5)
 local function client(source)
 	return headless.client(a, "local client = game.Players.LocalPlayer.PlayerScripts.Client " .. source)

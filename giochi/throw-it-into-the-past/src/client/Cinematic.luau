@@ -17,6 +17,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local glow = require(ReplicatedStorage.Shared.Glow)
 
 local WHITE = Color3.new(1, 1, 1)
 local STAGE = CFrame.new(0, 4000, 2000)
@@ -68,7 +69,7 @@ local function buildStage()
 	pedestal.WorldPivot = STAGE
 	pedestal.Parent = scenery
 	local lamp = Instance.new("PointLight")
-	lamp.Range, lamp.Brightness = 60, 2.5
+	lamp.Range, lamp.Brightness = 60, 0.5
 	local holder = Instance.new("Attachment")
 	lamp.Parent = holder
 	holder.Parent = backdrop
@@ -162,9 +163,9 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 	local eraColor, rareColor = Color3.fromHex(era.color), Color3.fromHex(Rules.color(throw.size, throw.mark))
 	local bright = if rank > 1 then rareColor else eraColor
 	local function paint(back: Color3, front: Color3)
-		backdrop.Color = back
+		backdrop.Color = glow(back)
 		for _, ray in rays do
-			ray.Color = front
+			ray.Color = glow(front)
 		end
 	end
 
@@ -258,7 +259,7 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 		for index = 1, (rank - 1) * 4 do
 			local star = build("star", STAGE, 0.36, nil, if index % 2 == 0 then WHITE else rareColor)
 			local moon = star:GetChildren()[1] :: BasePart
-			moon.Material = Enum.Material.Neon
+			moon.Material, moon.Color = Enum.Material.Neon, glow(moon.Color)
 			moon.Parent = root
 			moons[index] = moon
 		end

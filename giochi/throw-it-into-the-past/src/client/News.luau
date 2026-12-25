@@ -22,6 +22,7 @@ local AWAY = -0.4 -- dove aspetta, sopra lo schermo
 local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 
 local News = {}
+News.onShow = function(_shown: boolean) end
 
 local queue: { Net.News } = {}
 local home = false
@@ -141,6 +142,7 @@ local function step()
 	local mine = news.userId == Players.LocalPlayer.UserId
 	local banner = draw(news, mine)
 	shown = banner
+	News.onShow(true)
 	Ui.tween(banner, 0.5, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.52, 0.175) })
 	Sound.play("sparkle", if mine then 1.1 else 1.4, if mine then 1 else 0.5)
 	if mine and not Ui.calm() then
@@ -153,6 +155,7 @@ local function step()
 			if shown == banner then
 				shown = nil
 				banner:Destroy()
+				News.onShow(false)
 				step()
 			end
 		end
@@ -176,6 +179,7 @@ function News.setHome(value: boolean)
 	if not value and shown then
 		shown:Destroy()
 		shown = nil
+		News.onShow(false)
 	end
 	step()
 end

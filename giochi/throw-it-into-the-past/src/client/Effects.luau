@@ -17,6 +17,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local glow = require(ReplicatedStorage.Shared.Glow)
 
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -62,9 +63,10 @@ local function portal(model: Model): Portal
 	local core = model:WaitForChild("Core") :: BasePart
 	local disc = piece("portal_disc")
 	local water = {}
-	for index = 1, #disc:GetChildren() do
+	local count = #disc:GetChildren()
+	for index = 1, count do
 		local part = disc:FindFirstChild(`{disc:GetAttribute("Look")}_{index}`) :: BasePart
-		water[index] = { part = part, calm = part.Color, deep = 0.75 - index * 0.13 }
+		water[index] = { part = part, calm = part.Color, deep = 0.62 - 0.39 * (index - 1) / (count - 1) }
 	end
 	return {
 		core = core,
@@ -127,7 +129,7 @@ local function burst(position: Vector3, options: Burst)
 		emitter.Texture = options.texture
 		emitter.Color = ColorSequence.new(if type(color) == "string" then Color3.fromHex(color) else color)
 		emitter.LightInfluence = if options.texture == SMOKE then 1 else 0
-		emitter.LightEmission = if options.texture == STAR then 1 else 0
+		emitter.LightEmission = if options.texture == STAR then 0.35 else 0
 		emitter.Size = if options.texture == SMOKE
 			then NumberSequence.new(options.size, options.size * 2)
 			else NumberSequence.new(options.size, 0)
@@ -170,7 +172,7 @@ function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds
 	for index = 1, SEGMENTS do
 		local piece = Instance.new("Part")
 		piece.Material = Enum.Material.Neon
-		piece.Color = color
+		piece.Color = glow(color)
 		piece.Anchored = true
 		piece.CanCollide, piece.CanTouch, piece.CanQuery, piece.CastShadow = false, false, false, false
 		piece.Parent = workspace
@@ -179,11 +181,11 @@ function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds
 	task.spawn(function()
 		animate(seconds, function(progress)
 			local reach = radius * (0.2 + 0.8 * (1 - (1 - progress) ^ 3))
-			local width = (0.4 + radius * 0.035) * (1 - progress) + 0.05
+			local width = (0.4 + radius * 0.022) * (1 - progress) + 0.05
 			for index, piece in ring do
 				piece.Size = Vector3.new(reach * 2 * math.tan(math.pi / SEGMENTS) + width * 0.4, width * 0.5, width)
 				piece.CFrame = frame * CFrame.Angles(0, index / SEGMENTS * math.pi * 2, 0) * CFrame.new(0, 0, reach)
-				piece.Transparency = 0.1 + 0.9 * progress ^ 2
+				piece.Transparency = 0.3 + 0.7 * progress ^ 2
 			end
 		end)
 		for _, piece in ring do
@@ -210,7 +212,8 @@ local function flock(shape: Shape, place: (index: number, progress: number, time
 		piece.Shape = shape.shape
 		piece.Material = if shape.clear then Enum.Material.SmoothPlastic else Enum.Material.Neon
 		piece.Transparency, piece.Reflectance = shape.clear or 0, if shape.clear then 0.25 else 0
-		piece.Color = Color3.fromHex(shape.colors[index % #shape.colors + 1])
+		local tone = Color3.fromHex(shape.colors[index % #shape.colors + 1])
+		piece.Color = if shape.clear then tone else glow(tone)
 		piece.Anchored = true
 		piece.CanCollide, piece.CanTouch, piece.CanQuery, piece.CastShadow = false, false, false, false
 		piece.Size = Vector3.one * 0.05
@@ -336,7 +339,7 @@ function Effects.object(objectId: string, era: number, scale: number): Model
 	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex(Config.eras[era].color))
 	trail.Transparency = NumberSequence.new(0, 1)
 	trail.WidthScale = NumberSequence.new(1, 0)
-	trail.LightEmission = 0.8
+	trail.LightEmission = 0.3
 	trail.LightInfluence = 0
 	trail.Lifetime = 0.5
 	trail.FaceCamera = true
@@ -349,7 +352,7 @@ function Effects.dust(parent: Instance, color: Color3, rate: number): ParticleEm
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = STAR
 	emitter.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
-	emitter.LightEmission, emitter.LightInfluence = 1, 0
+	emitter.LightEmission, emitter.LightInfluence = 0.35, 0
 	emitter.Size = NumberSequence.new(1.6, 0)
 	emitter.Lifetime = NumberRange.new(0.3, 0.6)
 	emitter.Speed = NumberRange.new(2, 7)
@@ -378,7 +381,7 @@ function Effects.crater(position: Vector3, color: Color3)
 	for _, piece: BasePart in pieces do
 		piece.CastShadow = false
 		if piece.Material == Enum.Material.Neon then -- la luce che esce dalle crepe
-			piece.Color = color
+			piece.Color = glow(color)
 		end
 	end
 	cracks:ScaleTo(0.3)
@@ -456,7 +459,7 @@ function Effects.swallow(color: Color3, era: number?)
 		core.Size = size * 3
 		TweenService:Create(core, TweenInfo.new(0.9, Enum.EasingStyle.Elastic), { Size = size }):Play()
 		local flat = core.CFrame * CFrame.Angles(math.pi / 2, 0, 0)
-		Effects.stars(core.Position, color, 8)
+		Effects.stars(core.Position, color, 5)
 		Effects.shockwave(flat, Color3.new(1, 1, 1), 46, 0.45)
 		Effects.shockwave(flat * CFrame.Angles(0.5, 0, 0.3), color, 80, 0.8)
 	end)
@@ -504,7 +507,7 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		ball.Shape = Enum.PartType.Ball
 		ball.Size = Vector3.one * 0.7
 		ball.Material = Enum.Material.Neon
-		ball.Color = if index == 1 then spark else Color3.new(1, 1, 1)
+		ball.Color = glow(if index == 1 then spark else Color3.new(1, 1, 1))
 		ball.Anchored = true
 		ball.CanCollide, ball.CanTouch, ball.CanQuery, ball.CastShadow = false, false, false, false
 		ball.Position = from
@@ -516,7 +519,7 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		ribbon.Color = ColorSequence.new(ball.Color)
 		ribbon.Transparency = NumberSequence.new(0.1, 1)
 		ribbon.WidthScale = NumberSequence.new(1, 0)
-		ribbon.LightEmission, ribbon.LightInfluence = 1, 0
+		ribbon.LightEmission, ribbon.LightInfluence = 0.35, 0
 		ribbon.Lifetime = 0.55
 		ribbon.FaceCamera = true
 		ribbon.Parent = ball
@@ -646,14 +649,14 @@ function Effects.slam(model: Model, home: CFrame, mine: boolean)
 		local new = Instance.new("Part")
 		new.Shape = Enum.PartType.Cylinder
 		new.Material = Enum.Material.Neon
-		new.Color = Color3.fromHex("FFF1B8")
-		new.Transparency = 0.45
+		new.Color = glow(Color3.fromHex("FFF1B8"))
+		new.Transparency = 0.7
 		new.Anchored = true
 		new.CanCollide, new.CanTouch, new.CanQuery, new.CastShadow = false, false, false, false
 		new.Size = Vector3.new(drop * 1.3, 11, 11)
 		new.CFrame = home * CFrame.new(0, drop * 0.65, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		new.Parent = workspace
-		TweenService:Create(new, TweenInfo.new(0.42), { Size = Vector3.new(drop * 1.3, 0.6, 0.6), Transparency = 0.1 })
+		TweenService:Create(new, TweenInfo.new(0.42), { Size = Vector3.new(drop * 1.3, 0.6, 0.6), Transparency = 0.4 })
 			:Play()
 		beam = new
 	end
@@ -845,7 +848,7 @@ weather.Parent = workspace
 local rain = Instance.new("ParticleEmitter")
 rain.Enabled = false
 rain.Texture = STAR
-rain.LightEmission = 1
+rain.LightEmission = 0.35
 rain.LightInfluence = 0
 rain.Size = NumberSequence.new(2.4, 0.6)
 rain.EmissionDirection = Enum.NormalId.Bottom
@@ -862,7 +865,7 @@ local riftColor: Color3? -- il colore dell'evento in corso
 local function paintRift(gate: Portal, color: Color3?, seconds: number)
 	local info = TweenInfo.new(seconds)
 	local light = if color then color:Lerp(Color3.new(1, 1, 1), 0.5) else gate.calm
-	TweenService:Create(gate.core, info, { Color = light }):Play()
+	TweenService:Create(gate.core, info, { Color = glow(light) }):Play()
 	for _, circle in gate.water do
 		local tint = if color then color:Lerp(Color3.new(), circle.deep) else circle.calm
 		TweenService:Create(circle.part, info, { Color = tint }):Play()

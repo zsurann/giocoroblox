@@ -8,6 +8,7 @@ headless.viewport = Vector2.new(844, 390)
 local free = "Config.leap.rebirths, Config.leap.baseCost = 0, 0"
 Config.leap.rebirths, Config.leap.baseCost = 0, 0
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
+require("./ready")
 task.wait(2)
 local HEAD = [[
 	local Client = game.Players.LocalPlayer.PlayerScripts.Client

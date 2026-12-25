@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local FLOOR = "D9CFE4" -- marmo in penombra: un pavimento bianco abbaglia
 local PITCH = 14 -- distanza tra due posti
 local ERAS, COLUMNS = Config.museum.eras, Config.museum.columns
 local BANKS = math.ceil(#Config.objects / COLUMNS) -- file di posti per epoca
@@ -143,8 +144,8 @@ function Hall.lay(parent: Instance, origin: CFrame, floor: number, rest: (() -> 
 		local info = Config.eras[era]
 		local z = Hall.row(row)
 		local color = if info then Color3.fromHex(info.color) else Color3.fromHex("8C86A8")
-		local pale, dark = Color3.fromHex(Hall.MARBLE):Lerp(color, 0.42), color:Lerp(Color3.new(), 0.35)
-		part(parent, "Row", Vector3.new(Hall.WIDTH + 13, 1, PITCH), ground * CFrame.new(0, 0.5, z), Hall.MARBLE)
+		local pale, dark = Color3.fromHex(FLOOR):Lerp(color, 0.42), color:Lerp(Color3.new(), 0.35)
+		part(parent, "Row", Vector3.new(Hall.WIDTH + 13, 1, PITCH), ground * CFrame.new(0, 0.5, z), FLOOR)
 		if info and (row - 1) % BANKS == 0 then
 			local post = ground * CFrame.new(-Hall.WIDTH / 2 - 4.2, 3.9, z - PITCH * (BANKS - 1) / 2)
 			Hall.decorative(part(parent, "EraFrame", Vector3.new(0.8, 4.6, 13), post, Hall.GOLD))

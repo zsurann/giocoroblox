@@ -48,10 +48,10 @@ end
 
 -- Il viaggio
 local trip = layer("Trip")
-local eraLabel = title(trip, 0.2, -0.02, 0.6, 0.12)
+local eraLabel = title(trip, 0.2, 0.01, 0.6, 0.11)
 local track: Frame = make("Frame", {
 	BackgroundTransparency = 1,
-	Position = UDim2.fromScale(0.3, 0.115),
+	Position = UDim2.fromScale(0.3, 0.135),
 	Size = UDim2.fromScale(0.4, 0.034),
 }, trip)
 make("UIListLayout", {
@@ -328,14 +328,14 @@ local function sticker(y: number, height: number): { TextLabel } -- scritta da a
 	end
 	return labels
 end
-local odds = sticker(-0.01, 0.15)
-local tierLabel = title(stage, 0.15, 0.14, 0.7, 0.115)
-local nameLabel = title(stage, 0.1, -0.02, 0.8, 0.13)
+local odds = sticker(0.02, 0.135)
+local tierLabel = title(stage, 0.15, 0.16, 0.7, 0.11)
+local nameLabel = title(stage, 0.1, 0.02, 0.8, 0.12)
 nameLabel.ZIndex = 4
-local oddsBelow = sticker(0.115, 0.135)
+local oddsBelow = sticker(0.142, 0.12)
 local tag: Frame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.29),
+	Position = UDim2.fromScale(0.5, 0.31),
 	Size = UDim2.fromScale(0.26, 0.075),
 	Rotation = -3,
 	ZIndex = 5,

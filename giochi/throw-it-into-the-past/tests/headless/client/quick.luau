@@ -13,7 +13,7 @@ local short = [[
 ]]
 Config.show.new = { flight = 0.2, tunnel = 0.1, perEra = 0, land = 0.1 }
 Config.reveals.sand = { open = 0.1, hold = 0.1 }
-task.wait(1) -- i client stanno ancora caricando
+require("./ready")
 for _, player in game:GetService("Players"):GetPlayers() do
 	headless.client(player, short .. [[
 		require(game.Players.LocalPlayer.PlayerScripts:WaitForChild("Client"):WaitForChild("Cinematic")).play = function()

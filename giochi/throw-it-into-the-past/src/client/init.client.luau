@@ -18,6 +18,7 @@ local Lift = require(script.Lift)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pad = require(script.Pad)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Sound = require(script.Sound)
 local Train = require(script.Train)
 local TripHud = require(script.TripHud)
 local Ui = require(script.Ui)
@@ -189,6 +190,15 @@ local function away(on: boolean)
 end
 Visit.onBusy, Train.onBusy = away, away
 
+-- Finché c'è la schermata di caricamento (src/first) il gioco aspetta dietro; poi l'interfaccia entra dai bordi.
+if not player:GetAttribute("Loaded") then
+	busy(true)
+	player:GetAttributeChangedSignal("Loaded"):Once(function()
+		Sound.play("zoom", 0.8, 0.7)
+		busy(false)
+	end)
+end
+
 Net.News.OnClientEvent:Connect(function(news: Net.News)
 	Hud.news(news)
 	if news.mark == #Config.marks then -- un'Eclisse: il sole si spegne per tutti
@@ -217,6 +227,7 @@ Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offl
 	else
 		Hud.setState(save, friends)
 	end
+	player:SetAttribute("Ready", true)
 	if offline and offline > 0 then
 		Hud.toast(`Your museum earned ${EconomyMath.formatNumber(offline)} while you were away!`)
 	end

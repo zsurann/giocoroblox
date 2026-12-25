@@ -15,6 +15,7 @@ local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local glow = require(ReplicatedStorage.Shared.Glow)
 
 local TRACK = CFrame.new(0, 4000, 0) -- si percorre verso -Z
 local SECTION = 240 -- lunghezza di un'epoca
@@ -55,7 +56,7 @@ local function block(size: Vector3, frame: CFrame, color: Color3, neon: boolean?
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 	part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	part.Color = color
+	part.Color = if neon then glow(color) else color
 	part.Size = size
 	part.CFrame = frame
 	part.Parent = world
@@ -273,7 +274,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 	local body = block(Vector3.one, TRACK, WHITE)
 	body.Transparency = 1
 	local lamp = Instance.new("PointLight")
-	lamp.Range, lamp.Brightness = 50, 4
+	lamp.Range, lamp.Brightness = 50, 0.6
 	lamp.Parent = body
 	local ribbons: { { top: Attachment, low: Attachment, trail: Trail } } = {}
 	for index = 1, 3 do -- due nastri che si intrecciano e uno largo in mezzo
@@ -281,8 +282,8 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 		top.Parent, low.Parent = body, body
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = top, low
-		trail.LightEmission, trail.LightInfluence = 0.7, 0
-		trail.Transparency = NumberSequence.new(if index == 3 then 0.45 else 0.05, 1)
+		trail.LightEmission, trail.LightInfluence = 0.25, 0
+		trail.Transparency = NumberSequence.new(if index == 3 then 0.65 else 0.25, 1)
 		trail.WidthScale = NumberSequence.new(1, 0.35)
 		trail.Lifetime = 0.5
 		trail.FaceCamera = index == 3
@@ -379,12 +380,12 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 		local around = TRACK * CFrame.new(0, 0, -depth)
 		for _, item in sky do
 			item.part.CFrame = around * item.offset
-			item.part.Color = low:Lerp(top, item.height)
+			item.part.Color = glow(low:Lerp(top, item.height))
 		end
 		for index, item in sun do
 			local center = around * CFrame.new(0, 96, 14 - FAR)
 			item.part.CFrame = center * CFrame.Angles(0, 0, time * (item.spin or 0)) * item.offset
-			item.part.Color = if index == 1 then low:Lerp(WHITE, 0.55) else top:Lerp(low, 0.25)
+			item.part.Color = if index == 1 then glow(low:Lerp(WHITE, 0.55)) else top:Lerp(low, 0.25)
 		end
 		local air = weather.Parent :: BasePart
 		air.CFrame = around * CFrame.new(0, 14, -120)
@@ -397,7 +398,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			if throw.full and era > before + 1 then
 				shape = form(era - before)
 				Overlay.flash(eraColor:Lerp(WHITE, 0.5), 0.3, 0.55)
-				Effects.stars(place.Position, eraColor, 3)
+				Effects.stars(place.Position, eraColor, 2)
 				Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), eraColor, 30, 0.5)
 			end
 			for index, ribbon in ribbons do
@@ -426,7 +427,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			Overlay.lines(1)
 			Overlay.flash(WHITE, 0.3, 0.8)
 			Effects.shake = 2.2
-			Effects.stars(place.Position, color, 6)
+			Effects.stars(place.Position, color, 4)
 			Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), WHITE, 60, 0.5)
 			Sound.play("shatter", 0.8, 1.2)
 			Sound.play("boom")

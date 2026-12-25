@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local Config, Rules, Hall = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Hall)
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
+require("./ready")
 task.wait(3)
 local plot, origin
 for index = 1, Config.maxPlayers do

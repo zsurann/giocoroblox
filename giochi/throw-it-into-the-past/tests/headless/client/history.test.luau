@@ -4,6 +4,7 @@ local rs = game:GetService("ReplicatedStorage")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
+require("./ready")
 task.wait(2)
 local function press(name)
 	local center = headless.client(
