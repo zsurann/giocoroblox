@@ -1,0 +1,24 @@
+# Il Portale del Passato per "Throw It Into The Past" (Roblox)
+
+È il cuore del gioco: un orologio-portale gigantesco in mezzo alla piazza, dentro cui si lanciano gli oggetti. Tutti lo guardano di continuo, da vicino e da lontano. In `art/props.mjs` (export `places`) ci sono i pezzi attuali: `portal_base, portal_a, portal_b, portal_c, portal_swirl, portal_disc`. Rifalli da zero: deve essere il modello più bello di tutto il gioco, più del Portale del Futuro (`art/ahead.mjs`, voci `ahead_*`, foglio `sheets/ahead.png`), che gli galleggia sopra ed è freddo e tecnologico. Questo è antico, caldo, prezioso: marmo crema, oro, blu notte, smalti, zaffiri, stelle.
+
+## Compito
+Crea il file nuovo `art/gate.mjs` che esporta `gate` con queste sei voci, stessi nomi:
+- **portal_base**: gradinata rotonda di marmo intarsiato con segni dello zodiaco inventati, clessidre e guglie attorno, rocce con cristalli che galleggiano. Pochi ingranaggi.
+- **portal_a**: anello esterno di marmo e oro, dodici ore scolpite, quattro zaffiri incastonati, fregi.
+- **portal_b**: anello di mezzo blu notte con tacche dei minuti, fasi lunari e costellazioni d'oro.
+- **portal_c**: anello interno d'oro traforato con stelle e gemme.
+- **portal_swirl**: vortice di sabbia del tempo e luce, profondo, con bracci affusolati, ciano, viola, rosa e scintille d'oro.
+- **portal_disc**: fondo del vortice a sfumatura di blu.
+
+## Vincoli da non rompere (il gioco ci conta)
+- Stesso ingombro, stessa origine e stesso verso delle voci attuali (ogni misura entro il 3%). Gli anelli girano ognuno per conto suo attorno a z: raggio interno ed esterno restano quelli di adesso, niente sporge oltre, così non si toccano mai.
+- `portal_base`: i gradini e il piedistallo centrale restano alle stesse altezze e raggi (ci si cammina, e sopra c'è l'oggetto da lanciare); le guglie negli stessi posti, niente ostacoli nuovi.
+- Stesse animazioni `move` di adesso.
+- Mesh massime: quelle attuali più 2 per voce, mai oltre 14. Triangoli massimi: base 14.000, a 7.000, b 6.000, c 6.000, swirl 6.000, disc 800.
+- Importa solo da ./kit.mjs e three. Non toccare altri file. Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `gate:gate:3`, aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/gate.png` con lo strumento immagini. Confronta con `sheets/places.png` e `sheets/ahead.png`. Almeno due giri di revisione severa; in uno guarda i cinque pezzi montati insieme. Mai scuro su scuro; niente facce coincidenti.
+Misure, mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{for(const [f,k] of [['props','places'],['gate','gate']]){const s=(await import('./'+f+'.mjs'))[k];for(const n of 'portal_base portal_a portal_b portal_c portal_swirl portal_disc'.split(' ')){const p=b.pieces(s[n][1],1);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of p){const x=q.geometry.boundingBox;['x','y','z'].forEach((a,i)=>{lo[i]=Math.min(lo[i],x.min[a]);hi[i]=Math.max(hi[i],x.max[a])})}console.log(f,n,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri',lo.map(v=>v.toFixed(2)).join(),hi.map(v=>v.toFixed(2)).join())}}})"`
+Alla fine togli gli export di prova e lascia `sheets/gate.png` aggiornato. Risposta finale in massimo 6 righe.

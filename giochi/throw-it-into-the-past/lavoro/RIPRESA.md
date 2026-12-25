@@ -6,11 +6,11 @@ Online: vedi `git log` (ultima revisione nel messaggio di `publish.sh`).
 
 ## Fatto
 
-Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E4 Il Futuro (Neon City, Robot Age, Mars Colony, End of Time, col secondo Portale; rev. 15), G3 Compagni, G5 Crepa nel tempo, G6 Stili, G7 Albero del Tempo, W2 Epoche a piedi, W3 Treno, W4 Notte al museo, W5 Giganti, controller e console. Rev. 16: arredo della piazza di Codex (`art/plaza.mjs`).
+Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E4 Il Futuro (Neon City, Robot Age, Mars Colony, End of Time, col secondo Portale; rev. 15), G3 Compagni, G5 Crepa nel tempo, G6 Stili, G7 Albero del Tempo, W2 Epoche a piedi, W3 Treno, W4 Notte al museo, W5 Giganti, controller e console. Rev. 16: arredo della piazza di Codex (`art/plaza.mjs`). Rev. 17: architettura del museo di Codex (`art/hall.mjs`).
 
 ## Da fare
 
-1. **Rev. 17, architettura del museo** (piedistalli, colonne, stendardi, travi, rotonda): modelli di Codex `$S/cx2/art/hall.mjs`, già montati e caricati nella copia `$S/hl`. Manca il giro completo da lì, poi copiare `src`, `tests`, `art` nel gioco e pubblicare. Se `$S` non c'è più: rilanciare `codex/scene_hall.txt`.
+1. **Rev. 18, Portale del Passato**: Codex parte il 25/12 alle 16:50 UTC (`codex/scene_portal.txt` → `$S/cx2/art/gate.mjs`, `sheets/gate.png`). Guardalo, montalo in una copia (togli le sei voci `portal_*` da `props.mjs`, aggiungi `gate` in `build.mjs`, carica `places` e `gate`), foto, giro completo dalla copia, poi `cp -r` nel gioco (niente `rsync` qui) e pubblica.
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (Portale, insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
 4. **Alla fine**, prima di rendere pubblico il gioco: questionario sui contenuti (risposte in DESIGN.md).
