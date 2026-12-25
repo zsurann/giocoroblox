@@ -65,7 +65,7 @@ local function addTitle(player: Player, head: BasePart)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0) -- sopra il nome che mette Roblox
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
-	gui.PlayerToHideFrom = Players.LocalPlayer -- il proprio finirebbe sotto le scritte in alto
+	gui.Enabled = player ~= Players.LocalPlayer -- il proprio finirebbe sotto le scritte in alto
 	local title, odds = line(gui, 0, 0.56), line(gui, 0.56, 0.44)
 	local function draw()
 		local best = Crowd.best(player)

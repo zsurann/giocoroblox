@@ -32,6 +32,7 @@ camera.Parent = workspace
 workspace.CurrentCamera = camera
 local holder = Instance.new("Folder")
 holder.Name = "Tester"
+holder:SetAttribute("Loaded", true) -- la schermata di caricamento (src/first) qui non gira
 holder.Parent = workspace
 local gui = Instance.new("Folder")
 gui.Name = "PlayerGui"
