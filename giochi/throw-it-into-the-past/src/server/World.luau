@@ -5,7 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Hall = require(ReplicatedStorage.Shared.Hall)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
@@ -16,24 +16,18 @@ export type Plot = {
 	spawn: SpawnLocation,
 	names: { TextLabel }, -- l'insegna ha due facce
 	incomes: { TextLabel },
-	artifacts: Folder,
-	pedestals: Folder,
+	finds: Folder, -- un attributo per reperto: li disegnano i client (Museum)
 	growth: Folder, -- ciò che il museo guadagna con le rinascite
 	owner: Player?,
 }
 
-local PITCH = 14 -- distanza tra due posti del museo
-local WIDTH = PITCH * #Config.objects
-local DEPTH = PITCH * #Config.eras
-local DECK = 26 -- la pedana di lancio
-local INNER_RADIUS = 116 -- dal centro della mappa al bordo del museo
+local PITCH, WIDTH, DEPTH, DECK, ROWS = Hall.PITCH, Hall.WIDTH, Hall.DEPTH, Hall.DECK, Hall.ROWS
 local RIFT_HEIGHT = 72
-local ISLANDS = INNER_RADIUS + DEPTH + DECK + 116 -- dietro le pedane, qualunque sia il numero di epoche
+local ISLANDS = Hall.RADIUS + DEPTH + DECK + 116 -- dietro le pedane
 local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "FFF3D6", "FBF7FF"
 local SCENES = ISLANDS + 62 -- il cerchio delle scene d'epoca giganti
 local SCENE_SCALE = 3
 local SCREEN = { size = Vector3.new(17.6, 11.8, 0.2), at = Vector3.new(0, 8.6, 0.05) } -- lo schermo di `board`, a grandezza 1
-local PEDESTALS = { 1.7, 2.1, 2.4, 2.8, 3.29 } -- altezza dei piedistalli, uno per segno del tempo
 
 -- Ai lati di ogni scena d'epoca: i reperti stessi, giganteschi. { reperto, scala, x, z }
 local MONUMENTS: { [string]: { { any } } } = {
@@ -64,49 +58,13 @@ local SOLIDS: { [string]: Vector3 } = {
 	board = Vector3.new(20, 15, 2),
 }
 
-local function part(parent: Instance, name: string, size: Vector3, frame: CFrame, color: string | Color3): Part
-	local block = Instance.new("Part")
-	block.Name = name
-	block.Size = size
-	block.CFrame = frame
-	block.Color = if type(color) == "string" then Color3.fromHex(color) else color
-	block.Material = Enum.Material.SmoothPlastic
-	block.TopSurface = Enum.SurfaceType.Smooth
-	block.Anchored = true
-	block.Parent = parent
-	return block
-end
-
--- Un disco appoggiato: `frame` è il centro della sua altezza.
-local function disc(
-	parent: Instance,
-	name: string,
-	radius: number,
-	height: number,
-	frame: CFrame,
-	color: string | Color3
-): Part
-	local size = Vector3.new(height, radius * 2, radius * 2)
-	local block = part(parent, name, size, frame * CFrame.Angles(0, 0, math.pi / 2), color)
-	block.Shape = Enum.PartType.Cylinder
-	return block
-end
+local part, disc, decorative, solid = Hall.part, Hall.disc, Hall.decorative, Hall.solid
+local label, surface = Hall.label, Hall.surface
 
 local function ball(parent: Instance, name: string, size: number, frame: CFrame, color: string): Part
 	local block = part(parent, name, Vector3.one * size, frame, color)
 	block.Shape = Enum.PartType.Ball
 	return block
-end
-
--- Solo per bellezza: niente ombre né collisioni, così pesa poco sul telefono.
-local function decorative(block: Part): Part
-	block.CanCollide, block.CanTouch, block.CanQuery, block.CastShadow = false, false, false, false
-	return block
-end
-
--- Le mesh non hanno collisioni: dove si cammina, una sagoma invisibile e semplice le rende solide.
-local function solid(block: Part)
-	block.Transparency, block.CastShadow = 1, false
 end
 
 -- Un arredo della piazza. Se il modello non c'è ancora, il posto resta vuoto.
@@ -128,49 +86,16 @@ local function prop(parent: Instance, name: string, frame: CFrame, scale: number
 	return model
 end
 
-local function label(parent: Instance, text: string, y: number?, h: number?): TextLabel
-	local textLabel = Instance.new("TextLabel")
-	textLabel.BackgroundTransparency = 1
-	textLabel.Position = UDim2.fromScale(0.02, y or 0)
-	textLabel.Size = UDim2.fromScale(0.96, h or 1)
-	textLabel.Font = Enum.Font.FredokaOne
-	textLabel.TextScaled = true
-	textLabel.TextColor3 = Color3.new(1, 1, 1)
-	textLabel.Text = text
-	textLabel.Parent = parent
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 4
-	stroke.Color = Color3.fromHex("1B1433")
-	stroke.Parent = textLabel
-	return textLabel
-end
-
-local function surface(block: BasePart, face: Enum.NormalId, distance: number): SurfaceGui
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.MaxDistance = distance -- sono centinaia: su telefono non vanno disegnati tutti
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
-	gui.LightInfluence = 0
-	gui.Parent = block
-	return gui
-end
-
-local function padFrame(plot: Plot, objectIndex: number, era: number): CFrame
-	local x = (objectIndex - 0.5) * PITCH - WIDTH / 2
-	local z = DEPTH / 2 - (era - 0.5) * PITCH -- le epoche antiche stanno in fondo
-	return plot.origin * CFrame.new(x, 1.9, z)
-end
-
 -- Un colonnato di marmo ai due lati, con uno stendardo del colore dell'epoca tra una colonna e l'altra.
 local function buildColonnade(model: Instance, origin: CFrame)
 	for _, side in { -1, 1 } do
 		local x = side * (WIDTH / 2 + 5)
-		for step = 1, #Config.eras + 1 do
+		for step = 1, ROWS + 1 do
 			build("column", origin * CFrame.new(x, 0.7, DEPTH / 2 - (step - 1) * PITCH), 1).Parent = model
 		end
-		for era, info in Config.eras do
-			local hook = CFrame.new(x, 15.4, DEPTH / 2 - (era - 0.5) * PITCH) * CFrame.Angles(0, -side * math.pi / 2, 0)
+		for row = 1, ROWS do
+			local info = Config.eras[Hall.eraOfRow(1, row)]
+			local hook = CFrame.new(x, 15.4, Hall.row(row)) * CFrame.Angles(0, -side * math.pi / 2, 0)
 			build("banner", origin * hook, if side == 1 then 1.3 else 1, nil, Color3.fromHex(info.color)).Parent = model
 		end
 		-- il muretto invisibile tra le colonne
@@ -201,8 +126,7 @@ local function buildGate(model: Instance, origin: CFrame): ({ TextLabel }, { Tex
 end
 
 local function buildPlot(parent: Instance, index: number): Plot
-	local angle = (index - 1) * math.pi * 2 / Config.maxPlayers
-	local origin = CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, INNER_RADIUS + DEPTH / 2)
+	local origin = Hall.origin(index)
 	local model = Instance.new("Model")
 	model.Name = `Plot{index}`
 
@@ -237,30 +161,19 @@ local function buildPlot(parent: Instance, index: number): Plot
 	spawn.Parent = model
 
 	part(model, "Base", Vector3.new(WIDTH + 16, 1, DEPTH + 6), origin * CFrame.new(0, 0.2, 0), GOLD)
-	for era, info in Config.eras do
-		local z = DEPTH / 2 - (era - 0.5) * PITCH
-		local color = Color3.fromHex(info.color)
-		local pale, dark = Color3.fromHex(MARBLE):Lerp(color, 0.42), color:Lerp(Color3.new(), 0.35)
-		part(model, "Row", Vector3.new(WIDTH + 13, 1, PITCH), origin * CFrame.new(0, 0.5, z), MARBLE)
-		local post = origin * CFrame.new(-WIDTH / 2 - 4.2, 3.9, z)
-		decorative(part(model, "EraFrame", Vector3.new(0.8, 4.6, 10), post, GOLD))
-		label(
-			surface(part(model, "EraSign", Vector3.new(1.4, 3.8, 9.2), post, color), Enum.NormalId.Right, 170),
-			info.name
-		)
-		for objectIndex in Config.objects do
-			local x = (objectIndex - 0.5) * PITCH - WIDTH / 2
-			local spot = origin * CFrame.new(x, 1, z)
-			if (objectIndex + era) % 2 == 0 then
-				decorative(part(model, "Tile", Vector3.new(PITCH, 0.12, PITCH), spot, pale))
-			end
-			disc(model, "PadRim", 5.6, 0.7, spot * CFrame.new(0, 0.35, 0), GOLD)
-			local pad = disc(model, "Pad", 4.8, 0.9, spot * CFrame.new(0, 0.45, 0), dark)
-			local mark = label(surface(pad, Enum.NormalId.Right, 70), "?", 0.2, 0.6)
-			mark.TextTransparency = 0.35
-			mark.Rotation = 90 -- la faccia del cilindro è girata di lato
+	Hall.lay(model, origin, 1)
+	-- Il cortile dietro la pedana: ascensore, officina, capsula del tempo. Ciò che si muove lo aggiunge ogni client.
+	part(model, "YardEdge", Vector3.new(WIDTH + 2, 1, 32), origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17), GOLD)
+	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "EFE6FF")
+	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD)
+	disc(model, "ShaftHole", 5.9, 1, origin * Hall.LIFT * CFrame.new(0, 0.24, 0), "17102E")
+	local yard: { [string]: CFrame } = { lift_gate = Hall.LIFT, forge = Hall.FORGE, capsule_pit = Hall.CAPSULE }
+	for name, spot in yard do
+		if Meshes.models[name] then
+			build(name, origin * spot * CFrame.new(0, 0.62, 0), 1).Parent = model
 		end
 	end
+	solid(part(model, "ForgeSolid", Vector3.new(11, 9, 6), origin * Hall.FORGE * CFrame.new(0, 4.5, -1), MARBLE))
 	-- I due tabelloni si guardano dalla pedana. I nomi li scrive ogni client (Boards).
 	for side, kind in { [-1] = "global", [1] = "rarest" } do
 		local spot = CFrame.new(side * 78, 0, DEPTH / 2 + DECK / 2 + 35)
@@ -294,8 +207,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		spawn = spawn,
 		names = names,
 		incomes = incomes,
-		artifacts = folder("Artifacts"),
-		pedestals = folder("Pedestals"),
+		finds = folder("Finds"),
 		growth = folder("Growth"),
 	}
 	model.Parent = parent
@@ -312,14 +224,13 @@ local function grow(plot: Plot, rebirths: number)
 	end
 	local side = WIDTH / 2 + 5
 	for _, x in { -side, side } do
-		for era in Config.eras do
+		for row = 1, ROWS do
 			if rebirths >= 1 then
-				local z = DEPTH / 2 - (era - 0.5) * PITCH
-				add("beam", CFrame.new(x, 16.4, z) * CFrame.Angles(0, math.pi / 2, 0), PITCH / 13)
+				add("beam", CFrame.new(x, 16.4, Hall.row(row)) * CFrame.Angles(0, math.pi / 2, 0), PITCH / 13)
 			end
 		end
 		if rebirths >= 2 then
-			for step = 1, #Config.eras + 1 do
+			for step = 1, ROWS + 1 do
 				add("finial", CFrame.new(x, 19, DEPTH / 2 - (step - 1) * PITCH) * CFrame.Angles(0, math.pi / 2, 0), 1)
 			end
 		end
@@ -538,87 +449,9 @@ function World.build(): { Plot }
 	return plots
 end
 
--- I reperti rari brillano da lontano, per tutti.
-local function decorate(root: BasePart, level: number, color: Color3, home: CFrame)
-	if level < 3 then
-		return
-	end
-	local glow = Instance.new("Attachment")
-	glow.Parent = root
-	glow.WorldCFrame = home * CFrame.new(0, 4, 0)
-	local sparkles = Instance.new("ParticleEmitter")
-	sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	sparkles.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	sparkles.LightEmission = 1
-	sparkles.LightInfluence = 0
-	sparkles.Size = NumberSequence.new(1.8, 0)
-	sparkles.Lifetime = NumberRange.new(1, 1.6)
-	sparkles.Speed = NumberRange.new(4, 8)
-	sparkles.SpreadAngle = Vector2.new(180, 180)
-	sparkles.Rate = if level == 4 then 14 else 7
-	sparkles.Parent = glow
-	if level == 4 then -- una colonna di luce
-		local sky = Instance.new("Attachment")
-		sky.Parent = root
-		sky.WorldCFrame = home * CFrame.new(0, 110, 0)
-		local beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = glow, sky
-		beam.Width0, beam.Width1 = 9, 13
-		beam.Color = ColorSequence.new(color)
-		beam.Transparency = NumberSequence.new(0.45, 1)
-		beam.LightEmission = 0.8
-		beam.LightInfluence = 0
-		beam.FaceCamera = true
-		beam.Parent = root
-	end
-end
-
--- Mette o rimpiazza un reperto al suo posto. Senza `find` il posto resta vuoto.
-function World.place(plot: Plot, objectIndex: number, era: number, find: Rules.Find?)
-	local key = Rules.key(Config.objects[objectIndex].id, Config.eras[era].id)
-	for _, folder in { plot.artifacts, plot.pedestals } do
-		local old = folder:FindFirstChild(key)
-		if old then
-			old:Destroy()
-		end
-	end
-	if not find then
-		return
-	end
-	local size = Config.sizes[find.size]
-	local pad = padFrame(plot, objectIndex, era)
-	local wide = (1 + size.scale) / 2
-	local pedestal = build(`pedestal_{string.lower(Config.marks[find.mark].id)}`, pad, wide)
-	pedestal.Name = key
-	local height = PEDESTALS[find.mark] * wide
-	solid(disc(pedestal, "Solid", 3.4 * wide, height, pad * CFrame.new(0, height / 2, 0), MARBLE))
-	pedestal:SetAttribute("Pieces", #pedestal:GetChildren())
-	pedestal.Parent = plot.pedestals
-	local model = build(key, pad * CFrame.new(0, height, 0), size.scale, find.mark)
-	model.Name = key
-	local root = model:FindFirstChildWhichIsA("BasePart") :: BasePart
-	local home = model.WorldPivot
-	local color = Color3.fromHex(Rules.color(find.size, find.mark))
-
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Label"
-	gui.Size = UDim2.fromScale(12, 6)
-	gui.StudsOffsetWorldSpace = home.Position + Vector3.new(0, model:GetExtentsSize().Y + 3.6, 0) - root.Position
-	gui.MaxDistance = 60
-	gui.LightInfluence = 0
-	local income = Rules.findIncome(objectIndex, era, find)
-	label(gui, Meshes.names[key], 0.46, 0.29)
-	label(gui, `${EconomyMath.formatNumber(income)}/s`, 0.75, 0.25).TextColor3 = Color3.fromHex("7CFF6B")
-	local rare = Rules.title(find.size, find.mark)
-	if rare ~= "" then
-		label(gui, rare, 0.23, 0.23).TextColor3 = color
-		label(gui, `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark)))}`, 0, 0.23).TextColor3 =
-			color
-	end
-	gui.Parent = root
-	decorate(root, math.max(find.size, math.min(find.mark, 4)), color, home)
-	model:SetAttribute("Income", income)
-	model.Parent = plot.artifacts
+-- Il posto di un reperto mostra ciò che c'è nel salvataggio. Senza `find` resta vuoto.
+function World.place(plot: Plot, key: string, find: Rules.Find?)
+	plot.finds:SetAttribute(key, if find then Hall.write(find) else nil)
 end
 
 function World.setIncome(plot: Plot, text: string)
@@ -628,8 +461,14 @@ function World.setIncome(plot: Plot, text: string)
 end
 
 function World.clear(plot: Plot)
-	plot.artifacts:ClearAllChildren()
-	plot.pedestals:ClearAllChildren()
+	for key in plot.finds:GetAttributes() do
+		plot.finds:SetAttribute(key, nil)
+	end
+end
+
+-- Chi sta visitando il museo (Rules.writeVisit), o nil. Lo fanno camminare i client.
+function World.setVisit(plot: Plot, line: string?)
+	plot.model:SetAttribute("Visit", line)
 end
 
 function World.setOwner(plot: Plot, owner: Player?, rebirths: number?)
@@ -641,6 +480,7 @@ function World.setOwner(plot: Plot, owner: Player?, rebirths: number?)
 	end
 	if not owner then
 		World.setIncome(plot, "")
+		World.setVisit(plot, nil)
 		World.clear(plot)
 	end
 	grow(plot, rebirths or 0)

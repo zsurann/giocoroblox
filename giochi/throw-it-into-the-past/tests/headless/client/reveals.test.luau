@@ -52,5 +52,5 @@ local names = headless.client(
 	return #done
 ]]
 )
-assert(names == 10, `{names} rivelazioni provate`)
+assert(names == 15, `{names} rivelazioni provate`)
 print("rivelazioni ok")

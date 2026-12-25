@@ -47,6 +47,12 @@ local LOOKS: { [number]: (Color3, number, string) -> (Color3, string) } = {
 		end
 		return Color3.fromHSV(index * 0.19 % 1, 0.75, 1), "Neon"
 	end,
+	[6] = function(color, index, kind) -- un sole nero: corpo d'ombra lucida, bordi di corona bianca e oro
+		if kind == "Neon" or index % 3 == 0 then
+			return Color3.fromHex(if index % 2 == 0 then "FFF6DC" else "FFB52E"), "Neon"
+		end
+		return regrade(color, "050409", "1E1730", "6B4A2A"), "Metal"
+	end,
 }
 
 local folder: Instance?

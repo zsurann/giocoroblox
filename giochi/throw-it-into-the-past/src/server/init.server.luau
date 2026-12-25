@@ -28,6 +28,7 @@ type Trip = {
 	size: number,
 	mark: number,
 	streak: number,
+	perfect: boolean,
 	isNew: boolean,
 	full: boolean,
 	luck: number,
@@ -47,6 +48,9 @@ type Session = {
 	nextThrow: number, -- quando finisce lo spettacolo del lancio di prima
 	lastBuy: number,
 	lastCode: number,
+	lastAction: { [RemoteEvent]: number },
+	nextAward: number?,
+	visit: Rules.Visit?, -- chi sta girando per il museo
 }
 
 local store = ProfileStore.New("PlayerData", Rules.newSave() :: any)
@@ -59,10 +63,14 @@ local random = Random.new()
 local function sync(player: Player, session: Session, offline: number?)
 	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
-	session.income.Value = `${EconomyMath.formatNumber(Rules.income(session.save, session.friends))}`
+	local income = Rules.income(session.save, session.friends)
+	session.nextAward = Rules.trackIncome(session.save, income)
+	player:SetAttribute("Title", session.save.title)
+	session.income.Value = `${EconomyMath.formatNumber(income)}`
 	World.setIncome(session.plot, `{session.income.Value}/s`)
 	local state = table.clone(session.save)
-	state.history, state.pending = {}, nil -- lo storico pesa e cambia di rado: viaggia da solo
+	state.seen = {}
+	state.history, state.pending = {}, nil :: any -- lo storico pesa e cambia di rado: viaggia da solo
 	Net.State:FireClient(player, state, session.friends, offline)
 end
 
@@ -74,10 +82,22 @@ end
 
 -- Il posto nel museo mostra sempre ciò che c'è nel salvataggio in questo momento.
 local function refresh(session: Session, key: string)
-	local objectIndex, era = Rules.parse(key)
-	if objectIndex and era then
-		World.place(session.plot, objectIndex, era, session.save.finds[key])
+	World.place(session.plot, key, session.save.finds[key])
+end
+
+-- Il visitatore se ne va: contento (con il regalo) o no (con la mancia).
+local function endVisit(session: Session, visit: Rules.Visit, happy: boolean)
+	local save, reward = session.save, Config.visitor
+	Rules.settle(save, os.time(), session.friends)
+	visit.paid = math.floor(Rules.income(save, session.friends) * (if happy then reward.gift else reward.tip))
+	Rules.earn(save, visit.paid)
+	if happy then
+		save.lifetime.visitors += 1
 	end
+	save.golden += if happy then reward.golden else 0
+	visit.state = if happy then "happy" else "bye"
+	visit.till = workspace:GetServerTimeNow() + reward.leave
+	World.setVisit(session.plot, Rules.writeVisit(visit))
 end
 
 -- Il reperto arriva nel museo: missioni, posto e notizia. Una volta sola per lancio.
@@ -93,6 +113,15 @@ local function land(player: Player, session: Session)
 	end
 	refresh(session, trip.key)
 	showBest(player, session)
+	local visit = session.visit
+	if
+		visit
+		and visit.state == "walk"
+		and workspace:GetServerTimeNow() < visit.till
+		and Rules.granted(visit.wish, trip.key, trip.size, trip.mark, trip.perfect)
+	then
+		endVisit(session, visit, true)
+	end
 	sync(player, session)
 	local rarity = Rules.rarity(trip.size, trip.mark)
 	local news: Net.News = {
@@ -202,7 +231,10 @@ local function onPlayerAdded(player: Player)
 		nextThrow = -math.huge,
 		lastBuy = -math.huge,
 		lastCode = -math.huge,
+		lastAction = {},
 	}
+	local now = workspace:GetServerTimeNow()
+	save.nextVisit = math.clamp(save.nextVisit, now + Config.visitor.first, now + Config.visitor.every)
 	leaderstats.Parent = player
 	sessions[player] = session
 	for key in save.finds do
@@ -289,8 +321,8 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	local rarity = Rules.rarity(size, mark)
 	save.streak = streak
 	save.golden -= if golden then 1 else 0
-	save.best = math.max(save.best, rarity)
 	local key = Rules.key(object.id, Config.eras[aim.era].id)
+	Rules.recordBest(save, key, rarity)
 	local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
 	local full = isNew or rarity >= Config.show.rare
 	local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full))
@@ -302,6 +334,7 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 		size = size,
 		mark = mark,
 		streak = streak,
+		perfect = aim.perfect,
 		isNew = isNew,
 		full = full,
 		luck = luck,
@@ -358,6 +391,7 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown)
 	end
 	trip.orbs[index] = nil
 	trip.caught += 1
+	session.save.lifetime.orbs += 1
 	local save = session.save
 	if not save.finds[trip.key] then -- scambiato o perso con una rinascita durante il viaggio
 		return
@@ -368,7 +402,7 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown)
 		Rules.settle(save, os.time(), session.friends)
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
-		save.best = math.max(save.best, Rules.rarity(size, mark))
+		Rules.recordBest(save, trip.key, Rules.rarity(size, mark))
 		trip.show = Rules.show(trip.era, true, Rules.reveal(trip.key, size, mark, true))
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
@@ -391,6 +425,68 @@ onBuy(Net.BuyReach, function(save)
 	return Rules.buyReach(save)
 end)
 onBuy(Net.BuyObject, Rules.buyObject)
+
+-- Officina e capsula: le regole stanno in Rules, qui si controlla solo che il momento sia giusto.
+Net.Workshop.OnServerEvent:Connect(function(player: Player, action: unknown, key: unknown, mark: unknown)
+	local session = sessions[player]
+	if not session or session.trip or Trade.isTrading(player) or os.clock() - session.lastBuy < 0.1 then
+		return
+	end
+	session.lastBuy = os.clock()
+	local save = session.save
+	Rules.settle(save, os.time(), session.friends)
+	local changed: string? -- la chiave del reperto toccato
+	if action == "fuse" and Rules.fuse(save, key, mark) or action == "bury" and Rules.bury(save, key, os.time()) then
+		changed = key :: string
+	elseif action == "dig" then
+		changed = Rules.digUp(save, os.time())
+	end
+	if changed then
+		local find = save.finds[changed] or save.capsule :: any
+		Net.Workshop:FireClient(player, action, changed, find.size, find.mark) -- prima dello stato: il client apre la scena
+		refresh(session, changed)
+	end
+	sync(player, session)
+end)
+
+local function action(player: Player, remote: RemoteEvent): Session?
+	local session = sessions[player]
+	if not session or os.clock() - (session.lastAction[remote] or -1) < 0.08 then
+		return nil
+	end
+	session.lastAction[remote] = os.clock()
+	Rules.settle(session.save, os.time(), session.friends)
+	return session
+end
+
+Net.Settings.OnServerEvent:Connect(
+	function(player: Player, music: unknown, effects: unknown, light: unknown, trades: unknown)
+		local session = action(player, Net.Settings)
+		if not session then
+			return
+		end
+		local settings = Rules.settings(music, effects, light, trades)
+		if settings then
+			session.save.settings = settings
+			sync(player, session)
+		end
+	end
+)
+
+Net.Title.OnServerEvent:Connect(function(player: Player, id: unknown)
+	local session = action(player, Net.Title)
+	if session and Rules.ownsTitle(session.save, id) then
+		session.save.title = id :: string
+		sync(player, session)
+	end
+end)
+
+Net.Claim.OnServerEvent:Connect(function(player: Player, id: unknown)
+	local session = action(player, Net.Claim)
+	if session and Rules.claim(session.save, id) then
+		sync(player, session)
+	end
+end)
 
 Net.Code.OnServerEvent:Connect(function(player: Player, text: unknown)
 	local session = sessions[player]
@@ -424,6 +520,11 @@ Net.Rebirth.OnServerEvent:Connect(function(player: Player)
 	session.save.lastSeen = os.time()
 	World.clear(session.plot)
 	World.setOwner(session.plot, player, session.save.rebirths)
+	local visit = session.visit
+	if visit and visit.state == "walk" then -- quello che chiedeva ora potrebbe essere irraggiungibile
+		visit.wish = Rules.wish(session.save, random:NextNumber(), random:NextNumber())
+		World.setVisit(session.plot, Rules.writeVisit(visit))
+	end
 	sync(player, session)
 	Net.Notice:FireAllClients(
 		`{player.DisplayName} was reborn! x{1 + Config.rebirth.cashBonus * session.save.rebirths} cash forever`
@@ -515,6 +616,41 @@ Board.start(function()
 		scores[player.UserId] = Rules.score(session.save)
 	end
 	return scores
+end)
+
+-- I visitatori: uno alla volta per museo, dalla prima scoperta in poi.
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local now = workspace:GetServerTimeNow()
+		for player, session in table.clone(sessions) do
+			if session.nextAward and os.time() >= session.nextAward then
+				Rules.settle(session.save, os.time(), session.friends)
+				sync(player, session)
+			end
+			local visit = session.visit
+			if visit and now >= visit.till then
+				if visit.state == "walk" then
+					endVisit(session, visit, false)
+					sync(player, session)
+				else
+					session.visit = nil
+					World.setVisit(session.plot, nil)
+				end
+			elseif not visit and now >= session.save.nextVisit and Rules.discoveries(session.save) >= 1 then
+				local new: Rules.Visit = {
+					era = random:NextInteger(1, #Config.eras),
+					from = math.floor(now),
+					till = math.floor(now) + Config.visitor.stay,
+					wish = Rules.wish(session.save, random:NextNumber(), random:NextNumber()),
+					state = "walk",
+					paid = 0,
+				}
+				session.visit, session.save.nextVisit = new, now + Config.visitor.every
+				World.setVisit(session.plot, Rules.writeVisit(new))
+			end
+		end
+	end
 end)
 
 -- Il personaggio nasce solo quando il museo è pronto.

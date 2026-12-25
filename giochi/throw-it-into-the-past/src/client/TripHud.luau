@@ -3,7 +3,6 @@
 -- il conto "1 in N" che sale prima del colpo di scena e il nome del reperto.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
@@ -42,12 +41,9 @@ local TIERS: { Tier } = {
 local TripHud = {}
 
 local function layer(name: string): Frame
-	return make("Frame", {
-		Name = name,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		Visible = false,
-	}, Ui.gui)
+	local frame: Frame = make("Frame", { Name = name, BackgroundTransparency = 1, Visible = false }, Ui.gui)
+	Ui.screen(frame)
+	return frame
 end
 
 -- Il viaggio
@@ -207,6 +203,7 @@ local function spawn(index: number, time: number)
 		Name = `Orb{index}`,
 		Text = "",
 		AutoButtonColor = false,
+		Selectable = false, -- con il controller si prende con A o R2
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = spot,
 		Size = UDim2.fromScale(0.27, 0.27),
@@ -231,10 +228,9 @@ local function spawn(index: number, time: number)
 	make("UIStroke", { Thickness = 3, Color = WHITE }, closing)
 	local scale: UIScale = make("UIScale", { Scale = 1.9 }, closing)
 	local tag = title(button, -0.1, 0.72, 1.2, 0.34)
-	tag.Text = if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-		then `E  +{Config.orb.luck * 100}%`
-		else `+{Config.orb.luck * 100}%`
+	tag.Text = `+{Config.orb.luck * 100}%`
 	tag.TextColor3 = GOLD
+	Ui.keycap(button, 0.92, 0.1, 0.36, Enum.KeyCode.ButtonA, "E")
 	Ui.pop(button, 0.1, 0.3)
 	local orb: Orb = { index = index, button = button, closing = scale, turn = turn, at = time }
 	table.insert(orbs, orb)

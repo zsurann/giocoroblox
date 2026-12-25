@@ -21,12 +21,20 @@ local Config = {}
 Config.objects = {
 	{ id = "lotus", name = "Lotus", price = 0, income = 1 },
 	{ id = "hourglass", name = "Hourglass", price = 100, income = 3 },
+	{ id = "musicbox", name = "Music Box", price = 1500, income = 5 },
 	{ id = "crown", name = "Crown", price = 15000, income = 9 },
+	{ id = "lighthouse", name = "Lighthouse", price = 200000, income = 15 },
 	{ id = "butterfly", name = "Butterfly", price = 1500000, income = 24 },
+	{ id = "balloon", name = "Balloon", price = 15000000, income = 38 },
 	{ id = "sword", name = "Sword", price = 100000000, income = 60 },
+	{ id = "mask", name = "Mask", price = 1500000000, income = 95 },
 	{ id = "world", name = "Snow Globe", price = 15000000000, income = 150 },
+	{ id = "train", name = "Steam Train", price = 200000000000, income = 240 },
 	{ id = "carousel", name = "Carousel", price = 2000000000000, income = 380 },
+	{ id = "ship", name = "Ship", price = 20000000000000, income = 600 },
 	{ id = "orrery", name = "Orrery", price = 150000000000000, income = 950 },
+	{ id = "genie", name = "Magic Lamp", price = 3000000000000000, income = 1500 },
+	{ id = "dragon", name = "Baby Dragon", price = 60000000000000000, income = 2400 },
 } :: { Object }
 
 -- In ordine: dalla più recente alla più antica. from/to in anni fa.
@@ -55,6 +63,7 @@ Config.marks = {
 	{ id = "Crystal", weight = 17, income = 4, color = "7DF0FF" },
 	{ id = "Cosmic", weight = 2.7, income = 10, color = "C77DFF" },
 	{ id = "Paradox", weight = 0.3, income = 30, color = "FF3D81" },
+	{ id = "Eclipse", weight = 0.03, income = 100, color = "FFD98A" },
 } :: { Mark }
 
 -- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
@@ -69,11 +78,25 @@ Config.hotEraLuck = 3
 Config.goldenLuck = 10
 Config.copyBonus = 0.1
 Config.discoveryBonus = 0.1
-Config.set = { every = 3, bonus = 2 } -- ogni 3 reperti diversi della stessa epoca, i suoi soldi raddoppiano
+Config.set = { every = 4, bonus = 2 } -- ogni 4 reperti diversi della stessa epoca, i suoi soldi raddoppiano
 Config.friendBonus = 0.1
 
 -- Rinascita: azzera soldi, gittata, oggetti e museo; aggiunge +100% soldi per sempre.
-Config.rebirth = { firstFinds = 18, moreFinds = 6, cashBonus = 1 }
+Config.rebirth = { firstFinds = 36, moreFinds = 12, cashBonus = 1 }
+
+-- Il museo: ogni piano ospita `eras` epoche, su due file da `columns` oggetti. Sotto il primo si scende con l'ascensore.
+Config.museum = { eras = 4, columns = 8 }
+
+-- Officina: quante copie si fondono per salire dal segno 1 al 2, dal 2 al 3, dal 3 al 4. Più su ci vogliono la capsula o la fortuna.
+-- Ogni copia vale +10%: il costo resta sotto ciò che il segno nuovo rende in più, così fondere conviene sempre.
+Config.fuse = { 5, 9, 14 }
+
+-- Capsula del tempo: un reperto sepolto per `seconds` riemerge con un segno in più, fino a `top`.
+Config.capsule = { seconds = 20 * 3600, top = 5 }
+
+-- Visitatori: ne arriva uno ogni `every` secondi e resta `stay`. Andando via lascia `tip` secondi di guadagno;
+-- se un lancio esaudisce il suo desiderio ne dà `gift`, più i lanci d'oro. `leave` è il tempo per salutare.
+Config.visitor = { first = 45, every = 150, stay = 80, leave = 7, tip = 20, gift = 60, golden = 1 }
 
 -- Ogni giorno (UTC): lanci d'oro in regalo e 3 missioni, le stesse per tutti.
 Config.daily = { gift = 3, missions = 3, reward = 2 }
@@ -85,11 +108,59 @@ Config.missions = {
 	{ id = "marks", text = "Get 5 finds AMBER or rarer", goal = 5 },
 } :: { Mission }
 
+Config.titles = { -- dal più raro
+	{ id = "rare1000000", from = 1000000, name = "ECLIPSE KEEPER", color = "FFD98A" },
+	{ id = "rare100000", from = 100000, name = "LORD OF PARADOX", color = "FF4D8D" },
+	{ id = "rare10000", from = 10000, name = "MUSEUM LEGEND", color = "C77DFF" },
+	{ id = "rare1000", from = 1000, name = "TIME BENDER", color = "FFB800" },
+	{ id = "rare100", from = 100, name = "ERA HUNTER", color = "5FC8FF" },
+	{ id = "rare10", from = 10, name = "RELIC SEEKER", color = "7CFF6B" },
+	{ id = "rare0", from = 0, name = "TIME TOURIST", color = "FFFFFF" },
+}
+
+export type Achievement = { id: string, stat: string, goal: number, name: string, icon: string, title: string? }
+Config.achievements = {} :: { Achievement }
+Config.byId = {} :: { [string]: Achievement }
+Config.achievementReward = 1
+
+local function ladder(stat: string, name: string, icon: string, goals: { number }, title: string)
+	for index, goal in goals do
+		local item: Achievement = {
+			id = `{stat}_{goal}`,
+			stat = stat,
+			name = if #goals > 1 then `{name} {({ "I", "II", "III" })[index]}` else name,
+			icon = icon,
+			goal = goal,
+			title = if index == #goals then title else nil,
+		}
+		table.insert(Config.achievements, item)
+		Config.byId[item.id] = item
+	end
+end
+
+ladder("throws", "Throws", "🚀", { 1, 100, 1000 }, "PORTAL PRO")
+ladder("perfect", "PERFECT throws", "🎯", { 100, 500 }, "SHARPSHOOTER")
+ladder("streak", "PERFECT in a row", "🔥", { 12, 25 }, "UNSTOPPABLE")
+ladder("orbs", "Time orbs caught", "🔮", { 200, 1000 }, "ORB CHASER")
+ladder("discoveries", "Different finds", "📖", { 48, 80, 128 }, "MASTER CURATOR")
+ladder("ages", "Complete ages", "🏛️", { 1, 8 }, "AGE ARCHITECT")
+ladder("best", "Rarity (1 in N)", "💎", { 10000, 100000 }, "LUCKY STAR")
+for _, mark in Config.marks do
+	ladder(mark.id, `Find a {mark.id} relic`, "✨", { 1 }, `{string.upper(mark.id)} SCOUT`)
+end
+ladder("fused", "Copies fused", "⚒️", { 10, 100 }, "RELIC SMITH")
+ladder("capsules", "Capsules opened", "🎁", { 1, 10 }, "TIME DIGGER")
+ladder("visitors", "Happy visitors", "💚", { 10, 50 }, "STAR HOST")
+ladder("trades", "Trades completed", "🤝", { 1, 25 }, "DEAL MAKER")
+ladder("rebirths", "Rebirths", "🌀", { 1, 5 }, "TIME LORD")
+ladder("cash", "Lifetime cash", "💵", { 1e11, 1e15 }, "MUSEUM TYCOON")
+
 -- Codici regalo: la lista sta sul server (Codes.luau).
 Config.codes = { maxLength = 30, every = 1 }
 
 -- Classifica globale: posti letti, righe mostrate, secondi tra un aggiornamento e l'altro
-Config.board = { size = 100, rows = 5, every = 60 }
+-- `rows` sono le righe sullo schermo, `world` quelle sui tabelloni in piazza.
+Config.board = { size = 100, rows = 5, world = 8, every = 60 }
 
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
@@ -142,14 +213,20 @@ Config.reveals = {
 	shatter = { open = 3.0, hold = 2.5 },
 	midnight = { open = 3.4, hold = 2.5 },
 	giant = { open = 1.9, hold = 2.6 },
+	eclipse = { open = 4.2, hold = 2.8 },
+	origami = { open = 2.6, hold = 1.9 },
+	phoenix = { open = 3.2, hold = 2.2 },
+	cuckoo = { open = 2.8, hold = 2.0 },
+	tide = { open = 3.0, hold = 2.2 },
 	copy = { open = 0.25, hold = 0.55 },
 }
 Config.revealsByMark = {
-	{ "sand", "sand" },
-	{ "honey", "honey" },
-	{ "geode", "kaleido" },
-	{ "hole", "constellation" },
-	{ "shatter", "midnight" },
+	{ "sand" },
+	{ "honey", "origami" },
+	{ "geode", "kaleido", "cuckoo" },
+	{ "hole", "constellation", "tide" },
+	{ "shatter", "midnight", "phoenix" },
+	{ "eclipse" },
 }
 -- Le sfere del tempo: una per epoca attraversata, si prendono al volo. Ognuna aggiunge `luck` alla fortuna del lancio (x1.25, x1.5...).
 -- Compaiono finché il viaggio non rallenta (`before`, in frazione) e restano `seconds`; `early` e `lag` sono gli scarti di rete accettati.

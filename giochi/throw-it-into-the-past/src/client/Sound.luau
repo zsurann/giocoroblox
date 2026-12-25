@@ -30,9 +30,14 @@ local CLIPS: { [string]: Clip } = {
 
 local Sound = {}
 
+local effects = Instance.new("SoundGroup")
+effects.Name = "Effects"
+effects.Volume = 1
+effects.Parent = SoundService
 local sources: { [string]: Sound } = {}
 for name, clip in CLIPS do
 	local source = Instance.new("Sound")
+	source.SoundGroup = effects
 	source.Name = name
 	source.SoundId = `rbxassetid://{clip.id}`
 	source.Volume = clip.volume
@@ -73,9 +78,14 @@ end
 local music = Instance.new("Sound")
 music.Name = "Music"
 music.SoundId = "rbxassetid://9047837288" -- Playful Promenade (APM)
-music.Volume = 0.16
+music.Volume = 0
 music.Looped = true
 music.Parent = SoundService
 music:Play()
+
+function Sound.volume(song: number, clips: number)
+	music.Volume = 0.16 * song / 100
+	effects.Volume = clips / 100
+end
 
 return Sound

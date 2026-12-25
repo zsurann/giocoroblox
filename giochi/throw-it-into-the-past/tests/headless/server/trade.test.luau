@@ -38,7 +38,7 @@ end
 local function artifacts(player)
 	for _, plot in workspace.Map:GetChildren() do
 		if plot:GetAttribute("Owner") == player.UserId then
-			return plot.Artifacts
+			return plot.Finds:GetAttributes()
 		end
 	end
 	error("nessun museo")
@@ -58,8 +58,8 @@ end
 for _ = 1, 27 do -- a arriva fino alla quarta epoca, b resta all'inizio
 	send(a, "BuyReach")
 end
-for _, id in { "hourglass", "crown", "butterfly", "sword", "world" } do
-	send(a, "BuyObject", id)
+for _, object in Config.objects do
+	send(a, "BuyObject", object.id)
 end
 send(b, "BuyObject", "hourglass")
 throwAt(a, "lotus", 1)
@@ -135,8 +135,8 @@ assert(
 	"il reperto dato è rimasto"
 )
 assert(total("lotus_grandpa") == seeds and total("hourglass_grandpa") == coins, "copie create o perse")
-assert(not artifacts(a):FindFirstChild("lotus_grandpa") and artifacts(b):FindFirstChild("lotus_grandpa"))
-assert(artifacts(a):FindFirstChild("hourglass_grandpa") and not artifacts(b):FindFirstChild("hourglass_grandpa"))
+assert(not artifacts(a).lotus_grandpa and artifacts(b).lotus_grandpa)
+assert(artifacts(a).hourglass_grandpa and not artifacts(b).hourglass_grandpa)
 
 -- Uscire durante il conto alla rovescia: nessuno perde nulla, e al rientro il risultato resta.
 throwAt(b, "hourglass", 1)
@@ -172,5 +172,5 @@ local reborn = get(a, "save")
 assert(a.leaderstats.Rebirths.Value == 1 and reborn.rebirths == 1 and a.leaderstats.Finds.Value == 0)
 assert(reborn.cash == 0 and reborn.reach == 0 and not reborn.objects.hourglass and next(reborn.finds) == nil)
 task.wait(2) -- i lanci ancora in volo non devono riportare reperti
-assert(#artifacts(a):GetChildren() == 0, "il museo non si è svuotato")
+assert(next(artifacts(a)) == nil, "il museo non si è svuotato")
 print("scambi e rinascita ok")

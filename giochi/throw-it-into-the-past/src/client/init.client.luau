@@ -6,15 +6,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(script.Aim)
+local Alive = require(script.Alive)
 local Cinematic = require(script.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
 local Hud = require(script.Hud)
+local Lift = require(script.Lift)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Pad = require(script.Pad)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local TripHud = require(script.TripHud)
 local Ui = require(script.Ui)
+local Workshop = require(script.Workshop)
 require(script.TradeUi)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
@@ -83,18 +87,27 @@ local function back()
 end
 Hud.onBack = back
 
+local function press()
+	if revealing then
+		TripHud.grab()
+	else
+		throw()
+	end
+end
+Pad.press = press
+function Pad.cancel()
+	Hud.setAuto(false) -- anche durante il viaggio: è il tasto STOP
+	back()
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
-		if revealing then
-			TripHud.grab()
-		else
-			throw()
-		end
+		press()
 	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
 		Hud.toggleGolden()
-	elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonB then
+	elseif input.KeyCode == Enum.KeyCode.Q then
 		back()
 	end
 end)
@@ -142,7 +155,23 @@ Net.Orb.OnClientEvent:Connect(function(better: { size: number, mark: number, rar
 	end
 end)
 
-Net.News.OnClientEvent:Connect(Hud.news)
+-- La corsa in ascensore e le scene dell'officina: niente lanci né finestre finché durano.
+local function busy(on: boolean)
+	revealing = on
+	if on then
+		Hud.setMode("show")
+	else
+		goHome()
+	end
+end
+Lift.onBusy, Workshop.onBusy = busy, busy
+
+Net.News.OnClientEvent:Connect(function(news: Net.News)
+	Hud.news(news)
+	if news.mark == #Config.marks then -- un'Eclisse: il sole si spegne per tutti
+		Effects.eclipse()
+	end
+end)
 
 -- AUTO: mira e lancia in un istante a caso, senza cercare il PERFECT. Il server convalida come sempre.
 task.spawn(function()
@@ -170,6 +199,9 @@ Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offl
 end)
 
 Net.Notice.OnClientEvent:Connect(Hud.toast)
+Alive.onSlow = function()
+	Hud.toast("Light graphics on for smoother play: change it in SETTINGS")
+end
 
 -- Gli eventi seguono l'orologio del server: qui si accorge che uno comincia o finisce.
 local lastEvent: Config.Event?

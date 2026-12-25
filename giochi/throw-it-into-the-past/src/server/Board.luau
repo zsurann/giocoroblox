@@ -34,7 +34,7 @@ end
 -- I nomi servono solo per le righe che si vedono.
 local function addNames(ranks: { Rules.Rank })
 	local ids = {}
-	for index = 1, math.min(Config.board.rows + 1, #ranks) do -- una in più: chi guarda può scendere
+	for index = 1, math.min(Config.board.world + 1, #ranks) do -- una in più: chi guarda può scendere
 		ids[index] = ranks[index].userId
 	end
 	local ok, infos = pcall(function()

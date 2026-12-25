@@ -5,16 +5,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Alive = require(script.Parent.Alive)
+local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 
-local TITLES = { -- dal più raro
-	{ from = 100000, name = "LORD OF PARADOX", color = "FF4D8D" },
-	{ from = 10000, name = "MUSEUM LEGEND", color = "C77DFF" },
-	{ from = 1000, name = "TIME BENDER", color = "FFB800" },
-	{ from = 100, name = "ERA HUNTER", color = "5FC8FF" },
-	{ from = 10, name = "RELIC SEEKER", color = "7CFF6B" },
-	{ from = 0, name = "TIME TOURIST", color = "FFFFFF" },
-}
 local RIBBONS = { -- 0, 1, 2... rinascite
 	{ "5FF2FF", "2F6BFF" },
 	{ "B6FF5C", "12B886" },
@@ -30,8 +24,19 @@ function Crowd.best(player: Player): number
 	return (player:GetAttribute("Best") or 0) :: number
 end
 
-function Crowd.title(best: number): (string, Color3)
-	for _, title in TITLES do
+function Crowd.title(best: number, id: string?): (string, Color3)
+	if id then
+		local award = Config.byId[id]
+		if award and award.title then
+			return award.title, Color3.fromHex("FFD23F")
+		end
+		for _, title in Config.titles do
+			if id == title.id then
+				return title.name, Color3.fromHex(title.color)
+			end
+		end
+	end
+	for _, title in Config.titles do
 		if best >= title.from then
 			return title.name, Color3.fromHex(title.color)
 		end
@@ -62,14 +67,16 @@ local function addTitle(player: Player, head: BasePart)
 	local title, odds = line(gui, 0, 0.56), line(gui, 0.56, 0.44)
 	local function draw()
 		local best = Crowd.best(player)
-		local name, color = Crowd.title(best)
+		local name, color = Crowd.title(best, player:GetAttribute("Title") :: string?)
 		title.Text, title.TextColor3 = name, color
 		odds.Text = if best >= 2 then `1 in {EconomyMath.formatNumber(math.round(best))}` else ""
 		odds.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45)
 	end
 	draw()
 	local changed = player:GetAttributeChangedSignal("Best"):Connect(draw)
+	local selected = player:GetAttributeChangedSignal("Title"):Connect(draw)
 	gui.Destroying:Once(function()
+		selected:Disconnect()
 		changed:Disconnect()
 	end)
 	gui.Parent = head
@@ -106,6 +113,11 @@ local function addRibbon(player: Player, root: BasePart)
 		trail.Parent = root
 		trails[index] = trail
 	end
+	Alive.detail(root, function(full)
+		for _, trail in trails do
+			trail.Enabled = full
+		end
+	end)
 	local stats = player:WaitForChild("leaderstats", 60)
 	local rebirths = stats and stats:WaitForChild("Rebirths", 60) :: IntValue?
 	local function paint()

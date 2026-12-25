@@ -24,7 +24,8 @@ export function pieces(draw, scale, height) { // [{ tint, geometry, motion }] ne
   return [...groups.values()].map(({ tint, list, motions }) => { const g = mergeVertices(mergeGeometries(list), 1e-3); g.computeBoundingBox(); return { tint, geometry: g, motions, triangles: g.index.count / 3 }; });
 }
 
-const OBJECTS = { lotus: 'flora', hourglass: 'sky', crown: 'royal', butterfly: 'flora', sword: 'royal', world: 'royal', carousel: 'sky', orrery: 'sky' };
+const OBJECTS = { lotus: 'flora', hourglass: 'hourglass', crown: 'crown', butterfly: 'flora', sword: 'sword', world: 'royal', carousel: 'sky', orrery: 'sky',
+  musicbox: 'magic', genie: 'magic', dragon: 'beasts', mask: 'beasts', balloon: 'travel', train: 'travel', lighthouse: 'sea', ship: 'sea' };
 const HERE = new URL('.', import.meta.url).pathname, GAME = HERE + '../', MARK = 10; // le tacche dicono scala e rotazione scelte da Roblox
 const num = v => String(+v.toFixed(3)).replace(/^-0$/, '0'), rgb = tint => { const h = parseInt(tint.split(':')[1], 16); return [h >> 16, h >> 8 & 255, h & 255].map(v => (v / 255) ** 2.2); };
 
@@ -45,7 +46,9 @@ async function main() {
       files[id].push(era === 'base' ? [key, g => { const n = new THREE.Group(); n.position.copy(c).negate(); g.add(n); draw(n); }, 3 / Math.max(s.x, s.y, s.z)] : [key, draw, Math.min(8.4 / s.y, 7.6 / s.x, 7.6 / s.z)]);
     }
   }
-  const props = Object.assign({}, ...await Promise.all(['props', 'scenery', 'icons'].map(f => import(`./${f}.mjs`)))); for (const k of ['places', 'stage', 'scenery', 'icons']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
+  const props = Object.assign({}, ...await Promise.all(['props', 'scenery', 'icons', 'wonders'].map(f => import(`./${f}.mjs`))));
+  const life = await import('./life.mjs'); Object.assign(props, { people: life.people, works: life.works, signs: life.icons }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
+  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
   fs.mkdirSync(HERE + 'out', { recursive: true }); fs.mkdirSync(GAME + 'tests/assets', { recursive: true }); let total = 0;
   for (const [file, list] of Object.entries(files)) {
     const nodes = [], cube = new THREE.BoxGeometry(.4, .4, .4), cells = Math.ceil(Math.sqrt(list.length)), step = Math.max(...list.map(([, draw, k]) => { const [s] = size(draw); return Math.max(s.x, s.z) * k; })) + 2;
@@ -54,6 +57,7 @@ async function main() {
     list.forEach(([key, draw, k], m) => {
       const at = [m % cells * step, 0, -Math.floor(m / cells) * step];
       const list = pieces(draw, k); if (names[key]) stars[key] = starsOf(list);
+      if (models[key]) throw new Error(`${key}: nome già usato`);
       models[key] = list.map((p, i) => {
         if (p.triangles > 19000) throw new Error(`${key} ${i}: troppi triangoli`); total += p.triangles; push(`${key}_${i + 1}`, p.geometry, p.tint, at);
         const c = p.geometry.boundingBox.getCenter(new THREE.Vector3()), s = p.geometry.boundingBox.getSize(new THREE.Vector3());

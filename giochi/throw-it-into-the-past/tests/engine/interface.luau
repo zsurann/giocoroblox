@@ -4,7 +4,7 @@ local save = Rules.newSave()
 for _, o in Config.objects do
 	save.objects[o.id] = true
 	for i, e in Config.eras do
-		save.finds[Rules.key(o.id, e.id)] = { size = i % 4 + 1, mark = i % 5 + 1, copies = 7 }
+		save.finds[Rules.key(o.id, e.id)] = { size = i % 4 + 1, mark = i % 6 + 1, copies = 7 }
 	end
 end
 save.reach, save.cash, save.rebirths, save.golden, save.best, save.board = 67, 1.234e14, 12, 3, 5000000, true
@@ -43,7 +43,7 @@ task.wait(2)
 check("mira")
 Hud.setMode("home")
 task.wait(1)
-for _, name in { "Book", "Rebirth", "Missions", "Codes", "TradeButton", "Top" } do
+for _, name in { "Book", "Rebirth", "Missions", "Settings", "TradeButton", "Floors", "Workshop", "Top" } do
 	press(name)
 	task.wait(0.6)
 	check(name)
@@ -52,6 +52,10 @@ for _, name in { "Book", "Rebirth", "Missions", "Codes", "TradeButton", "Top" } 
 			press("Tab" .. i)
 			check("Tab" .. i)
 		end
+	end
+	if name == "Workshop" then
+		press("Tab_capsule")
+		check("Capsula")
 	end
 	if name == "TradeButton" then
 		press("History")

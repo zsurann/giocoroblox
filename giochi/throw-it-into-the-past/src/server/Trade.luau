@@ -107,11 +107,16 @@ local function ask(player: Player, userId: unknown)
 		return
 	end
 	blocked[pair(target, player)] = nil -- chi chiede ha cambiato idea su un suo rifiuto
-	if not canTrade(target) or isLive(blocked, pair(player, target)) then
+	local accepting = isLive(asked, pair(target, player))
+	if
+		not canTrade(target)
+		or (not accepting and not saveOf(target).settings.trades)
+		or isLive(blocked, pair(player, target))
+	then
 		Net.Notice:FireClient(player, `{target.DisplayName} can't trade right now`)
 		return
 	end
-	if isLive(asked, pair(target, player)) then -- lo aveva chiesto l'altro: si comincia
+	if accepting then -- lo aveva chiesto l'altro: si comincia
 		asked[pair(target, player)] = nil
 		local deal: Deal = {
 			players = { player, target },

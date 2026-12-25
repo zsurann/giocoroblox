@@ -119,6 +119,9 @@ function Aim.enter(objectId: string)
 	gather.Enabled = false
 
 	local first = camera.CFrame
+	if first.Position.Y < -4 then -- si parte da un piano sotto terra: niente volo attraverso la roccia
+		first = CFrame.lookAt((facing * CFrame.new(0, 5, 14)).Position, position)
+	end
 	local ahead = facing.LookVector
 	local shot = CFrame.lookAt((facing * CFrame.new(8, 0, 20)).Position, target - Vector3.new(0, 40, 0))
 	hands = position + Vector3.new(0, 5.6, 0)

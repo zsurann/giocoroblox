@@ -11,16 +11,17 @@ local Crowd = require(script.Parent.Crowd)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
-local ROWS = Config.board.rows
+local ROWS = Config.board.world
 local MEDALS = { "🥇", "🥈", "🥉" }
 local WHITE = Color3.new(1, 1, 1)
+local PODIUM = { Color3.fromHex("E8A317"), Color3.fromHex("8E9BB8"), Color3.fromHex("B8683A") } -- oro, argento, bronzo
 local HEADS = {
 	global = { title = "🏆 WORLD TOP", color = Color3.fromHex("FFC629") },
 	rarest = { title = "💎 RAREST FINDS", color = Color3.fromHex("FF6AD0") },
 }
 
-type Line = { place: string, name: string, value: string, color: Color3, mine: boolean }
-type Row = { frame: Frame, place: TextLabel, name: TextLabel, value: TextLabel }
+type Line = { userId: number, place: string, name: string, value: string, color: Color3, mine: boolean }
+type Row = { frame: Frame, rim: UIStroke, face: ImageLabel, place: TextLabel, name: TextLabel, value: TextLabel }
 
 local Boards = {}
 
@@ -58,7 +59,13 @@ local function draw(kind: string)
 				local line = lines[kind][index]
 				row.frame.Visible = line ~= nil
 				if line then
-					row.frame.BackgroundColor3 = Color3.fromHex(if line.mine then "6A3DF0" else "2B2358")
+					row.frame.BackgroundColor3 = PODIUM[index]
+						or Color3.fromHex(if line.mine then "6A3DF0" elseif index % 2 == 0 then "2B2358" else "352B69")
+					row.rim.Enabled = line.mine -- la propria riga si trova subito, anche sul podio
+					local face = `rbxthumb://type=AvatarHeadShot&id={line.userId}&w=150&h=150`
+					if row.face.Image ~= face then
+						row.face.Image = face
+					end
 					row.place.Text, row.name.Text, row.value.Text = line.place, line.name, line.value
 					row.value.TextColor3 = line.color
 				end
@@ -82,12 +89,26 @@ local function open(screen: Instance)
 	title.Text, title.TextColor3 = head.title, Color3.fromHex("231C52")
 	local rows: { Row } = {}
 	for index = 1, ROWS + 1 do -- l'ultima è per chi guarda, se non è tra i primi
-		local frame = fill(gui, 0.205 + (index - 1) * 0.131, 0.119, WHITE)
-		local name = text(frame, 0.15, 0.46, 0.12, 0.76)
+		local frame = fill(gui, 0.2 + (index - 1) * 0.0875, 0.078, WHITE)
+		local rim = Instance.new("UIStroke")
+		rim.Thickness, rim.Color, rim.Enabled = 3, WHITE, false
+		rim.Parent = frame
+		local face = Instance.new("ImageLabel")
+		face.AnchorPoint = Vector2.new(0.5, 0.5)
+		face.Position, face.Size = UDim2.fromScale(0.13, 0.5), UDim2.fromScale(0.94, 0.94)
+		face.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		face.BackgroundColor3, face.BackgroundTransparency = WHITE, 0.75
+		local circle = Instance.new("UICorner")
+		circle.CornerRadius = UDim.new(0.5, 0)
+		circle.Parent = face
+		face.Parent = frame
+		local name = text(frame, 0.175, 0.44, 0.12, 0.76)
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		rows[index] = {
 			frame = frame,
-			place = text(frame, 0.01, 0.13, 0.08, 0.84),
+			rim = rim,
+			face = face,
+			place = text(frame, 0.005, 0.09, 0.08, 0.84),
 			name = name,
 			value = text(frame, 0.63, 0.35, 0.12, 0.76),
 		}
@@ -103,6 +124,7 @@ end
 local function worldLine(place: string, rank: Rules.Rank, mine: boolean): Line
 	local rebirths, found = Rules.parseScore(rank.score)
 	return {
+		userId = rank.userId,
 		place = place,
 		name = if mine then "YOU" else rank.name,
 		value = `🌀{rebirths} 🏺{found}`,
@@ -134,6 +156,7 @@ local function rarest()
 		if best > 0 and index <= ROWS + 1 then
 			local _, color = Crowd.title(best)
 			new[index] = {
+				userId = player.UserId,
 				place = MEDALS[index] or tostring(index),
 				name = player.DisplayName,
 				value = `1 in {EconomyMath.formatNumber(math.round(best))}`,

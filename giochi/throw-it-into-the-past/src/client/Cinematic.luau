@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Museum = require(script.Parent.Museum)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
 local Reveals = require(script.Parent.Reveals)
@@ -295,7 +296,12 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 				else -2.4 * math.exp(-after * 2.6) + math.sin(after * 1.1) * 0.5
 			place(CFrame.new(0, lift, 0) * CFrame.Angles(0, turn, 0), math.max(shownSize * squash * bounce, 0.05))
 			if throw.rarity >= Config.newsRarity then -- arcobaleno e coriandoli a raffica
-				paint(Color3.fromHSV((after * 0.5 + 0.5) % 1, 0.8, 0.35), Color3.fromHSV(after * 0.5 % 1, 0.8, 0.75))
+				if reveal ~= "eclipse" then -- l'eclissi ha già il suo cielo
+					paint(
+						Color3.fromHSV((after * 0.5 + 0.5) % 1, 0.8, 0.35),
+						Color3.fromHSV(after * 0.5 % 1, 0.8, 0.75)
+					)
+				end
 				if after > again + 0.4 then
 					again = after
 					Effects.confetti(confettiSpot.Position + Vector3.new(math.sin(after * 9) * 14, 0, 0), 0.8)
@@ -342,19 +348,22 @@ end
 
 -- La camera aspetta davanti al piedistallo; la caduta la fa Effects quando il server mette il reperto.
 local function landing(throw: Net.Throw, seconds: number, back: CFrame)
-	local plot = Effects.plotOf(throw.userId)
-	local folder = plot and plot:FindFirstChild("Artifacts")
-	local artifact = folder and folder:WaitForChild(Rules.key(throw.object, Config.eras[throw.era].id), 1)
-	if not artifact then
+	local home = Museum.await(Rules.key(throw.object, Config.eras[throw.era].id), 1)
+	if not home then
 		return
 	end
-	local home = (artifact:GetAttribute("Home") or (artifact :: Model).WorldPivot) :: CFrame
 	local target = home.Position + Vector3.new(0, 5, 0)
+	local deep = home.Position.Y < 0
 	Effects.animate(seconds, function(progress)
 		local around = CFrame.Angles(0, 0.35 - progress * 0.3, 0)
 		local eye = (home * around * CFrame.new(0, 10 + progress * 3, 27)).Position
-		shoot(CFrame.lookAt(eye, target):Lerp(back, smooth((progress - 0.75) / 0.25)), 62)
+		-- da un piano sotto terra si torna con uno stacco: la camera passerebbe nella roccia
+		local leave = if deep then 0 else smooth((progress - 0.75) / 0.25)
+		shoot(CFrame.lookAt(eye, target):Lerp(back, leave), 62)
 	end)
+	if deep then
+		Overlay.flash(WHITE, 0.4, 0.8)
+	end
 end
 
 export type Script = {

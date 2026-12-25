@@ -1,6 +1,6 @@
 --!strict
--- Il libro delle scoperte: una linguetta per epoca con i suoi 8 reperti, il dettaglio a destra e le probabilità.
--- Si costruisce quando si apre e disegna un'epoca sola alla volta: 64 modelli insieme bloccherebbero il telefono.
+-- Il libro delle scoperte: una linguetta per epoca con i suoi reperti, che scorrono, il dettaglio a destra e le probabilità.
+-- Si costruisce quando si apre e disegna un'epoca sola alla volta: tutti i modelli insieme bloccherebbero il telefono.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,7 +14,7 @@ local Ui = require(script.Parent.Ui)
 local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 local format = EconomyMath.formatNumber
 local TOTAL = #Config.objects * #Config.eras
-local COLUMNS = 4
+local COLUMNS, ROWS = 4, 2 -- caselle in vista
 
 local Book = {}
 
@@ -29,52 +29,96 @@ function Book.countUnseen(): number
 	return count
 end
 
-local function odds(outcomes: { EconomyMath.WeightedOutcome }): string
-	local percents = EconomyMath.oddsPercent(outcomes)
-	local list = {}
-	for _, outcome in outcomes do
-		local percent = percents[outcome.id]
-		table.insert(list, string.format(if percent < 1 then "%s %.3f%%" else "%s %.1f%%", outcome.id, percent))
+-- Le carte delle probabilità crescono con la rarità: quanto è difficile si vede prima di leggere.
+local function drawCards(row: Frame, luck: number)
+	row:ClearAllChildren()
+	local x = 0
+	for kind, outcomes in { Rules.sizeOutcomes(luck), Rules.markOutcomes(luck) } do
+		local percents = EconomyMath.oddsPercent(outcomes)
+		for index, outcome in outcomes do
+			local height = 0.5 + 0.25 * index / #outcomes
+			local card: Frame = make("Frame", {
+				Position = UDim2.fromScale(x, 1 - height),
+				Size = UDim2.fromScale(0.0925, height),
+				BackgroundColor3 = (if index == 1
+					then Ui.GREY
+					else Color3.fromHex(if kind == 1 then Rules.color(index, 1) else Rules.color(1, index))):Lerp(
+					Ui.DARK,
+					0.15
+				),
+			}, row)
+			round(card, 0.1, if index == #outcomes then 3.5 else 2.5)
+			Ui.gloss(card, 0.1)
+			text(card, 0.05, 0.5, 0.9, 0.34).Text = outcome.id
+			local percent = percents[outcome.id]
+			local share = text(row, x - 0.002, 1 - height - 0.24, 0.0965, 0.22)
+			share.Text = string.format(if percent < 1 then "%.3f%%" else "%.1f%%", percent)
+			share.TextColor3 = Ui.GOLD
+			x += 0.0985
+		end
+		x += 0.018 -- uno stacco tra le taglie e i segni
 	end
-	return table.concat(list, ", ")
 end
 
 local function drawOdds(page: Frame)
-	local list: ScrollingFrame = make("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
+	-- cosa moltiplica la fortuna, in fila: il prodotto è l'ultimo
+	local orbs = Rules.orbLuck(#Config.eras)
+	local parts = {
+		{ `{Config.maxStreak} PERFECTs in a row`, 1 + Config.maxStreak, Ui.GREEN },
+		{ "Lucky age", Config.hotEraLuck, Ui.TEAL },
+		{ "Golden throw", Config.goldenLuck, Ui.ORANGE },
+		{ "Time storm", Config.events[1].luck, Ui.PINK },
+		{ "All time orbs", orbs, Ui.BLUE },
+	}
+	local best = 1
+	for index, part in parts do
+		local words, luck, color = part[1] :: string, part[2] :: number, part[3] :: Color3
+		best *= luck
+		local chip: Frame = make("Frame", {
+			Position = UDim2.fromScale((index - 1) * 0.168, 0),
+			Size = UDim2.fromScale(0.155, 0.235),
+			BackgroundColor3 = color:Lerp(Ui.DARK, 0.15),
+		}, page)
+		round(chip, 0.16, 2.5)
+		title(chip, 0.05, 0.06, 0.9, 0.52).Text = `x{luck}`
+		text(chip, 0.04, 0.6, 0.92, 0.32).Text = words
+		text(page, (index - 1) * 0.168 + 0.1545, 0.06, 0.014, 0.12).Text = if index < #parts then "×" else "="
+	end
+	local total = title(page, 0.842, 0, 0.158, 0.14)
+	total.Text, total.TextColor3 = `x{format(best)}`, Ui.GOLD
+	text(page, 0.842, 0.145, 0.158, 0.08).Text = "LUCK, at most"
+
+	local cards: Frame = make("Frame", {
+		Position = UDim2.fromScale(0, 0.53),
+		Size = UDim2.fromScale(1, 0.37),
 		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 8,
 	}, page)
-	make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	local count = 0
-	local function line(words: string, color: Color3?, height: number?)
-		count += 1
-		local label = text(list, 0, 0, 0.97, height or 0.12)
-		label.LayoutOrder = count
-		label.Text = words
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.TextColor3 = color or Ui.WHITE
+	local buttons: { [number]: TextButton } = {}
+	local levels = { 1, 2, 6, 60, best }
+	local function pick(chosen: number)
+		for index, button in buttons do
+			button.BackgroundColor3 = if index == chosen then Ui.PURPLE else Ui.SLATE;
+			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if index == chosen then Ui.WHITE else Ui.DARK
+		end
+		drawCards(cards, levels[chosen])
 	end
-	line("The rarer a find is, the more LUCK helps. LUCK multiplies these together:")
-	line(`PERFECT x2, then x3, x4... up to x{1 + Config.maxStreak} when you hit it in a row`)
-	line(
-		`🍀 lucky age of the day x{Config.hotEraLuck}, golden throw x{Config.goldenLuck}, TIME STORM x{Config.events[1].luck}`
-	)
-	line(`Each time orb you catch on a trip adds +{Config.orb.luck * 100}% luck to that throw`)
-	line(`"1 in N" on a find is how rare it is at LUCK x1`)
-	local best = (1 + Config.maxStreak)
-		* Config.hotEraLuck
-		* Config.goldenLuck
-		* Config.events[1].luck
-		* Rules.orbLuck(#Config.eras)
-	for _, luck in { 1, 2, 6, 60, best } do
-		line(`LUCK x{luck}`, Ui.GOLD, 0.15)
-		line(odds(Rules.sizeOutcomes(luck)))
-		line(odds(Rules.markOutcomes(luck)))
+	for index, luck in levels do
+		local button = Ui.button(
+			page,
+			`Luck{index}`,
+			UDim2.fromScale((index - 1) * 0.2025, 0.265),
+			UDim2.fromScale(0.19, 0.245),
+			Ui.SLATE
+		)
+		title(button, 0.06, 0.2, 0.88, 0.6).Text = `LUCK x{format(luck)}`
+		buttons[index] = button
+		button.Activated:Connect(function()
+			pick(index)
+		end)
 	end
+	pick(1)
+	text(page, 0, 0.925, 1, 0.075).Text =
+		`Each throw rolls one size and one mark. "1 in N" on a find is how rare it is at LUCK x1. Each time orb adds +{Config.orb.luck * 100}%.`
 end
 
 function Book.open(save: Rules.Save, multiplier: number)
@@ -92,7 +136,9 @@ function Book.open(save: Rules.Save, multiplier: number)
 	local tabs: { TextButton } = {}
 	local turn: (() -> ())?
 
+	local shown = 1
 	local function show(tab: number)
+		shown = tab
 		page:ClearAllChildren()
 		turn = nil
 		for index, button in tabs do
@@ -100,6 +146,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 			local stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
 			stroke.Color = if on then Ui.WHITE else Ui.DARK
 			button.ZIndex = if on then 2 else 1
+			button.SelectionOrder = if on then -1 else 0
 		end
 		local info = Config.eras[tab]
 		if not info then
@@ -179,15 +226,17 @@ function Book.open(save: Rules.Save, multiplier: number)
 			end
 		end
 
+		local lines = math.ceil(#Config.objects / COLUMNS)
+		local shelf = Ui.shelf(page, UDim2.fromScale(-0.006, 0), UDim2.fromScale(0.69, 0.865), lines / ROWS)
 		local first = 1
 		for index, object in Config.objects do
 			local key = Rules.key(object.id, info.id)
 			local find = save.finds[key]
 			local cell = Ui.button(
-				page,
+				shelf,
 				key,
-				UDim2.fromScale((index - 1) % COLUMNS * 0.1705, (index - 1) // COLUMNS * 0.44),
-				UDim2.fromScale(0.1635, 0.415),
+				UDim2.fromScale(0.008 + (index - 1) % COLUMNS * 0.245, ((index - 1) // COLUMNS + 0.02) / lines),
+				UDim2.fromScale(0.232, 0.94 / lines),
 				plain:Lerp(Ui.DARK, 0.62)
 			)
 			marks[index] = cell:FindFirstChildOfClass("UIStroke") :: UIStroke
@@ -195,8 +244,15 @@ function Book.open(save: Rules.Save, multiplier: number)
 				Ui.find(cell, key, find.size, find.mark, 0.66, 0.32)
 				if Book.unseen[key] then
 					first = index
-					local new = title(cell, -0.02, -0.02, 0.42, 0.26)
-					new.Text, new.TextColor3, new.Rotation, new.ZIndex = "NEW", Ui.GOLD, -12, 5
+					local new: Frame = make("Frame", {
+						Position = UDim2.fromScale(0.02, 0.03),
+						Size = UDim2.fromScale(0.42, 0.22),
+						BackgroundColor3 = Ui.RED,
+						Rotation = -8,
+						ZIndex = 5,
+					}, cell)
+					round(new, 0.3, 2)
+					title(new, 0.08, 0.12, 0.84, 0.76).Text = "NEW"
 				end
 			else
 				Ui.icon(cell, key, nil, 0.72, true)
@@ -208,6 +264,9 @@ function Book.open(save: Rules.Save, multiplier: number)
 			end)
 		end
 		pick(first)
+		task.defer(function() -- quello nuovo si vede subito
+			shelf.CanvasPosition = Vector2.new(0, ((first - 1) // COLUMNS - 1) / ROWS * shelf.AbsoluteWindowSize.Y)
+		end)
 	end
 
 	local start = math.min(math.ceil(reach - 1e-9), #Config.eras)
@@ -241,6 +300,9 @@ function Book.open(save: Rules.Save, multiplier: number)
 			show(tab)
 		end)
 	end
+	Ui.pager(tabs, function(step)
+		show((shown - 1 + step) % #tabs + 1)
+	end)
 	show(start)
 	table.clear(Book.unseen)
 

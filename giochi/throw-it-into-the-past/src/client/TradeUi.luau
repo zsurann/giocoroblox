@@ -23,6 +23,7 @@ local function scroller(parent: Instance, y: number, h: number, direction: Enum.
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = if horizontal then Enum.AutomaticSize.X else Enum.AutomaticSize.Y,
 		ScrollBarThickness = 8,
+		Selectable = false,
 	}, parent)
 	local edge = UDim.new(0, 5) -- spazio per i bordi, che la lista altrimenti taglia
 	Ui.make("UIPadding", { PaddingLeft = edge, PaddingTop = edge }, list)
@@ -140,12 +141,17 @@ local function openHistory()
 		end)
 	end
 	show()
+	Ui.turnPage = function(step: number)
+		page = math.clamp(page + step, 1, #trades)
+		show()
+	end
 end
 
 local function openPlayers()
 	local panel = Ui.panel("PlayersPanel", "TRADING", Ui.PURPLE, "icon_trade", "🤝")
 	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.GOLD)
 	past.ZIndex = 3
+	past.SelectionOrder = 1
 	Ui.text(past, 0.06, 0.15, 0.88, 0.7).Text = "HISTORY"
 	past.Activated:Connect(openHistory)
 	if player:GetAttribute("CanTrade") ~= true then
@@ -214,6 +220,10 @@ Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 		local color = if index == 1 then Ui.GREEN else Ui.RED
 		local choice = Ui.button(box, answer, UDim2.fromScale(x, 0.5), UDim2.fromScale(0.43, 0.42), color)
 		Ui.text(choice, 0.08, 0.15, 0.84, 0.7).Text = if index == 1 then "TRADE" else "NO"
+		if index == 1 then
+			Ui.urgent = choice
+			Ui.keycap(choice, 0.04, 0.04, 0.5, Enum.KeyCode.DPadUp)
+		end
 		choice.Activated:Connect(function()
 			Net.Trade:FireServer(answer, userId)
 			box:Destroy()
@@ -241,7 +251,7 @@ local function openDeal(first: Net.TradeView)
 
 	local sides = makeSides(panel, 0.165, 0.36)
 
-	Ui.text(panel, 0.02, 0.535, 0.96, 0.06).Text = "Tap your finds to add or remove them"
+	Ui.text(panel, 0.02, 0.535, 0.96, 0.06).Text = "Pick your finds to add or remove them"
 	local strip = scroller(panel, 0.6, 0.23, Enum.FillDirection.Horizontal)
 	local strokes: { [string]: UIStroke } = {}
 	for index, item in first.sendable do
@@ -288,10 +298,10 @@ local function openDeal(first: Net.TradeView)
 			then "Saving the trade..."
 			elseif
 				view.endsAt
-			then `Trading in {math.max(0, math.ceil(view.endsAt - workspace:GetServerTimeNow()))}... Tap WAIT! to stop`
+			then `Trading in {math.max(0, math.ceil(view.endsAt - workspace:GetServerTimeNow()))}... Press WAIT! to stop`
 			elseif #view.mine == 0 or #view.theirs == 0 then "Both of you must add at least one find"
 			elseif view.meReady then `Waiting for {view.partner}`
-			else "Check what you give and get, then tap READY"
+			else "Check what you give and get, then press READY"
 		task.wait(0.2)
 	end
 end

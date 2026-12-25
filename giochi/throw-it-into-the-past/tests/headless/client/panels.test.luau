@@ -1,3 +1,4 @@
+--!strict
 -- Telefono: missioni, codici, lancio d'oro e libro. Con le foto.
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
@@ -23,10 +24,25 @@ task.wait(Rules.show(2, true).total + 1)
 press(phone, "Missions")
 task.wait(0.4)
 headless.screenshot(phone, { Path = "4-missioni", Scale = 2 })
+press(phone, "Tab_Achievements")
+task.wait(0.2)
+press(phone, "Claim_throws_1")
+task.wait(0.3)
+assert(gui(phone, [[return not hud:FindFirstChild("Claim_throws_1",true).Visible]]))
 press(phone, "Close")
 task.wait(0.2)
-press(phone, "Codes")
+press(phone, "Settings")
 task.wait(0.4)
+for _, name in { "musicMinus", "effectsMinus", "light", "trades" } do
+	press(phone, name)
+	task.wait(0.2)
+end
+assert(
+	gui(
+		phone,
+		[[return math.abs(game.SoundService.Music.Volume-0.144)<0.001 and math.abs(game.SoundService.Effects.Volume-0.9)<0.001 and not game.Lighting.GlobalShadows]]
+	)
+)
 gui(phone, [[hud:FindFirstChild("CodeBox", true).Text = "quack"]])
 press(phone, "Redeem")
 task.wait(0.4)

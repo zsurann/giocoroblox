@@ -8,9 +8,21 @@ export type Find = { size: number, mark: number, copies: number }
 -- Uno scambio accettato ma non ancora chiuso: decide il registro del server.
 export type Pending = { id: string, at: number, with: number, give: { string }, get: { [string]: Find } }
 export type PastTrade = { at: number, with: number, gave: { [string]: Find }, got: { [string]: Find } }
+-- Un reperto nella capsula del tempo, sepolto all'istante `at`.
+export type Buried = { key: string, at: number, size: number, mark: number, copies: number }
+-- Il desiderio di un visitatore: un lancio che cade nell'epoca `value`, dell'oggetto `value`, di segno o taglia almeno `value`, o PERFECT.
+export type Wish = { kind: string, value: number }
+export type Settings = { music: number, effects: number, light: boolean, trades: boolean }
 export type Save = {
+	settings: Settings,
+	title: string,
+	claimed: { [string]: boolean },
+	seen: { [string]: boolean },
+	bestKey: string,
+	lifetime: { [string]: number },
 	cash: number,
 	lastSeen: number,
+	nextVisit: number, -- da quando può arrivare il prossimo visitatore: uscire e rientrare non lo affretta
 	reach: number,
 	objects: { [string]: boolean },
 	finds: { [string]: Find },
@@ -22,6 +34,7 @@ export type Save = {
 	codes: { [string]: boolean }, -- codici regalo già usati
 	board: boolean, -- la classifica globale è in vista
 	pending: Pending?,
+	capsule: Buried?,
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
 export type Side = { userId: number, save: Save, offer: { string } }
@@ -33,8 +46,29 @@ local Rules = {}
 
 function Rules.newSave(): Save
 	return {
+		settings = { music = 100, effects = 100, light = false, trades = true },
+		title = "auto",
+		claimed = {},
+		seen = {},
+		bestKey = "",
+		lifetime = {
+			throws = 0,
+			perfect = 0,
+			run = 0,
+			streak = 0,
+			orbs = 0,
+			discoveries = 0,
+			ages = 0,
+			fused = 0,
+			capsules = 0,
+			visitors = 0,
+			trades = 0,
+			cash = 0,
+			income = 0,
+		},
 		cash = 0,
 		lastSeen = 0,
+		nextVisit = 0,
 		reach = 0,
 		objects = { lotus = true },
 		finds = {},
@@ -102,10 +136,155 @@ local function repairFinds(saved: { [string]: Find }): { [string]: Find }
 	return finds
 end
 
+local function volume(value: unknown): number?
+	if type(value) == "number" and value >= 0 and value <= 100 and value % 10 == 0 then
+		return value
+	end
+	return nil
+end
+
+function Rules.settings(music: unknown, effects: unknown, light: unknown, trades: unknown): Settings?
+	local song, clips = volume(music), volume(effects)
+	if not song or not clips or type(light) ~= "boolean" or type(trades) ~= "boolean" then
+		return nil
+	end
+	return { music = song, effects = clips, light = light, trades = trades }
+end
+
+function Rules.progress(save: Save, item: Config.Achievement): number
+	local stat = item.stat
+	if stat == "best" then
+		return math.round(save.best)
+	end
+	if stat == "rebirths" then
+		return save.rebirths
+	end
+	return math.floor(save.lifetime[stat] or 0)
+end
+
+function Rules.claim(save: Save, id: unknown): boolean
+	if type(id) ~= "string" or #id > 40 or save.claimed[id] then
+		return false
+	end
+	local item = Config.byId[id]
+	if not item or Rules.progress(save, item) < item.goal then
+		return false
+	end
+	save.claimed[id] = true
+	save.golden += Config.achievementReward
+	return true
+end
+
+function Rules.ownsTitle(save: Save, id: unknown): boolean
+	if type(id) ~= "string" or #id > 40 then
+		return false
+	end
+	if id == "auto" then
+		return true
+	end
+	for _, title in Config.titles do
+		if title.id == id then
+			return save.best >= title.from
+		end
+	end
+	local item = Config.byId[id]
+	return item ~= nil and item.title ~= nil and save.claimed[id] == true
+end
+
+local function discover(save: Save, key: string)
+	if save.seen[key] then
+		return
+	end
+	local _, era = Rules.parse(key)
+	if not era then
+		return
+	end
+	save.seen[key] = true
+	save.lifetime.discoveries += 1
+	for _, object in Config.objects do
+		if not save.seen[Rules.key(object.id, Config.eras[era].id)] then
+			return
+		end
+	end
+	save.lifetime.ages += 1
+end
+
+local function repairRecords(save: Save)
+	local defaults = Rules.newSave()
+	local settings = save.settings
+	save.settings = defaults.settings
+	if type(settings) == "table" then
+		save.settings.music = volume(settings.music) or defaults.settings.music
+		save.settings.effects = volume(settings.effects) or defaults.settings.effects
+		save.settings.light = settings.light == true
+		save.settings.trades = settings.trades ~= false
+	end
+	local stats = defaults.lifetime
+	if type(save.lifetime) == "table" then
+		for key in stats do
+			stats[key] = EconomyMath.sanitizeAmount(save.lifetime[key])
+		end
+		for _, mark in Config.marks do
+			stats[mark.id] = EconomyMath.sanitizeLevel(save.lifetime[mark.id], 1)
+		end
+	end
+	stats.run = math.max(stats.run, save.streak)
+	stats.streak = math.max(stats.streak, stats.run, save.daily.counts.streak or 0)
+	stats.perfect = math.max(stats.perfect, stats.streak, save.daily.counts.perfect or 0)
+	stats.throws = math.max(stats.throws, stats.perfect, save.daily.counts.throws or 0, if save.best > 0 then 1 else 0)
+	stats.cash = math.max(stats.cash, save.cash)
+	stats.income = math.max(stats.income, Rules.income(save, 0))
+	stats.trades = math.max(stats.trades, #save.history)
+	stats.ages, stats.discoveries = 0, 0
+	save.lifetime = stats
+	local seen = save.seen
+	save.seen = {}
+	for _, object in Config.objects do
+		for _, era in Config.eras do
+			local key = Rules.key(object.id, era.id)
+			if type(seen) == "table" and seen[key] == true then
+				discover(save, key)
+			end
+		end
+	end
+	local function remember(key: string, mark: number)
+		discover(save, key)
+		stats[Config.marks[mark].id] = 1
+	end
+	for key, find in save.finds do
+		remember(key, find.mark)
+	end
+	if save.capsule then
+		remember(save.capsule.key, save.capsule.mark)
+	end
+	for _, trade in save.history do
+		for key, find in trade.gave do
+			remember(key, find.mark)
+		end
+		for key, find in trade.got do
+			remember(key, find.mark)
+		end
+	end
+	if not Rules.parse(save.bestKey) then
+		save.bestKey = ""
+	end
+	local claimed = save.claimed
+	save.claimed = {}
+	for _, item in Config.achievements do
+		if type(claimed) == "table" and claimed[item.id] == true then
+			save.claimed[item.id] = true
+		end
+	end
+	if not Rules.ownsTitle(save, save.title) then
+		save.title = "auto"
+	end
+end
+
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
 function Rules.repair(save: Save)
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
+	save.nextVisit = EconomyMath.sanitizeAmount(save.nextVisit)
 	save.reach = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
 	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
 	save.golden = EconomyMath.sanitizeAmount(save.golden)
@@ -135,9 +314,22 @@ function Rules.repair(save: Save)
 	if save.pending then
 		save.pending.get = repairFinds(save.pending.get)
 	end
+	local buried = save.capsule
+	save.capsule = nil
+	if type(buried) == "table" and Rules.parse(buried.key) then
+		local find = repairFinds({ [buried.key] = buried :: any })[buried.key]
+		save.capsule = {
+			key = buried.key,
+			at = EconomyMath.sanitizeAmount(buried.at),
+			size = find.size,
+			mark = find.mark,
+			copies = find.copies,
+		}
+	end
 	for _, past in save.history do
 		past.gave, past.got = repairFinds(past.gave), repairFinds(past.got)
 	end
+	repairRecords(save)
 end
 
 -- Quante epoche copre la barra a questo livello di gittata.
@@ -189,7 +381,8 @@ function Rules.reveal(key: string, size: number, mark: number, full: boolean): s
 		return "giant"
 	end
 	local objectIndex, era = Rules.parse(key)
-	return Config.revealsByMark[mark][((objectIndex or 0) + (era or 0)) % 2 + 1]
+	local scenes = Config.revealsByMark[mark]
+	return scenes[((objectIndex or 0) + (era or 0)) % #scenes + 1]
 end
 
 -- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte e rarità.
@@ -322,6 +515,8 @@ end
 -- Aggiunge copie di un reperto al museo. Vero se è una scoperta nuova.
 -- Il reperto tiene la taglia migliore e il segno migliore, anche se arrivano da lanci diversi.
 function Rules.record(save: Save, key: string, size: number, mark: number, copies: number): boolean
+	discover(save, key)
+	save.lifetime[Config.marks[mark].id] = 1
 	local find = save.finds[key]
 	if not find then
 		save.finds[key] = { size = size, mark = mark, copies = copies }
@@ -418,9 +613,34 @@ function Rules.income(save: Save, friends: number): number
 	return total * Rules.multiplier(save, friends)
 end
 
+-- Il bollino arriva anche se il museo guadagna senza altri comandi.
+function Rules.trackIncome(save: Save, income: number): number?
+	local stats = save.lifetime
+	stats.income = math.max(stats.income, income)
+	if income > 0 then
+		for _, item in Config.achievements do
+			if item.stat == "cash" and stats.cash < item.goal then
+				return save.lastSeen + math.ceil((item.goal - stats.cash) / income)
+			end
+		end
+	end
+	return nil
+end
+
+function Rules.earn(save: Save, amount: number)
+	save.cash += amount
+	save.lifetime.cash += amount
+end
+
+function Rules.recordBest(save: Save, key: string, rarity: number)
+	if rarity > save.best or rarity == save.best and save.bestKey == "" then
+		save.best, save.bestKey = rarity, key
+	end
+end
+
 -- Accredita il tempo passato dall'ultima chiamata. Chiamala prima di ogni modifica al salvataggio.
 function Rules.settle(save: Save, now: number, friends: number)
-	save.cash += math.max(0, now - save.lastSeen) * Rules.income(save, friends)
+	Rules.earn(save, math.max(0, now - save.lastSeen) * Rules.income(save, friends))
 	save.lastSeen = now
 end
 
@@ -432,7 +652,7 @@ function Rules.settleOffline(save: Save, now: number): number
 		earned =
 			EconomyMath.offlineIncome(now - save.lastSeen, Rules.income(save, 0), offline.maxHours, offline.efficiency)
 	end
-	save.cash += earned
+	Rules.earn(save, earned)
 	save.lastSeen = now
 	return earned
 end
@@ -500,6 +720,11 @@ end
 
 -- Conta un lancio nelle missioni di oggi, paga e restituisce quelle appena finite.
 function Rules.advance(save: Save, streak: number, size: number, mark: number): { Config.Mission }
+	local stats = save.lifetime
+	stats.throws += 1
+	stats.run = if streak > 0 then stats.run + 1 else 0
+	stats.streak = math.max(stats.streak, stats.run)
+	stats.perfect += if streak > 0 then 1 else 0
 	local hits: { [string]: number } = {
 		throws = 1,
 		perfect = if streak > 0 then 1 else 0,
@@ -555,6 +780,117 @@ local function canGive(giver: Save, receiver: Save, offer: { string }): boolean
 	return #offer >= 1 and #offer <= Config.trade.maxItems
 end
 
+-- Fonde le copie di un reperto: ne resta almeno una, di un segno più raro. Vero se è riuscito.
+-- `seen` è il segno che il giocatore aveva davanti: un doppio tocco non fonde due volte.
+function Rules.fuse(save: Save, key: unknown, seen: unknown?): boolean
+	local find = if type(key) == "string" then save.finds[key] else nil
+	local cost = find and Config.fuse[find.mark]
+	if not find or not cost or find.copies <= cost or save.pending or seen ~= nil and seen ~= find.mark then
+		return false
+	end
+	save.lifetime.fused += cost
+	save.lifetime[Config.marks[find.mark + 1].id] = 1
+	find.copies -= cost
+	find.mark += 1
+	return true
+end
+
+-- Seppellisce un reperto: esce dal museo, con tutte le sue copie, finché non si scava.
+function Rules.bury(save: Save, key: unknown, now: number): boolean
+	local find = if type(key) == "string" then save.finds[key] else nil
+	if not find or find.mark >= Config.capsule.top or save.capsule or save.pending then
+		return false
+	end
+	save.finds[key :: string] = nil
+	save.capsule = { key = key :: string, at = now, size = find.size, mark = find.mark, copies = find.copies }
+	return true
+end
+
+-- I secondi che mancano perché la capsula sia pronta: 0 se lo è.
+function Rules.capsuleLeft(buried: Buried, now: number): number
+	return math.clamp(buried.at + Config.capsule.seconds - now, 0, Config.capsule.seconds)
+end
+
+-- Scava: il reperto torna nel museo invecchiato davvero. Come per gli scambi, solo se lo si potrebbe già lanciare
+-- (la capsula resta sepolta anche dopo una rinascita). Restituisce la sua chiave.
+function Rules.digUp(save: Save, now: number): string?
+	local buried = save.capsule
+	if not buried or save.pending or Rules.capsuleLeft(buried, now) > 0 or not Rules.canReceive(save, buried.key) then
+		return nil
+	end
+	save.capsule = nil
+	save.lifetime.capsules += 1
+	Rules.record(save, buried.key, buried.size, buried.mark + 1, buried.copies)
+	return buried.key
+end
+
+-- Cosa vuole vedere un visitatore: sempre qualcosa che si può ottenere adesso. `which` e `what` vanno da 0 a 1.
+function Rules.wish(save: Save, which: number, what: number): Wish
+	local owned = {}
+	for index, object in Config.objects do
+		if save.objects[object.id] then
+			table.insert(owned, index)
+		end
+	end
+	local eras = math.ceil(Rules.reach(save.reach) - 1e-9)
+	local wishes: { Wish } = {
+		{ kind = "era", value = math.min(math.floor(what * eras) + 1, eras) },
+		{ kind = "object", value = owned[math.min(math.floor(what * #owned) + 1, #owned)] },
+		{ kind = "era", value = eras },
+		{ kind = "mark", value = 2 },
+		{ kind = "size", value = 2 },
+		{ kind = "perfect", value = 1 },
+	}
+	return wishes[math.min(math.floor(which * #wishes) + 1, #wishes)]
+end
+
+function Rules.granted(wish: Wish, key: string, size: number, mark: number, perfect: boolean): boolean
+	local objectIndex, era = Rules.parse(key)
+	local got: { [string]: number? } =
+		{ object = objectIndex, era = era, size = size, mark = mark, perfect = if perfect then 1 else 0 }
+	local value = got[wish.kind]
+	return value ~= nil and (value == wish.value or (wish.kind == "size" or wish.kind == "mark") and value > wish.value)
+end
+
+function Rules.wishText(wish: Wish): string
+	if wish.kind == "era" then
+		return `Something from the {Config.eras[wish.value].name}!`
+	elseif wish.kind == "object" then
+		return `I love a {Config.objects[wish.value].name}!`
+	elseif wish.kind == "size" then
+		return `Something {string.upper(Config.sizes[wish.value].id)} or larger!`
+	elseif wish.kind == "mark" then
+		return `Something {string.upper(Config.marks[wish.value].id)} or rarer!`
+	end
+	return "Show me a PERFECT throw!"
+end
+
+-- Un visitatore passa dal server ai client come attributo del museo, in una riga sola.
+-- `state`: "walk" gira per il museo, "happy" ha avuto ciò che voleva, "bye" se ne va. `paid` è quanto ha lasciato.
+export type Visit = { era: number, from: number, till: number, wish: Wish, state: string, paid: number }
+
+function Rules.writeVisit(visit: Visit): string
+	return table.concat(
+		{ visit.era, visit.from, visit.till, visit.wish.kind, visit.wish.value, visit.state, visit.paid } :: { any },
+		"|"
+	)
+end
+
+function Rules.readVisit(line: unknown): Visit?
+	if type(line) ~= "string" then
+		return nil
+	end
+	local part = string.split(line, "|")
+	return {
+		era = tonumber(part[1]) or 1,
+		from = tonumber(part[2]) or 0,
+		till = tonumber(part[3]) or 0,
+		wish = { kind = part[4], value = tonumber(part[5]) or 1 },
+		state = part[6],
+		paid = tonumber(part[7]) or 0,
+	}
+end
+
 -- Lo scambio ha due tempi. Qui si controllano entrambi i lati e si scrive l'intenzione nei due salvataggi,
 -- senza spostare nulla: finché `pending` c'è, i reperti non vanno toccati.
 function Rules.prepareTrade(id: string, at: number, a: Side, b: Side): boolean
@@ -583,6 +919,7 @@ function Rules.finishTrade(save: Save, done: boolean)
 	if not pending or not done then
 		return
 	end
+	save.lifetime.trades += 1
 	local gave: { [string]: Find } = {}
 	for _, key in pending.give do
 		gave[key] = save.finds[key]

@@ -46,7 +46,7 @@ while os.clock() - t0 < 50 do
 	end)
 	local s = os.clock()
 	task.delay(show.landAt, function()
-		World.place(plots[1], o, e, { size = size, mark = mark, copies = 1 })
+		World.place(plots[1], key, { size = size, mark = mark, copies = 1 })
 	end)
 	fire("Threw", throw)
 	task.wait(0.5)

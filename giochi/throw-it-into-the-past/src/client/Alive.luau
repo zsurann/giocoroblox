@@ -1,6 +1,7 @@
 --!strict
 -- Fa vivere i modelli: ali che battono, pianeti che girano, giostre. Solo sul client, e solo ciò che è vicino.
 
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -17,31 +18,87 @@ local MANY = if TOUCH then 430 else 3200 -- pezzi disegnati per quanto un modell
 local GLITTER = 150 -- oltre, i reperti rari tengono il fascio di luce ma non le scintille
 local TURN = math.pi * 2
 
-type Mover = { part: BasePart, rest: CFrame, motions: { { any } } }
+type Motion = { kind: string, axis: Vector3, pivot: CFrame, back: CFrame, amount: number, speed: number, phase: number }
+type Mover = { part: BasePart, rest: CFrame, motions: { Motion } }
 type Sized = { part: BasePart, size: number }
-type Entry = { model: Model, movers: { Mover }, sized: { Sized }, shown: number, glitter: ParticleEmitter? }
+type Entry = {
+	model: Model,
+	scale: number,
+	movers: { Mover },
+	sized: { Sized },
+	shown: number,
+	glitter: ParticleEmitter?,
+}
 
-local Alive = {}
+local Alive = { light = false }
+local changed = Instance.new("BindableEvent")
+local shadows = Lighting.GlobalShadows
+local forced = false -- il dispositivo non ce la fa: grafica leggera da sola, finché non si sceglie nelle impostazioni
+function Alive.quality(light: boolean, chosen: boolean?)
+	if chosen then
+		forced = false
+	end
+	light = light or forced
+	if Alive.light == light then
+		return
+	end
+	Alive.light = light
+	Lighting.GlobalShadows = shadows and not light
+	changed:Fire()
+end
+
+function Alive.detail(owner: Instance, draw: (boolean) -> ())
+	local function refresh()
+		draw(not Alive.light)
+	end
+	refresh()
+	local connection = changed.Event:Connect(refresh)
+	owner.Destroying:Once(function()
+		connection:Disconnect()
+	end)
+end
 
 -- Dove sta un pezzo dopo `time` secondi, rispetto a dove è stato disegnato.
-local function offset(motions: { { any } }, time: number): CFrame
+@native
+local function offset(motions: { Motion }, time: number): CFrame
 	local total = CFrame.identity
 	for _, motion in motions do
-		local kind, amount, speed, phase = motion[1], motion[8], motion[9], motion[10]
-		local axis = Vector3.new(motion[2], motion[3], motion[4])
-		local pivot = CFrame.new(motion[5], motion[6], motion[7])
-		if kind == "bob" then
-			total *= CFrame.new(axis * amount * math.sin(TURN * speed * time + phase))
-		elseif kind ~= "still" then
-			local angle = if kind == "spin"
-				then TURN * amount * time
-				else amount * math.sin(TURN * speed * time + phase)
-			total *= pivot * CFrame.fromAxisAngle(axis, angle) * pivot:Inverse()
+		if motion.kind == "bob" then
+			total *= CFrame.new(motion.axis * motion.amount * math.sin(TURN * motion.speed * time + motion.phase))
+		else
+			local angle = if motion.kind == "spin"
+				then TURN * motion.amount * time
+				else motion.amount * math.sin(TURN * motion.speed * time + motion.phase)
+			total *= motion.pivot * CFrame.fromAxisAngle(motion.axis, angle) * motion.back
 		end
 	end
 	return total
 end
-Alive.offset = offset
+
+-- I movimenti come li scrive art/build.mjs, preparati una volta sola per ogni pezzo.
+local prepared: { [any]: { Motion } } = {}
+local function prepare(list: { { any } }): { Motion }
+	local motions = prepared[list]
+	if not motions then
+		motions = {}
+		for _, motion in list do
+			if motion[1] ~= "still" then
+				local pivot = CFrame.new(motion[5], motion[6], motion[7])
+				table.insert(motions, {
+					kind = motion[1],
+					axis = Vector3.new(motion[2], motion[3], motion[4]),
+					pivot = pivot,
+					back = pivot:Inverse(),
+					amount = motion[8],
+					speed = motion[9],
+					phase = motion[10],
+				})
+			end
+		end
+		prepared[list] = motions
+	end
+	return motions
+end
 
 local rests: { [string]: CFrame } = {}
 local function restOf(name: string, index: number): CFrame
@@ -55,7 +112,8 @@ local function restOf(name: string, index: number): CFrame
 end
 
 function Alive.entry(model: Model): Entry
-	local entry: Entry = { model = model, movers = {}, sized = {}, shown = 0 }
+	local entry: Entry = { model = model, scale = 1, movers = {}, sized = {}, shown = 0 }
+	entry.scale = (model:GetAttribute("Scale") :: number?) or 1
 	local name = model:GetAttribute("Look") :: string?
 	if not name then
 		return entry
@@ -64,7 +122,7 @@ function Alive.entry(model: Model): Entry
 		local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
 		if part then
 			if data[8] then
-				table.insert(entry.movers, { part = part, rest = restOf(name, index), motions = data[8] })
+				table.insert(entry.movers, { part = part, rest = restOf(name, index), motions = prepare(data[8]) })
 			end
 			table.insert(entry.sized, { part = part, size = math.max(part.Size.X, part.Size.Y, part.Size.Z) })
 		end
@@ -90,18 +148,31 @@ local function trim(entry: Entry, distance: number)
 	end
 	entry.shown = shown
 	if entry.glitter then
-		entry.glitter.Enabled = distance < GLITTER
+		entry.glitter.Enabled = not Alive.light and distance < GLITTER
 	end
 end
 
 -- Mette i pezzi mobili dove devono stare al tempo `time`, seguendo la posizione e la scala del modello.
-function Alive.pose(entry: Entry, time: number)
+-- Si raccolgono qui e si spostano tutti insieme (`flush`): il motore lo fa molto più in fretta che uno alla volta.
+local parts: { BasePart }, places: { CFrame } = {}, {}
+@native
+local function gather(entry: Entry, time: number)
 	local pivot = entry.model:GetPivot()
-	local scale = (entry.model:GetAttribute("Scale") :: number? or 1) * entry.model:GetScale()
+	local scale = entry.scale * entry.model:GetScale()
 	for _, mover in entry.movers do
 		local frame = offset(mover.motions, time) * mover.rest
-		mover.part.CFrame = pivot * (CFrame.new(frame.Position * scale) * frame.Rotation)
+		table.insert(parts, mover.part)
+		table.insert(places, pivot * (frame - frame.Position + frame.Position * scale))
 	end
+end
+local function flush()
+	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	table.clear(parts)
+	table.clear(places)
+end
+function Alive.pose(entry: Entry, time: number)
+	gather(entry, time)
+	flush()
 end
 
 local entries: { [Model]: Entry } = {}
@@ -134,13 +205,19 @@ type Near = { entry: Entry, distance: number }
 local function choose(eye: Vector3)
 	local close: { Near } = {}
 	for _, entry in entries do
+		if not entry.model.Parent then -- un piano del museo messo da parte (Museum)
+			continue
+		end
 		-- il Portale si vede da tutta la mappa: conta sempre come vicino
 		local always = entry.model:GetAttribute("Always") == true
 		local distance: number = if always then 0 else (entry.model:GetPivot().Position - eye).Magnitude
+		if Alive.light and (distance > 145 or entry.model:GetAttribute("Optional")) then
+			distance = math.huge
+		end
 		if #entry.movers > 0 and distance < math.max(NEAR, entry.sized[1].size * REACH) then
 			table.insert(close, { entry = entry, distance = distance })
 		end
-		trim(entry, distance)
+		trim(entry, if Alive.light then distance * 1.8 else distance)
 	end
 	table.sort(close, function(a: Near, b: Near)
 		return a.distance < b.distance
@@ -149,25 +226,62 @@ local function choose(eye: Vector3)
 	local count = 0
 	for _, item in close do
 		count += #item.entry.movers
-		if count > MOST then
+		if count > (if Alive.light then 85 else MOST) then
 			break
 		end
 		table.insert(active, item.entry)
 	end
 end
 
+-- La fluidità vera, misurata mentre si gioca: vale per ogni telefono, PC e console senza doverli conoscere.
+-- Sotto SLOW fotogrammi al secondo per due misure di fila si passa alla grafica leggera. Chi è fermo a 30 non c'entra.
+local SLOW, SAMPLE, SETTLE = 26, 5, 25 -- secondi di una misura, e di attesa all'ingresso mentre tutto si carica
+Alive.onSlow = nil :: (() -> ())?
+local frames, since, bad = 0, os.clock() + SETTLE, 0
+local function measure(now: number)
+	frames += 1
+	if now < since + SAMPLE then
+		frames = if now < since then 0 else frames
+		return
+	end
+	bad = if frames / (now - since) < SLOW and frames > SAMPLE * 4 then bad + 1 else 0 -- quasi ferma: finestra in secondo piano
+	frames, since = 0, now
+	if bad == 2 and not Alive.light then
+		forced = true
+		Alive.quality(true)
+		if Alive.onSlow then
+			Alive.onSlow()
+		end
+	end
+end
+UserInputService.WindowFocusReleased:Connect(function()
+	since = math.huge
+end)
+UserInputService.WindowFocused:Connect(function()
+	since = os.clock() + 3
+end)
+
 local nextChoice = 0
+local even = false
 RunService.RenderStepped:Connect(function()
 	local now = os.clock()
+	measure(now)
 	local camera = workspace.CurrentCamera
 	if camera and now > nextChoice then
 		nextChoice = now + 0.5
 		choose(camera.CFrame.Position)
 	end
+	even = not even
+	if Alive.light and even then
+		return -- grafica leggera: un fotogramma sì e uno no
+	end
 	for _, entry in active do
 		if entry.model.Parent then
-			Alive.pose(entry, now)
+			gather(entry, now)
 		end
+	end
+	if parts[1] then
+		flush()
 	end
 end)
 

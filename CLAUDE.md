@@ -29,7 +29,7 @@ Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin
 
 - Prima del codice, una pagina: fantasia del giocatore, ciclo di 30 secondi, obiettivo di sessione, motivo per tornare domani, motivo per invitare amici.
 - Il divertimento parte entro 60 secondi: il rimbalzo alla prima partita pesa sulle raccomandazioni di Roblox (`roblox-growth`).
-- PC, tablet e telefono sempre alla pari: UI in Scale, pulsanti grandi, aree sicure, tocco e tastiera, fluidità. Ogni interfaccia si prova su tutti e tre.
+- PC, tablet, telefono e console sempre alla pari: UI in Scale, pulsanti grandi, aree sicure (anche dei televisori), tocco, tastiera e controller (ogni tasto raggiungibile con le frecce, B chiude), fluidità. Ogni interfaccia si prova su tutti e quattro.
 - Ogni azione ha una risposta visiva e sonora. Numeri dell'economia calcolati con `roblox-simulator-economy`.
 - Pubblico giovane: probabilità degli oggetti casuali mostrate, niente pressione all'acquisto, regole Roblox rispettate.
 

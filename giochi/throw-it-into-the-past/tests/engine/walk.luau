@@ -1,7 +1,8 @@
 World.setOwner(plots[1], player, 5)
-for o in Config.objects do
-	for e in Config.eras do
-		World.place(plots[1], o, e, { size = 4, mark = 5, copies = 1 })
+local Hall = require(rs.Shared.Hall)
+for _, o in Config.objects do
+	for _, e in Config.eras do
+		World.place(plots[1], Rules.key(o.id, e.id), { size = 4, mark = 5, copies = 1 })
 	end
 end
 character.Parent = nil
@@ -30,11 +31,8 @@ local far = 0
 for o = 1, #Config.objects do
 	for e = 1, #Config.eras do
 		local key = Rules.key(Config.objects[o].id, Config.eras[e].id)
-		local m = plots[1].artifacts:FindFirstChild(key)
-		if not m then
-			print("manca", key)
-		elseif (e == 1 or e == 8) and (o == 1 or o == 8) then
-			local at = m:GetPivot().Position
+		if (e == 1 or e == Config.museum.eras) and (o == 1 or o == 8 or o == 16) then
+			local at = Hall.pad(plots[1].origin, o, e).Position
 			go(
 				key,
 				home.Position,
@@ -42,6 +40,9 @@ for o = 1, #Config.objects do
 			)
 		end
 	end
+end
+for name, spot in { ascensore = Hall.LIFT, officina = Hall.FORGE, capsula = Hall.CAPSULE } do
+	go(name, home.Position, (plots[1].origin * spot * CFrame.new(0, 3, 12)).Position)
 end
 -- lo spazio sopra le pedane è libero?
 for i, plot in plots do

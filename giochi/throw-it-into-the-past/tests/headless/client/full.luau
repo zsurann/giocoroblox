@@ -1,4 +1,5 @@
--- Il caso più pieno: tutti gli oggetti, tutte le epoche, tutti i 64 reperti, soldi enormi.
+--!strict
+-- Il caso più pieno: tutti gli oggetti, tutte le epoche, tutti i reperti, soldi enormi.
 -- Una prova per formato (full-phone, full-tablet, full-pc), così girano in parallelo.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -9,13 +10,14 @@ while Rules.reachCost(save.reach) do
 	save.reach += 1
 end
 for index, object in Config.objects do
-	save.objects[object.id] = index < 8 -- l'ultimo si vede ancora con il prezzo
+	save.objects[object.id] = index < #Config.objects -- l'ultimo si vede ancora con il prezzo
 	for era, info in Config.eras do
-		save.finds[Rules.key(object.id, info.id)] = { size = index % 4 + 1, mark = era % 5 + 1, copies = 7 }
+		save.finds[Rules.key(object.id, info.id)] = { size = index % 4 + 1, mark = era % 6 + 1, copies = 7 }
 	end
 end
 save.cash, save.rebirths, save.golden, save.best, save.board = 1.234e14, 12, 3, 5000000, true
 save.streak = Config.maxStreak
+save.capsule = { key = "crown_ice", at = os.time() - 40000, size = 3, mark = 4, copies = 3 }
 
 local longest = "lotus_grandpa"
 for key, name in Meshes.names do
@@ -24,6 +26,13 @@ for key, name in Meshes.names do
 	end
 end
 local objectIndex, era = Rules.parse(longest)
+save.bestKey = longest
+Rules.repair(save)
+save.lifetime.throws = 750
+save.lifetime.orbs = 41
+save.claimed.throws_1 = true
+save.claimed.Plain_1 = true
+save.title = "Plain_1"
 local throw = {
 	userId = a.UserId,
 	object = Config.objects[objectIndex].id,
@@ -176,10 +185,25 @@ return function(size: Vector2)
 	shot("probabilita")
 	check(`probabilità {size.X}`)
 	press("Close")
-	for _, name in { "Rebirth", "Missions", "Codes", "TradeButton" } do
+	for _, name in { "Rebirth", "Missions", "Settings", "Floors", "Workshop", "TradeButton" } do
 		press(name)
 		shot(name)
 		check(`{name} {size.X}`)
+		if name == "Settings" or name == "Missions" then
+			for _, tab in if name == "Settings" then { "Titles", "Records" } else { "Achievements" } do
+				press("Tab_" .. tab)
+				shot(tab)
+				check(`{tab} {size.X}`)
+			end
+		end
+		if name == "Workshop" then
+			press("Tab_capsule")
+			shot("capsula")
+			check(`capsula {size.X}`)
+			press("Tab_fuse")
+			shot("fusione")
+			check(`fusione {size.X}`)
+		end
 		if name == "TradeButton" then
 			press("History")
 			press("Older")

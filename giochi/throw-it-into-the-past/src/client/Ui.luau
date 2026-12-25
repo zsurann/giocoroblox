@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
@@ -25,6 +26,7 @@ local Ui = {
 	RED = Color3.fromHex("FF3B3B"),
 	ORANGE = Color3.fromHex("FF8A1F"),
 	LIME = Color3.fromHex("7CFF6B"),
+	TEAL = Color3.fromHex("1FB8A8"),
 	NIGHT = Color3.fromHex("241D42"), -- il fondo delle finestre
 	SLATE = Color3.fromHex("41376E"), -- le righe sopra il fondo
 }
@@ -32,6 +34,24 @@ local Ui = {
 -- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
 function Ui.calm(): boolean
 	return GuiService.ReducedMotionEnabled
+end
+
+-- Si sta usando un controller o un telecomando (console, TV, oppure PC e telefono con il controller attaccato).
+function Ui.pad(): boolean
+	local input = UserInputService.PreferredInput
+	return input ~= Enum.PreferredInput.KeyboardAndMouse and input ~= Enum.PreferredInput.Touch
+end
+
+-- Si vede davvero: lui e tutto ciò che lo contiene.
+function Ui.seen(item: GuiObject): boolean
+	local up: Instance? = item
+	while up and up:IsA("GuiObject") do
+		if not up.Visible then
+			return false
+		end
+		up = up.Parent
+	end
+	return up ~= nil and up:IsA("LayerCollector") and up:IsDescendantOf(game)
 end
 
 function Ui.make(className: string, properties: { [string]: any }, parent: Instance?): any
@@ -97,7 +117,12 @@ end
 function Ui.title(parent: Instance, x: number, y: number, w: number, h: number): TextLabel
 	local label = Ui.text(parent, x, y, w, h)
 	label.Font = Enum.Font.LuckiestGuy
-	Ui.thickness(label:FindFirstChildOfClass("UIStroke") :: UIStroke, 3.5)
+	Ui.thickness(label:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.8)
+	Ui.make("UIShadow", { -- l'ombra piena sotto le lettere le stacca dal fondo
+		Mode = Enum.ApplyShadowMode.Text,
+		Color = Ui.DARK,
+		Offset = UDim2.fromScale(0, 0.07),
+	}, label)
 	Ui.make("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("D9D4F5")),
@@ -172,7 +197,7 @@ function Ui.bar(parent: Instance, x: number, y: number, w: number, h: number, co
 	local label = Ui.text(track, 0.04, 0.08, 0.92, 0.84)
 	return function(share, words)
 		fill.Visible = share > 0
-		fill.Size = UDim2.fromScale(math.clamp(share, 0.06, 1), 1) -- sotto il 6% gli angoli tondi si rompono
+		fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
 		label.Text = words or ""
 	end
 end
@@ -201,6 +226,14 @@ function Ui.badge(parent: Instance): (string) -> ()
 	end
 end
 
+-- Il filo chiaro appena dentro il bordo scuro: dà spessore al tasto.
+function Ui.rim(target: GuiObject)
+	local stroke = outline(target, 1.5, Ui.WHITE, true)
+	stroke.Name = "Rim"
+	stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	stroke.Transparency = 0.55
+end
+
 -- Lucido sopra e bordo scuro sotto: sembra un tasto di plastica. Il colore resta BackgroundColor3.
 function Ui.gloss(target: GuiObject, radius: number)
 	local lip = Ui.make("Frame", {
@@ -214,8 +247,8 @@ function Ui.gloss(target: GuiObject, radius: number)
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
 			NumberSequenceKeypoint.new(0.86, 1),
-			NumberSequenceKeypoint.new(0.87, 0.68),
-			NumberSequenceKeypoint.new(1, 0.68),
+			NumberSequenceKeypoint.new(0.87, 0.74),
+			NumberSequenceKeypoint.new(1, 0.74),
 		}),
 	}, lip)
 	local shine = Ui.make("Frame", {
@@ -225,10 +258,17 @@ function Ui.gloss(target: GuiObject, radius: number)
 		Size = UDim2.fromScale(0.92, 0.4),
 	}, target)
 	Ui.make("UICorner", { CornerRadius = UDim.new(radius * 1.6, 0) }, shine)
-	Ui.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.45, 0.88) }, shine)
+	Ui.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.6, 0.92) }, shine)
 end
 
-function Ui.button(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): TextButton
+function Ui.button(
+	parent: Instance,
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	color: Color3,
+	radius: number?
+): TextButton
 	local instance = Ui.make("TextButton", {
 		Name = name,
 		Text = "",
@@ -238,10 +278,12 @@ function Ui.button(parent: Instance, name: string, position: UDim2, size: UDim2,
 		Size = size,
 		BackgroundColor3 = color,
 	}, parent)
-	Ui.round(instance, 0.2, 3)
-	Ui.gloss(instance, 0.2)
+	Ui.round(instance, radius or 0.17, 2.6)
+	Ui.rim(instance)
+	Ui.gloss(instance, radius or 0.17)
 	Ui.ramp(instance)
 	local scale = Ui.make("UIScale", {}, instance)
+	local down = false -- dito o mouse hanno già dato suono e schiacciata
 	local function resize(to: number, seconds: number, style: Enum.EasingStyle)
 		Ui.tween(scale, seconds, style, { Scale = to })
 	end
@@ -251,7 +293,24 @@ function Ui.button(parent: Instance, name: string, position: UDim2, size: UDim2,
 	instance.MouseLeave:Connect(function()
 		resize(1, 0.12, Enum.EasingStyle.Quad)
 	end)
+	instance.SelectionGained:Connect(function()
+		Sound.play("tick", 1.9, 0.5)
+		resize(1.08, 0.16, Enum.EasingStyle.Back)
+	end)
+	instance.SelectionLost:Connect(function()
+		resize(1, 0.12, Enum.EasingStyle.Quad)
+	end)
+	instance.Activated:Connect(function() -- con il controller arriva solo questo
+		if not down and Ui.pad() then
+			Sound.play("click")
+			Sound.buzz("tap")
+			scale.Scale = 0.88
+			resize(if GuiService.SelectedObject == instance then 1.08 else 1, 0.35, Enum.EasingStyle.Elastic)
+		end
+		down = false
+	end)
 	instance.MouseButton1Down:Connect(function()
+		down = true
 		Sound.play("click")
 		resize(0.9, 0.06, Enum.EasingStyle.Quad)
 	end)
@@ -334,6 +393,21 @@ function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y:
 	return holder
 end
 
+-- Una vetrina che scorre: `pages` schermate di contenuto. I figli si mettono in Scale sull'altezza intera (1 = tutte le pagine).
+function Ui.shelf(parent: Instance, position: UDim2, size: UDim2, pages: number): ScrollingFrame
+	return Ui.make("ScrollingFrame", {
+		Position = position,
+		Size = size,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromScale(0, math.max(pages, 1)),
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = Ui.GOLD,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		Selectable = false, -- con il controller si scelgono le caselle, e la vetrina le segue
+	}, parent)
+end
+
 -- Il colore di un reperto: quello della rarità, o `plain` se è comune.
 function Ui.rare(size: number, mark: number, plain: Color3): Color3
 	return if size > 1 or mark > 1 then Color3.fromHex(Rules.color(size, mark)):Lerp(Ui.DARK, 0.12) else plain
@@ -343,6 +417,28 @@ end
 function Ui.find(cell: GuiObject, key: string, size: number, mark: number, nameY: number, nameH: number)
 	local _, era = Rules.parse(key)
 	cell.BackgroundColor3 = Ui.rare(size, mark, Color3.fromHex(Config.eras[era or 1].color):Lerp(Ui.DARK, 0.25))
+	if size > 2 or mark > 2 then -- i rari brillano: un alone dietro il modello e il filo del loro colore
+		local glow = Ui.make("Frame", {
+			BackgroundColor3 = Ui.WHITE,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, nameY / 2 + 0.05),
+			Size = UDim2.fromScale(1, 1),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		}, cell)
+		Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, glow)
+		Ui.make("UIGradient", {
+			Type = Enum.GradientType.Radial,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.25),
+				NumberSequenceKeypoint.new(0.6, 0.8),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}, glow)
+		local rim = cell:FindFirstChild("Rim") :: UIStroke?
+		if rim then
+			rim.Color, rim.Transparency = Color3.fromHex(Rules.color(size, mark)):Lerp(Ui.WHITE, 0.45), 0
+		end
+	end
 	Ui.icon(cell, key, mark, nameY + 0.1) -- il modello ha un margine: il nome gli sta sopra senza coprirlo
 	Ui.text(cell, 0.03, nameY, 0.94, nameH).Text = Meshes.names[key]
 end
@@ -354,8 +450,69 @@ Ui.gui = Ui.make("ScreenGui", {
 	ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 }) :: ScreenGui
 
+-- Il tasto da premere, disegnato accanto a ciò che fa: lettera con la tastiera, disegno vero del proprio controller
+-- (Xbox o PlayStation lo sceglie Roblox), niente con le dita. `x` e `y` sono il centro, `h` l'altezza rispetto a chi lo contiene.
+local caps: { [Frame]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+function Ui.keycap(parent: Instance, x: number, y: number, h: number, pad: Enum.KeyCode, keyboard: string?): Frame
+	local cap: Frame = Ui.make("Frame", {
+		Name = "Keycap",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, y),
+		Size = UDim2.fromScale(h, h),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Ui.WHITE,
+		ZIndex = 6,
+	}, parent)
+	Ui.round(cap, 0.25, 2.5)
+	local edge = cap:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local letter = Ui.text(cap, 0.08, 0.1, 0.84, 0.8)
+	local picture: ImageLabel = Ui.make("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.25, 1.25),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+	}, cap)
+	local function draw()
+		local held = Ui.pad()
+		cap.Visible = held
+			or keyboard ~= nil and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		local image = if held then UserInputService:GetImageForKeyCode(pad) :: any else ""
+		picture.Image = image
+		letter.Text = if held then string.gsub(string.gsub(pad.Name, "Button", ""), "DPad", "") else keyboard or ""
+		letter.Visible = image == ""
+		cap.BackgroundTransparency = if image == "" then 0 else 1
+		edge.Enabled = image == ""
+	end
+	caps[cap] = draw
+	draw()
+	return cap
+end
+local function redraw()
+	for _, draw in caps do
+		draw()
+	end
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(redraw)
+UserInputService.GamepadConnected:Connect(redraw) -- un altro controller, altri disegni
+
+-- Sui televisori i bordi possono restare fuori dall'immagine: ciò che sta agli angoli rientra un po'.
+local SAFE = 0.95
+function Ui.screen(frame: Frame)
+	local function fit()
+		local share = if GuiService.ViewportDisplaySize == Enum.DisplaySize.Large then SAFE else 1
+		frame.Size, frame.Position = UDim2.fromScale(share, share), UDim2.fromScale((1 - share) / 2, (1 - share) / 2)
+	end
+	GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(fit)
+	fit()
+end
+
 local openPanel: GuiObject?
 Ui.onOpen = nil :: (() -> ())? -- si sta aprendo una finestra
+Ui.window = nil :: Frame? -- la finestra aperta
+Ui.back = nil :: (() -> ())? -- come si chiude
+Ui.turnPage = nil :: ((step: number) -> ())? -- pagina prima (-1) o dopo (1), se ne ha
+Ui.urgent = nil :: GuiObject? -- il tasto di una richiesta che aspetta risposta
 
 function Ui.isPanelOpen(): boolean
 	return openPanel ~= nil
@@ -385,6 +542,7 @@ function Ui.panel(
 		Name = name,
 		Text = "",
 		AutoButtonColor = false,
+		Selectable = false,
 		Position = UDim2.fromScale(-0.5, -0.5), -- il doppio dello schermo: copre anche i bordi fuori dall'area sicura
 		Size = UDim2.fromScale(2, 2),
 		BackgroundColor3 = Color3.fromHex("07040F"),
@@ -405,29 +563,37 @@ function Ui.panel(
 		Size = UDim2.fromScale(1, 0.92),
 		BackgroundColor3 = Ui.NIGHT,
 	}, panel)
-	Ui.round(body, 0.04, 4)
+	Ui.round(body, 0.03, 3)
 	local head = Ui.make("Frame", {
-		Position = UDim2.fromScale(-0.014, 0),
-		Size = UDim2.fromScale(1.028, 0.145),
+		Position = UDim2.fromScale(-0.03, 0),
+		Size = UDim2.fromScale(1.06, 0.15),
 		BackgroundColor3 = color,
 	}, panel)
-	Ui.round(head, 0.22, 4)
-	Ui.gloss(head, 0.22)
+	Ui.round(head, 0.09, 3)
+	Ui.rim(head)
+	Ui.gloss(head, 0.09)
 	Ui.ramp(head)
-	local sweep = Ui.sweep(head, 0.22)
+	local sweep = Ui.sweep(head, 0.09)
 	Ui.sticker(head, icon, emoji, 0.035, 0.42, 1.75).Rotation = -12
 	local words = Ui.title(head, 0.085, 0.13, 0.55, 0.72)
 	words.Text = title
 	words.TextXAlignment = Enum.TextXAlignment.Left
-	local cross = Ui.button(panel, "Close", UDim2.fromScale(0.935, -0.012), UDim2.fromScale(0.07, 0.165), Ui.RED)
+	local cross = Ui.button(panel, "Close", UDim2.fromScale(0.96, 0), UDim2.fromScale(0.064, 0.15), Ui.RED)
 	cross.ZIndex = 3
 	Ui.title(cross, 0.1, 0.16, 0.8, 0.66).Text = "X"
+	cross.SelectionOrder = 1 -- il controller non parte da qui
+	Ui.keycap(cross, 1, 0.02, 0.55, Enum.KeyCode.ButtonB)
+	panel.SelectionGroup = true -- le frecce non escono dalla finestra
+	for _, way in { "Up", "Down", "Left", "Right" } do
+		(panel :: any)[`SelectionBehavior{way}`] = Enum.SelectionBehavior.Stop
+	end
 
 	local function close()
 		if openPanel ~= shade then
 			return
 		end
 		openPanel = nil
+		Ui.window, Ui.back, Ui.turnPage = nil, nil, nil
 		Ui.tween(shade, 0.14, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
 		Ui.tween(scale, 0.14, Enum.EasingStyle.Quad, { Scale = 0.05 })
 		Ui.tween(panel, 0.14, Enum.EasingStyle.Quad, { Position = UDim2.fromScale(0.5, 0.56) })
@@ -447,10 +613,18 @@ function Ui.panel(
 		Ui.tween(panel, 0.32, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5, 0.5) })
 		task.delay(0.25, sweep)
 	end
+	Ui.window, Ui.back, Ui.turnPage = panel, onClose or close, nil
 	cross.Activated:Connect(function()
 		(onClose or close)()
 	end)
 	return panel, close
+end
+
+-- Le linguette di una finestra: L1 e R1 le girano, e i due tasti si vedono ai lati.
+function Ui.pager(tabs: { TextButton }, turn: (step: number) -> ())
+	Ui.turnPage = turn
+	Ui.keycap(tabs[1], 0, 0.02, 0.5, Enum.KeyCode.ButtonL1)
+	Ui.keycap(tabs[#tabs], 1, 0.02, 0.5, Enum.KeyCode.ButtonR1)
 end
 
 Ui.gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

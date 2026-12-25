@@ -61,10 +61,10 @@ assert(finds(a) == 1)
 send(a, "Throw", "lotus", workspace:GetServerTimeNow())
 assert(finds(a) == 1, "il tempo di attesa non è rispettato")
 task.wait(Rules.show(1, true).landAt - 1) -- la rivelazione più breve
-assert(#plotOf(a).Artifacts:GetChildren() == 0, "il reperto compare prima della rivelazione")
+assert(next(plotOf(a).Finds:GetAttributes()) == nil, "il reperto compare prima della rivelazione")
 task.wait(Rules.show(1, true, "midnight").total - Rules.show(1, true).landAt + 2)
-assert(plotOf(a).Artifacts:FindFirstChild("lotus_grandpa"), "il reperto non è nel museo")
-assert(#plotOf(b).Artifacts:GetChildren() == 0, "il reperto è finito nel museo sbagliato")
+assert(plotOf(a).Finds:GetAttribute("lotus_grandpa"), "il reperto non è nel museo")
+assert(next(plotOf(b).Finds:GetAttributes()) == nil, "il reperto è finito nel museo sbagliato")
 local golden = headless.client(a, "return _G.save.golden")
 assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)
 assert(string.find(a.leaderstats.Rarest.Value, "1 in"), "il record di rarità non c'è")
@@ -128,7 +128,10 @@ local id, name = a.UserId, a.Name
 local plot = plotOf(a)
 headless.leave(a)
 task.wait(2)
-assert(plot:GetAttribute("Owner") == nil and #plot.Artifacts:GetChildren() == 0, "museo non liberato")
+assert(
+	plot:GetAttribute("Owner") == nil and next(plot.Finds:GetAttributes()) == nil and plot:GetAttribute("Visit") == nil,
+	"museo non liberato"
+)
 task.wait(120)
 local again = headless.join(id, name)
 task.wait(5)
@@ -136,7 +139,11 @@ assert(finds(again) == 2, "scoperte perse al rientro")
 headless.client(again, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 send(again, "BuyObject", "nope")
 assert(headless.client(again, "return _G.save.board") == true, "la classifica aperta non resta aperta al rientro")
-assert(#plotOf(again).Artifacts:GetChildren() == 2, "reperti non rimessi al rientro")
+local shown = 0
+for _ in plotOf(again).Finds:GetAttributes() do
+	shown += 1
+end
+assert(shown == 2, "reperti non rimessi al rientro")
 
 -- Ogni reperto si costruisce, sta nel suo posto e non è enorme.
 local build = require(rs.Shared.ModelBuilder).build
@@ -147,3 +154,36 @@ for key in Meshes.names do
 	model:Destroy()
 end
 print("partita ok")
+
+-- Officina e capsula: le richieste storte non fanno nulla; un reperto sepolto esce dal museo e non si scava prima del tempo.
+for _, junk in { "nope", 5, 0 / 0, { "lotus_grandpa" }, "" } do
+	send(again, "Workshop", "fuse", junk)
+	send(again, "Workshop", "bury", junk)
+	send(again, "Workshop", junk, "lotus_grandpa")
+end
+send(again, "Workshop", "dig")
+send(again, "Workshop", "fuse", "lotus_grandpa") -- una copia sola non basta
+assert(finds(again) == 2 and not headless.client(again, "return _G.save.capsule"), "l'officina accetta di tutto")
+send(again, "Workshop", "bury", "lotus_grandpa")
+local buried = headless.client(again, "return _G.save.capsule")
+assert(buried and buried.key == "lotus_grandpa" and finds(again) == 1, "il reperto non è stato sepolto")
+assert(plotOf(again).Finds:GetAttribute("lotus_grandpa") == nil, "il reperto sepolto è ancora in mostra")
+send(again, "Workshop", "dig")
+assert(finds(again) == 1, "si scava prima del tempo")
+
+-- I visitatori: arriva, gira, se ne va lasciando la mancia; poi il museo torna libero.
+local function visit()
+	return Rules.readVisit(plotOf(again):GetAttribute("Visit"))
+end
+local deadline = os.clock() + Config.visitor.every + 5
+while not (visit() and visit().state == "walk") and os.clock() < deadline do
+	task.wait(1)
+end
+assert(visit() and visit().state == "walk", "non arriva nessun visitatore")
+while visit() and visit().state == "walk" do
+	task.wait(1)
+end
+assert(visit().state == "bye" and visit().paid >= 0, "il visitatore non saluta")
+task.wait(Config.visitor.leave + 2)
+assert(visit() == nil, "il visitatore resta nel museo")
+print("officina e visitatori ok")

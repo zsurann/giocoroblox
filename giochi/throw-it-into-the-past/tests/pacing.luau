@@ -10,7 +10,7 @@ local AIM_ERROR = 0.05 -- deviazione della mira, in frazione di barra
 local REBIRTHS = 6
 
 -- Senza rinascite si ferma al museo completo; con le rinascite segna quanto dura ognuna.
-local function simulate(seed: number, rebirths: boolean): { [string]: number }
+local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [string]: number }
 	math.randomseed(seed)
 	local save = Rules.newSave()
 	local times: { [string]: number } = {}
@@ -61,13 +61,20 @@ local function simulate(seed: number, rebirths: boolean): { [string]: number }
 			for _ = 1, aim.era do
 				caught += if math.random() < ORBS_CAUGHT then 1 else 0
 			end
+			save.lifetime.orbs += caught
 			local more = luck * Rules.orbLuck(caught)
 			size, matter = Rules.rollSize(more, first), Rules.rollMark(more, second)
 			Rules.record(save, key, size, matter, 0)
 		end
 		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full)).total
 		Rules.advance(save, streak, size, matter)
-		save.best = math.max(save.best, Rules.rarity(size, matter))
+		Rules.recordBest(save, key, Rules.rarity(size, matter))
+		Rules.fuse(save, key) -- l'officina, appena ci sono le copie
+		if (now - start) % Config.visitor.every < 20 and math.random() < 0.15 then -- metà dei visitatori se ne va felice
+			save.lifetime.visitors += 1
+			Rules.earn(save, Config.visitor.gift * Rules.income(save, 0))
+			save.golden += Config.visitor.golden
+		end
 		mark(`era {aim.era}`)
 		for _, object in Config.objects do
 			if Rules.buyObject(save, object.id) then
@@ -83,17 +90,26 @@ local function simulate(seed: number, rebirths: boolean): { [string]: number }
 			times[`rinascita {save.rebirths}`] = now - lastRebirth
 			lastRebirth = now
 		end
+		if rewards then
+			for _, item in Config.achievements do
+				Rules.claim(save, item.id)
+			end
+		end
 	end
 	return times
 end
 
-local RUNS = 21
+local RUNS = 201
 local all: { [string]: { number } } = {}
+local base, paid = {}, {}
 for seed = 1, RUNS do
-	local times = simulate(seed, false)
-	for name, seconds in simulate(seed, true) do
+	local times = simulate(seed, false, true)
+	local without = simulate(seed, true)
+	for name, seconds in simulate(seed, true, true) do
 		if string.find(name, "rinascita") then
 			times[name] = seconds
+			base[name] = (base[name] or 0) + without[name]
+			paid[name] = (paid[name] or 0) + seconds
 		end
 	end
 	for name, seconds in times do
@@ -110,30 +126,40 @@ local function median(name: string): number
 	return list[RUNS // 2 + 1] / 60
 end
 
+local FULL = #Config.objects * #Config.eras
 local names = { "prima gittata" }
+for index = 2, #Config.objects do
+	table.insert(names, `oggetto {Config.objects[index].id}`)
+end
 for index = 2, #Config.eras do
-	if Config.objects[index] then
-		table.insert(names, `oggetto {Config.objects[index].id}`)
-	end
 	table.insert(names, `era {index}`)
 end
-for _, name in
-	{ "10 scoperte", "20 scoperte", "30 scoperte", "36 scoperte", "48 scoperte", "56 scoperte", "64 scoperte" }
-do
-	table.insert(names, name)
+for share = 1, 8 do
+	table.insert(names, `{FULL * share // 8} scoperte`)
 end
 for index = 1, REBIRTHS do
 	table.insert(names, `rinascita {index}`)
 end
 for _, name in names do
-	print(string.format("%-16s %7.1f min", name, median(name)))
+	print(string.format("%-20s %7.1f min", name, median(name)))
 end
 
 assert(median("prima gittata") <= 1, "il primo acquisto deve arrivare entro un minuto")
 assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
 assert(median("era 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
-assert(median("64 scoperte") >= 60 and median("64 scoperte") <= 360, "museo completo tra 1 e 6 ore")
+local full = median(`{FULL} scoperte`)
+assert(full >= 120 and full <= 600, "museo completo tra 2 e 10 ore")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")
 end
+
+-- Stessi semi, premi riscossi appena pronti.
+local fastest = 1
+for index = 1, REBIRTHS do
+	local name = `rinascita {index}`
+	local ratio = paid[name] / base[name]
+	fastest = math.min(fastest, ratio)
+	print(string.format("%s con premi: %+.2f%%", name, (ratio - 1) * 100))
+end
+assert(fastest >= 0.97, "rinascita troppo veloce con i premi")

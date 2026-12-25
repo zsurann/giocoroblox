@@ -12,6 +12,7 @@ local Alive = require(script.Parent.Alive)
 require(script.Parent.Boards) -- i tabelloni e, con loro, titoli e scie dei giocatori (Crowd)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Hall = require(ReplicatedStorage.Shared.Hall)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -26,7 +27,7 @@ local HOP_DISTANCE = 120 -- oltre, i reperti stanno fermi: su telefono sono trop
 local Effects = {
 	multiplier = 1, -- del proprio museo: serve alle scritte dei soldi
 	setBonus = {} :: { number }, -- lo stesso, per ogni epoca
-	awaiting = nil :: string?, -- il reperto della scena in corso: la sua caduta è speciale
+	awaiting = nil :: string?, -- il reperto del lancio in corso: la sua caduta è speciale
 	shake = 0, -- quanto trema la camera durante lo spettacolo; si spegne da solo
 }
 
@@ -100,7 +101,7 @@ local function burst(position: Vector3, options: Burst)
 		emitter.RotSpeed = NumberRange.new(-260, 260)
 		emitter.Lifetime = NumberRange.new(options.life * 0.6, options.life)
 		emitter.Parent = point
-		emitter:Emit(options.count)
+		emitter:Emit(if Alive.light then math.ceil(options.count / 4) else options.count)
 	end
 	task.delay(options.life + 0.2, point.Destroy, point)
 end
@@ -182,7 +183,7 @@ function Effects.dust(parent: Instance, color: Color3, rate: number): ParticleEm
 	emitter.Lifetime = NumberRange.new(0.3, 0.6)
 	emitter.Speed = NumberRange.new(2, 7)
 	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Rate = rate
+	emitter.Rate = if Alive.light then rate * 0.25 else rate
 	emitter.Parent = parent
 	return emitter
 end
@@ -196,10 +197,11 @@ function Effects.puff(position: Vector3)
 end
 
 -- Il colpo di un reperto che atterra: il pavimento si crepa e brilla, schizzano detriti colorati, la polvere corre via.
-local FLOOR = 1.14 -- il pavimento dei musei
+local FLOOR = 1.14 -- il pavimento dei musei, piano per piano
 local DEBRIS = if TOUCH then 7 else 14
 function Effects.crater(position: Vector3, color: Color3)
-	local ground = CFrame.new(position.X, FLOOR, position.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	local floor = FLOOR - Hall.DROP * (Hall.level(position.Y) - 1)
+	local ground = CFrame.new(position.X, floor, position.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
 	local cracks = build("crater", ground, 1)
 	local pieces = cracks:GetChildren() :: { any }
 	for _, piece: BasePart in pieces do
@@ -212,8 +214,9 @@ function Effects.crater(position: Vector3, color: Color3)
 	cracks.Parent = workspace
 	local bits: { { part: Part, from: Vector3, speed: Vector3, spin: Vector3 } } = {}
 	local tints = { color, Color3.fromHex("FFC629"), Color3.fromHex("FBF7FF"), color:Lerp(Color3.new(), 0.35) }
-	for index = 1, DEBRIS do
-		local angle = (index + math.random() * 0.7) / DEBRIS * math.pi * 2
+	local debris = if Alive.light then 4 else DEBRIS
+	for index = 1, debris do
+		local angle = (index + math.random() * 0.7) / debris * math.pi * 2
 		local away = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local bit = Instance.new("Part")
 		bit.Size = Vector3.new(0.6 + math.random() * 0.8, 0.5 + math.random() * 0.6, 0.5 + math.random() * 0.8)
@@ -402,7 +405,7 @@ for index = 1, 10 do
 	popups[index] = { point = point, gui = gui, label = label }
 end
 
-local function popup(position: Vector3, text: string)
+function Effects.popup(position: Vector3, text: string)
 	nextPopup = nextPopup % #popups + 1
 	local item = popups[nextPopup]
 	item.point.Position = position
@@ -430,13 +433,30 @@ local hoppers: { [Instance]: Hopper } = {}
 local lastSlam = 0
 local lastFall = 0 -- di chiunque: quando un museo si riempie tutto insieme basta la polvere
 
--- Un reperto cade dal cielo sul suo piedistallo.
-local function slam(model: Model, mine: boolean)
-	Alive.ready(model)
-	task.spawn(Alive.add, model)
-	local home = model.WorldPivot
-	model:SetAttribute("Home", home)
+-- Un reperto al suo posto: da qui in poi saltella con gli altri.
+function Effects.perch(model: Model, home: CFrame, mine: boolean)
+	hoppers[model] = {
+		model = model,
+		home = home,
+		height = model:GetExtentsSize().Y,
+		phase = math.random() * HOP_EVERY,
+		mine = mine,
+		resting = true,
+	}
+end
+
+function Effects.unperch(model: Model)
+	hoppers[model] = nil
+end
+
+-- Un reperto cade dal cielo (sotto terra dal soffitto) sul suo piedistallo.
+function Effects.slam(model: Model, home: CFrame, mine: boolean)
+	local drop = if home.Position.Y > 0 then 90 else 20
 	local height = model:GetExtentsSize().Y
+	local gone = false -- distrutto mentre cade: non va più animato
+	model.Destroying:Once(function()
+		gone = true
+	end)
 	local star = mine and model.Name == Effects.awaiting -- quello appena scoperto, non quelli caricati all'ingresso
 	local beam: Part?
 	if star then -- una colonna di luce segna il posto e si stringe
@@ -447,16 +467,17 @@ local function slam(model: Model, mine: boolean)
 		new.Transparency = 0.45
 		new.Anchored = true
 		new.CanCollide, new.CanTouch, new.CanQuery, new.CastShadow = false, false, false, false
-		new.Size = Vector3.new(120, 11, 11)
-		new.CFrame = home * CFrame.new(0, 60, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		new.Size = Vector3.new(drop * 1.3, 11, 11)
+		new.CFrame = home * CFrame.new(0, drop * 0.65, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		new.Parent = workspace
-		TweenService:Create(new, TweenInfo.new(0.42), { Size = Vector3.new(120, 0.6, 0.6), Transparency = 0.1 }):Play()
+		TweenService:Create(new, TweenInfo.new(0.42), { Size = Vector3.new(drop * 1.3, 0.6, 0.6), Transparency = 0.1 })
+			:Play()
 		beam = new
 	end
 	animate(if star then 0.42 else 0.32, function(progress)
 		if model.Parent then
 			model:PivotTo(
-				home * CFrame.new(0, 90 * (1 - progress ^ 2), 0) * CFrame.Angles(0, progress * math.pi * 2, 0)
+				home * CFrame.new(0, drop * (1 - progress ^ 2), 0) * CFrame.Angles(0, progress * math.pi * 2, 0)
 			)
 		end
 	end)
@@ -485,7 +506,7 @@ local function slam(model: Model, mine: boolean)
 		Sound.buzz("boom")
 		Effects.shockwave(home * CFrame.new(0, 0.5, 0), Color3.new(1, 1, 1), 30, 0.7)
 		Effects.confetti(home.Position + Vector3.new(0, 4, 0), 0.6)
-		popup(home.Position + Vector3.new(0, height + 2, 0), `+${EconomyMath.formatNumber(worth(model))}/s`)
+		Effects.popup(home.Position + Vector3.new(0, height + 2, 0), `+${EconomyMath.formatNumber(worth(model))}/s`)
 		local now = os.clock()
 		for _, hopper in hoppers do -- il colpo fa saltare i vicini, a onda
 			if hopper.mine then
@@ -503,17 +524,13 @@ local function slam(model: Model, mine: boolean)
 	if model.Parent then
 		model:PivotTo(home)
 	end
-	hoppers[model] =
-		{ model = model, home = home, height = height, phase = math.random() * HOP_EVERY, mine = mine, resting = true }
+	if not gone then
+		Effects.perch(model, home, mine)
+	end
 end
 
 -- Un piedistallo spunta da terra con un rimbalzo.
-local function rise(pedestal: Model, mine: boolean)
-	Alive.ready(pedestal)
-	task.spawn(Alive.add, pedestal)
-	if not mine then
-		return
-	end
+function Effects.rise(pedestal: Model)
 	animate(0.4, function(progress)
 		if pedestal.Parent then
 			local grown = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -532,19 +549,6 @@ local function watch(folder: Instance, added: (Instance) -> ())
 end
 
 local function watchPlot(plot: Instance)
-	local function isMine(): boolean
-		return plot:GetAttribute("Owner") == player.UserId
-	end
-	local folder = plot:WaitForChild("Artifacts")
-	folder.ChildRemoved:Connect(function(artifact)
-		hoppers[artifact] = nil
-	end)
-	watch(folder, function(artifact)
-		slam(artifact :: Model, isMine())
-	end)
-	watch(plot:WaitForChild("Pedestals"), function(pedestal)
-		rise(pedestal :: Model, isMine())
-	end)
 	watch(plot, function(thing) -- colonne, stendardi, tabelloni
 		if thing:GetAttribute("Look") then
 			Alive.add(thing :: Model)
@@ -571,6 +575,9 @@ local function hop(now: number)
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	for _, hopper in hoppers do
+		if not hopper.model.Parent then
+			continue
+		end
 		local time = (now + hopper.phase) % HOP_EVERY
 		if time < HOP_SECONDS and (hopper.home.Position - eye).Magnitude < HOP_DISTANCE then
 			local progress = time / HOP_SECONDS
@@ -578,7 +585,7 @@ local function hop(now: number)
 			hopper.model:PivotTo(hopper.home * up * CFrame.Angles(0, progress * math.pi * 2, 0))
 			if hopper.resting and hopper.mine then
 				local text = `+${EconomyMath.formatNumber(worth(hopper.model) * HOP_EVERY)}`
-				popup(hopper.home.Position + Vector3.new(0, hopper.height + 1, 0), text)
+				Effects.popup(hopper.home.Position + Vector3.new(0, hopper.height + 1, 0), text)
 			end
 			hopper.resting = false
 		elseif not hopper.resting then
@@ -627,7 +634,9 @@ rain.Size = NumberSequence.new(2.4, 0.6)
 rain.EmissionDirection = Enum.NormalId.Bottom
 rain.Speed = NumberRange.new(18, 30)
 rain.Lifetime = NumberRange.new(2.5)
-rain.Rate = 45
+Alive.detail(weather, function(full)
+	rain.Rate = if full then 45 else 8
+end)
 rain.Parent = weather
 local calmCore, calmSky = core.Color, atmosphere.Color
 local ringSpeed = 1
@@ -666,20 +675,98 @@ function Effects.setEvent(event: Config.Event?)
 	end
 end
 
+-- L'Eclisse: il sole si spegne su tutto il server. Un disco nero con la corona sale sopra lo squarcio, il mondo va in penombra.
+local eclipsed = false
+function Effects.eclipse()
+	if eclipsed then
+		return
+	end
+	eclipsed = true
+	local before =
+		{ Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+	local dark = Color3.fromHex("3A2A5E")
+	local info = TweenInfo.new(1.4, Enum.EasingStyle.Sine)
+	TweenService:Create(Lighting, info, { Brightness = 0.25, Ambient = dark, OutdoorAmbient = dark }):Play()
+	local sky = Instance.new("Model")
+	local function plate(
+		name: string,
+		radius: number,
+		color: string,
+		neon: boolean,
+		back: number,
+		transparency: number
+	): Part
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Shape = Enum.PartType.Cylinder
+		part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		part.Color = Color3.fromHex(color)
+		part.Transparency = transparency
+		part.Size = Vector3.new(1, radius * 2, radius * 2)
+		part.CFrame = CFrame.new(0, 0, back) * CFrame.Angles(0, math.pi / 2, 0)
+		part.Anchored = true
+		part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+		part.Parent = sky
+		return part
+	end
+	plate("Moon", 46, "07050D", false, 4, 0)
+	plate("Corona", 50, "FFF3D0", true, 2, 0)
+	plate("Halo", 60, "FFB52E", true, 0, 0.55)
+	plate("Glow", 78, "FF7A3D", true, -2, 0.82)
+	for index = 1, 12 do -- le fiamme della corona
+		local flare = Instance.new("Part")
+		flare.Material, flare.Color = Enum.Material.Neon, Color3.fromHex(if index % 2 == 0 then "FFF3D0" else "FFC24A")
+		flare.Transparency = 0.25
+		flare.Size = Vector3.new(3, if index % 2 == 0 then 46 else 28, 1)
+		flare.CFrame = CFrame.Angles(0, 0, index / 12 * math.pi * 2) * CFrame.new(0, 62, 1)
+		flare.Anchored = true
+		flare.CanCollide, flare.CanTouch, flare.CanQuery, flare.CastShadow = false, false, false, false
+		flare.Parent = sky
+	end
+	sky.WorldPivot = CFrame.identity
+	sky.Parent = workspace
+	Sound.play("boom", 0.6)
+	Sound.play("riser", 0.7)
+	task.spawn(function()
+		animate(9, function(progress, time)
+			local shown = math.min(time / 1.4, 1, (1 - progress) * 9 / 1.2)
+			local grown = TweenService:GetValue(math.max(shown, 0), Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local spot = center.Position + Vector3.new(0, 210 + math.sin(time) * 3, 0)
+			local camera = workspace.CurrentCamera
+			local eye = if camera and math.abs(camera.CFrame.Position.Y) < 1000
+				then camera.CFrame.Position
+				else center.Position
+			sky:ScaleTo(math.max(grown, 0.02))
+			-- il davanti dei dischi è +Z
+			sky:PivotTo(CFrame.lookAt(spot, spot * 2 - eye) * CFrame.Angles(0, 0, time * 0.25))
+		end)
+		sky:Destroy()
+		TweenService:Create(Lighting, TweenInfo.new(1.2), before):Play()
+		Effects.shockwave(center, Color3.fromHex("FFE9B0"), 240, 1.4)
+		eclipsed = false
+	end)
+end
+
 local yaw = 0
 local turned = { 0, 0, 0 } -- giri dei due anelli e del vortice
+local BEHIND = 70 -- il Portale è tutto dietro la camera
 local SPIN = { -0.25, 0.5, -1.3 }
 RunService.RenderStepped:Connect(function(delta)
 	-- Il Portale guarda sempre chi gioca, ognuno sul suo schermo: di taglio sarebbe una riga.
+	hop(os.clock())
+	if rain.Enabled and player.Character then
+		weather.CFrame = CFrame.new(player.Character:GetPivot().Position + Vector3.new(0, 55, 0))
+	end
+	local since = os.clock() - punchedAt
 	local camera = workspace.CurrentCamera
 	if camera then
 		local to = camera.CFrame.Position - center.Position
-		if to.Magnitude < 1200 then -- durante lo spettacolo la camera è altrove
-			local gap = (math.atan2(to.X, to.Z) - yaw + math.pi) % (2 * math.pi) - math.pi
-			yaw += gap * math.min(delta * 5, 1)
+		if since > 2.5 and (to.Magnitude > 1200 or camera.CFrame.LookVector:Dot(to) > BEHIND) then
+			return -- durante lo spettacolo la camera è altrove, e alle spalle non si vede: niente da muovere
 		end
+		local gap = (math.atan2(to.X, to.Z) - yaw + math.pi) % (2 * math.pi) - math.pi
+		yaw += gap * math.min(delta * 5, 1)
 	end
-	local since = os.clock() - punchedAt
 	local kick = math.exp(-2.2 * since)
 	local base = center * CFrame.Angles(0, yaw, 0)
 	for index, spin in SPIN do
@@ -698,10 +785,6 @@ RunService.RenderStepped:Connect(function(delta)
 	end
 	for index, hand in hands do -- all'indietro, naturalmente
 		hand:PivotTo(hand:GetPivot() * CFrame.Angles(0, delta * ringSpeed * (if index == 1 then 0.6 else 0.1), 0))
-	end
-	hop(os.clock())
-	if rain.Enabled and player.Character then
-		weather.CFrame = CFrame.new(player.Character:GetPivot().Position + Vector3.new(0, 55, 0))
 	end
 end)
 

@@ -18,7 +18,7 @@
 			"$properties": { "ScreenOrientation": "LandscapeSensor" }
 		},
 		"Workspace": {
-			"$properties": { "StreamingEnabled": false }
+			"$properties": { "StreamingEnabled": false, "PlayerCharacterDestroyBehavior": "Enabled", "ClientAnimatorThrottling": "Enabled" }
 		},
 		"Lighting": {
 			"$properties": {

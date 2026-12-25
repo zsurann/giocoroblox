@@ -2,15 +2,18 @@
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
 --   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth(), Code(testo)
+--   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id)
 --   Board(vero/falso): mostrare o no la classifica, per ritrovarla così al rientro
 --   Orb(numero): presa una sfera del tempo durante il viaggio
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
+--   Workshop(azione, chiave?): "fuse" fonde le copie, "bury" seppellisce nella capsula del tempo, "dig" la scava
 -- Dal server:
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
 --   Threw(Throw): a tutti, a ogni lancio valido
 --   Orb({ size, mark, rarity }): il reperto dopo una sfera: uguale o migliore
 --   News(News): a tutti all'atterraggio di una rarità, solo al proprietario per una scoperta
 --   Code(riuscito, messaggio): la risposta a un codice
+--   Workshop(azione, chiave, taglia, segno): fatto; il reperto com'è adesso
 --   Board({ Rules.Rank }): i primi della classifica globale, all'ingresso e ogni minuto
 --   Notice(testo): un avviso da mostrare
 --   History({ Rules.PastTrade }): gli ultimi scambi, all'ingresso e dopo ogni scambio
@@ -73,8 +76,12 @@ return {
 	BuyReach = remote("BuyReach"),
 	BuyObject = remote("BuyObject"),
 	Rebirth = remote("Rebirth"),
+	Settings = remote("Settings"),
+	Claim = remote("Claim"),
+	Title = remote("Title"),
 	Code = remote("Code"),
 	Board = remote("Board"),
+	Workshop = remote("Workshop"),
 	State = remote("State"),
 	Threw = remote("Threw"),
 	Orb = remote("Orb"),

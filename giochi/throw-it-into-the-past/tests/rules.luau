@@ -32,7 +32,7 @@ for level = 0, Config.reach.maxLevel do
 	end
 end
 assert(Rules.aim(0, 0).years == 10)
-assert(Rules.aim(Config.reach.maxLevel, 1).era == 8 and Rules.aim(Config.reach.maxLevel, 1).years == 13.8e9)
+assert(Rules.aim(Config.reach.maxLevel, 1).era == #Config.eras)
 for level = 1, Config.reach.maxLevel - 1 do
 	assert(Rules.reachCost(level) > Rules.reachCost(level - 1), "la gittata deve costare sempre di più")
 end
@@ -62,7 +62,7 @@ end
 assert(share(Rules.markOutcomes(60), 5) > 5 * share(Rules.markOutcomes(6), 5), "il lancio d'oro conta poco")
 assert(Rules.rollSize(1, 0) == 1 and Rules.rollSize(24, 1) == #Config.sizes)
 assert(Rules.rollMark(1, 0) == 1 and Rules.rollMark(720, 1) == #Config.marks)
-assert(math.abs(Rules.rarity(4, 5) - 100 * 1000 / 0.3) < 1e-3 and Rules.rarity(1, 1) < 2)
+assert(math.abs(Rules.rarity(4, 5) - 100 * 1000.03 / 0.3) < 1e-3 and Rules.rarity(1, 1) < 2)
 assert(Rules.title(1, 1) == "" and Rules.title(4, 5) == "COLOSSAL PARADOX" and Rules.title(1, 2) == "AMBER")
 local plain = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
 local lucky = EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(1, true, 1, false)))
@@ -175,7 +175,7 @@ end
 local full = Config.reach.maxLevel
 local calmTime = slowStart + timing.every - timing.seconds - 60
 assert(math.abs(Rules.cursor(calmTime + 0.01, 0) - Rules.cursor(calmTime, 0)) * 6 < 0.0334 * 1.01)
-assert(math.abs(Rules.cursor(calmTime + 0.01, full) - Rules.cursor(calmTime, full)) * 8 < 0.0334 * 1.01)
+assert(math.abs(Rules.cursor(calmTime + 0.01, full) - Rules.cursor(calmTime, full)) * #Config.eras < 0.0334 * 1.01)
 assert(math.abs(speed(slowStart) / speed(slowStart + timing.every - timing.seconds + 1) - 2) < 0.05)
 
 -- Rinascita: solo con abbastanza scoperte; azzera tutto tranne il bonus.
@@ -193,7 +193,8 @@ assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
 assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.reach == 0 and reborn.lastSeen == 77)
 assert(reborn.objects.lotus and not reborn.objects.hourglass and next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
-assert(Rules.rebirthFinds(1) == 24 and Rules.rebirthFinds(99) == 64)
+assert(Rules.rebirthFinds(1) == Config.rebirth.firstFinds + Config.rebirth.moreFinds)
+assert(Rules.rebirthFinds(99) == #Config.objects * #Config.eras)
 
 -- Scambi: tutto o niente, nessuna copia creata o persa.
 local function trader(keys: { [string]: { number } }): Rules.Save
@@ -288,11 +289,11 @@ assert(Rules.reveal("lotus_pirate", 4, 5, false) == "copy" and Rules.reveal("lot
 assert(Rules.reveal("lotus_pirate", 4, 4, true) ~= "giant")
 local seen: { [string]: boolean } = {}
 for mark in Config.marks do
-	for _, key in { "lotus_pirate", "lotus_castle" } do
+	for _, key in { "lotus_grandpa", "lotus_pirate", "lotus_castle" } do
 		local reveal = Rules.reveal(key, 1, mark, true)
 		seen[reveal] = true
 		local show = Rules.show(#Config.eras, true, reveal)
-		assert(show.open < show.reveal and show.total < 20, `durata di {reveal}`)
+		assert(show.open < show.reveal and show.total < 21, `durata di {reveal}`)
 		assert(mark == 1 or show.total > Rules.show(#Config.eras, true).total)
 	end
 end
@@ -318,7 +319,7 @@ end
 for name in Config.reveals do
 	assert(seen[name] or name == "copy" or name == "giant", `rivelazione mai usata: {name}`)
 end
--- Serie d'epoca: al terzo reperto i soldi di quell'epoca raddoppiano, al sesto di nuovo.
+-- Serie d'epoca: ogni quattro reperti diversi i soldi di quell'epoca raddoppiano.
 local set = Rules.newSave()
 for index, object in Config.objects do
 	Rules.record(set, Rules.key(object.id, "pirate"), 1, 1, 1)
@@ -327,7 +328,7 @@ for index, object in Config.objects do
 	for before = 1, index do
 		plainIncome += Config.objects[before].income * Config.eras[2].income
 	end
-	local bonus = if index >= 6 then 4 elseif index >= 3 then 2 else 1
+	local bonus = 2 ^ (index // 4)
 	assert(math.abs(Rules.income(set, 0) - plainIncome * bonus * Rules.multiplier(set, 0)) < 1e-6)
 end
 
@@ -426,4 +427,148 @@ for level = 0, Config.reach.maxLevel do
 	local ages = math.ceil(Rules.reach(level) - 1e-9)
 	assert(if more then math.ceil(Rules.reach(level + more) - 1e-9) == ages + 1 else ages == #Config.eras)
 end
-print("regole ok")
+
+-- Officina: consuma le copie, sale di un segno, si ferma prima di Paradox e rende sempre più di prima.
+local smith = Rules.newSave()
+Rules.record(smith, "lotus_grandpa", 2, 1, 1)
+for mark, cost in Config.fuse do
+	local find = smith.finds.lotus_grandpa
+	find.copies = cost
+	assert(not Rules.fuse(smith, "lotus_grandpa"), "fonde anche l'ultima copia")
+	find.copies = cost + 1
+	local before = Rules.income(smith, 0)
+	assert(not Rules.fuse(smith, "lotus_grandpa", mark + 1), "fonde un segno che il giocatore non ha visto")
+	assert(Rules.fuse(smith, "lotus_grandpa", mark) and find.mark == mark + 1 and find.copies == 1 and find.size == 2)
+	assert(Rules.income(smith, 0) > before, `fondere dal segno {mark} fa perdere soldi`)
+end
+smith.finds.lotus_grandpa.copies = 1e6
+assert(
+	not Rules.fuse(smith, "lotus_grandpa") and smith.finds.lotus_grandpa.mark == 4,
+	"l'officina arriva troppo in alto"
+)
+for _, key in { "lotus_dino", "nope", 5, {} } :: { any } do
+	assert(not Rules.fuse(smith, key) and not Rules.bury(smith, key, 0))
+end
+assert(not Rules.fuse(smith, nil) and not Rules.bury(smith, nil, 0))
+
+-- Capsula: il reperto esce dal museo, torna una volta sola dopo il tempo giusto, con un segno in più.
+local digger, day = Rules.newSave(), Config.capsule.seconds
+Rules.record(digger, "lotus_grandpa", 3, 2, 9)
+Rules.record(digger, "lotus_pirate", 1, 5, 1)
+assert(not Rules.bury(digger, "lotus_pirate", 1000), "si seppellisce un reperto già al massimo")
+assert(Rules.bury(digger, "lotus_grandpa", 1000) and not digger.finds.lotus_grandpa)
+assert(not Rules.bury(digger, "lotus_grandpa", 1000) and not Rules.digUp(digger, 1000 + day - 1))
+Rules.repair(digger)
+assert(Rules.capsuleLeft(digger.capsule :: any, 1000 + day - 60) == 60)
+assert(Rules.capsuleLeft(digger.capsule :: any, 0) == day, "un orologio indietro allunga l'attesa")
+Rules.record(digger, "lotus_grandpa", 1, 1, 1) -- nel frattempo ne ha lanciato un altro
+assert(Rules.digUp(digger, 1000 + day) == "lotus_grandpa" and not Rules.digUp(digger, 1000 + day))
+local dug = digger.finds.lotus_grandpa
+assert(dug.size == 3 and dug.mark == 3 and dug.copies == 10)
+-- resta dopo la rinascita, ma si scava solo quando si potrebbe lanciare
+local far = Rules.newSave()
+far.capsule = { key = "crown_space", at = 0, size = 4, mark = 4, copies = 3 }
+assert(not Rules.digUp(far, 1e9) and far.capsule)
+far.objects.crown, far.reach = true, Config.reach.maxLevel
+assert(Rules.digUp(far, 1e9) == "crown_space" and far.finds.crown_space.mark == 5)
+far.capsule = { key = "hack", at = 0 / 0 } :: any
+Rules.repair(far)
+assert(far.capsule == nil)
+-- durante uno scambio in sospeso non si tocca nulla
+local busy = trader({ lotus_grandpa = { 1, 50 } })
+busy.pending = {} :: any
+assert(not Rules.fuse(busy, "lotus_grandpa") and not Rules.bury(busy, "lotus_grandpa", 0))
+
+-- Visitatori: chiedono solo cose possibili, si capiscono, e il messaggio arriva intero.
+local host = Rules.newSave()
+host.objects.crown, host.reach = true, 12
+for which = 0, 1, 0.05 do
+	for what = 0, 1, 0.05 do
+		local wish = Rules.wish(host, which, what)
+		if wish.kind == "era" then
+			assert(wish.value >= 1 and wish.value <= math.ceil(Rules.reach(12)))
+		elseif wish.kind == "object" then
+			assert(host.objects[Config.objects[wish.value].id])
+		end
+		assert(#Rules.wishText(wish) > 5)
+		local visit: Rules.Visit =
+			{ era = 3, from = 1.8e9, till = 1.8e9 + 80, wish = wish, state = "walk", paid = 1.5e20 }
+		local back = Rules.readVisit(Rules.writeVisit(visit)) :: Rules.Visit
+		assert(
+			back.wish.kind == wish.kind
+				and back.wish.value == wish.value
+				and back.paid == 1.5e20
+				and back.till == visit.till
+		)
+	end
+end
+assert(Rules.readVisit(nil) == nil)
+assert(Rules.granted({ kind = "mark", value = 2 }, "lotus_ice", 1, 4, false))
+assert(not Rules.granted({ kind = "size", value = 2 }, "lotus_ice", 1, 4, false))
+assert(Rules.granted({ kind = "object", value = 1 }, "lotus_ice", 1, 1, false))
+assert(not Rules.granted({ kind = "era", value = 6 }, "lotus_ice", 1, 1, false))
+assert(Rules.granted({ kind = "perfect", value = 1 }, "lotus_ice", 1, 1, true))
+assert(a.lifetime.trades == 1 and c.lifetime.trades == Config.trade.historySize + 6)
+assert(smith.lifetime.fused == 28 and smith.lifetime.Cosmic == 1)
+assert(digger.lifetime.capsules == 1 and digger.lifetime.discoveries == 2)
+assert(set.lifetime.ages == 1 and reborn.lifetime.discoveries == 36)
+assert(daily.lifetime.throws == 100 and daily.lifetime.streak == 100 and daily.lifetime.perfect == 100)
+assert(fresh.lifetime.cash == fresh.cash)
+local rich = Rules.newSave()
+rich.lastSeen = 55
+assert(Rules.trackIncome(rich, 1e10) == 65)
+Rules.earn(rich, 1e11)
+assert(Rules.trackIncome(rich, 0) == nil and rich.lifetime.income == 1e10)
+assert(Rules.buyReach(rich) and rich.lifetime.cash == 1e11)
+local collection = Rules.newSave()
+for _, object in Config.objects do
+	Rules.record(collection, Rules.key(object.id, "ice"), 1, 1, 1)
+end
+collection.finds = {}
+Rules.repair(collection)
+Rules.record(collection, "lotus_ice", 1, 2, 1)
+assert(collection.lifetime.discoveries == #Config.objects and collection.lifetime.ages == 1)
+
+local legacy = Rules.newSave()
+legacy.lifetime, legacy.settings, legacy.claimed, legacy.seen = nil, nil, nil, nil
+legacy.cash, legacy.best, legacy.streak, legacy.rebirths = 1200, 1000, 3, 2
+legacy.finds = { lotus_grandpa = { size = 1, mark = 2, copies = 5 } }
+Rules.repair(legacy)
+assert(legacy.title == "auto" and legacy.settings.music == 100 and legacy.settings.trades)
+assert(
+	legacy.lifetime.discoveries == 1
+		and legacy.lifetime.Amber == 1
+		and legacy.lifetime.streak == 3
+		and legacy.lifetime.cash == 1200
+)
+assert(Rules.ownsTitle(legacy, "rare1000") and not Rules.ownsTitle(legacy, "rare10000"))
+assert(not Rules.ownsTitle(legacy, "Amber_1") and not Rules.claim(legacy, "throws_1000"))
+assert(Rules.claim(legacy, "Amber_1") and not Rules.claim(legacy, "Amber_1"))
+legacy.title = "Amber_1"
+legacy.settings = Rules.settings(0, 70, true, false)
+Rules.repair(legacy)
+assert(legacy.title == "Amber_1" and legacy.settings.effects == 70 and not legacy.settings.trades)
+assert(Rules.claim(legacy, "rebirths_1") and not Rules.ownsTitle(legacy, "rebirths_1"))
+Rules.recordBest(legacy, "lotus_grandpa", 5000)
+Rules.recordBest(legacy, "lotus_pirate", 2000)
+assert(legacy.bestKey == "lotus_grandpa" and legacy.best == 5000)
+legacy.title = "nope"
+legacy.lifetime.orbs = 0 / 0
+legacy.settings.music = -20
+Rules.repair(legacy)
+assert(
+	legacy.title == "auto" and legacy.lifetime.orbs == 0 and legacy.settings.music == 100 and not legacy.settings.trades
+)
+for _, bad in { -10, 55, 110, math.huge, 0 / 0, "10", {} } do
+	assert(not Rules.settings(bad, 0, true, true) and not Rules.settings(100, bad, true, true))
+	assert(not Rules.claim(legacy, bad) and not Rules.ownsTitle(legacy, bad))
+end
+for _, item in Config.achievements do
+	assert(Config.byId[item.id] == item)
+	local winner = Rules.newSave()
+	winner.lifetime[item.stat] = item.goal
+	winner.rebirths, winner.best = item.goal, item.goal
+	assert(Rules.claim(winner, item.id) and winner.golden == 1 and not Rules.claim(winner, item.id))
+	assert(Rules.ownsTitle(winner, item.id) == (item.title ~= nil))
+end
+print("regole ok", #Config.achievements)
