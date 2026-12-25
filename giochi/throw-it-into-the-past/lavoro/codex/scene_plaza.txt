@@ -1,0 +1,27 @@
+# Arredo della piazza per "Throw It Into The Past" (Roblox)
+
+La piazza del gioco è il posto che il giocatore vede da vicino per tutta la partita. In `art/scenery.mjs` ci sono i pezzi attuali, troppo semplici. Rifalli da zero, molto più belli, alla qualità dei tuoi modelli migliori (`art/lands.mjs`, `art/worlds.mjs`, `art/ahead.mjs`: guarda `sheets/lands.png`, `sheets/worlds.png`, `sheets/ahead.png`).
+
+## Compito
+Crea il file nuovo `art/plaza.mjs` che esporta `plaza` con queste voci, stessi nomi: `stall, lamp, festoon, tree, board, clocktower, bench, fountain, orb`. Tema: una piazza di orologiai e viaggiatori del tempo; oro, crema, blu notte, vetro ciano luminoso. Pochi ingranaggi: meglio clessidre, lancette, quadranti, stelle, sabbia del tempo.
+- **stall**: banco del mercante del tempo: tettoia a strisce con frange, merce ricca e leggibile (clessidre, gemme, orologi, ampolle), insegna senza scritte, fianchi intagliati.
+- **lamp**: lampione elegante con lanterna a clessidra luminosa.
+- **festoon**: filo con bandierine e lampadine.
+- **tree**: albero rigoglioso e morbido, chioma a più nuvole di foglie stratificate (non un grumo sfaccettato), tronco sinuoso con radici, piccoli frutti-orologio e stelle luminose.
+- **board**: tabellone della classifica: cornice spettacolare; il pannello scuro centrale resta PIATTO e LIBERO (ci scrive sopra il gioco).
+- **clocktower**: torre dell'orologio con quattro quadranti, balconcino, tetto, stella. Il pezzo più bello.
+- **bench**: panchina con braccioli curati e schienale lavorato.
+- **fountain**: fontana a tre vasche con acqua che cade e in cima il gioiello del tempo che gira.
+- **orb**: piccolo globo del tempo con anelli che ruotano (è anche l'icona di un pulsante: sagoma chiarissima).
+
+## Vincoli da non rompere (il gioco ci conta)
+- Stesso ingombro, stessa origine e stesso verso delle voci attuali (larghezza, altezza, profondità entro il 4%; y = 0 terra; +z davanti). `orb` e `festoon` centrati come adesso. In `board` il pannello scuro (tinta 231C52) resta con centro, misure e faccia davanti identici.
+- La tinta `Era:FFFFFF` (LIGHT in kit) viene ricolorata dal gioco: usala per tettoia (strisce alterne), chioma dell'albero (più toni no: una tinta sola), bandierine, cornice del tabellone, tetto della torre, una fascia della panchina, come adesso. Le altre tinte sono libere.
+- Le stesse animazioni `move` di adesso (ingranaggio/quadrante del tabellone, stella della torre, gioiello della fontana, anelli dell'orb): puoi aggiungerne al massimo una per voce, mai su `tree`, `lamp`, `bench`, `festoon`.
+- Sono ripetuti molte volte sulla mappa, anche su telefono. Mesh e triangoli massimi: lamp 5 / 1.600; tree 5 / 2.600; bench 4 / 1.500; festoon 5 / 1.200; stall 11 / 7.000; board 10 / 5.000; clocktower 10 / 8.000; fountain 9 / 7.000; orb 6 / 2.500.
+- Importa solo da ./kit.mjs e three. Non toccare altri file. Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `plaza:plaza:3`, aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/plaza.png` con lo strumento immagini. Confronta con `sheets/scenery.png`. Almeno due giri di revisione severa, uno di tre quarti e da dietro. Mai scuro su scuro; niente pezzi che fluttuano o facce coincidenti.
+Misure, mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{for(const [f,k] of [['scenery','scenery'],['plaza','plaza']]){const s=(await import('./'+f+'.mjs'))[k];for(const n of 'stall lamp festoon tree board clocktower bench fountain orb'.split(' ')){const p=b.pieces(s[n][1],1);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of p){const x=q.geometry.boundingBox;['x','y','z'].forEach((a,i)=>{lo[i]=Math.min(lo[i],x.min[a]);hi[i]=Math.max(hi[i],x.max[a])})}console.log(f,n,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri',lo.map(v=>v.toFixed(1)).join(),hi.map(v=>v.toFixed(1)).join())}}})"`
+Alla fine togli gli export di prova e lascia `sheets/plaza.png` aggiornato. Risposta finale in massimo 6 righe.
