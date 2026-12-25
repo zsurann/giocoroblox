@@ -24,7 +24,7 @@ export function pieces(draw, scale, height) { // [{ tint, geometry, motion }] ne
   return [...groups.values()].map(({ tint, list, motions }) => { const g = mergeVertices(mergeGeometries(list), 1e-3); g.computeBoundingBox(); return { tint, geometry: g, motions, triangles: g.index.count / 3 }; });
 }
 
-const OBJECTS = { lotus: 'flora', hourglass: 'hourglass', crown: 'crown', butterfly: 'flora', sword: 'sword', world: 'royal', carousel: 'sky', orrery: 'sky',
+const OBJECTS = { lotus: 'flora', hourglass: 'hourglass', crown: 'crown', butterfly: 'butterfly', sword: 'sword', world: 'world', carousel: 'sky', orrery: 'sky',
   musicbox: 'magic', genie: 'magic', dragon: 'beasts', mask: 'beasts', balloon: 'travel', train: 'travel', lighthouse: 'sea', ship: 'sea' };
 const HERE = new URL('.', import.meta.url).pathname, GAME = HERE + '../', MARK = 10; // le tacche dicono scala e rotazione scelte da Roblox
 const num = v => String(+v.toFixed(3)).replace(/^-0$/, '0'), rgb = tint => { const h = parseInt(tint.split(':')[1], 16); return [h >> 16, h >> 8 & 255, h & 255].map(v => (v / 255) ** 2.2); };
