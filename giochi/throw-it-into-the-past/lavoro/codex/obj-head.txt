@@ -1,0 +1,44 @@
+# Modelli 3D per "Throw It Into The Past" (Roblox)
+
+Il gioco: lanci un oggetto prezioso in un portale del tempo; riemerge nel tuo museo trasformato dall'epoca in cui è caduto. Ogni oggetto ha una forma `base` (quella che si lancia) e una forma per ogni epoca. Standard richiesto dall'utente: **stupendi, curati nei minimi dettagli, effetto wow**, mai cose semplici o banali. Un reperto deve far dire "lo voglio".
+
+Cartella: `/tmp/claude-0/s/381273285968/scratchpad/cx2/art/` (three.js, senza texture: solo forme e tinte).
+
+## Prima di disegnare, leggi
+1. `art/kit.mjs`: tutte le forme e le tinte. Usale, non reinventarle.
+2. Il modo di lavorare degli altri modelli: `art/flora.mjs`, `art/sky.mjs`, `art/royal.mjs` (stessa densità di scrittura: funzioni compatte, pezzi ricorrenti in testa al file, un commento in italiano solo dove serve).
+3. Guarda i fogli già fatti per capire il livello da eguagliare o superare: `/tmp/claude-0/s/381273285968/scratchpad/cx2/esempi/*.png (aprili con lo strumento immagini)`.
+
+## Formato
+Il tuo file esporta un solo oggetto, con il nome del suo id:
+`export const musicbox = { base: ['Music Box', g => {...}], grandpa: ['Nome inglese evocativo', g => {...}], pirate: [...], ... }`
+Epoche, in quest'ordine: `grandpa` (nonni 1900: ottone, legno, velluto, grammofono, orologi), `pirate` (galeoni, teschi, dobloni, corallo, tentacoli), `castle` (gotico, vetrate, stemmi, draghi, rose), `pharaoh` (oro, lapislazzuli, scarabei, Anubi, piramidi), `ice` (cristalli, mammut, aurora, neve, ghiaccioli), `dino` (giungla, uova, felci, ossa, squame, ambra), `lava` (basalto spaccato, magma acceso, ossidiana), `space` (nebulose, pianeti, buchi neri, stelle, notte viola).
+Ogni forma è un'**idea diversa**, non lo stesso modello ricolorato: cambia sagoma, struttura e racconto, ma si deve riconoscere l'oggetto di partenza. Il nome inglese è breve (massimo 22 caratteri), proprio, evocativo, adatto ai bambini.
+`g` è un gruppo: y = 0 è terra, +z guarda chi osserva, alto circa 4 unità (il build lo ingrandisce fino a 8.4 di altezza o 7.6 di larghezza/profondità, il primo limite che tocca: niente parti lunghissime e sottili che rimpiccioliscono il resto). La `base` viene ingrandita a 3 e lanciata in volo: compatta, leggibile da ogni lato, 800-2200 triangoli.
+
+## Limiti (telefoni)
+- Ogni combinazione tinta + gruppo che si muove diventa una mesh: **massimo 14 mesh per modello, ideale 7-11**. Quindi 5-8 tinte e 2-5 movimenti.
+- 3.000-8.000 triangoli per modello, mai oltre 10.000. Nessuna mesh oltre 19.000.
+- `move(...)` dà vita: ogni forma ha almeno un movimento bello (spin in giri/s, swing/flap/bob con ampiezza e oscillazioni/s). I gruppi possono stare uno dentro l'altro. I movimenti sono continui e in loop.
+- Vetro (`glass`) solo dove serve: dietro il vetro deve vedersi qualcosa di meraviglioso.
+- Niente facce a metà attraverso (z-fighting): stacca le decorazioni di almeno 0.02.
+- Composizione: sagoma forte leggibile da lontano, un punto focale luminoso (`glow`), contrasto tra chiaro e scuro, piede o base curata (il pezzo sta su un piedistallo del museo), dettagli piccoli raggruppati. Bello anche da dietro e di lato.
+- Contenuti per bambini: niente sangue, armi realistiche, simboli religiosi reali.
+
+## Guardare e rifare
+- Le foto le fa un aiutante fuori dalla tua sandbox. Scrivi `req/NOME.txt` (nella radice /tmp/claude-0/s/381273285968/scratchpad/cx2) con una riga `FILE:EXPORT:COLONNE` (FILE senza .mjs, es. `era_viking:viking:2`), aspetta che compaia `req/NOME.done` (contiene gli eventuali errori), poi apri `sheets/EXPORT.png` con lo strumento immagini. Non provare ad aprire browser o rete da solo. Per altri angoli esporta un gruppo di prova che contiene i modelli girati.
+- Mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{const s=(await import('./FILE.mjs')).EXPORT;for(const [e,[n,d]] of Object.entries(s)){const p=b.pieces(d,1);console.log(e,n,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri')}})"`
+- Lavora un oggetto alla volta: disegna, guarda, critica con severità (è riconoscibile? ha una sagoma? è spettacolare? c'è qualcosa che fluttua, si compenetra o è storto?), rifai. Almeno due giri di revisione sull'immagine per ogni oggetto; i modelli deboli vanno ridisegnati, non ritoccati. Guarda almeno una volta anche di lato e da dietro.
+
+## Regole
+- Lavora solo in /tmp/claude-0/s/381273285968/scratchpad/cx2 e tocca solo il tuo file nuovo in art/ (altri compiti lavorano in parallelo nella stessa cartella). Non modificare kit.mjs, build.mjs o altri file; puoi importare da kit.mjs e copiare le forme ricorrenti utili dagli altri file. Niente rete, niente git push, non leggere ~/.codex.
+- Ogni modello deve costruirsi senza errori con pieces(d,1).
+
+## Compito: rifare da capo l'oggetto "@ID@" (@WHAT@)
+Il cliente ha confrontato i modelli attuali con i tuoi vichinghi (esempi/viking4.png) e preferisce nettamente i tuoi: vuole che tu rifaccia tutto. File nuovo `art/n_@ID@.mjs` che esporta `@ID@` con 9 forme: base, grandpa, pirate, castle, pharaoh, ice, dino, lava, space.
+- La versione attuale è in vecchi/@ID@.png (stesso ordine): guardala una volta. Puoi tenere un'idea che funziona, ma ogni forma deve risultare chiaramente più bella: sagoma più forte, scena più ricca, dettagli leggibili, punto focale luminoso. Se l'idea vecchia è debole, cambiala.
+- Riferimento di qualità: esempi/viking4.png. Punto debole da non ripetere: nella giostra vichinga le navi scure si confondono con il fondo; i soggetti devono staccare per colore e forma.
+- Importa solo da ./kit.mjs. Se ti serve una forma ricorrente di un altro file, copiala nel tuo: i file vecchi verranno cancellati.
+- Le 9 forme devono avere sagome, basi e colori dominanti diversi tra loro, e l'oggetto di partenza deve riconoscersi sempre.
+- Per risparmiare: scrivi tutte e 9, guarda un foglio unico (`n_@ID@:@ID@:3`), correggi, riguarda; due o tre giri bastano se sei severo. Controlla anche un foglio di retro/lato una volta. Leggi solo i file che servono (kit.mjs e un pezzo del tuo era_viking.mjs come stile).
+- Alla fine togli gli export di prova, lascia sheets/@ID@.png aggiornato. Risposta finale in massimo 6 righe: nomi, mesh e triangoli massimi, dubbi.

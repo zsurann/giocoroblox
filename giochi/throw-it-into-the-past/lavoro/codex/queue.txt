@@ -1,0 +1,11 @@
+lotus|fiore di loto di luce
+orrery|planetario
+carousel|giostra delle lune
+lighthouse|faro
+musicbox|carillon
+balloon|mongolfiera
+train|trenino a vapore
+ship|veliero in bottiglia
+mask|maschera di carnevale
+genie|lampada magica del genio
+dragon|cucciolo di drago
