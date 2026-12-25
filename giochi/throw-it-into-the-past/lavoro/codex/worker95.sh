@@ -1,7 +1,7 @@
 # prende un oggetto alla volta dalla coda; si ferma se il piano ChatGPT si avvicina al limite (lascia un margine all'utente)
 . /tmp/claude-0/s/381273285968/scratchpad/env.sh; Q=$S/codex/queue.txt; cd $S/cx2
 export CODEX_CA_CERTIFICATE=/root/.ccr/ca-bundle.crt SSL_CERT_FILE=/root/.ccr/ca-bundle.crt
-use(){ f=$(ls -t ~/.codex/sessions/*/*/*/*.jsonl | head -1); w=${1%%.*}; grep -h '"rate_limits"' $f | tail -1 | jq -r --arg w "$w" --arg k "${1#*.}" '.payload.rate_limits[$w] | if $k=="used_percent" and (.resets_at // 0) <= now then 0 else (.[$k] // 0) end' 2>/dev/null | cut -d. -f1; }
+use(){ f=$(for x in $(ls -t ~/.codex/sessions/*/*/*/*.jsonl | head -8); do grep -h '"rate_limits"' $x | tail -1 | grep -q '"used_percent"' && { echo $x; break; }; done); w=${1%%.*}; grep -h '"rate_limits"' $f | tail -1 | jq -r --arg w "$w" --arg k "${1#*.}" '.payload.rate_limits[$w] | if $k=="used_percent" and (.resets_at // 0) <= now then 0 else (.[$k] // 0) end' 2>/dev/null | cut -d. -f1; }
 while :; do
   w=$(use secondary.used_percent); [ "${w:-0}" -ge "${MAX:-93}" ] && { echo "$(date +%T) limite settimanale $w%: fermo" >> $S/codex/queue.log; exit; }
   h=$(use primary.used_percent); r=$(use primary.resets_at)
