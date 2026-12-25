@@ -112,7 +112,7 @@ local function draw(news: Net.News, mine: boolean): Frame
 	local x, w = 0.21, 0.76
 	text(banner, x, 0.07, w, 0.23).Text = if mine then "YOU FOUND" else `{news.name} found`
 	local name = title(banner, x, 0.28, w, 0.4)
-	name.Text = string.upper(Meshes.names[news.key])
+	name.Name, name.Text = "Find", string.upper(Meshes.names[news.key])
 	name.TextColor3 = if mine then Ui.WHITE else color:Lerp(Ui.WHITE, 0.2)
 	local words = Rules.title(news.size, news.mark)
 	local rare = text(banner, x + 0.35, 0.69, w, 0.25)
@@ -144,6 +144,7 @@ local function step()
 	shown = banner
 	News.onShow(true)
 	Ui.tween(banner, 0.5, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.52, 0.175) })
+	Ui.letters(banner:FindFirstChild("Find") :: TextLabel, "drop")
 	Sound.play("sparkle", if mine then 1.1 else 1.4, if mine then 1 else 0.5)
 	if mine and not Ui.calm() then
 		rain()

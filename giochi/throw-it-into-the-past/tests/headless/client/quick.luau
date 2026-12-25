@@ -8,10 +8,10 @@ for _, list in { Config.sizes, Config.marks } do
 end
 local short = [[
 	local Config = require(game.ReplicatedStorage.Shared.Config)
-	Config.show.new = { flight = 0.2, tunnel = 0.1, perEra = 0, land = 0.1 }
+	Config.show.new = { flight = 0.2, tunnel = 0.1, perEra = 0, breach = 0, land = 0.1 }
 	Config.reveals.sand = { open = 0.1, hold = 0.1 }
 ]]
-Config.show.new = { flight = 0.2, tunnel = 0.1, perEra = 0, land = 0.1 }
+Config.show.new = { flight = 0.2, tunnel = 0.1, perEra = 0, breach = 0, land = 0.1 }
 Config.reveals.sand = { open = 0.1, hold = 0.1 }
 require("./ready")
 for _, player in game:GetService("Players"):GetPlayers() do

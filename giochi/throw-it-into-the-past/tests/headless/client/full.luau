@@ -137,6 +137,7 @@ return function(size: Vector2)
 	require("./ready")
 	task.wait(0.3)
 	rs.State:FireClient(a, save, 2)
+	task.wait(6.5) -- le rinascite in più fanno partire la loro scena
 	rs.History:FireClient(a, { past, past, past })
 	task.wait(0.1)
 	hud("Hud.setMode('home')")

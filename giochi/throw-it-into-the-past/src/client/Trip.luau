@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Lens = require(script.Parent.Lens)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
@@ -21,7 +22,9 @@ local TRACK = CFrame.new(0, 4000, 0) -- si percorre verso -Z
 local SECTION = 240 -- lunghezza di un'epoca
 local GAP = 1400 -- tra la fine del passato e l'inizio del futuro: da uno non si vede l'altro
 local GATE = 19
-local SLOW, PLUNGE = Config.orb.before, 0.94 -- rallenta davanti all'anello, poi lo sfonda
+local SLOW = Config.orb.before -- da questa frazione della corsa rallenta davanti all'anello
+local PLUNGE, BREAK = 0.58, 0.35 -- frazioni di ciò che resta: quando si tuffa, e quando del tuffo sfonda l'anello
+local RAMP = 0.45 -- quanto accelera alle porte e rallenta in mezzo alle epoche
 local FAR = 460 -- distanza del cielo
 local BANDS, PANELS, BAND_HEIGHT = 9, 7, 86
 local WHITE = Color3.new(1, 1, 1)
@@ -43,6 +46,17 @@ local LOOKS: { [string]: Look } = {
 	robot = { top = "1E88D6", low = "FFE3A8", land = "D9E3EE" },
 	mars = { top = "5A1B3A", low = "FFB27A", land = "C4532F" },
 	["end"] = { top = "3A2E7A", low = "FFF3D9", land = "F1E9FF" },
+}
+
+-- Le riprese, una per epoca a rotazione: di lato, rasoterra, dall'alto, di profilo. A ogni porta la camera torna
+-- dritta alle spalle (LEVEL), così ci passa in mezzo.
+type Shot = { turn: number, up: number, back: number, fov: number }
+local LEVEL: Shot = { turn = 0, up = 8, back = 25, fov = 86 }
+local SHOTS: { Shot } = {
+	{ turn = 0.42, up = 9, back = 24, fov = 82 },
+	{ turn = -0.3, up = -4, back = 17, fov = 98 },
+	{ turn = 0.2, up = 22, back = 31, fov = 74 },
+	{ turn = -0.62, up = 5, back = 20, fov = 80 },
 }
 
 local atmosphere = Lighting:WaitForChild("Atmosphere") :: Atmosphere
@@ -228,6 +242,11 @@ local function backOut(x: number): number
 	return TweenService:GetValue(x, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 end
 
+local function smooth(value: number): number
+	local x = math.clamp(value, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
 local function raise(depth: number, time: number)
 	for _, item in risers do
 		local shown = math.clamp((depth - item.depth + 400) / 170, 0, 1)
@@ -258,8 +277,16 @@ end
 -- `onMove`: epoca, anni, epoca appena cambiata, secondi dall'inizio, frazione dell'epoca.
 export type Move = (number, number, boolean, number, number) -> ()
 
+-- `seconds` è la corsa con le sfere, `breach` il rallentatore in più davanti all'anello.
 -- `rider`: chi viaggia al posto dell'oggetto, attraverso tutte le epoche fino a quella d'arrivo.
-function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> (), onMove: Move, rider: Model?)
+function Trip.run(
+	throw: Net.Throw,
+	seconds: number,
+	breach: number,
+	shoot: (CFrame, number, Vector3?) -> (),
+	onMove: Move,
+	rider: Model?
+)
 	while not built do
 		task.wait()
 	end
@@ -313,10 +340,8 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 
 	local finish = depthOf(throw.era) + SECTION
 	local from = if throw.full or rider then origin(ahead) - 70 else finish - SECTION - 60
-	local slowAt, stop = finish - 58, finish + 40
-	if not throw.full then
-		slowAt, stop = finish - 60, finish - 60
-	end
+	local start = origin(ahead)
+	local slowAt, stop = finish - 58, finish - 60 -- `stop` è dei doppioni: niente anello
 	for _, item in risers do
 		item.shown = -1 -- ogni viaggio li rimette a posto
 	end
@@ -330,20 +355,30 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 	Effects.shake = 1
 	weather.Rate = if throw.full then 45 else 0
 
-	local ok, problem = pcall(Effects.animate, seconds, function(progress: number, time: number)
+	local total = seconds + breach
+	local slowFrom = seconds * SLOW
+	local plungeFrom = slowFrom + (total - slowFrom) * PLUNGE
+	local pace = if throw.full or rider then math.min(slowFrom / math.max(throw.era - before, 1), 1) else 0
+
+	local ok, problem = pcall(Effects.animate, total, function(progress: number, time: number)
 		local depth
 		if not throw.full then
 			depth = from + (stop - from) * progress
-		elseif progress < SLOW then
-			local at = progress / SLOW
+		elseif time < slowFrom then
+			local at = time / slowFrom
 			depth = from + (slowAt - from) * (at * 0.92 + 0.08 * at * at * (3 - 2 * at))
-		elseif progress < PLUNGE then
-			depth = slowAt + 14 * (progress - SLOW) / (PLUNGE - SLOW)
+			local hold = smooth((slowAt - depth) / 140) -- l'ultimo tratto è già del rallentatore
+			depth += RAMP * hold * SECTION / (2 * math.pi) * math.sin((depth - start) / SECTION * 2 * math.pi)
+		elseif time < plungeFrom then
+			depth = slowAt + 14 * (time - slowFrom) / (plungeFrom - slowFrom)
 		else
-			depth = slowAt + 14 + (stop - slowAt - 14) * ((progress - PLUNGE) / (1 - PLUNGE)) ^ 1.6
+			local at = (time - plungeFrom) / (total - plungeFrom)
+			depth = if at < BREAK
+				then slowAt + 14 + (finish - 3 - slowAt - 14) * (at / BREAK) ^ 2.2
+				else finish - 3 + 26 * (1 - (1 - (at - BREAK) / (1 - BREAK)) ^ 2) -- fra le schegge il tempo si allunga
 		end
 		local slow = if throw.full
-			then math.clamp((progress - SLOW + 0.03) / 0.05, 0, 1) * (1 - math.clamp((progress - PLUNGE) / 0.03, 0, 1))
+			then smooth((time - slowFrom + 0.12) / 0.4) * (1 - smooth((time - plungeFrom) / 0.16))
 			else 0
 		local era, years = when(throw, depth)
 		local since = math.exp(-5 * (time - kickAt))
@@ -365,13 +400,20 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 		shape.model:PivotTo(place * spin * CFrame.new(0, -3.6, 0))
 		Alive.pose(shape.entry, time)
 
-		-- la camera: insegue di lato, passa dall'altra parte a ogni epoca, si abbassa davanti all'anello
-		local turn = math.sin((depth / SECTION) * math.pi) * 0.42 * (1 - 0.7 * slow)
-		local back = 25 - 6 * slow + 10 * since
-		local eye = CFrame.new(0, 0, -depth) * CFrame.Angles(0, turn, 0) * CFrame.new(0, 9 - 5 * slow, back)
-		local target = Vector3.new(0, 5 - 2 * slow, -depth - 34 + 14 * slow)
+		-- la camera: una ripresa diversa per epoca. Davanti all'anello, effetto vertigine: lui resta grande uguale, l'anello incombe
+		local along = (depth - start) / SECTION
+		local now = SHOTS[math.floor(along) % #SHOTS + 1]
+		local swoop = math.sin(math.clamp((along % 1 - 0.1) / 0.9, 0, 1) * math.pi) ^ 2 * pace * (1 - slow)
+		local turn = LEVEL.turn + (now.turn - LEVEL.turn) * swoop + 0.16 * slow
+		local fov = LEVEL.fov + (now.fov - LEVEL.fov) * swoop + 14 * since + 6 * progress
+		fov += (46 - fov) * slow
+		local back = LEVEL.back + (now.back - LEVEL.back) * swoop + 9 * since
+		back += (22 * Lens.dolly(LEVEL.fov, 46) - back) * slow
+		local up = LEVEL.up + (now.up - LEVEL.up) * swoop - 4 * slow
+		local eye = CFrame.new(0, 0, -depth) * CFrame.Angles(0, turn, 0) * CFrame.new(0, up, back)
+		local target = Vector3.new(0, 3 * slow - 2, -depth - 34 + 14 * slow) -- un po' in giù: lui resta sopra alla scritta degli anni
 		local roll = CFrame.Angles(0, 0, -turn * 0.35 + kick * since * 0.4)
-		shoot(TRACK * CFrame.lookAt(eye.Position, target) * roll, 84 + 16 * since - 30 * slow + 10 * progress)
+		shoot(TRACK * CFrame.lookAt(eye.Position, target) * roll, fov, if slow > 0.2 then place.Position else nil)
 
 		-- il cielo segue la camera e sfuma nei colori dell'epoca
 		local look = LOOKS[Config.eras[era].id]
@@ -395,6 +437,8 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			passed = era
 			local eraColor = Color3.fromHex(Config.eras[era].color)
 			kick, kickAt = if era % 2 == 0 then 1 else -1, time
+			Lens.look("travel", Color3.fromHex(LOOKS[Config.eras[era].id].low), 0.5)
+			Lens.pulse(5)
 			if throw.full and era > before + 1 then
 				shape = form(era - before)
 				Overlay.flash(eraColor:Lerp(WHITE, 0.5), 0.3, 0.55)
@@ -417,15 +461,21 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			onMove(era, years, false, time, math.clamp((depth - depthOf(era)) / SECTION, 0, 1))
 		end
 
-		if throw.full and progress >= SLOW and kick ~= 0 then -- il fiato sospeso prima del colpo
+		if throw.full and time >= slowFrom and kick ~= 0 then -- il fiato sospeso prima del colpo
 			kick = 0
 			Sound.play("riser", 1.6, 0.8)
-			Overlay.lines(0.25)
+			Overlay.lines(0)
+			Overlay.bars(true, true)
+			Lens.look("hush", color, 0.3)
 		end
 		if throw.full and not brokenAt and depth >= finish - 3 then
 			brokenAt = time
 			Overlay.lines(1)
+			Overlay.bars(true)
 			Overlay.flash(WHITE, 0.3, 0.8)
+			Overlay.streak(color)
+			Lens.look("burst", color, 0.1)
+			Lens.pulse(8)
 			Effects.shake = 2.2
 			Effects.stars(place.Position, color, 4)
 			Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), WHITE, 60, 0.5)
@@ -436,7 +486,8 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 		local center = TRACK * CFrame.new(0, 0, -finish)
 		for _, piece in if throw.full then ring else {} do
 			if brokenAt then
-				local flown = time - brokenAt
+				local gone = time - brokenAt
+				local flown = 0.13 * (1 - math.exp(-16 * gone)) + 0.4 * gone -- esplode, poi le schegge galleggiano al rallentatore
 				local away = Vector3.new(piece.home.X, piece.home.Y, 0)
 				local push = (if away.Magnitude > 0.1 then away.Unit else Vector3.yAxis) * 70 + Vector3.new(0, 0, 45)
 				local tumble = piece.spin * flown

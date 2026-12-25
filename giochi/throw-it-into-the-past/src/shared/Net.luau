@@ -74,6 +74,7 @@ local function remote(name: string): RemoteEvent
 end
 
 return {
+	TRADED = "Trade complete!", -- la Notice di uno scambio riuscito
 	Throw = remote("Throw"),
 	BuyReach = remote("BuyReach"),
 	BuyObject = remote("BuyObject"),

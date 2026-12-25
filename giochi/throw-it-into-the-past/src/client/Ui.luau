@@ -5,6 +5,7 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -148,6 +149,177 @@ function Ui.pop(target: GuiObject, from: number, seconds: number?)
 	local scale = target:FindFirstChildOfClass("UIScale") or Ui.make("UIScale", {}, target)
 	scale.Scale = from
 	Ui.tween(scale, seconds or 0.45, Enum.EasingStyle.Back, { Scale = 1 })
+end
+
+-- L'onda di un tocco: il bordo si stacca dal tasto e svanisce.
+function Ui.wave(target: GuiObject, color: Color3)
+	if Ui.calm() then
+		return
+	end
+	local ring = Ui.make("Frame", {
+		Name = "Wave",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+	}, target)
+	local corner = target:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner:Clone().Parent = ring
+	end
+	local line = Ui.make("UIStroke", { Color = color, Transparency = 0.15 }, ring)
+	Ui.thickness(line, 4)
+	Ui.tween(ring, 0.4, Enum.EasingStyle.Quart, { Size = UDim2.new(1.12, 14, 1.12, 14) })
+	Ui.tween(line, 0.4, Enum.EasingStyle.Quad, { Transparency = 1 })
+	task.delay(0.42, ring.Destroy, ring)
+end
+
+-- Una conquista: coriandoli di luce schizzano dall'elemento, girano e cadono.
+function Ui.sparks(target: GuiObject, color: Color3)
+	Ui.wave(target, color:Lerp(Ui.WHITE, 0.4))
+	if Ui.calm() or not Ui.seen(target) then
+		return
+	end
+	for index = 1, 12 do
+		local bit = Ui.make("Frame", {
+			Name = "Spark",
+			BackgroundColor3 = if index % 3 == 0 then Ui.WHITE else color,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.13, 0.13),
+			Rotation = index * 40,
+			ZIndex = 6,
+		}, target)
+		Ui.make("UIAspectRatioConstraint", {}, bit)
+		Ui.make("UICorner", { CornerRadius = UDim.new(0.25, 0) }, bit)
+		local angle, far = index / 12 * math.pi * 2, 0.75 + index % 3 * 0.22
+		local x, y = 0.5 + math.cos(angle) * far, 0.5 + math.sin(angle) * far
+		Ui.tween(bit, 0.35, Enum.EasingStyle.Quart, { Position = UDim2.fromScale(x, y), Rotation = index * 40 + 200 })
+		task.delay(0.3, function()
+			if bit.Parent then
+				TweenService:Create(bit, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					Position = UDim2.fromScale(x, y + 0.7),
+					Rotation = index * 40 + 420,
+					BackgroundTransparency = 1,
+				}):Play()
+			end
+		end)
+		task.delay(0.8, bit.Destroy, bit)
+	end
+end
+
+-- Il contenuto entra a cascata, dall'alto in basso e da sinistra a destra.
+function Ui.cascade(parent: GuiObject)
+	if Ui.calm() then
+		return
+	end
+	for _, item in parent:GetChildren() do
+		if item:IsA("GuiObject") and item.Visible and not item:GetAttribute("Still") then
+			local scale = item:FindFirstChildOfClass("UIScale") or Ui.make("UIScale", {}, item)
+			scale.Scale = 0.8
+			local wait = math.clamp(item.Position.Y.Scale, 0, 1) * 0.16 + math.clamp(item.Position.X.Scale, 0, 1) * 0.08
+			TweenService:Create(
+				scale,
+				TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, wait),
+				{ Scale = 1 }
+			):Play()
+		end
+	end
+end
+
+-- I titoli dei film: le lettere entrano una alla volta. Da dove parte ognuna: grandezza, distanza dalle altre, altezza, giri in gradi.
+type Entrance = { scale: number, spread: number, rise: number, turn: number, gap: number }
+local ENTRANCES: { [string]: Entrance } = {
+	drop = { scale = 0.3, spread = 1, rise = -0.9, turn = 26, gap = 0.035 }, -- piovono dall'alto
+	slam = { scale = 2.3, spread = 1.3, rise = 0, turn = 9, gap = 0.02 }, -- si schiantano sullo schermo
+	unfold = { scale = 0.5, spread = 0.2, rise = 0, turn = 0, gap = 0.015 }, -- si aprono dal centro
+}
+local entering: { [TextLabel]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+local LONGEST = 28 -- oltre, le lettere sono troppo piccole per vederle entrare
+function Ui.letters(label: TextLabel, style: string)
+	local stop = entering[label]
+	if stop then
+		stop()
+	end
+	local message, way = label.Text, ENTRANCES[style]
+	local old = label:FindFirstChildOfClass("UIScale")
+	if old then
+		old.Scale = 1
+	end
+	local signs: { { text: string, center: number, wide: number } } = {}
+	local free = Vector2.new(1e5, 1e5)
+	for first, last in utf8.graphemes(message) do
+		local wide = TextService:GetTextSize(string.sub(message, first, last), 100, label.Font, free).X
+		local before = TextService:GetTextSize(string.sub(message, 1, last), 100, label.Font, free).X
+		table.insert(signs, { text = string.sub(message, first, last), center = before - wide / 2, wide = wide })
+	end
+	local box, total = label.AbsoluteSize, TextService:GetTextSize(message, 100, label.Font, free).X
+	local size = math.min(100, box.Y, box.X / math.max(total, 1) * 100) -- la stessa che sceglie TextScaled
+	if Ui.calm() or #signs > LONGEST or total == 0 or size < math.max(box.Y * 0.55, 1) then -- va a capo o non c'è posto
+		Ui.pop(label, 1.7, 0.35)
+		return
+	end
+	local host: Frame = Ui.make("Frame", {
+		Name = "Letters",
+		BackgroundTransparency = 1,
+		AnchorPoint = label.AnchorPoint,
+		Position = label.Position,
+		Size = label.Size,
+		Rotation = label.Rotation,
+		ZIndex = label.ZIndex,
+	}, label.Parent)
+	local connections: { RBXScriptConnection } = {}
+	local function finish()
+		if entering[label] == finish then
+			entering[label] = nil
+		end
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		host:Destroy()
+		label.MaxVisibleGraphemes = -1
+	end
+	entering[label] = finish
+	for _, change in { "Text", "Visible" } do -- la scritta è già un'altra
+		table.insert(connections, label:GetPropertyChangedSignal(change):Connect(finish))
+	end
+	table.insert(connections, label.Destroying:Connect(finish))
+	local gap = math.min(way.gap, 0.4 / #signs)
+	local seconds = 0.38
+	for index, sign in signs do
+		if sign.text == " " then
+			continue
+		end
+		local letter = label:Clone()
+		local scale = letter:FindFirstChildOfClass("UIScale") or Ui.make("UIScale", {}, letter)
+		scale.Scale = 0
+		local x = (sign.center - total / 2) * size / 100 / box.X
+		letter.AnchorPoint = Vector2.new(0.5, 0.5)
+		letter.TextScaled, letter.TextSize, letter.Text = false, size, sign.text
+		letter.TextXAlignment = Enum.TextXAlignment.Center
+		letter.Size = UDim2.fromScale(sign.wide * size / 100 / box.X * 2, 1)
+		letter.Position = UDim2.fromScale(0.5 + x * way.spread, 0.5 + way.rise)
+		letter.Rotation = if index % 2 == 0 then way.turn else -way.turn
+		letter.Visible = true
+		letter.Parent = host
+		local from = if style == "unfold" then math.abs(index - (#signs + 1) / 2) else index - 1
+		task.delay(from * gap, function()
+			if host.Parent then
+				scale.Scale = way.scale
+				Ui.tween(scale, seconds, Enum.EasingStyle.Back, { Scale = 1 })
+				Ui.tween(letter, seconds, Enum.EasingStyle.Back, {
+					Position = UDim2.fromScale(0.5 + x, 0.5),
+					Rotation = 0,
+				})
+			end
+		end)
+	end
+	label.MaxVisibleGraphemes = 0 -- quella vera aspetta nascosta e prende il posto alla fine
+	task.delay(#signs * gap + seconds + 0.05, function()
+		if entering[label] == finish then
+			finish()
+		end
+	end)
 end
 
 -- Sfumatura dall'alto in basso: moltiplica BackgroundColor3, che resta libero di cambiare.
@@ -308,6 +480,9 @@ function Ui.button(
 			resize(if GuiService.SelectedObject == instance then 1.08 else 1, 0.35, Enum.EasingStyle.Elastic)
 		end
 		down = false
+	end)
+	instance.Activated:Connect(function()
+		Ui.wave(instance, Ui.WHITE)
 	end)
 	instance.MouseButton1Down:Connect(function()
 		down = true
@@ -520,6 +695,22 @@ end
 
 local blur = Ui.make("BlurEffect", { Name = "PanelBlur", Size = 0, Enabled = false }, Lighting)
 
+-- Ogni finestra entra a modo suo: da dove, quanto inclinata, quanto grande, e con che passo. Se ne va da dove è venuta.
+type Door = { x: number, y: number, turn: number, scale: number, style: Enum.EasingStyle? }
+local DOOR: Door = { x = 0, y = 0.12, turn = 0, scale = 0.7 }
+local DOORS: { [string]: Door } = {
+	BookPanel = { x = -0.3, y = 0.05, turn = -10, scale = 0.75 }, -- un libro sfilato dallo scaffale
+	WorkshopPanel = { x = 0, y = -0.5, turn = 0, scale = 1, style = Enum.EasingStyle.Bounce }, -- pesante, cade e rimbalza
+	TreePanel = { x = 0, y = 0.24, turn = 0, scale = 0.1 }, -- germoglia da terra
+	LiftPanel = { x = 0, y = 0.5, turn = 0, scale = 1, style = Enum.EasingStyle.Quint }, -- sale come la cabina
+	VisitPanel = { x = 0, y = 0, turn = -140, scale = 0.05 }, -- esce da un vortice
+	RebirthPanel = { x = 0, y = 0, turn = 140, scale = 0.05 },
+	MissionsPanel = { x = 0, y = -0.35, turn = 7, scale = 0.85 }, -- un manifesto srotolato
+	PlayersPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 }, -- una mano tesa di lato
+	HistoryPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 },
+	DealPanel = { x = 0, y = 0, turn = 0, scale = 0.3 },
+}
+
 -- Una finestra sola alla volta: testata spessa con l'icona che sporge, corpo scuro, mondo sfocato dietro.
 -- Il fondo scuro ferma i tocchi verso ciò che sta dietro. La X chiama `onClose` se c'è, altrimenti chiude.
 -- Il contenuto sta tra 0.17 e 0.97 in altezza.
@@ -574,7 +765,8 @@ function Ui.panel(
 	Ui.gloss(head, 0.09)
 	Ui.ramp(head)
 	local sweep = Ui.sweep(head, 0.09)
-	Ui.sticker(head, icon, emoji, 0.035, 0.42, 1.75).Rotation = -12
+	local badge = Ui.sticker(head, icon, emoji, 0.035, 0.42, 1.75)
+	badge.Rotation = -12
 	local words = Ui.title(head, 0.085, 0.13, 0.55, 0.72)
 	words.Text = title
 	words.TextXAlignment = Enum.TextXAlignment.Left
@@ -588,6 +780,8 @@ function Ui.panel(
 		(panel :: any)[`SelectionBehavior{way}`] = Enum.SelectionBehavior.Stop
 	end
 
+	local door = DOORS[name] or DOOR
+	local away = UDim2.fromScale(0.5 + door.x, 0.5 + door.y)
 	local function close()
 		if openPanel ~= shade then
 			return
@@ -596,7 +790,7 @@ function Ui.panel(
 		Ui.window, Ui.back, Ui.turnPage = nil, nil, nil
 		Ui.tween(shade, 0.14, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
 		Ui.tween(scale, 0.14, Enum.EasingStyle.Quad, { Scale = 0.05 })
-		Ui.tween(panel, 0.14, Enum.EasingStyle.Quad, { Position = UDim2.fromScale(0.5, 0.56) })
+		Ui.tween(panel, 0.14, Enum.EasingStyle.Quad, { Position = away, Rotation = door.turn })
 		task.delay(0.13, shade.Destroy, shade)
 		Ui.tween(blur, 0.14, Enum.EasingStyle.Quad, { Size = 0 })
 		task.delay(0.15, function()
@@ -607,10 +801,22 @@ function Ui.panel(
 	Ui.tween(blur, 0.25, Enum.EasingStyle.Quad, { Size = 14 })
 	Ui.tween(shade, 0.2, Enum.EasingStyle.Quad, { BackgroundTransparency = 0.45 })
 	if not Ui.calm() then
-		scale.Scale = 0.7
-		panel.Position = UDim2.fromScale(0.5, 0.6)
-		Ui.tween(scale, 0.32, Enum.EasingStyle.Back, { Scale = 1 })
-		Ui.tween(panel, 0.32, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.5, 0.5) })
+		scale.Scale, panel.Position, panel.Rotation = door.scale, away, door.turn
+		local style = door.style or Enum.EasingStyle.Back
+		Ui.tween(scale, 0.32, style, { Scale = 1 })
+		Ui.tween(panel, 0.32, style, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 })
+		badge.Rotation = -200 -- l'icona arriva per ultima, girando
+		local stamp = badge:FindFirstChildOfClass("UIScale") or Ui.make("UIScale", {}, badge)
+		stamp.Scale = 0
+		task.delay(0.14, function()
+			stamp.Scale = 0.2
+			Ui.tween(stamp, 0.4, Enum.EasingStyle.Back, { Scale = 1 })
+			Ui.tween(badge, 0.4, Enum.EasingStyle.Back, { Rotation = -12 })
+		end)
+		for _, still in { body, head, cross } do
+			still:SetAttribute("Still", true)
+		end
+		task.defer(Ui.cascade, panel) -- quando chi l'ha aperta l'ha riempita
 		task.delay(0.25, sweep)
 	end
 	Ui.window, Ui.back, Ui.turnPage = panel, onClose or close, nil

@@ -5,11 +5,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Parent.Effects)
+local Flair = require(script.Parent.Flair)
 local Hall = require(ReplicatedStorage.Shared.Hall)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -17,6 +19,7 @@ local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local STOPS, PAUSE = 5, 5 -- quante volte si ferma a guardare, e per quanti secondi
+local BUBBLE = UDim2.fromScale(13, 3.4)
 local ENTRY = 1.2 -- secondi per comparire
 local SEEN = 260 -- oltre, non si disegna
 local GOLD = Color3.fromHex("FFD23F")
@@ -32,6 +35,7 @@ type Walker = {
 	words: TextLabel,
 	turn: number, -- dove guarda, radianti
 	left: boolean, -- i saluti sono già cominciati
+	gone: boolean, -- la sabbia lo sta già riportando via
 	at: Vector3,
 }
 
@@ -108,7 +112,7 @@ local function enter(index: number, visit: Rules.Visit)
 	local head = model:FindFirstChildWhichIsA("BasePart") :: BasePart
 	local bubble = Instance.new("BillboardGui")
 	bubble.Name = "Wish"
-	bubble.Size = UDim2.fromScale(13, 3.4)
+	bubble.Size = BUBBLE
 	bubble.StudsOffsetWorldSpace = Vector3.new(0, 7.4, 0)
 	bubble.Adornee = head
 	bubble.MaxDistance = 90
@@ -129,6 +133,15 @@ local function enter(index: number, visit: Rules.Visit)
 	words.Parent = back
 	bubble.Parent = model
 	model.Parent = workspace
+	if workspace:GetServerTimeNow() - visit.from < ENTRY then -- arriva adesso, non c'era già
+		Flair.sands(model:GetPivot().Position, true, 1)
+		bubble.Size = UDim2.new()
+		TweenService:Create(
+			bubble,
+			TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.5),
+			{ Size = BUBBLE }
+		):Play()
+	end
 	walkers[index] = {
 		visit = visit,
 		model = model,
@@ -139,6 +152,7 @@ local function enter(index: number, visit: Rules.Visit)
 		words = words,
 		turn = 0,
 		left = false,
+		gone = false,
 		at = Vector3.zero,
 	}
 end
@@ -154,6 +168,8 @@ local function read(index: number, plot: Instance)
 	else
 		walker.visit = visit
 		walker.words.Text = speech(visit)
+		walker.bubble.Size = UDim2.fromScale(7, 1.8) -- cambia idea: il fumetto sobbalza
+		TweenService:Create(walker.bubble, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Size = BUBBLE }):Play()
 	end
 	if plot:GetAttribute("Owner") == player.UserId and Visitors.onChange then
 		Visitors.onChange(visit)
@@ -224,6 +240,10 @@ RunService.RenderStepped:Connect(function(delta)
 			local left = visit.till - now
 			up = if visit.state == "happy" then math.abs(math.sin(now * 7)) * 2.2 else 0
 			if left < 1.2 then
+				if not walker.gone then -- la sabbia lo riporta nel suo tempo
+					walker.gone = true
+					Flair.sands(spot.Position, false, 1)
+				end
 				grown = math.clamp(left / 1.2, 0.05, 1)
 				up += (1 - grown) * 9
 				walker.turn += delta * 22 * (1 - grown)

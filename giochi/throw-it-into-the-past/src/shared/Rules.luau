@@ -47,7 +47,15 @@ export type Save = {
 }
 export type Side = { userId: number, save: Save, offer: { string } }
 -- `open`: nella rivelazione, quando compare il reperto
-export type Show = { flight: number, tunnel: number, open: number, reveal: number, landAt: number, total: number }
+export type Show = {
+	flight: number,
+	tunnel: number,
+	breach: number,
+	open: number,
+	reveal: number,
+	landAt: number,
+	total: number,
+}
 export type Aim = { era: number, years: number, perfect: boolean }
 
 local Rules = {}
@@ -567,10 +575,11 @@ function Rules.show(era: number, full: boolean, reveal: string?): Show
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * math.min(Rules.far(era), Config.show.longest)
-	local landAt = Config.show.windup + timing.flight + tunnel + scene.open + scene.hold
+	local landAt = Config.show.windup + timing.flight + tunnel + timing.breach + scene.open + scene.hold
 	return {
 		flight = timing.flight,
 		tunnel = tunnel,
+		breach = timing.breach,
 		open = scene.open,
 		reveal = scene.open + scene.hold,
 		landAt = landAt,

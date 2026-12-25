@@ -365,8 +365,9 @@ Config.show = {
 	windup = 0.4,
 	rare = 100,
 	longest = 8, -- da questa epoca in poi il viaggio non si allunga: si corre di più
-	new = { flight = 1.1, tunnel = 1.4, perEra = 1.1, land = 1.3 },
-	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, land = 0.1 },
+	-- `breach`: il rallentatore in più davanti all'anello, dopo l'ultima sfera
+	new = { flight = 1.4, tunnel = 1.4, perEra = 1.1, breach = 0.6, land = 1.3 },
+	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, breach = 0, land = 0.1 },
 }
 -- Le rivelazioni, una coppia per segno del tempo (Rules.reveal). `open` è l'istante del colpo di scena, `hold` quanto resta dopo.
 Config.reveals = {

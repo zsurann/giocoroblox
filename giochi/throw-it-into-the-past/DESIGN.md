@@ -172,6 +172,18 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - Ogni pezzo Neon passa da `src/shared/Glow.luau`, che smorza i colori chiari. I lampi a tutto schermo (`Overlay.flash`) non coprono mai più del 38% della scena.
 - Pavimenti in marmo in penombra, non bianchi. Di notte l'esposizione sale, così si vede dove si va.
 
+### Regia
+
+Ogni scena passa da `Cinematic.shoot(frame, fov, focus)`, e lì dall'obiettivo (`src/client/Lens.luau`): respiro a mano, inclinazione in curva, scia di movimento, fuoco sul soggetto, colore. Gli stacchi li riconosce da solo e li nasconde in un colpo di sfocato. Grafica leggera: niente sfocature. Movimento ridotto: camera ferma, niente scie.
+
+- **Lancio**: scatto, inseguimento, giro di profilo al rallentatore col Portale sullo sfondo, tuffo.
+- **Viaggio**: quattro riprese a rotazione (di lato, rasoterra, dall'alto, di profilo), corsa che accelera a ogni porta; davanti all'anello effetto vertigine, poi le schegge galleggiano (`Config.show.new.breach`).
+- **Rivelazione**: colori spenti e quadro stretto; per i rari stacco al nero con una lama di luce; al colpo i colori si riaccendono, fermo immagine, vertigine. Attorno al reperto danzano pezzi della materia da cui è uscito (`DANCES` in `Cinematic.luau`): un giro diverso per ogni rivelazione. All'uscita il reperto schizza in alto e nella scena dopo cade sul suo piedistallo.
+- **Momenti** (`src/client/Moments.luau`): ingresso dall'alto del Portale (si interrompe appena si tocca qualcosa). Rinascita: dentro a una clessidra i cui granelli risalgono mentre il sole corre all'indietro, poi pioggia d'oro sul museo. Portale del Futuro: cala la notte e tessere di luce salgono da terra a costruirlo.
+- **Gesti** (`src/client/Flair.luau`): ogni conquista ha il suo, con un'attesa, un colpo e una coda. Braccio più forte: nastri che salgono al pugno. Oggetto nuovo: cade dal cielo, rimbalza e salta in tasca. Epoca premiata: scala di anelli e colonna di tessere. Codice: pioggia di monete. Visitatori: un giro di sabbia li porta e li riprende. Compagni: planano a spirale, crescono accucciandosi. Officina: tre colpi con tre inquadrature e scintille che rimbalzano, sabbia che riempie la capsula, luce che filtra dallo scavo. Scambio riuscito: le due carte si incrociano in volo.
+- **Finestre** (`DOORS` in `Ui.luau`): ognuna entra dalla sua parte e col suo passo, il contenuto arriva a cascata in meno di mezzo secondo; ogni tasto fa un'onda (`Ui.wave`), ogni successo scintille (`Ui.sparks`). Movimento ridotto: niente di tutto questo.
+- **Titoli** (`Ui.letters`): lettera per lettera, tre entrate: `drop`, `slam`, `unfold`.
+
 ### Schermata di caricamento
 
 `src/first/Loading.client.luau`, in ReplicatedFirst: un orologio che corre all'indietro in un tunnel del tempo, con i tesori che ci cadono dentro e le epoche che passano mentre la barra sale. La percentuale conta i pezzi davvero arrivati: modelli replicati dal server, ogni mesh e ogni suono scaricati (chi fallisce si riprova una volta), partita pronta. Se ne va solo al 100%; il gioco sotto resta fermo e coperto. Se per 30 secondi non arriva più nemmeno un pezzo compare PLAY NOW, così una rete rotta non chiude fuori nessuno.

@@ -270,7 +270,7 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		local info = Config.eras[era]
 		eraLabel.Text = string.upper(info.name)
 		eraLabel.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.3)
-		Ui.pop(eraLabel, 1.7, 0.4)
+		Ui.letters(eraLabel, "unfold")
 		for index, fill in fills do
 			(fill.Parent :: Frame).Visible = Rules.isAhead(index) == Rules.isAhead(era)
 			fill.Size = UDim2.fromScale(if index < era then 1 else 0, 1)
@@ -396,7 +396,7 @@ function TripHud.arrive(throw: Net.Throw, seconds: number)
 				tierLabel.Text = TIERS[tier].word
 				tierLabel.TextColor3 = TIERS[tier].color
 				tierLabel.Visible = true
-				Ui.pop(tierLabel, 2.2, 0.35)
+				Ui.letters(tierLabel, "slam")
 				for _, label in odds do
 					Ui.pop(label, 1.4, 0.35)
 				end
@@ -440,7 +440,7 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 		else `+{Config.copyBonus * 100}% for this find`
 	nameLabel.Visible, tag.Visible, gainLabel.Visible = true, true, true
 	show(oddsBelow, true)
-	Ui.pop(nameLabel, 2.2, 0.35)
+	Ui.letters(nameLabel, "drop")
 	for _, label in oddsBelow do
 		Ui.pop(label, 0.2, 0.55)
 	end

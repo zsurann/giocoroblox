@@ -12,6 +12,7 @@ local Book = require(script.Parent.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Parent.Effects)
+local Flair = require(script.Parent.Flair)
 local Lift = require(script.Parent.Lift)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -36,6 +37,7 @@ local Hud = {}
 
 Hud.onThrow = nil :: (() -> ())?
 Hud.onBack = nil :: (() -> ())?
+Hud.onMoment = nil :: ((name: string, text: string) -> ())? -- una scena da film: "rebirth" o "future"
 Hud.aiming = false
 Hud.golden = false -- il prossimo lancio è d'oro
 Hud.forward = false -- si lancia dal Portale del Futuro
@@ -104,10 +106,12 @@ local eventLabel = title(top, 0, 0, 1, 0.56)
 local eventPill = pill(top, 0.36, 0.56, 0.28, 0.42)
 local eventClock = text(eventPill, 0.08, 0.08, 0.84, 0.84)
 local toastPill = pill(gui, 0.25, 0.46, 0.5, 0.09)
+toastPill.Name = "Toast"
 toastPill.Visible = false
 toastPill.ZIndex = 9
 local toastLabel = text(toastPill, 0.04, 0.12, 0.92, 0.76)
 toastLabel.TextColor3 = GOLD
+local toastSweep = Ui.sweep(toastPill, 0.4)
 
 -- La mira, solo dopo THROW: anni, barra del tempo e un tocco ovunque per lanciare
 local aimPanel: Frame =
@@ -383,6 +387,7 @@ local turnThrow: (() -> ())?
 local shownCash = 0 -- la cifra a schermo rincorre quella vera
 local seenMissions = 0 -- missioni finite già viste nella finestra
 local missionDay = 0
+local shownBadges = 0
 
 local order: { string } = {}
 local rowOf: { [string]: number } = {} -- la fila di ogni oggetto nella vetrina
@@ -411,7 +416,9 @@ local function nextToast()
 	toasting = true
 	toastLabel.Text = table.remove(toasts, 1) :: string
 	toastPill.Visible = true
-	Ui.pop(toastLabel, 0.6)
+	Ui.pop(toastPill, 0.2, 0.4)
+	Ui.letters(toastLabel, "unfold")
+	toastSweep()
 	task.delay(if #toasts > 0 then 2 else 3.5, function()
 		toasting, toastPill.Visible = false, false
 		nextToast()
@@ -657,6 +664,11 @@ local function drawMissions(current: Rules.Save)
 	end
 	local badges = ready + math.max(0, done - seenMissions)
 	setMissionBadge(if badges > 0 then tostring(badges) else "")
+	if badges > shownBadges and save then -- una missione appena finita
+		Ui.pop(missions.button, 1.35)
+		Ui.sparks(missions.button, GOLD)
+	end
+	shownBadges = badges
 end
 
 -- Officina e piani arrivano quando servono: nei primi minuti sarebbero solo confusione.
@@ -715,6 +727,12 @@ function Hud.ready(): boolean
 	return true
 end
 
+local function moment(name: string, text: string)
+	if Hud.onMoment then
+		Hud.onMoment(name, text)
+	end
+end
+
 function Hud.setState(newSave: Rules.Save, newFriends: number)
 	local old = save
 	save, friends, receivedAt = newSave, newFriends, os.clock()
@@ -759,26 +777,24 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		Ui.pop(cashLabel, 1.25, 0.3)
 	end
 	if newSave.rebirths > old.rebirths then
-		Overlay.flash(WHITE, 1.2)
-		Sound.play("jackpot")
-		Effects.celebrate(GOLD)
-		Effects.swallow(GOLD)
+		moment("rebirth", `x{1 + Config.rebirth.cashBonus * newSave.rebirths} CASH FOREVER`)
 		Hud.toast("You earned a TIME SEED! Plant it in REBIRTH > TIME TREE")
 	elseif newSave.leap == 1 and old.leap == 0 then
-		Overlay.flash(WHITE, 0.8)
-		Sound.play("jackpot")
-		Effects.celebrate(Ui.TEAL)
+		moment("future", "THROW FORWARD IN TIME")
 		Hud.toast("THE FUTURE PORTAL IS OPEN! Throw forward in time")
 	elseif newSave.reach > old.reach or newSave.leap > old.leap then
 		Sound.play("buy")
-		Effects.celebrate(GREEN)
+		Flair.stronger(GREEN)
 		Ui.pop(reach.button, 1.3)
+		Ui.sparks(reach.button, GREEN)
 	elseif newSave.objects[selected] and not old.objects[selected] then
 		Sound.play("found")
-		Effects.celebrate(GOLD)
+		Flair.bought(selected, GOLD)
+		Ui.sparks(slots[selected].button, GOLD)
 	end
 	if newSave.golden > old.golden then
 		Ui.pop(golden.button, 1.4)
+		Ui.sparks(golden.button, GOLD)
 	end
 	for _, kind in Config.styleKinds do
 		for _, item in Config.styles[kind] do
@@ -792,7 +808,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		if bonus > Rules.setBonus(Rules.eraFinds(old, era)) then
 			Hud.toast(`{info.name}: {Rules.eraFinds(newSave, era)} finds! Its cash is now x{bonus}`)
 			Sound.play("jackpot", 1.2)
-			Effects.celebrate(Color3.fromHex(info.color))
+			Flair.collected(Color3.fromHex(info.color))
 		end
 	end
 end
@@ -1035,7 +1051,8 @@ settings.button.Activated:Connect(function()
 			Sound.play("jackpot")
 			Sound.buzz("hit")
 			Overlay.flash(GOLD, 0.5, 0.35)
-			Effects.celebrate(GOLD)
+			Flair.coins()
+			Ui.sparks(redeem, GOLD)
 		else
 			Sound.play("nope")
 			redeem.Rotation = 5
@@ -1120,12 +1137,12 @@ function Hud.setMode(new: "home" | "aim" | "show")
 		throwSweep()
 	end
 	if (from == "home") ~= (new == "home") then
-		for _, each in groups do
+		for index, each in groups do
 			local goal = if new == "home" then each.home else each.away
 			local seconds, style = 0.2, Enum.EasingStyle.Quad
 			if new == "home" then
 				each.frame.Position = each.away
-				seconds, style = 0.4, Enum.EasingStyle.Back
+				seconds, style = 0.34 + index * 0.05, Enum.EasingStyle.Back -- entrano uno dopo l'altro
 			end
 			Ui.tween(each.frame, seconds, style, { Position = goal })
 		end
@@ -1167,7 +1184,7 @@ function Hud.strike(pressedAt: number): boolean
 	strikeLabel.TextColor3 = if aim.perfect then GOLD else Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.4)
 	strikeLabel.Rotation = -5
 	strikeLabel.Visible = true
-	Ui.pop(strikeLabel, 2.6, 0.3)
+	Ui.letters(strikeLabel, "slam")
 	return aim.perfect
 end
 

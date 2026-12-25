@@ -182,7 +182,7 @@ local function setReady(deal: Deal, index: number, ready: unknown)
 				deal.saving, deal.endsAt = true, nil
 				push(deal)
 				local done = host.commit(a, deal.offers[1], b, deal.offers[2])
-				close(deal, if done then "Trade complete!" else "The trade didn't work. Nothing was moved.")
+				close(deal, if done then Net.TRADED else "The trade didn't work. Nothing was moved.")
 			end
 		end)
 	end

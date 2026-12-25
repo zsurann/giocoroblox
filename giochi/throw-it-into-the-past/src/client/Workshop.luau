@@ -10,9 +10,11 @@ local Alive = require(script.Parent.Alive)
 local Cinematic = require(script.Parent.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Flair = require(script.Parent.Flair)
 local Hall = require(ReplicatedStorage.Shared.Hall)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Lens = require(script.Parent.Lens)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -372,14 +374,18 @@ end
 -- La camera gira attorno a un punto davanti a `spot`.
 local function orbit(spot: CFrame, angle: number, distance: number, height: number, look: number, fov: number)
 	local eye = (spot * CFrame.Angles(0, angle, 0) * CFrame.new(0, height, distance)).Position
-	Cinematic.shoot(CFrame.lookAt(eye, spot.Position + Vector3.new(0, look, 0)), fov)
+	local center = spot.Position + Vector3.new(0, look, 0)
+	Cinematic.shoot(CFrame.lookAt(eye, center), fov, center)
 end
 
 -- Il reperto finito, fermo in trionfo: raggi, coriandoli e il suo nuovo nome.
 local function triumph(spot: CFrame, who: Actor, height: number, key: string, size: number, mark: number, angle: number)
 	local color = Color3.fromHex(Rules.color(size, mark))
 	local at = spot * CFrame.new(0, height, 0)
+	Overlay.dawn()
 	Overlay.flash(WHITE, 0.6)
+	Lens.look("burst", color, 0.1)
+	Lens.pulse(9)
 	Sound.play("jackpot")
 	Sound.play("boom", 1.2, 0.7)
 	Sound.buzz("hit")
@@ -391,12 +397,21 @@ local function triumph(spot: CFrame, who: Actor, height: number, key: string, si
 	banner.Text, banner.TextColor3 = string.upper(Meshes.names[key]), WHITE
 	local rare = title(Ui.gui, 0.15, 0.19, 0.7, 0.12)
 	rare.Text, rare.TextColor3 = `{markName(mark)}!`, color
-	Ui.pop(banner, 0.2, 0.5)
-	Ui.pop(rare, 2.6, 0.35)
+	Ui.letters(banner, "drop")
+	Ui.letters(rare, "slam")
+	Overlay.streak(color, 0.55)
 	Effects.animate(1.9, function(progress, time)
 		local grow = 0.55 + 0.45 * (1 - math.exp(-7 * time) * math.cos(time * 14))
 		act(who, at * CFrame.new(0, math.sin(time * 3) * 0.3, 0) * CFrame.Angles(0, time * 1.6, 0), grow)
-		orbit(spot, angle + progress * 0.35, 21 - progress * 2, height + 6, height + 3, 60)
+		local kick = math.exp(-4 * time) -- si spalanca sul colpo e si posa
+		orbit(
+			spot,
+			angle + progress * 0.35,
+			(21 - progress * 2) * Lens.dolly(60, 60 + 16 * kick),
+			height + 6,
+			height + 3,
+			60 + 16 * kick
+		)
 	end)
 	banner:Destroy()
 	rare:Destroy()
@@ -413,6 +428,7 @@ local function fuseScene(folder: Folder, spot: CFrame, key: string, size: number
 		copies[index] = actor(folder, key, 0.3, mark - 1)
 	end
 	Sound.play("riser", 1.5)
+	Lens.look("hush", color, 0.5)
 	Effects.animate(1.25, function(progress, time)
 		act(first, anvil * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, time * 2, 0), 1)
 		for index, copy in copies do
@@ -434,18 +450,31 @@ local function fuseScene(folder: Folder, spot: CFrame, key: string, size: number
 	for _, copy in copies do
 		copy.model:Destroy()
 	end
-	for blow = 1, 3 do
+	-- tre colpi, tre inquadrature: di lato rasoterra, dall'altra parte, e l'ultimo dall'alto, al rallentatore
+	local shots = { { -0.9, 15, 3 }, { 0.95, 14, 4 }, { 0.1, 12, 12 } }
+	for blow, shot in shots do
 		Sound.play("slam", 1.1 + blow * 0.15)
 		Sound.play("crack", 1 + blow * 0.2, 0.5)
 		Sound.buzz("tap")
 		Effects.shake = 0.4 + blow * 0.25
 		Effects.shockwave(anvil, color:Lerp(WHITE, 0.4), 8 + blow * 4, 0.4)
 		Effects.stars(anvil.Position + Vector3.new(0, 2, 0), GOLD, 1.2 + blow * 0.5)
-		Overlay.flash(GOLD, 0.16, 0.2 + blow * 0.12)
-		Effects.animate(0.3, function(progress, time)
+		Flair.sparks(anvil.Position + Vector3.new(0, 1, 0), color, 0.6 + blow * 0.25)
+		Lens.pulse(4 + blow * 2)
+		if blow == 3 then
+			Overlay.black(color, 0.42)
+		end
+		Effects.animate(if blow == 3 then 0.42 else 0.3, function(progress, time)
 			local squash = 1 - 0.22 * math.exp(-9 * time) * math.cos(time * 30)
 			act(first, anvil * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, blow * 1.3 + progress * 0.3, 0), squash)
-			orbit(spot, -0.1 + blow * 0.12, 19 - blow * 2, 8, 6, 60 - blow * 3)
+			orbit(
+				spot,
+				shot[1] + progress * 0.12,
+				shot[2] - progress,
+				shot[3],
+				ANVIL + 1,
+				58 + 10 * math.exp(-7 * time)
+			)
 		end)
 	end
 	first.model:Destroy()
@@ -479,6 +508,8 @@ local function buryScene(folder: Folder, spot: CFrame, key: string, mark: number
 	local move = pod(folder, spot)
 	local find = actor(folder, key, 0.6, mark)
 	Sound.play("swing", 0.8)
+	Lens.look("hush", GOLD, 0.5)
+	Flair.pour(spot.Position + Vector3.new(0, 1.5, 0), true, GOLD, 1.3)
 	Effects.animate(1.1, function(progress)
 		local down = Cinematic.smooth((progress - 0.35) / 0.65)
 		move(0, 1)
@@ -487,7 +518,7 @@ local function buryScene(folder: Folder, spot: CFrame, key: string, mark: number
 			spot * CFrame.new(0, 13 - down * 11.5, 0) * CFrame.Angles(0, progress * 7, 0),
 			(0.4 + 0.6 * Cinematic.smooth(progress * 3)) * (1 - down * 0.6)
 		)
-		orbit(spot, 0.5 - progress * 0.3, 24 - progress * 3, 9, 6, 64)
+		orbit(spot, 0.9 - progress * 0.7, 25 - progress * 8, 13 - progress * 6, 8 - down * 4, 62) -- scende con lui
 	end)
 	find.model:Destroy()
 	Effects.animate(0.35, function(progress)
@@ -498,10 +529,11 @@ local function buryScene(folder: Folder, spot: CFrame, key: string, mark: number
 	Sound.play("bell", 0.9)
 	Effects.shake = 0.7
 	Effects.shockwave(spot * CFrame.new(0, 1, 0), GOLD, 14, 0.5)
+	Lens.pulse(6)
 	Effects.animate(1, function(progress)
 		move(SUNK * Cinematic.smooth(progress), 0)
 		Effects.shake = math.max(Effects.shake, 0.25)
-		orbit(spot, 0.2 + progress * 0.15, 21 + progress * 3, 9 + progress * 2, 4, 62)
+		orbit(spot, 0.2 + progress * 0.35, 17 + progress * 9, 7 + progress * 9, 4, 62 + 8 * progress) -- si alza e lo lascia al tempo
 	end)
 	Sound.play("rubble", 1.2, 0.6)
 	Effects.puff(spot.Position + Vector3.new(0, 1, 0))
@@ -513,6 +545,8 @@ local function digScene(folder: Folder, spot: CFrame, key: string, size: number,
 	move(SUNK, 0)
 	Sound.play("rubble")
 	Sound.play("riser", 1.2)
+	Lens.look("hush", color, 0.5)
+	Flair.pour(spot.Position + Vector3.new(0, 1, 0), false, color, 1.9)
 	Effects.animate(1.4, function(progress, time)
 		local up = Cinematic.smooth(progress)
 		move(SUNK * (1 - up), 0)
@@ -523,6 +557,9 @@ local function digScene(folder: Folder, spot: CFrame, key: string, size: number,
 		end
 	end)
 	Sound.play("heart", 1.3)
+	if math.max(size, mark) >= 3 then
+		task.delay(0.22, Overlay.black, color, 0.28)
+	end
 	Effects.animate(0.5, function(progress)
 		local tremble = math.sin(progress * 60) * 0.12 * progress
 		move(tremble, 0)
@@ -553,7 +590,7 @@ local function scene(action: string, key: string, size: number, mark: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "Scene"
 	folder.Parent = workspace
-	Overlay.bars(true)
+	Overlay.bars(true, true)
 	Overlay.flash(WHITE, 0.3, 0.7)
 	local ok, problem = pcall(function()
 		if action == "fuse" then
@@ -565,6 +602,7 @@ local function scene(action: string, key: string, size: number, mark: number)
 		end
 	end)
 	folder:Destroy()
+	Overlay.dawn()
 	Overlay.bars(false)
 	Overlay.flash(WHITE, 0.3, 0.6)
 	Cinematic.restore(back)

@@ -4,11 +4,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cinematic = require(script.Parent.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Effects = require(script.Parent.Effects)
 local Hud = require(script.Parent.Hud)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -61,6 +64,60 @@ local function makeSides(panel: Frame, y: number, h: number): { Frame }
 	return sides
 end
 
+-- Affare fatto: le due carte si incrociano in volo, si scambiano di posto e quella ricevuta si fa avanti.
+local function swap(mine: Net.TradeItem, theirs: Net.TradeItem)
+	local scene: Frame = Ui.make("Frame", {
+		Name = "Swap",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromScale(0.5, 0.36),
+		ZIndex = 25,
+	}, Ui.gui)
+	Ui.make("UIAspectRatioConstraint", { AspectRatio = 2.4 }, scene)
+	local cards: { Frame } = {}
+	for index, item in { mine, theirs } do
+		local card: Frame = Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromScale(0.26, 0.7),
+			BackgroundColor3 = if index == 1 then Ui.GREY else Ui.PURPLE,
+		}, scene)
+		Ui.round(card, 0.1, 3)
+		fill(card, item)
+		Ui.make("UIScale", {}, card)
+		cards[index] = card
+	end
+	local title = Ui.title(scene, 0, -0.2, 1, 0.22)
+	title.Text, title.TextColor3, title.Visible = "TRADE COMPLETE!", Ui.GOLD, false
+	Sound.play("swing", 1.2)
+	local met = false
+	Effects.animate(2.1, function(progress, time)
+		local cross = if Ui.calm() then 1 else Cinematic.smooth((time - 0.25) / 0.55)
+		local front = Cinematic.smooth((time - 0.85) / 0.3)
+		local leave = Cinematic.smooth((progress - 0.88) / 0.12)
+		for index, card in cards do
+			local side = if index == 1 then -1 else 1
+			local x = side * math.cos(cross * math.pi) * 0.33 * (1 - (if index == 2 then front else 0))
+			local y = side * math.sin(cross * math.pi) * 0.22
+			card.Position = UDim2.fromScale(0.5 + x, 0.5 + y)
+			card.Rotation = side * math.sin(cross * math.pi) * 16
+			local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
+			local own = if index == 2 then 1 + 0.35 * front else 1 - front
+			scale.Scale = math.max(math.min(time * 5, 1) * own * (1 - leave), 0.01)
+		end
+		if front > 0.5 and not met then
+			met = true
+			title.Visible = true
+			Ui.letters(title, "slam")
+			Ui.sparks(cards[2], Ui.GOLD)
+			Sound.play("jackpot")
+			Sound.buzz("hit")
+		end
+		title.TextTransparency = leave
+	end)
+	scene:Destroy()
+end
+
 local function drawSide(frame: Frame, title: string, items: { Net.TradeItem }, color: Color3)
 	frame:ClearAllChildren()
 	Ui.round(frame, 0.06)
@@ -74,7 +131,12 @@ local function drawSide(frame: Frame, title: string, items: { Net.TradeItem }, c
 		}, frame)
 		Ui.round(cell, 0.1)
 		fill(cell, item)
+		if index == #items and index > ((frame:GetAttribute("Items") or 0) :: number) then -- appena messo sul tavolo
+			Ui.pop(cell, 1.6, 0.35)
+			Ui.wave(cell, Ui.WHITE)
+		end
 	end
+	frame:SetAttribute("Items", #items)
 end
 
 local history: { Rules.PastTrade } = {}
@@ -306,7 +368,17 @@ local function openDeal(first: Net.TradeView)
 	end
 end
 
+local last: Net.TradeView?
+Net.Notice.OnClientEvent:Connect(function(message: string)
+	local done = last
+	if message == Net.TRADED and done and done.mine[1] and done.theirs[1] then
+		last = nil
+		swap(done.mine[1], done.theirs[1])
+	end
+end)
+
 Net.Trade.OnClientEvent:Connect(function(view: Net.TradeView?)
+	last = view or last
 	if not view then
 		if closeDeal then
 			closeDeal()

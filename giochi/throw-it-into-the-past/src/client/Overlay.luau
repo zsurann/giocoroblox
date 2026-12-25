@@ -69,8 +69,9 @@ function Overlay.flash(color: Color3, seconds: number, strength: number?)
 	TweenService:Create(flash, TweenInfo.new(seconds), { BackgroundTransparency = 1 }):Play()
 end
 
-function Overlay.bars(shown: boolean)
-	local size = UDim2.fromScale(1, if shown then 0.075 else 0)
+-- `tight` stringe di più l'inquadratura: è il fiato sospeso prima di un colpo di scena.
+function Overlay.bars(shown: boolean, tight: boolean?)
+	local size = UDim2.fromScale(1, if not shown then 0 elseif tight then 0.11 else 0.075)
 	for _, bar in bars do
 		TweenService:Create(bar, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Size = size }):Play()
 	end
@@ -78,6 +79,66 @@ end
 
 function Overlay.focus(shown: boolean)
 	TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = if shown then 0 else 1 }):Play()
+end
+
+-- Il riflesso orizzontale di una lente da cinema: una lama di luce sottile che si allunga e sfuma.
+local streaks = { frame(Color3.new(1, 1, 1)), frame(Color3.new(1, 1, 1)) }
+for _, streak in streaks do
+	streak.AnchorPoint = Vector2.new(0.5, 0.5)
+	streak.BackgroundTransparency = 1
+	streak.ZIndex = 4
+	local ends = Instance.new("UIGradient")
+	ends.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	ends.Parent = streak
+end
+function Overlay.streak(color: Color3, height: number?)
+	for index, streak in streaks do -- un alone largo e un filo chiaro
+		local thick = if index == 1 then 0.05 else 0.008
+		streak.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), if index == 1 then 0.2 else 0.7)
+		streak.Position = UDim2.fromScale(0.5, height or 0.5)
+		streak.Size = UDim2.fromScale(0.15, thick)
+		streak.BackgroundTransparency = if index == 1 then 0.6 else 0.25
+		TweenService:Create(streak, TweenInfo.new(0.7, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Size = UDim2.fromScale(1.5, thick * 0.3),
+			BackgroundTransparency = 1,
+		}):Play()
+	end
+end
+
+-- Lo stacco al nero: la scena si spegne e resta solo una lama di luce verticale che cresce, finché `Overlay.dawn` non la riaccende.
+local night = frame(Color3.fromHex("04020A"))
+night.Size = UDim2.fromScale(1, 1)
+night.BackgroundTransparency = 1
+night.ZIndex = 2
+local blade = frame(Color3.new(1, 1, 1))
+blade.AnchorPoint = Vector2.new(0.5, 0.5)
+blade.Position = UDim2.fromScale(0.5, 0.55)
+blade.Visible = false
+blade.ZIndex = 3
+local tips = Instance.new("UIGradient")
+tips.Rotation = 90
+tips.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.6, 0),
+	NumberSequenceKeypoint.new(1, 1),
+})
+tips.Parent = blade
+function Overlay.black(color: Color3, seconds: number)
+	TweenService:Create(night, TweenInfo.new(0.05), { BackgroundTransparency = 0 }):Play()
+	blade.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.55)
+	blade.Size = UDim2.new(0, 2, 0.1, 0)
+	blade.Visible = true
+	TweenService:Create(blade, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = UDim2.new(0.008, 2, 0.95, 0),
+	}):Play()
+end
+function Overlay.dawn()
+	blade.Visible = false
+	TweenService:Create(night, TweenInfo.new(0.08), { BackgroundTransparency = 1 }):Play()
 end
 
 -- Linee che partono dal centro verso i bordi. `strength` da 0 (spente) a 1.

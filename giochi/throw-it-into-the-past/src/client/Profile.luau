@@ -81,6 +81,7 @@ function Profile.tabs(panel: Frame, names: { string }, color: Color3): { Frame }
 		}, panel)
 		tab.Activated:Connect(function()
 			show(index)
+			Ui.cascade(pages[index])
 		end)
 	end
 	Ui.pager(buttons, function(step)

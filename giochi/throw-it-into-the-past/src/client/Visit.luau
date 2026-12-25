@@ -578,7 +578,7 @@ function Visit.go(era: number)
 			luck = 1,
 		}
 		banner.TextColor3, row.Visible, exit.Visible, hud.Visible = WHITE, false, false, true
-		Trip.run(throw, 2 + 0.4 * Rules.far(era), Cinematic.shoot, function(now, years)
+		Trip.run(throw, 2 + 0.4 * Rules.far(era), 0, Cinematic.shoot, function(now, years)
 			banner.Text = `{EconomyMath.formatNumber(years)} YEAR{if years == 1 then "" else "S"} {Rules.side(era)}`
 			banner.TextColor3 = Color3.fromHex(Config.eras[now].color):Lerp(WHITE, 0.4)
 		end, double(character))
@@ -592,7 +592,8 @@ function Visit.go(era: number)
 
 		-- l'arrivo: giù dal cielo sull'isola, con la camera che la mostra tutta
 		banner.Text, banner.TextColor3 = string.upper(info.name), color:Lerp(WHITE, 0.4)
-		Ui.pop(banner, 2.2, 0.6)
+		Ui.letters(banner, "unfold")
+		Overlay.streak(color)
 		Sound.play("era", 0.8)
 		local spot = made.center * Lands.ARRIVE * CFrame.new(0, 0.6 + tall, 0)
 		local landed = false

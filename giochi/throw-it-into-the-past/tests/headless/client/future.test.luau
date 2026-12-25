@@ -50,6 +50,7 @@ assert(client("return _G.save.leap") == 1, "il Portale non si apre")
 task.wait(1.2)
 assert(client("local c = Effects.target(#Config.eras).Color return c.R + c.G * 2") ~= core, "il Portale resta spento")
 shot("60-futuro-aperto")
+task.wait(5.5) -- la scena del Portale che si costruisce
 press("Throw")
 task.wait(0.8)
 assert(client("return Hud.aiming"), "non si mira al futuro")

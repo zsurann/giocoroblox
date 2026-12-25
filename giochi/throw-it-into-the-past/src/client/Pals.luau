@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Alive = require(script.Parent.Alive)
 local Effects = require(script.Parent.Effects)
+local Flair = require(script.Parent.Flair)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -17,7 +18,17 @@ local SEEN = 220 -- oltre, non si disegna
 local LOST = 60 -- più lontano di così ricompare accanto, invece di correre
 local GOLD = Color3.fromHex("FFD23F")
 
-type Follower = { id: string, level: number, model: Model, entry: any, at: Vector3, turn: number, joy: number }
+local ENTRY = 0.8 -- secondi per arrivare accanto
+type Follower = {
+	id: string,
+	level: number,
+	model: Model,
+	entry: any,
+	at: Vector3,
+	turn: number,
+	joy: number,
+	since: number?,
+}
 
 local followers: { [Player]: Follower } = {}
 
@@ -40,7 +51,9 @@ local function read(player: Player)
 	if old and old.id == id then
 		if level > old.level then -- cresciuto: più grande, e fa festa
 			old.level, old.joy = level, os.clock() + 2.5
-			old.model:ScaleTo(size(level))
+			Flair.grow(old.model, old.model:GetScale(), size(level), function()
+				return old.at - Vector3.new(0, 1, 0)
+			end, GOLD)
 			Effects.stars(old.at, GOLD, 2)
 			if player == Players.LocalPlayer then
 				Effects.popup(old.at + Vector3.new(0, 3, 0), `LEVEL {level}!`)
@@ -96,8 +109,15 @@ RunService.RenderStepped:Connect(function(delta)
 		local goal = (root.CFrame * CFrame.new(3.6, 0.4, 3.4)).Position
 		local gap = goal - pal.at
 		if gap.Magnitude > LOST then
-			pal.at, gap = goal, Vector3.zero
+			pal.at, gap, pal.since = goal, Vector3.zero, now
 			Effects.puff(goal)
+		end
+		local since = pal.since
+		local come = if since then math.min((now - since) / ENTRY, 1) else 1 -- arriva planando a spirale
+		if come == 1 and since then
+			pal.since = nil
+			Effects.puff(goal)
+			Effects.shockwave(CFrame.new(goal - Vector3.new(0, 2.2, 0)), GOLD, 5, 0.4)
 		end
 		local pull = 1 - math.exp(-delta * (if gap.Magnitude > 14 then 9 else 4.5)) -- resta indietro, poi recupera
 		pal.at += gap * pull
@@ -110,8 +130,10 @@ RunService.RenderStepped:Connect(function(delta)
 		local up = if glad then math.abs(math.sin(now * 9)) * 2.4 else math.sin(now * 2.6) * 0.35
 		local lean = if running then 0.22 else 0
 		pal.model:PivotTo(
-			CFrame.new(pal.at + Vector3.new(0, up - 1.2, 0))
-				* CFrame.Angles(0, pal.turn + (if glad then now * 9 else 0), 0)
+			CFrame.new(pal.at + Vector3.new(0, up - 1.2 + 11 * (1 - come) ^ 2, 0))
+				* CFrame.Angles(0, come * 7, 0)
+				* CFrame.new(0, 0, 5 * (1 - come))
+				* CFrame.Angles(0, pal.turn - come * 7 + (if glad then now * 9 else 0), 0)
 				* CFrame.Angles(lean, 0, math.sin(now * 5) * 0.06)
 		)
 		pal.model.Parent = workspace

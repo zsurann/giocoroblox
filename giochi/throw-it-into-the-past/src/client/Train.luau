@@ -271,7 +271,7 @@ local function announce(along: number, waiting: boolean)
 		banner.Text, banner.TextColor3 = string.upper(info.name), Color3.fromHex(info.color):Lerp(WHITE, 0.4)
 		line.Text = `{EconomyMath.formatNumber(info.from)} - {EconomyMath.formatNumber(info.to)} years ago`
 	end
-	Ui.pop(banner, 1.8, 0.5)
+	Ui.letters(banner, "unfold")
 	Sound.play("tick", 0.8)
 end
 

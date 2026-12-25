@@ -231,6 +231,8 @@ local function flock(shape: Shape, place: (index: number, progress: number, time
 	end)
 end
 
+Effects.flock = flock
+
 local PARTIES: { [string]: (Vector3, number, { string }) -> () } = {
 	fireworks = function(position, size, colors)
 		for index, color in colors do
@@ -533,9 +535,10 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		local heading = CFrame.lookAt(position, position + direction)
 		local sucked = math.clamp((progress - 0.8) / 0.2, 0, 1)
 		model:ScaleTo(math.min(0.65 + progress * 3, 1) * (1 - 0.75 * sucked))
-		model:PivotTo(CFrame.new(position) * CFrame.Angles(time * 15, time * 10, 0))
+		local spun = at * 18 + time * 1.5 -- gira con la corsa: al rallentatore rallenta anche lui
+		model:PivotTo(CFrame.new(position) * CFrame.Angles(spun, spun * 0.7, 0))
 		for index, ball in orbiters do
-			local turn = time * 15 + index * math.pi
+			local turn = spun + index * math.pi
 			local radius = 3.6 * (1 - 0.8 * sucked)
 			ball.Position = (heading * CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius, 1)).Position
 		end
@@ -587,6 +590,11 @@ function Effects.popup(position: Vector3, text: string)
 	item.label.Text = text
 	item.gui.StudsOffsetWorldSpace = Vector3.zero
 	item.gui.Enabled = true
+	item.label.Size, item.label.Position = UDim2.fromScale(0.2, 0.2), UDim2.fromScale(0.4, 0.4) -- scoppia, poi sale
+	TweenService:Create(item.label, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.new(),
+	}):Play()
 	local rise = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	local tween = TweenService:Create(item.gui, rise, { StudsOffsetWorldSpace = Vector3.new(0, 6, 0) })
 	tween.Completed:Once(function(state)
@@ -693,12 +701,7 @@ function Effects.slam(model: Model, home: CFrame, mine: boolean)
 		Effects.shockwave(home * CFrame.new(0, 0.5, 0), Color3.new(1, 1, 1), 30, 0.7)
 		Effects.party(home.Position + Vector3.new(0, 4, 0), 0.6)
 		Effects.popup(home.Position + Vector3.new(0, height + 2, 0), `+${EconomyMath.formatNumber(worth(model))}/s`)
-		local now = os.clock()
-		for _, hopper in hoppers do -- il colpo fa saltare i vicini, a onda
-			if hopper.mine then
-				hopper.phase = -(now + 0.05 + (hopper.home.Position - home.Position).Magnitude / 60)
-			end
-		end
+		Effects.ripple(home.Position)
 	end
 	animate(0.55, function(progress) -- due rimbalzi, dondolando
 		if model.Parent then
@@ -715,14 +718,35 @@ function Effects.slam(model: Model, home: CFrame, mine: boolean)
 	end
 end
 
--- Un piedistallo spunta da terra con un rimbalzo.
+-- Un piedistallo si svita da terra fra la polvere e si assesta con un rimbalzo.
+local lastRise = 0
 function Effects.rise(pedestal: Model)
+	local home, height = pedestal:GetPivot(), pedestal:GetExtentsSize().Y
+	if os.clock() - lastRise > 0.3 then -- entrando ne spuntano tanti insieme
+		lastRise = os.clock()
+		Effects.puff(home.Position)
+		Sound.play("rubble", 1.5, 0.35)
+	end
 	animate(0.4, function(progress)
 		if pedestal.Parent then
-			local grown = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			pedestal:ScaleTo(math.max(grown, 0.05))
+			local up = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local turn = CFrame.Angles(0, (1 - progress) ^ 2 * 2.6, 0)
+			pedestal:PivotTo(home * CFrame.new(0, (height + 0.5) * (up - 1), 0) * turn)
 		end
 	end)
+	if pedestal.Parent then
+		pedestal:PivotTo(home)
+	end
+end
+
+-- Un colpo fa saltare i propri reperti, a onda.
+function Effects.ripple(position: Vector3)
+	local now = os.clock()
+	for _, hopper in hoppers do
+		if hopper.mine then
+			hopper.phase = -(now + 0.05 + (hopper.home.Position - position).Magnitude / 60)
+		end
+	end
 end
 
 local function watch(folder: Instance, added: (Instance) -> ())
@@ -822,16 +846,6 @@ function Effects.plotOf(userId: number): Instance?
 		end
 	end
 	return nil
-end
-
--- Festa attorno al proprio personaggio, dopo un acquisto.
-function Effects.celebrate(color: Color3)
-	local character = player.Character
-	if character then
-		local position = character:GetPivot().Position
-		Effects.party(position + Vector3.new(0, 3, 0), 0.5)
-		Effects.shockwave(CFrame.new(position - Vector3.new(0, 2.6, 0)), color, 12, 0.6)
-	end
 end
 
 -- Durante un evento cielo, squarcio e aria prendono il suo colore, e gli anelli accelerano.

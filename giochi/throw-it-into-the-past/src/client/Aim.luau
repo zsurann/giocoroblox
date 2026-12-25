@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local Cinematic = require(script.Parent.Cinematic)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Flair = require(script.Parent.Flair)
+local Lens = require(script.Parent.Lens)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -70,6 +72,21 @@ local function pose(character: Model, angles: () -> (number?, number?))
 	end)
 end
 
+-- Il posto di chi lancia: in piedi sulla propria pedana, rivolto verso `target`.
+function Aim.stand(character: Model, body: BasePart, target: Vector3): CFrame
+	local position = body.Position
+	local plot = Effects.plotOf(player.UserId)
+	local pad = plot and plot:FindFirstChild("LaunchDisc") :: BasePart?
+	if pad then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local height = body.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
+		position = pad.Position + Vector3.new(0, 0.5 + height, 0)
+	end
+	return CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z))
+end
+
+Aim.pose = pose
+
 function Aim.enter(objectId: string, future: boolean)
 	local camera = workspace.CurrentCamera
 	local character = player.Character
@@ -79,15 +96,8 @@ function Aim.enter(objectId: string, future: boolean)
 	end
 	local target = Effects.target(if future then #Config.eras else 1).Position
 	aimedAt = target
-	local position = body.Position
-	local plot = Effects.plotOf(player.UserId)
-	local pad = plot and plot:FindFirstChild("LaunchDisc") :: BasePart?
-	if pad then
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		local height = body.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-		position = pad.Position + Vector3.new(0, 0.5 + height, 0)
-	end
-	local facing = CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z))
+	local facing = Aim.stand(character, body, target)
+	local position = facing.Position
 	body.Anchored = true
 	body.CFrame = facing
 	root = body
@@ -144,7 +154,11 @@ function Aim.enter(objectId: string, future: boolean)
 			local sway = CFrame.Angles(math.sin(time * 1.3) * 0.004, math.sin(time * 0.9) * 0.006, 0)
 			local arrived = Cinematic.smooth(time / 0.45)
 			Effects.shake = math.max(Effects.shake, charge * 0.45)
-			Cinematic.shoot(first:Lerp(shot * sway, arrived):Lerp(close, pull), 70 + (FOV - 70) * arrived - 14 * pull)
+			Cinematic.shoot(
+				first:Lerp(shot * sway, arrived):Lerp(close, pull),
+				70 + (FOV - 70) * arrived - 14 * pull,
+				if chargedAt then hands else nil -- mirando si vede tutto nitido; caricando il fuoco va sull'oggetto
+			)
 			-- oggetto: galleggia; caricandosi arretra, trema e gira sempre più forte
 			local float = Vector3.new(0, math.sin(time * 4) * 0.3 * (1 - pull) - pull * 0.8, 0) - ahead * pull * 2.4
 			local tremble = Vector3.new(math.noise(now * 30, 0), math.noise(0, now * 30), 0) * charge * 0.7
@@ -189,6 +203,17 @@ function Aim.charge(perfect: boolean)
 	Sound.play("click", if perfect then 1.9 else 1.2)
 	Sound.play("riser", 2.6 / Config.show.windup / 2, 0.7)
 	Sound.buzz("tap")
+	local color = Color3.fromHex(Config.eras[math.max(shownEra, 1)].color)
+	Lens.look("dusk", color, 0.25) -- il mondo si spegne attorno a lui
+	Overlay.bars(true, true)
+	if root then
+		Flair.gather(
+			root.Position - Vector3.new(0, 2.4, 0),
+			hands,
+			if perfect then Color3.fromHex("FFC629") else color,
+			Config.show.windup
+		)
+	end
 	if perfect then
 		Sound.play("sparkle", 1.2)
 	end

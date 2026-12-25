@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local Config = require(rs.Shared.Config)
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
+Config.eventTiming.seconds = 0 -- nessun evento, a qualunque ora parta la prova
 require("./ready") -- prima di ascoltare State: il primo messaggio spetta al gioco
 for _, player in { a, b } do
 	headless.client(player, "game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)")

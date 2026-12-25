@@ -98,7 +98,7 @@ save.cash, save.rebirths, save.golden = 1e9, 2, 3
 Rules.repair(save)
 save.lifetime.throws = 900
 Net.State:FireClient(a, save, 1)
-task.wait(0.3)
+task.wait(6.5) -- due rinascite in più: prima passa la loro scena
 
 for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Reach", [Key.DPadUp] = "Missions" } do
 	hit(key)

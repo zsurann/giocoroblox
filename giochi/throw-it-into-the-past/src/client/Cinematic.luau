@@ -2,13 +2,13 @@
 -- Lo spettacolo di un lancio, visto solo da chi lancia: volo, viaggio nel tempo (Trip), rivelazione (Reveals), caduta nel museo.
 -- Il palco si costruisce una volta sola, lontano dalla mappa.
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Lens = require(script.Parent.Lens)
 local Museum = require(script.Parent.Museum)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
@@ -23,6 +23,158 @@ local WHITE = Color3.new(1, 1, 1)
 local STAGE = CFrame.new(0, 4000, 2000)
 local RAYS = 12
 local FOV = 70
+local BLACK = 0.32 -- secondi di buio prima del colpo di scena, per i reperti rari
+local EXIT = 0.34 -- secondi: il reperto lascia il palco alla fine della rivelazione
+local FALL = 0.42 -- quanto dura la sua caduta nel museo (Effects.slam)
+
+local TURN = math.pi * 2
+
+-- Più è raro il reperto, più pezzi gli danzano attorno, fatti della materia da cui è appena uscito: ogni rivelazione ha la sua danza.
+-- `move` riceve il pezzo (da 0 a 1 lungo il giro), i secondi dal colpo, il raggio e l'altezza del reperto.
+type Dance = {
+	mesh: string,
+	size: number,
+	colors: { string }?, -- senza, i colori della rarità
+	move: (at: number, time: number, radius: number, height: number) -> CFrame,
+}
+local function ring(angle: number, radius: number, y: number): CFrame
+	return CFrame.new(math.cos(angle) * radius, y, math.sin(angle) * radius)
+end
+local DANCES: { [string]: Dance } = {
+	sand = {
+		mesh = "chunk",
+		size = 0.5,
+		colors = { "F2C879", "FFE3A8" },
+		move = function(at, time, radius, height)
+			local up = (at + time * 0.3) % 1 -- un mulinello che sale
+			return ring(at * TURN * 3 + time * 3.2, radius * (0.75 + 0.5 * up), up * height * 1.15)
+				* CFrame.Angles(time * 4, at * 9, 0)
+		end,
+	},
+	honey = {
+		mesh = "drop",
+		size = 0.09,
+		colors = { "FFB83D", "FF9A1E" },
+		move = function(at, time, radius, height)
+			local fall = (at * 3.7 + time * 0.22) % 1 -- gocce lente, sospese
+			return ring(at * TURN + time * 0.5, radius, height * (1.05 - 0.9 * fall ^ 2))
+		end,
+	},
+	geode = {
+		mesh = "shard",
+		size = 0.75,
+		move = function(at, time, radius, height)
+			local angle = at * TURN + time * 0.7 -- una corona di cristalli puntata in fuori
+			return ring(angle, radius * (1 + 0.08 * math.sin(time * 5 + at * 20)), height * 0.5)
+				* CFrame.Angles(0, -angle, -math.pi / 2)
+		end,
+	},
+	kaleido = {
+		mesh = "kite",
+		size = 0.5,
+		colors = { "36DCFF", "FF5AB4", "FFD24A" },
+		move = function(at, time, radius, height)
+			local open = 1 + 0.22 * math.sin(time * 2.4) -- un fiore che si apre e si chiude dietro
+			return CFrame.new(0, height * 0.5, -2)
+				* CFrame.Angles(0, 0, at * TURN + time * 0.8)
+				* CFrame.new(0, (radius + 1) * open, 0)
+				* CFrame.Angles(0, time * 2, 0)
+		end,
+	},
+	hole = {
+		mesh = "spark",
+		size = 0.5,
+		colors = { "C79BFF", "7FD8FF", "FFF0C8" },
+		move = function(at, time, radius, height)
+			local angle = at * TURN + time * (2.2 + at) -- il disco di una galassia, inclinato
+			return CFrame.new(0, height * 0.5, 0)
+				* CFrame.Angles(0.45, 0, 0.3)
+				* ring(angle, radius * (0.9 + at * 0.7), 0)
+		end,
+	},
+	constellation = {
+		mesh = "star",
+		size = 0.34,
+		colors = { "FFFFFF", "BFD9FF" },
+		move = function(at, time, radius, height)
+			local angle = at * TURN + time * 0.35 -- stelle quasi ferme, a gradini
+			return ring(
+				angle,
+				radius * 1.15,
+				height * (0.2 + 0.75 * (at * 5 % 1)) + 0.25 * math.sin(time * 2 + at * 30)
+			) * CFrame.Angles(0, -angle, time)
+		end,
+	},
+	shatter = {
+		mesh = "shard",
+		size = 0.6,
+		colors = { "FFFFFF", "FF8AC8", "8FF5FF" },
+		move = function(at, time, radius, height)
+			local angle = at * TURN * 2 + time * 0.25 -- schegge sospese, il tempo per loro è fermo
+			return ring(angle, radius * (1 + at * 0.6), height * (at * 7 % 1))
+				* CFrame.Angles(at * 20 + time * 0.6, at * 13, time * 0.4)
+		end,
+	},
+	midnight = {
+		mesh = "spark",
+		size = 0.55,
+		colors = { "FFD86B", "C38BFF" },
+		move = function(at, time, radius, height)
+			local step = math.floor(time * 2) + math.min(time * 2 % 1 * 4, 1) -- scattano come i secondi
+			local angle = at * TURN + step * TURN / 12
+			return CFrame.new(0, height * 0.5, -1.5)
+				* CFrame.new(math.sin(angle) * (radius + 0.8), math.cos(angle) * (radius + 0.8), 0)
+		end,
+	},
+	phoenix = {
+		mesh = "feather",
+		size = 0.35,
+		colors = { "FF7A2E", "FFC64A" },
+		move = function(at, time, radius, height)
+			local fall = (at + time * 0.2) % 1 -- piume che scendono dondolando
+			local angle = at * TURN * 2 + math.sin(time * 1.6 + at * 9) * 0.7
+			return ring(angle, radius * 1.1, height * (1.25 - 1.2 * fall))
+				* CFrame.Angles(math.sin(time * 2 + at * 8) * 0.7, angle, 0.5)
+		end,
+	},
+	origami = {
+		mesh = "kite",
+		size = 0.4,
+		colors = { "FFF6E3", "F2563C", "FFC64A" },
+		move = function(at, time, radius, height)
+			local angle = at * TURN + time * 1.1 -- foglietti che planano in tondo
+			return ring(angle, radius * 1.15, height * (0.55 + 0.35 * math.sin(time * 1.5 + at * 12)))
+				* CFrame.Angles(math.pi / 2 + 0.4 * math.sin(time * 4 + at * 7), -angle, 0)
+		end,
+	},
+	tide = {
+		mesh = "drop",
+		size = 0.07,
+		colors = { "8FE9FF", "E8FCFF" },
+		move = function(at, time, radius, height)
+			local up = (at * 2.6 + time * 0.35) % 1 -- bolle che salgono
+			return ring(at * TURN * 2 + math.sin(time * 2 + at * 9) * 0.3, radius, height * 1.2 * up)
+		end,
+	},
+	cuckoo = {
+		mesh = "star",
+		size = 0.36,
+		colors = { "FFD86B", "FFF6E3" },
+		move = function(at, time, radius, height)
+			local beat = math.abs(math.sin(time * 4 + (if at * 100 % 2 < 1 then 0 else math.pi / 2))) -- saltellano a tempo
+			return ring(at * TURN + time * 1.2, radius, 0.4 + beat * height * 0.35)
+		end,
+	},
+}
+local ORBIT: Dance = {
+	mesh = "star",
+	size = 0.36,
+	move = function(at, time, radius, height)
+		local angle = at * TURN + time * 2.4
+		return ring(angle, radius, height * (0.5 + 0.22 * math.sin(angle * 2 + at * 9)))
+			* CFrame.Angles(0, time * 4 + at * 9, 0)
+	end,
+}
 
 local Cinematic = {}
 
@@ -82,13 +234,9 @@ task.spawn(function()
 	Trip.build()
 end)
 
-local calm = GuiService.ReducedMotionEnabled
-GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
-	calm = GuiService.ReducedMotionEnabled
-end)
-
 local lastShot = os.clock()
-function Cinematic.shoot(frame: CFrame, fov: number)
+-- L'unico modo di muovere la camera in una scena. `focus` è il soggetto: ciò che sta lontano da lui sfuma.
+function Cinematic.shoot(frame: CFrame, fov: number, focus: Vector3?)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -96,11 +244,11 @@ function Cinematic.shoot(frame: CFrame, fov: number)
 	local now = os.clock()
 	Effects.shake *= math.exp(-6 * math.min(now - lastShot, 0.1))
 	lastShot = now
-	local shake = if calm then 0 else Effects.shake
+	local shake = if Lens.calm then 0 else Effects.shake
 	local wobble = CFrame.new(math.noise(now * 22, 0) * shake * 2, math.noise(0, now * 22) * shake * 2, 0)
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = frame * wobble * CFrame.Angles(0, 0, math.noise(now * 18, 9) * shake * 0.06)
-	camera.FieldOfView = if calm then FOV else fov
+	camera.CFrame = Lens.shot(frame, focus) * wobble * CFrame.Angles(0, 0, math.noise(now * 18, 9) * shake * 0.06)
+	camera.FieldOfView = if Lens.calm then FOV else fov
 end
 
 function Cinematic.smooth(value: number): number
@@ -117,6 +265,7 @@ function Cinematic.restore(frame: CFrame)
 		camera.CameraType = Enum.CameraType.Custom
 		camera.FieldOfView = FOV
 	end
+	Lens.rest()
 end
 
 -- La camera parte accanto alle mani, si lancia dietro l'oggetto, gli gira attorno mentre il tempo rallenta
@@ -125,20 +274,24 @@ local function flight(throw: Net.Throw, start: CFrame)
 	local color = Color3.fromHex(Config.eras[throw.era].color)
 	Sound.play("zoom", 1.1)
 	Overlay.bars(true)
+	Lens.look("travel", color, 0.3)
+	Lens.pulse(8)
 	Effects.tintRift(color, 7, Rules.isAhead(throw.era))
 	local slowed, dived = false, false
+	local around = if throw.full then 1.4 else 0.85 -- una scoperta merita il giro di profilo, con il Portale sullo sfondo
 	Effects.fly(throw, function(position, direction, progress)
-		local slow = smooth((progress - 0.38) / 0.22) * (1 - smooth((progress - 0.74) / 0.12))
+		local slow = smooth((progress - 0.34) / 0.24) * (1 - smooth((progress - 0.74) / 0.13))
 		local dive = smooth((progress - 0.76) / 0.24)
 		local heading = CFrame.lookAt(position, position + direction)
-		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - 0.85 * slow, 0)
-		local eye = (heading * orbit * CFrame.new(0, 3.5 - 1.5 * slow, 15 - 3 * slow + 6 * dive)).Position
+		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - around * slow, 0)
+		local eye = (heading * orbit * CFrame.new(0, 3.5 - 2.5 * slow, 15 - 3 * slow + 6 * dive)).Position
 		local look = position:Lerp(Effects.target(throw.era).Position, 0.25 - 0.15 * slow + 0.4 * dive)
 		local roll = CFrame.Angles(0, 0, 0.22 * slow - 0.5 * dive)
 		local chase = CFrame.lookAt(eye, look) * roll
 		shoot(
-			start:Lerp(chase, smooth(progress / 0.2)),
-			48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive
+			start:Lerp(chase, smooth((progress - 0.03) / 0.2)),
+			48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive,
+			if slow > 0.3 then position else nil
 		)
 		Overlay.lines((1 - slow) * 0.8 + dive * 0.2)
 		if slow > 0.5 and not slowed then
@@ -155,6 +308,22 @@ local function flight(throw: Net.Throw, start: CFrame)
 	Sound.buzz("hit")
 end
 
+-- Il tempo del montaggio: corre, trattiene il fiato poco prima del colpo, e subito dopo si ferma un istante sull'impatto.
+-- Le durate vere non cambiano: `open` resta `open`, e il fermo immagine ruba STILL secondi alla coda.
+local STILL = 0.14
+local function montage(time: number, open: number): number
+	local at = time / open
+	if at < 0.7 then
+		return time * 1.14
+	elseif at < 0.92 then
+		return open * (0.798 + (at - 0.7) * 0.5)
+	elseif at < 1 then
+		return open * (0.908 + (at - 0.92) * 1.15)
+	end
+	local after = time - open
+	return open + (if after < 0.12 then after elseif after < 0.28 then 0.12 + (after - 0.12) * 0.125 else after - STILL)
+end
+
 -- Il palco: la rivelazione della sua rarità (Reveals), il colpo di scena, poi il reperto che gira nella festa.
 local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onReveal: () -> ())
 	local era = Config.eras[throw.era]
@@ -162,10 +331,11 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 	local rank = math.max(throw.size, throw.mark)
 	local eraColor, rareColor = Color3.fromHex(era.color), Color3.fromHex(Rules.color(throw.size, throw.mark))
 	local bright = if rank > 1 then rareColor else eraColor
+	local gloom = if throw.full then 0.35 else 0 -- fino al colpo di scena il palco è in penombra
 	local function paint(back: Color3, front: Color3)
-		backdrop.Color = glow(back)
+		backdrop.Color = glow(back:Lerp(Color3.new(), gloom))
 		for _, ray in rays do
-			ray.Color = glow(front)
+			ray.Color = glow(front:Lerp(Color3.new(), gloom))
 		end
 	end
 
@@ -215,6 +385,23 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 	root.Parent = scenery
 	scene.plinth(true)
 	local step = Reveals[reveal](scene)
+	if throw.full then -- colori spenti e quadro stretto finché non si apre
+		Lens.look("hush", bright, 0.35)
+		Overlay.bars(true, true)
+		Overlay.focus(true)
+		scene.cue(show.reveal - STILL - EXIT * 0.65, function()
+			Sound.play("swing", 1.3)
+			Sound.play("zoom", 1.7, 0.6)
+			Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), bright, 16, 0.4)
+		end)
+	end
+
+	if rank >= 3 and throw.full and reveal ~= "eclipse" and reveal ~= "hole" then -- loro hanno già il proprio buio
+		scene.cue(show.open - BLACK, function()
+			Overlay.black(bright, BLACK)
+			Sound.play("swing", 0.6)
+		end)
+	end
 
 	-- Dopo il colpo di scena la taglia sale un gradino alla volta, e a ogni gradino il reperto cresce.
 	local grown, grownAt = 1, -math.huge
@@ -237,16 +424,24 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 		end
 	end
 
-	local moons: { BasePart } = {} -- più è raro, più stelline gli girano attorno
+	local dance = DANCES[reveal] or ORBIT
+	local moons: { BasePart } = {}
 	local revealed, again = false, 0
 	local last = scene.view
 	local shownSize = grown
 	local portrait = 1
 	local function open()
 		revealed = true
+		gloom = 0
+		Overlay.dawn()
 		last = scene.view
 		paint(bright:Lerp(Color3.fromHex("110735"), 0.86), bright:Lerp(Color3.fromHex("1C0B4A"), 0.64))
 		Overlay.flash(WHITE, if throw.full then 0.45 else 0.25)
+		Overlay.streak(bright, 0.55)
+		Lens.look("burst", bright, 0.1)
+		Lens.pulse(if throw.full then 9 else 4)
+		Overlay.bars(true)
+		Overlay.focus(false)
 		Effects.shake = math.max(Effects.shake, 0.8 + rank * 0.4)
 		Effects.party(confettiSpot.Position, 0.7)
 		Effects.stars(confettiSpot.Position, bright, 1.6 + rank * 0.4)
@@ -257,16 +452,21 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 			Sound.play("sparkle")
 		end
 		for index = 1, (rank - 1) * 4 do
-			local star = build("star", STAGE, 0.36, nil, if index % 2 == 0 then WHITE else rareColor)
-			local moon = star:GetChildren()[1] :: BasePart
-			moon.Material, moon.Color = Enum.Material.Neon, glow(moon.Color)
+			local colors = dance.colors
+			local tint = if colors
+				then Color3.fromHex(colors[index % #colors + 1])
+				elseif index % 2 == 0 then WHITE
+				else rareColor
+			local moon = build(dance.mesh, STAGE, dance.size, nil, tint):GetChildren()[1] :: BasePart
+			moon.Material, moon.Color, moon.CastShadow = Enum.Material.Neon, glow(tint), false
 			moon.Parent = root
 			moons[index] = moon
 		end
 		onReveal()
 	end
 
-	Effects.animate(show.reveal, function(_, time)
+	Effects.animate(show.reveal, function(_, real)
+		local time = if throw.full then montage(real, show.open) else real
 		for index = #cues, 1, -1 do
 			local cue = cues[index]
 			if time >= cue.at then
@@ -281,6 +481,10 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 			portrait = math.max(1, 1.15 / math.max(camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1), 0.3))
 		end
 		local view = scene.view
+		-- l'uscita: si accuccia e schizza in alto. Nella scena dopo cade dal cielo sul suo piedistallo.
+		local exit = if throw.full then math.clamp((real - show.reveal) / EXIT + 1, 0, 1) else 0
+		local hop = if exit < 0.35 then -0.7 * smooth(exit / 0.35) else -0.7 + 46 * ((exit - 0.35) / 0.65) ^ 2
+		local kick, tense = 0, if throw.full then 1 - 0.09 * smooth(time / show.open) else 1
 		if time >= show.open then
 			if not revealed then
 				open()
@@ -292,6 +496,7 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 			local squash = if reveal == "giant" then 1 else 0.4 + 0.6 * pop
 			local bounce = 1 + 0.12 * math.exp(-6 * (os.clock() - grownAt))
 			local lift = if reveal == "giant" then 0 else math.sin(after * 3) * 0.2 + 0.35
+			lift += hop
 			local turn = if reveal == "giant"
 				then after * 0.2
 				else -2.4 * math.exp(-after * 2.6) + math.sin(after * 1.1) * 0.5
@@ -309,21 +514,21 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 				end
 			end
 			for index, moon in moons do
-				local angle = after * 2.4 + index / #moons * math.pi * 2
-				local radius = (math.max(extents.X, extents.Z) * 0.5 * shownSize + 3) * math.min(after * 3, 1)
-				local height = extents.Y * shownSize * 0.5 + math.sin(angle * 2 + index) * extents.Y * 0.22
+				local out = 1 - (1 - math.min(after * 2.5, 1)) ^ 3 -- schizzano fuori, poi danzano
+				local radius = (math.max(extents.X, extents.Z) * 0.5 * shownSize + 3) * out
 				moon.CFrame = STAGE
-					* CFrame.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
-					* CFrame.Angles(0, after * 4 + index, 0)
+					* CFrame.new(0, hop, 0)
+					* dance.move(index / #moons, after, radius, extents.Y * shownSize)
 			end
+			kick = if throw.full then math.exp(-3 * after) else 0
 			local settle = smooth(after / 0.9)
 			local size = shownSize * extents.Y
 			local wide = if reveal == "giant" then 11 else 0
 			local final = {
-				angle = math.sin(after * 0.7) * 0.12,
-				distance = 10.5 + size * 1.2 + wide,
+				angle = math.sin(after * 0.7) * 0.12 + 0.32 * kick,
+				distance = (10.5 + size * 1.2 + wide) * (1 - 0.03 * math.min(after, 2)),
 				height = 5.5 + after * 0.4 + wide * 0.45,
-				look = size * 0.46,
+				look = size * 0.46 + math.max(hop, 0) * 0.3,
 				fov = 42,
 			}
 			view = {
@@ -335,16 +540,17 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 			}
 		end
 		Alive.pose(entry, time)
-		local far = view.distance * portrait
+		-- effetto vertigine: al colpo di scena lo sfondo si spalanca dietro al reperto, che resta grande uguale
+		local fov = view.fov + 15 * kick
+		local far = view.distance * portrait * tense * Lens.dolly(view.fov, fov)
 		local eye = Vector3.new(math.sin(view.angle) * far, view.height, math.cos(view.angle) * far)
-		shoot(
-			CFrame.lookAt((STAGE * CFrame.new(eye)).Position, (STAGE * CFrame.new(0, view.look, 0)).Position),
-			view.fov
-		)
+		local subject = (STAGE * CFrame.new(0, view.look, 0)).Position
+		shoot(CFrame.lookAt((STAGE * CFrame.new(eye)).Position, subject), fov, subject)
 	end)
+	Overlay.focus(false)
 	root:Destroy()
 	scene.plinth(true)
-	Overlay.flash(bright:Lerp(WHITE, 0.5), 0.35)
+	Overlay.flash(bright:Lerp(WHITE, 0.5), 0.3, 0.6)
 end
 
 -- La camera aspetta davanti al piedistallo; la caduta la fa Effects quando il server mette il reperto.
@@ -355,12 +561,21 @@ local function landing(throw: Net.Throw, seconds: number, back: CFrame)
 	end
 	local target = home.Position + Vector3.new(0, 5, 0)
 	local deep = home.Position.Y < 0
-	Effects.animate(seconds, function(progress)
-		local around = CFrame.Angles(0, 0.35 - progress * 0.3, 0)
-		local eye = (home * around * CFrame.new(0, 10 + progress * 3, 27)).Position
+	Lens.look(nil, nil, 0.25)
+	local struck = false
+	Effects.animate(seconds, function(progress, time)
+		-- lo si aspetta con lo sguardo in alto, lo si segue giù, e all'impatto lo zoom si spalanca e torna
+		local above = (if deep then 8 else 48) * (1 - math.min(time / FALL, 1) ^ 2)
+		local fov = 62 + (if time > FALL then 18 * math.exp(-5 * (time - FALL)) else 0)
+		if time > FALL and not struck then
+			struck = true
+			Lens.pulse(6)
+		end
+		local around = CFrame.Angles(0, 0.55 - Cinematic.smooth(progress) * 0.5, 0)
+		local eye = (home * around * CFrame.new(0, 8 + progress * 5, 27 * Lens.dolly(62, fov))).Position
 		-- da un piano sotto terra si torna con uno stacco: la camera passerebbe nella roccia
 		local leave = if deep then 0 else smooth((progress - 0.75) / 0.25)
-		shoot(CFrame.lookAt(eye, target):Lerp(back, leave), 62)
+		shoot(CFrame.lookAt(eye, target + Vector3.new(0, above, 0)):Lerp(back, leave), fov, target)
 	end)
 	if deep then
 		Overlay.flash(WHITE, 0.4, 0.8)
@@ -377,7 +592,7 @@ export type Script = {
 -- `back` è dove torna la camera alla fine.
 function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	local key = Rules.key(throw.object, Config.eras[throw.era].id)
-	local seconds = Rules.show(throw.era, throw.full).tunnel
+	local trip = Rules.show(throw.era, throw.full)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -387,7 +602,7 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	local home = back or start
 	local ok, problem = pcall(function()
 		flight(throw, start)
-		Trip.run(throw, seconds, shoot, on.onTravel)
+		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel)
 		-- solo adesso il reperto è deciso: le sfere prese in viaggio possono averlo migliorato
 		local reveal = Rules.reveal(key, throw.size, throw.mark, throw.full)
 		local show = Rules.show(throw.era, throw.full, reveal)
@@ -401,6 +616,8 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	Effects.awaiting = nil
 	Overlay.lines(0)
 	Overlay.bars(false)
+	Overlay.focus(false)
+	Overlay.dawn()
 	Cinematic.restore(home) -- qualunque cosa succeda
 	if not ok then
 		warn(problem)

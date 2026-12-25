@@ -13,8 +13,10 @@ require(script.Night)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
+local Flair = require(script.Flair)
 local Hud = require(script.Hud)
 local Lift = require(script.Lift)
+local Moments = require(script.Moments)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pad = require(script.Pad)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -189,6 +191,17 @@ local function away(on: boolean)
 	busy(on)
 end
 Visit.onBusy, Train.onBusy = away, away
+Moments.onBusy = busy
+function Hud.onMoment(name: string, text: string)
+	task.defer(function() -- dopo che la schermata normale è tornata
+		if revealing or waiting or Hud.aiming then -- già in un'altra scena: basta una festa
+			Sound.play("jackpot")
+			Flair.collected(Ui.GOLD)
+		else
+			Moments.play(name, text)
+		end
+	end)
+end
 
 -- Finché c'è la schermata di caricamento (src/first) il gioco aspetta dietro; poi l'interfaccia entra dai bordi.
 if not player:GetAttribute("Loaded") then
@@ -196,6 +209,9 @@ if not player:GetAttribute("Loaded") then
 	player:GetAttributeChangedSignal("Loaded"):Once(function()
 		Sound.play("zoom", 0.8, 0.7)
 		busy(false)
+		Moments.opening(function() -- finché il giocatore non fa altro
+			return not revealing and not Hud.aiming and not Ui.isPanelOpen()
+		end)
 	end)
 end
 
