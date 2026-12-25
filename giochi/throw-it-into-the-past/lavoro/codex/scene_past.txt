@@ -1,0 +1,19 @@
+# Scene giganti delle epoche per "Throw It Into The Past" (Roblox)
+
+Attorno alla piazza del gioco, su isole lontane, ogni epoca ha una scena monumentale (`art/scenery.mjs`, voci `era_grandpa` ... `era_space`). La stessa scena sorge ai lati del viaggio nel tempo, vista passando di corsa. Servono quelle delle epoche nuove.
+
+## Compito
+File nuovo `art/worlds.mjs` che esporta `export const worlds = { era_viking: ['', g => {...}], era_samurai: ['', g => {...}], era_atlantis: ['', g => {...}] }`.
+- **era_viking**: villaggio nel fiordo: casa lunga col tetto a scafo rovesciato e teste di drago, drakkar con vela a strisce tirato in secco sul molo, rupe con cascata, pietre runiche accese, bracieri, pini innevati, aurora (nastri accesi in alto). Tinte: legno caldo, rosso, turchese fiordo, neve, oro, menta accesa.
+- **era_samurai**: castello-pagoda a più tetti ricurvi su basamento di pietra, torii rosso, ponticello ad arco su laghetto con carpe, ciliegio enorme in fiore, lanterne di carta accese, onda stilizzata, monte innevato sullo sfondo. Tinte: rosso lacca, rosa ciliegio, nero lucido, oro, giada. Niente simboli religiosi reali.
+- **era_atlantis**: città sommersa: tempio a cupola di marmo turchese con colonne, statua di re col tridente, conchiglia gigante con perla accesa, coralli, meduse luminose, bolle, delfino o cavalluccio, alghe. Tinte: acquamarina, corallo, madreperla, oro chiaro. Diversa da `era_pirate`.
+
+## Misure
+Esattamente quelle delle scene esistenti: leggi `era_castle`, `era_pirate` ed `era_ice` in scenery.mjs e il loro `mound`; base circa 58 x 35 unità, alta 30-55, y = 0 terra, +z guarda chi osserva. Si vede da 100-500 stud: sagoma fortissima, masse grandi, pochi dettagli minuscoli. Bella anche di tre quarti da entrambi i lati.
+- Massimo 14 mesh per scena (una mesh = tinta + gruppo che si muove), 12.000-20.000 triangoli in tutto, nessuna mesh oltre 19.000. Almeno 2 movimenti (`move`).
+- Le funzioni locali di scenery.mjs che ti servono (mound, crag, gable, lit...) copiale nel tuo file. Importa solo da ./kit.mjs e three. Non toccare altri file. Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `worlds:worlds:3`, aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/worlds.png` con lo strumento immagini. Confronta con `scenery:scenery:4`. Almeno due giri di revisione severa per scena, uno di tre quarti e da dietro. Mai scuro su scuro; niente pezzi che fluttuano o facce coincidenti.
+Mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{const s=(await import('./worlds.mjs')).worlds;for(const [e,[n,d]] of Object.entries(s)){const p=b.pieces(d,1);console.log(e,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri')}})"`
+Alla fine togli gli export di prova e lascia `sheets/worlds.png` aggiornato. Risposta finale in massimo 6 righe.

@@ -13,6 +13,8 @@ local Ui = require(script.Parent.Ui)
 
 local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 local format = EconomyMath.formatNumber
+local STRIP = 0.862 -- larghezza della striscia delle epoche
+local TABS = 7.5 -- epoche in vista: la mezza che spunta dice che si scorre
 local TOTAL = #Config.objects * #Config.eras
 local COLUMNS, ROWS = 4, 2 -- caselle in vista
 
@@ -60,6 +62,16 @@ local function drawCards(row: Frame, luck: number)
 	end
 end
 
+local function bestPal(): number
+	local best = 0
+	for _, pal in Config.pals do
+		if pal.kind == "luck" then
+			best = math.max(best, Rules.palWorth(pal, Config.palLevels))
+		end
+	end
+	return best
+end
+
 local function drawOdds(page: Frame)
 	-- cosa moltiplica la fortuna, in fila: il prodotto è l'ultimo
 	local orbs = Rules.orbLuck(#Config.eras)
@@ -69,20 +81,22 @@ local function drawOdds(page: Frame)
 		{ "Golden throw", Config.goldenLuck, Ui.ORANGE },
 		{ "Time storm", Config.events[1].luck, Ui.PINK },
 		{ "All time orbs", orbs, Ui.BLUE },
+		{ "Time tree", 1 + Config.treeLevels * Config.tree[1].step, Ui.PURPLE },
+		{ "Companion", 1 + bestPal(), Color3.fromHex("5B6CFF") },
 	}
-	local best = 1
+	local best, step = 1, 0.84 / #parts
 	for index, part in parts do
 		local words, luck, color = part[1] :: string, part[2] :: number, part[3] :: Color3
 		best *= luck
 		local chip: Frame = make("Frame", {
-			Position = UDim2.fromScale((index - 1) * 0.168, 0),
-			Size = UDim2.fromScale(0.155, 0.235),
+			Position = UDim2.fromScale((index - 1) * step, 0),
+			Size = UDim2.fromScale(step - 0.013, 0.235),
 			BackgroundColor3 = color:Lerp(Ui.DARK, 0.15),
 		}, page)
 		round(chip, 0.16, 2.5)
 		title(chip, 0.05, 0.06, 0.9, 0.52).Text = `x{luck}`
 		text(chip, 0.04, 0.6, 0.92, 0.32).Text = words
-		text(page, (index - 1) * 0.168 + 0.1545, 0.06, 0.014, 0.12).Text = if index < #parts then "×" else "="
+		text(page, index * step - 0.0135, 0.06, 0.014, 0.12).Text = if index < #parts then "×" else "="
 	end
 	local total = title(page, 0.842, 0, 0.158, 0.14)
 	total.Text, total.TextColor3 = `x{format(best)}`, Ui.GOLD
@@ -133,10 +147,24 @@ function Book.open(save: Rules.Save, multiplier: number)
 		Position = UDim2.fromScale(0.018, 0.345),
 		Size = UDim2.fromScale(0.964, 0.625),
 	}, panel)
+	-- le epoche sono più di quante ne stiano in fila: la striscia scorre, le ODDS restano sempre in vista
+	local strip = Ui.shelf(panel, UDim2.fromScale(0.014, 0.15), UDim2.fromScale(STRIP, 0.19), 1)
+	strip.ScrollingDirection = Enum.ScrollingDirection.X
+	strip.CanvasSize = UDim2.fromScale(STRIP * math.max(1, #Config.eras / TABS), 0) -- in parti della finestra, non della striscia
+	strip.ScrollBarThickness = 4
 	local tabs: { TextButton } = {}
 	local turn: (() -> ())?
 
 	local shown = 1
+	local function center(seconds: number) -- l'epoca scelta sta al centro della striscia
+		local window = strip.AbsoluteWindowSize.X
+		local canvas = window * math.max(1, #Config.eras / TABS)
+		if shown <= #Config.eras then
+			local at = math.clamp((shown - 0.5) / #Config.eras * canvas - window / 2, 0, canvas - window)
+			Ui.tween(strip, seconds, Enum.EasingStyle.Quad, { CanvasPosition = Vector2.new(at, 0) })
+		end
+	end
+	task.delay(0.4, center, 0.1) -- finita l'animazione di apertura: prima le misure sono più piccole
 	local function show(tab: number)
 		shown = tab
 		page:ClearAllChildren()
@@ -148,6 +176,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 			button.ZIndex = if on then 2 else 1
 			button.SelectionOrder = if on then -1 else 0
 		end
+		center(0.25)
 		local info = Config.eras[tab]
 		if not info then
 			drawOdds(page)
@@ -274,10 +303,12 @@ function Book.open(save: Rules.Save, multiplier: number)
 		local info = Config.eras[tab]
 		local known = info ~= nil and tab - 1 < reach
 		local button = Ui.button(
-			panel,
+			if info then strip else panel,
 			`Tab{tab}`,
-			UDim2.fromScale(0.018 + (tab - 1) * 0.1075, 0.17),
-			UDim2.fromScale(0.104, 0.155),
+			if info
+				then UDim2.fromScale((tab - 1 + 0.04) / math.max(#Config.eras, TABS), 0.1)
+				else UDim2.fromScale(0.882, 0.17),
+			if info then UDim2.fromScale(0.94 / math.max(#Config.eras, TABS), 0.8) else UDim2.fromScale(0.1, 0.155),
 			if not info then Ui.PURPLE elseif known then Color3.fromHex(info.color) else Ui.GREY
 		)
 		tabs[tab] = button

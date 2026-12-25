@@ -221,6 +221,114 @@ local function titles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	end
 end
 
+-- Gli stili, tipo per tipo: i colori veri fanno da anteprima, quelli chiusi dicono che cosa manca.
+local KINDS = { portal = "PORTAL", trail = "TRAIL", party = "PARTY" }
+local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
+	local COLUMNS, CELL, HEAD = 4, 0.42, 0.17 -- altezze in pagine
+	local tall = 0
+	for _, kind in Config.styleKinds do
+		tall += HEAD + math.ceil(#Config.styles[kind] / COLUMNS) * CELL
+	end
+	local shelf = Ui.shelf(page, scale(0.012, 0), scale(0.976, 1), tall)
+	local draws: { (Rules.Save) -> () } = {}
+	local top = 0
+	for _, kind in Config.styleKinds do
+		local head = Ui.title(shelf, 0.02, (top + 0.02) / tall, 0.5, (HEAD - 0.04) / tall)
+		head.Text, head.TextColor3 = KINDS[kind], Ui.GOLD
+		head.TextXAlignment = Enum.TextXAlignment.Left
+		top += HEAD
+		for index, item in Config.styles[kind] do
+			local x = 0.014 + (index - 1) % COLUMNS * 0.2435
+			local y = (top + (index - 1) // COLUMNS * CELL) / tall
+			local cell =
+				Ui.button(shelf, `Style_{kind}_{item.id}`, scale(x, y), scale(0.23, (CELL - 0.04) / tall), Ui.SLATE)
+			local swatch = Ui.make("Frame", {
+				Position = scale(0.06, 0.1),
+				Size = scale(0.88, 0.3),
+				BackgroundColor3 = Ui.WHITE,
+			}, cell)
+			Ui.round(swatch, 0.4, 2)
+			local keys = {}
+			for i, hex in item.colors do
+				keys[i] = ColorSequenceKeypoint.new((i - 1) / (#item.colors - 1), Color3.fromHex(hex))
+			end
+			Ui.make("UIGradient", { Color = ColorSequence.new(keys) }, swatch)
+			local name, sub = Ui.title(cell, 0.04, 0.44, 0.92, 0.27), Ui.text(cell, 0.04, 0.72, 0.92, 0.2)
+			name.Text = item.name
+			local need = if item.need then Config.byId[item.need] else nil
+			cell.Activated:Connect(function()
+				Net.Style:FireServer(kind, item.id)
+			end)
+			table.insert(draws, function(current)
+				local open, worn = Rules.styleOpen(current, item), current.style[kind] == item.id
+				cell.BackgroundColor3 = if worn then Ui.GREEN elseif open then Ui.PURPLE else Ui.SLATE
+				swatch.BackgroundTransparency = if open then 0 else 0.55
+				name.TextColor3 = if open then Ui.WHITE else Ui.GREY
+				sub.Text = if worn
+					then "✔ Equipped"
+					elseif open or not need then "Equip"
+					else `🔒 {need.name}: {format(math.min(Rules.progress(current, need), need.goal))}/{format(
+						need.goal
+					)}`
+			end)
+		end
+		top += math.ceil(#Config.styles[kind] / COLUMNS) * CELL
+	end
+	return function(current)
+		for _, draw in draws do
+			draw(current)
+		end
+	end
+end
+
+-- I compagni: chi è già arrivato si tocca per farsi seguire, gli altri dicono dove cercarli.
+local GIFTS = { cash = "+%.0f%% cash", luck = "+%.0f%% luck", gift = "+%.0f%% visitor gifts" }
+local function pals(page: Frame, save: Rules.Save): (Rules.Save) -> ()
+	local rows = math.ceil(#Config.pals / 4)
+	local shelf = Ui.shelf(page, scale(0.012, 0), scale(0.976, 1), rows / 2)
+	local draws: { (Rules.Save) -> () } = {}
+	for index, pal in Config.pals do
+		local owned = Rules.hasPal(save, pal)
+		local x, y = 0.014 + (index - 1) % 4 * 0.2435, ((index - 1) // 4 + 0.02) / rows
+		local cell = Ui.button(shelf, `Pal_{pal.id}`, scale(x, y), scale(0.23, 0.93 / rows), Ui.SLATE, 0.08)
+		if Meshes.models[`pal_{pal.id}`] then
+			Ui.icon(cell, `pal_{pal.id}`, 1, 0.52, not owned)
+		end
+		local name = Ui.title(cell, 0.04, 0.48, 0.92, 0.17)
+		name.Text, name.TextColor3 = if owned then pal.name else "???", if owned then Ui.WHITE else Ui.GREY
+		local gift = Ui.text(cell, 0.04, 0.655, 0.92, 0.13)
+		if not owned then
+			for _, info in Config.eras do
+				if info.id == pal.era then
+					gift.Text = `5 shards in {info.name}`
+				end
+			end
+			cell.Activated:Connect(function()
+				Sound.play("nope")
+			end)
+			continue
+		end
+		gift.TextColor3 = Ui.LIME
+		local bar = Ui.bar(cell, 0.06, 0.81, 0.88, 0.13, Ui.GOLD)
+		local worn = false
+		cell.Activated:Connect(function()
+			Net.Pal:FireServer(if worn then "" else pal.id)
+		end)
+		table.insert(draws, function(current)
+			worn = current.pal == pal.id
+			cell.BackgroundColor3 = if worn then Ui.GREEN else Ui.PURPLE
+			local level, share = Rules.palLevel(current.pals[pal.id] or 0)
+			gift.Text = string.format(GIFTS[pal.kind], Rules.palWorth(pal, level) * 100)
+			bar(share, if level == Config.palLevels then "MAX LEVEL" else `LEVEL {level}`)
+		end)
+	end
+	return function(current)
+		for _, draw in draws do
+			draw(current)
+		end
+	end
+end
+
 local function records(page: Frame, save: Rules.Save)
 	local index = 0
 	local function tile(icon: string, value: string, label: string)
@@ -254,13 +362,16 @@ end
 
 function Profile.open(save: Rules.Save): Frame
 	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_settings", "⚙️")
-	local pages = Profile.tabs(panel, { "Settings", "Titles", "Records" }, Ui.TEAL)
+	local pages = Profile.tabs(panel, { "Settings", "Pals", "Styles", "Titles", "Records" }, Ui.TEAL)
 	controls(pages[1], settings :: Rules.Settings)
-	local drawTitles = titles(pages[2], save)
+	local drawPals = pals(pages[2], save)
+	local drawStyles, drawTitles = styles(pages[3], save), titles(pages[4], save)
 	refresh = function(current)
+		drawPals(current)
+		drawStyles(current)
 		drawTitles(current)
-		pages[3]:ClearAllChildren()
-		records(pages[3], current)
+		pages[5]:ClearAllChildren()
+		records(pages[5], current)
 	end
 	refresh(save)
 	return pages[1]

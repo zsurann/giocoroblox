@@ -247,7 +247,7 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 		paint(bright:Lerp(Color3.fromHex("110735"), 0.86), bright:Lerp(Color3.fromHex("1C0B4A"), 0.64))
 		Overlay.flash(WHITE, if throw.full then 0.45 else 0.25)
 		Effects.shake = math.max(Effects.shake, 0.8 + rank * 0.4)
-		Effects.confetti(confettiSpot.Position, 0.7)
+		Effects.party(confettiSpot.Position, 0.7)
 		Effects.stars(confettiSpot.Position, bright, 1.6 + rank * 0.4)
 		Sound.play("boom", 1.2)
 		Sound.buzz("boom")

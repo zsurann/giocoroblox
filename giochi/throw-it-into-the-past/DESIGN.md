@@ -4,7 +4,7 @@
 
 **Ciclo di 30 secondi:** scegli un oggetto → tocchi THROW e resta in scena solo la mira → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, attraversa le epoche mentre prendo al volo le sfere del tempo → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
 
-**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 8 epoche = 128 scoperte. I posti vuoti sono sempre in vista.
+**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 9 epoche = 144 scoperte. I posti vuoti sono sempre in vista.
 
 **Obiettivo di sessione:** raggiungere l'epoca successiva (il tasto +REACH dice quanti livelli mancano), chiudere una serie d'epoca, finire le 3 missioni di oggi.
 
@@ -16,7 +16,8 @@
 
 ## Regole
 
-- Epoche: Grandpa 10-200 anni, Pirate 200-500, Castle 500-1.500, Pharaoh 1.500-10.000, Ice 10.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira. Oltre le 6 epoche il cursore rallenta in proporzione, così il PERFECT dura sempre almeno quanto a 6.
+- Epoche: Grandpa 10-200 anni, Pirate 200-500, Castle 500-1.000, Viking 1.000-1.500, Pharaoh 1.500-10.000, Ice 10.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira. Oltre le 6 epoche il cursore rallenta in proporzione, così il PERFECT dura sempre almeno quanto a 6. Oltre l'ottava il viaggio non si allunga: si corre di più.
+- Un'epoca nuova si può inserire ovunque in `Config.eras`: il salvataggio ricorda l'elenco che conosceva (`timeline`) e `Rules.repair` allunga la gittata di chi arrivava più in là, così nessuno perde un'epoca già raggiunta. Va rifatto il conto dei guadagni con `tests/pacing.luau`.
 - Ogni lancio è due sorteggi: la **taglia** (Normal x1, Big x2, Huge x5, Colossal x15) e il **segno del tempo**, cioè di cosa è fatto il reperto quando riemerge (Plain x1, Amber x2, Crystal x4, Cosmic x10, Paradox x30, Eclipse x100). Si combinano: un COLOSSAL PARADOX è 1 su 333.000, un ECLIPSE da solo 1 su 33.000.
 - "1 in N" è la rarità senza fortuna, uguale per tutti. Il record personale sta in classifica ("Rarest") e resta dopo la rinascita. Da 1 su 1.000 lo sa tutto il server.
 - Fortuna, sempre scritta mentre si mira. Si moltiplicano: PERFECT di fila (x2, x3... fino a x6; un errore azzera), epoca fortunata del giorno x3, lancio d'oro x10, TIME STORM x4. Più una cosa è rara, più la fortuna la aiuta (peso × fortuna ^ posizione).
@@ -37,6 +38,7 @@
 ## Rinascita
 
 - Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT +2 gittata a ogni nuovo inizio; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
 - Ritmo simulato in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi. Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
 
 ## Museo a piani
@@ -60,7 +62,7 @@
 
 ## Traguardi e profilo
 
-- QUESTS apre DAILY con le tre missioni di oggi. ACHIEVEMENTS raccoglie 34 traguardi permanenti senza scadenza. Contano lanci, PERFECT, serie migliore anche oltre il limite della fortuna, sfere prese, ricette diverse, epoche complete, rarità, singoli segni, copie fuse, capsule aperte, visitatori accontentati, scambi conclusi, rinascite e soldi guadagnati anche da spenti.
+- QUESTS apre DAILY con le tre missioni di oggi. ACHIEVEMENTS raccoglie 39 traguardi permanenti senza scadenza. Contano lanci, PERFECT, serie migliore anche oltre il limite della fortuna, sfere prese, ricette diverse, epoche complete, rarità, singoli segni, copie fuse, capsule aperte, visitatori accontentati, scambi conclusi, rinascite e soldi guadagnati anche da spenti.
 - Il bollino segnala i premi pronti. CLAIM ritira un premio alla volta, una volta sola. Ogni traguardo dà un lancio d’oro, l’ultimo di ogni serie anche un titolo. Il confronto in `tests/pacing.luau` ammette al massimo il 3% di anticipo medio per rinascita.
 - SETTINGS salva i due volumi a passi del 10%, la grafica leggera e le richieste di scambio. La grafica leggera riduce le particelle e nasconde ombre, arredi lontani, scie e visitatori degli altri musei. Chi disattiva le richieste può ancora proporre scambi.
 - TITLES permette di scegliere fra i titoli ottenuti con la rarità o i traguardi. AUTOMATIC segue il record di rarità. Il server controlla il titolo scelto e lo mostra a tutti.
@@ -79,6 +81,39 @@ Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il c
 - TIME STORM: fortuna x4.
 - ECHO: ogni lancio vale 2 copie.
 - SLOW TIME: il cursore va alla metà della velocità, quindi PERFECT è più facile.
+- TIME CRACK (G5): il cielo si spacca davanti al Portale e ogni lancio di chiunque lo ricuce di 1, un PERFECT di 2. Ne servono 12 per giocatore. Se si chiude in tempo, chi ha lanciato almeno una volta riceve 2 minuti di guadagno e 2 lanci d'oro; se no si spegne da sola, senza perdite. Il conto sta sul server (`workspace.Crack`, da 0 a 1), la scena in `src/client/Crack.luau`.
+
+## Stili (G6)
+
+22 stili solo estetici in SETTINGS > STYLES: 8 portali, 8 scie, 6 feste. Il primo di ogni tipo è di tutti, gli altri si aprono da soli appena raggiunto un traguardo già in gioco (`need` in `Config.styles`): niente Robux e niente caso. Il portale cambia colore solo per chi lo sceglie; la scia la vedono tutti (attributo `Trail` del giocatore); la festa scoppia sulle proprie rivelazioni, sugli atterraggi e sugli acquisti. Il server controlla ogni scelta (`Rules.wear`).
+
+## Notte al museo (W4)
+
+In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti, uguale per tutti (`Rules.night`). Il sole tramonta in 12 secondi, escono le lucciole e i reperti vicini saltano giù dai piedistalli e fanno il giro del posto a saltelli. Vanno tutti allo stesso passo, quindi non si scontrano; all'alba tornano su. Raggio: 80 stud su PC e console, 46 col tocco, 32 con la grafica leggera. Durante i viaggi resta giorno. Solo bellezza: guadagni e premi non cambiano. Sta in `src/client/Night.luau` e `Effects.walking`.
+
+## Epoche a piedi (W2)
+
+- Dal prompt ai piedi del Portale, o da FLOORS > TIME TRAVEL, si sceglie un'epoca: aperta se nel museo c'è almeno un suo reperto. Il personaggio sale a spirale nel Portale, vola di persona sul fiume del tempo attraverso tutte le epoche fino a quella scelta e cade dal cielo sull'isola.
+- Ogni isola (`Lands`, uguale per server e client): la scena gigante dell'epoca, otto statue dei suoi reperti (con il proprio segno; in ombra e con "???" quelli da scoprire), cinque abitanti che parlano e danno indizi, piante e angoli dell'epoca, cielo e aria nei suoi colori.
+- Cinque **schegge del tempo** per epoca: in cima alla scalata di pietre, sull'isolotto in fondo alla fila, sulla terrazza sotto il bordo, dietro una statua, sopra la molla. Ognuna vale 60 secondi di guadagno, la quinta 3 lanci d'oro. Restano per sempre, anche dopo la rinascita. Traguardi a 5, 25 e 45.
+- Il server accetta una scheggia solo se esiste, l'epoca è aperta e il personaggio è entro 30 stud. L'isola la costruisce ogni client per sé: gli altri giocatori nella stessa epoca si vedono.
+- Chi cade torna all'arrivo. HOME, B o il cancello riportano sulla propria pedana. Con meno movimento (accessibilità) la camera non trema, come nel resto del gioco.
+
+## Compagni del tempo (G3)
+
+- Chi trova le cinque schegge di un'epoca riceve per sempre la sua creatura. Otto: Tick-Tock (topolino, soldi), Captain Beak (pappagallo, regali dei visitatori), Pebble (draghetto, soldi), Rune (corvo, fortuna), Goldie (scarabeo, soldi), Snowball (mammut, regali), Chomp (dinosauro, fortuna), Nebula (balenottera di stelle, fortuna).
+- Uno alla volta segue il giocatore, sulla mappa e nelle epoche; si sceglie in SETTINGS > PALS. Tutti lo vedono.
+- Crescono fino al livello 10: un lancio è un passo, un PERFECT due, e il livello N ne chiede 15 x N (675 in tutto). A ogni livello il bonus sale, la creatura diventa più grande e fa festa. Dal livello 1 al 10: soldi da +5% a +30%, fortuna da +5% a +33%, regali da +25% a +140%. La fortuna è scritta nella pagina delle probabilità.
+
+## Treno del Tempo (W3)
+
+- Una ferrovia sospesa gira attorno alla mappa, tra i musei e le scene d'epoca giganti: 64 secondi a giro, 9 di fermata alla stazione tra il primo museo e il secondo. Tutti vedono lo stesso treno, perché segue l'orologio del server.
+- Si sale dalla stazione o da FLOORS > TIME TRAIN, in qualunque momento: ci si siede al primo posto libero (24), accanto agli amici. In alto compaiono nome e anni dell'epoca che si costeggia. HOP OFF o B per scendere alla stazione.
+- Solo divertimento e panorama: nessun premio, quindi nessun controllo sul server.
+
+## Giganti all'orizzonte (W5)
+
+- Due dinosauri dal collo lungo e due mammut, ognuno con il suo cucciolo, camminano dietro le scene d'epoca. In cielo nuotano una balena di stelle e la sua balenottera. Anche loro seguono l'orologio del server.
 
 ## Scambi
 
@@ -97,7 +132,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - Oggetti: loto di luce, clessidra, carillon, corona, faro, farfalla meccanica, mongolfiera, spada nella roccia, maschera, mondo sotto vetro, trenino a vapore, giostra delle lune, veliero in bottiglia, planetario, lampada magica, cucciolo di drago. Ognuno ha 8 reperti disegnati uno per uno (144 modelli, con pezzi che girano, battono le ali e galleggiano).
 - Portale del Tempo: tre anelli di marmo, oro e lune con un vortice dentro, su una scalinata con ingranaggi, obelischi e rocce sospese. Si gira sempre verso chi guarda; quando inghiotte un oggetto gli anelli rimbalzano e corrono.
 - Museo di marmo: colonne, uno stendardo per epoca, un piedistallo diverso per ogni segno del tempo (marmo, ambra, cristallo, cosmico, paradosso, eclissi). Cresce con le rinascite: 1 architravi, 2 stelle sulle colonne, 3 arco del sole, 4 e 5 rotonde di vetro.
-- Mondo: otto epoche giganti all'orizzonte, piazza con prato a scacchi, torri dell'orologio, fontane, bancarelle, alberi, lampioni e lucine. Dietro ogni pedana due tabelloni: classifica globale e reperti più rari del server (`src/client/Boards.luau`).
+- Mondo: nove epoche giganti all'orizzonte, piazza con prato a scacchi, torri dell'orologio, fontane, bancarelle, alberi, lampioni e lucine. Dietro ogni pedana due tabelloni: classifica globale e reperti più rari del server (`src/client/Boards.luau`).
 - Sopra la testa di ognuno il titolo scelto o quello del suo record, da TIME TOURIST a ECLIPSE KEEPER, e dietro un nastro che cambia con le rinascite (`src/client/Crowd.luau`). Il reperto che atterra spacca il pavimento.
 - La mira (`src/client/Aim.luau`) si apre solo con THROW: sparisce tutto il resto, il personaggio va sulla sua pedana con l'oggetto sopra la testa, la camera gli va alle spalle, traiettoria e squarcio prendono il colore dell'epoca puntata. Si lancia toccando ovunque, la X (o Q) torna indietro.
 - La barra (`src/client/TimeBar.luau`) è un quadrante d'oro con lampadine che si rincorrono: una vetrina per epoca con il righello degli anni, al centro il bersaglio PERFECT con il reperto da scoprire ("?") o già trovato, lancetta con gemma e scia, ticchettio più acuto per le epoche lontane, lucchetto col colore della prossima epoca. Stesse proporzioni su telefono, tablet e PC. Al tocco: anello, scintille, verdetto a tutto schermo.

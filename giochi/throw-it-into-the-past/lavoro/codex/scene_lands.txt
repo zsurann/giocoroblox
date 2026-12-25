@@ -1,0 +1,26 @@
+# Le terre delle epoche per "Throw It Into The Past" (Roblox)
+
+Novità del gioco: il giocatore entra nel portale a piedi ed esplora ogni epoca. Atterra su una grande isola volante: al centro la scena monumentale dell'epoca (già fatta), attorno statue giganti dei reperti, un sentiero, piattaforme sospese da scalare, cinque schegge del tempo nascoste. Servono i pezzi con cui l'isola si costruisce. La telecamera sta alle spalle del personaggio (alto 5 unità): qui i modelli si vedono DA VICINO, quindi forme pulite, bordi smussati, dettagli curati, niente facce coincidenti.
+
+## Compito
+File nuovo `art/lands.mjs` che esporta `export const lands = { nome: ['', g => {...}], ... }`. 1 unità = 1 stud, y = 0 è il piano su cui si cammina, +z il davanti.
+Pezzi comuni (il colore dell'epoca lo mette il gioco sulle parti con tinta `Era:RRGGBB`, come fanno banner e tree in props.mjs: usala per prato, stoffe, cristalli; il resto con tinte proprie):
+- `land_isle`: l'isola volante. Sopra un disco perfettamente piatto a y = 0, raggio 130 con bordo appena irregolare (128-132), fascia d'erba/terreno che cola sul bordo, sotto roccia a strati che si stringe a punta fino a y = -75, con cristalli accesi e qualche ingranaggio d'orologio dorato incastrato nella roccia. Il piano a y = 0 deve essere davvero piatto e pieno.
+- `land_step`: piattaforma sospesa, raggio 4,2, piano piatto a y = 0, sotto roccia corta (fino a y = -4) con un cristallo; bordo dorato sottile.
+- `land_islet`: isolotto sospeso, raggio 14, piano piatto a y = 0, roccia sotto fino a y = -16.
+- `land_ledge`: terrazza di roccia, raggio 12, piano piatto a y = 0, sotto mensola di roccia fino a y = -10.
+- `land_bounce`: pedana a molla che lancia in alto: grande fungo/tamburo morbido con molla dorata e freccia in su, raggio 4, alta 1,6 (il piano morbido in cima è un pezzo a parte che si muove con `move` bob leggero).
+- `land_gate`: portale di ritorno: arco rotondo d'orologio alto 14 con ore, lancette e spirale accesa dentro che gira (`move` spin), due gradini.
+- `shard`: scheggia del tempo, l'oggetto da raccogliere: cristallo sfaccettato acceso dentro due anelli d'orologio dorati che girano in versi opposti, grande 3 in tutto, centrata nell'origine. Deve far venire voglia di prenderla.
+Per ogni epoca `E` tra grandpa, pirate, castle, viking, samurai, pharaoh, atlantis, ice, dino, lava, space: due arredi, nello stile e con le tinte della sua scena (leggi `era_E` in scenery.mjs o worlds.mjs):
+- `grow_E`: la pianta dell'epoca, alta 11-14 (grandpa: albero con orologi e lampadine; pirate: palma con noci di cocco; castle: albero rosa a cuori; viking: pino innevato con corna e nastri; samurai: ciliegio bonsai gigante; pharaoh: palma dorata con foglie turchesi; atlantis: corallo-albero con anemoni accesi; ice: abete di cristallo; dino: felce/fungo gigante preistorico; lava: albero di ossidiana con foglie di fiamma; space: pianta aliena luminosa).
+- `nook_E`: un gruppetto da terra largo 7-10, alto 4-6, che racconta l'epoca (grandpa: poltrona, radio e valigie; pirate: forzieri e cannone; castle: scudi e barili con torta; viking: rune, scudi e braciere; samurai: lanterne, tamburo e katane da parata; pharaoh: vasi e gatto d'oro; atlantis: anfore, conchiglie e perla; ice: igloo piccolo con pinguino; dino: nido con uova che si schiudono; lava: pentolone di lava con creaturina; space: cassa spaziale, bandierina e alieno).
+
+## Misure
+- Massimo 5 mesh per pezzo (una mesh = tinta + gruppo che si muove), 9 per `land_isle` e `land_gate`. Triangoli: isle 6.000-12.000, gli altri 800-3.500. Nessuna mesh oltre 19.000. Movimenti solo in gate, shard, bounce e dove danno vita (massimo 1 per arredo).
+- Importa solo da ./kit.mjs e three; le funzioni utili di scenery.mjs/worlds.mjs copiale nel tuo file. Non toccare altri file. Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `lands:lands:6`, aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/lands.png` con lo strumento immagini. Almeno due giri di revisione severa, uno di tre quarti e da dietro. Mai scuro su scuro; niente pezzi che fluttuano senza motivo.
+Mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{const s=(await import('./lands.mjs')).lands;for(const [e,[n,d]] of Object.entries(s)){const p=b.pieces(d,1);console.log(e,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri')}})"`
+Alla fine togli gli export di prova e lascia `sheets/lands.png` aggiornato. Risposta finale in massimo 6 righe.

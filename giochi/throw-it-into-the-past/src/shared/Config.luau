@@ -37,16 +37,18 @@ Config.objects = {
 	{ id = "dragon", name = "Baby Dragon", price = 60000000000000000, income = 2400 },
 } :: { Object }
 
--- In ordine: dalla più recente alla più antica. from/to in anni fa.
+-- In ordine: dalla più recente alla più antica. from/to in anni fa. Se ne può aggiungere una in ogni punto: la gittata dei
+-- salvataggi vecchi si adatta da sola (Rules.repair). Da rifare: `reach.maxLevel` e il conto dei tempi (tests/pacing.luau).
 Config.eras = {
 	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F4A259" },
 	{ id = "pirate", name = "Pirate Age", from = 200, to = 500, income = 5, color = "2EC4B6" },
-	{ id = "castle", name = "Castle Age", from = 500, to = 1500, income = 22, color = "7B6CF6" },
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 100, color = "F2C14E" },
-	{ id = "ice", name = "Ice Age", from = 10000, to = 1e6, income = 450, color = "8FD8FF" },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 2000, color = "6BBF59" },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 10000, color = "FF5A36" },
-	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 50000, color = "E85DFF" },
+	{ id = "castle", name = "Castle Age", from = 500, to = 1000, income = 22, color = "7B6CF6" },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 100, color = "D6455A" },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 450, color = "F2C14E" },
+	{ id = "ice", name = "Ice Age", from = 10000, to = 1e6, income = 2000, color = "8FD8FF" },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 10000, color = "6BBF59" },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 50000, color = "FF5A36" },
+	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 250000, color = "E85DFF" },
 } :: { Era }
 
 Config.sizes = {
@@ -69,7 +71,7 @@ Config.marks = {
 -- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
 -- Da `lateFrom` in poi il prezzo cresce meno: ogni epoca in fondo rende solo 5 volte la precedente.
 Config.reach =
-	{ start = 1.3, step = 0.1, maxLevel = 67, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
+	{ start = 1.3, step = 0.1, maxLevel = 77, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
 
 Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
 -- La fortuna aumenta i pesi delle cose rare, tanto più quanto sono rare (Rules.sizeOutcomes). Queste si moltiplicano tra loro.
@@ -83,6 +85,56 @@ Config.friendBonus = 0.1
 
 -- Rinascita: azzera soldi, gittata, oggetti e museo; aggiunge +100% soldi per sempre.
 Config.rebirth = { firstFinds = 36, moreFinds = 12, cashBonus = 1 }
+
+-- Albero del Tempo: ogni rinascita dà un seme, ogni seme fa crescere un ramo per sempre. `step` è l'effetto di un livello.
+Config.treeLevels = 5
+Config.tree = {
+	{
+		id = "luck",
+		name = "LUCKY SAP",
+		text = "+%d%% luck on every throw",
+		each = { 10 },
+		step = 0.1,
+		icon = "icon_luck",
+		emoji = "🍀",
+	},
+	{
+		id = "roots",
+		name = "DEEP ROOTS",
+		text = "+%d hours and +%d%% cash while you are away",
+		each = { 2, 10 },
+		step = 1,
+		icon = "icon_cash",
+		emoji = "💵",
+	},
+	{
+		id = "fruit",
+		name = "GOLDEN FRUIT",
+		text = "+%d golden throws every day",
+		each = { 1 },
+		step = 1,
+		icon = "icon_golden",
+		emoji = "⭐",
+	},
+	{
+		id = "sprout",
+		name = "QUICK SPROUT",
+		text = "Start every rebirth with +%d reach",
+		each = { 2 },
+		step = 2,
+		icon = "icon_reach",
+		emoji = "🚀",
+	},
+	{
+		id = "shade",
+		name = "COOL SHADE",
+		text = "Visitors pay +%d%% cash",
+		each = { 20 },
+		step = 0.2,
+		icon = "icon_visitor",
+		emoji = "💚",
+	},
+} :: { Branch }
 
 -- Il museo: ogni piano ospita `eras` epoche, su due file da `columns` oggetti. Sotto il primo si scende con l'ascensore.
 Config.museum = { eras = 4, columns = 8 }
@@ -118,6 +170,15 @@ Config.titles = { -- dal più raro
 	{ id = "rare0", from = 0, name = "TIME TOURIST", color = "FFFFFF" },
 }
 
+export type Branch = {
+	id: string,
+	name: string,
+	text: string,
+	each: { number }, -- i numeri del testo, per un livello
+	step: number,
+	icon: string,
+	emoji: string,
+}
 export type Achievement = { id: string, stat: string, goal: number, name: string, icon: string, title: string? }
 Config.achievements = {} :: { Achievement }
 Config.byId = {} :: { [string]: Achievement }
@@ -151,9 +212,56 @@ end
 ladder("fused", "Copies fused", "⚒️", { 10, 100 }, "RELIC SMITH")
 ladder("capsules", "Capsules opened", "🎁", { 1, 10 }, "TIME DIGGER")
 ladder("visitors", "Happy visitors", "💚", { 10, 50 }, "STAR HOST")
+ladder("shards", "Time shards found", "🔷", { 5, 25, 45 }, "TIME EXPLORER")
+ladder("cracks", "Time cracks closed", "⚡", { 1, 10 }, "TIME MENDER")
 ladder("trades", "Trades completed", "🤝", { 1, 25 }, "DEAL MAKER")
 ladder("rebirths", "Rebirths", "🌀", { 1, 5 }, "TIME LORD")
 ladder("cash", "Lifetime cash", "💵", { 1e11, 1e15 }, "MUSEUM TYCOON")
+
+-- Gli stili: solo bellezza, si sbloccano giocando. `need` è il traguardo da raggiungere; il primo di ogni tipo è di tutti.
+-- Il portale colora lo squarcio per chi lo sceglie, la scia si vede dietro di lui da tutti, la festa scoppia sui suoi reperti nuovi.
+export type Style = { id: string, name: string, need: string?, colors: { string } }
+Config.styleKinds = { "portal", "trail", "party" }
+Config.styles = {
+	portal = {
+		{ id = "classic", name = "TIME BLUE", colors = { "2FB4FF", "B45CFF" } },
+		{ id = "sunset", name = "SUNSET", need = "throws_100", colors = { "FF7A3D", "FFE45A", "FF5DA2" } },
+		{ id = "jungle", name = "JUNGLE", need = "ages_1", colors = { "23B26D", "D8FF6B", "2FE0C0" } },
+		{ id = "candy", name = "CANDY", need = "visitors_10", colors = { "FF5DB1", "FFF3FA", "8FE8FF" } },
+		{ id = "ember", name = "EMBER", need = "streak_12", colors = { "FF3D2E", "FFB52E", "FFF1A8" } },
+		{ id = "aurora", name = "AURORA", need = "cracks_1", colors = { "2FE6B8", "7C8CFF", "D77BFF" } },
+		{ id = "royal", name = "ROYAL GOLD", need = "rebirths_5", colors = { "FFC629", "FFF7D6", "FF8A1F" } },
+		{ id = "void", name = "VOID", need = "best_100000", colors = { "6A2CFF", "FF4DE1", "FFFFFF" } },
+	},
+	trail = {
+		{ id = "auto", name = "REBIRTH COLORS", colors = { "5FF2FF", "FFD04A", "FF4D8D" } },
+		{ id = "berry", name = "BERRY", need = "perfect_100", colors = { "FF8AD0", "FF2E74" } },
+		{ id = "ocean", name = "OCEAN", need = "orbs_200", colors = { "B8FFF4", "19C3E6", "1B4BFF" } },
+		{ id = "magma", name = "MAGMA", need = "fused_10", colors = { "FFF1A8", "FF8A1F", "D31C2B" } },
+		{ id = "frost", name = "FROST", need = "capsules_1", colors = { "FFFFFF", "A8E6FF", "7FA6FF" } },
+		{ id = "galaxy", name = "GALAXY", need = "discoveries_80", colors = { "FFE9FF", "B45CFF", "3A1FA8" } },
+		{ id = "bullion", name = "BULLION", need = "cash_100000000000", colors = { "FFFBE0", "FFD23F", "FF9F1C" } },
+		{
+			id = "rainbow",
+			name = "RAINBOW",
+			need = "streak_25",
+			colors = { "FF4D8D", "FFD23F", "7CFF6B", "39E6FF", "B45CFF" },
+		},
+	},
+	party = {
+		{ id = "confetti", name = "CONFETTI", colors = { "FF4D8D", "FFD23F", "39E6FF" } },
+		{
+			id = "fireworks",
+			name = "FIREWORKS",
+			need = "throws_1000",
+			colors = { "FF5D5D", "FFD23F", "39E6FF", "7CFF6B" },
+		},
+		{ id = "bubbles", name = "BUBBLES", need = "trades_1", colors = { "BFF6FF", "7FD8FF", "FFB8EC" } },
+		{ id = "petals", name = "PETALS", need = "visitors_50", colors = { "FFD1E8", "FF8AC4", "FFFFFF" } },
+		{ id = "coins", name = "COIN RAIN", need = "fused_100", colors = { "FFD23F", "FFB01F", "FFF3B0" } },
+		{ id = "nova", name = "SUPERNOVA", need = "discoveries_128", colors = { "FFFFFF", "B45CFF", "39E6FF" } },
+	},
+} :: { [string]: { Style } }
 
 -- Codici regalo: la lista sta sul server (Codes.luau).
 Config.codes = { maxLength = 30, every = 1 }
@@ -164,6 +272,8 @@ Config.board = { size = 100, rows = 5, world = 8, every = 60 }
 
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
+-- La notte cade in ogni periodo, lontana dagli eventi: comincia dopo `from` secondi, dura `seconds`, e il sole ci mette `dusk` a calare.
+Config.night = { from = 330, seconds = 180, dusk = 12 }
 Config.events = {
 	{ id = "storm", name = "TIME STORM", text = "Luck x4", color = "FF5DA2", luck = 4, copies = 1, sweep = 1 },
 	{
@@ -184,11 +294,48 @@ Config.events = {
 		copies = 1,
 		sweep = 2,
 	},
+	{
+		id = "crack",
+		name = "TIME CRACK",
+		text = "Everyone throws to close it",
+		color = "B45CFF",
+		luck = 1,
+		copies = 1,
+		sweep = 1,
+	},
 } :: { Event }
+-- La Crepa nel tempo: ogni lancio la ricuce di 1, un PERFECT di `perfect`. Ne servono `perPlayer` per giocatore.
+-- Se si chiude in tempo, chi ha aiutato riceve `seconds` di guadagno e i lanci d'oro.
+Config.crack = { perPlayer = 12, perfect = 2, seconds = 120, golden = 2 }
+
+-- Le epoche a piedi (Lands): ogni scheggia vale `seconds` di guadagno, la quinta anche `golden` lanci d'oro.
+Config.shard = { seconds = 60, golden = 3 }
+
+export type Pal = {
+	id: string, -- il modello è `pal_<id>`
+	name: string,
+	era: string, -- arriva con le cinque schegge di questa epoca
+	kind: "cash" | "luck" | "gift",
+	base: number, -- bonus al livello 1
+	step: number, -- in più a ogni livello
+}
+-- I Compagni del tempo: uno alla volta segue il giocatore. Crescono a ogni lancio fatto insieme.
+Config.pals = {
+	{ id = "ticktock", name = "TICK-TOCK", era = "grandpa", kind = "cash", base = 0.05, step = 0.01 },
+	{ id = "parrot", name = "CAPTAIN BEAK", era = "pirate", kind = "gift", base = 0.25, step = 0.05 },
+	{ id = "dragonet", name = "PEBBLE", era = "castle", kind = "cash", base = 0.08, step = 0.015 },
+	{ id = "raven", name = "RUNE", era = "viking", kind = "luck", base = 0.05, step = 0.01 },
+	{ id = "scarab", name = "GOLDIE", era = "pharaoh", kind = "cash", base = 0.12, step = 0.02 },
+	{ id = "mammoth", name = "SNOWBALL", era = "ice", kind = "gift", base = 0.5, step = 0.1 },
+	{ id = "raptor", name = "CHOMP", era = "dino", kind = "luck", base = 0.1, step = 0.015 },
+	{ id = "nebula", name = "NEBULA", era = "space", kind = "luck", base = 0.15, step = 0.02 },
+} :: { Pal }
+Config.palLevels = 10
+Config.palGrowth = 15 -- passi per il livello 2; il 3 ne chiede il doppio, il 4 il triplo... Un lancio è un passo, un PERFECT due
 
 Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60, saveTries = 4, historySize = 20 }
 
-Config.offline = { maxHours = 8, efficiency = 0.5 }
+Config.offline = { maxHours = 8, efficiency = 0.5, rootHours = 2, rootEfficiency = 0.1 } -- `root`: per livello di DEEP ROOTS
 
 Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
 Config.sweepEras = 6 -- oltre queste epoche il cursore rallenta in proporzione: il PERFECT non diventa impossibile
@@ -199,6 +346,7 @@ Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocc
 Config.show = {
 	windup = 0.4,
 	rare = 100,
+	longest = 8, -- da questa epoca in poi il viaggio non si allunga: si corre di più
 	new = { flight = 1.1, tunnel = 1.4, perEra = 1.1, land = 1.3 },
 	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, land = 0.1 },
 }

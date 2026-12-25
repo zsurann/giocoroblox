@@ -1,0 +1,20 @@
+# Scene giganti delle epoche per "Throw It Into The Past" (Roblox)
+
+Attorno alla piazza del gioco, su isole lontane, ogni epoca ha una scena monumentale (`art/scenery.mjs`, voci `era_grandpa` ... `era_space`). La stessa scena sorge ai lati del viaggio nel tempo, vista passando di corsa. Servono quelle delle epoche nuove.
+
+## Compito
+Il file `art/worlds.mjs` esiste già con era_viking, era_samurai ed era_atlantis (approvate: non cambiarle). Aggiungi `era_neon`, `era_robot`, `era_mars`, `era_end`:
+- **era_neon**: città del futuro: grattacieli con insegne luminose a forma di icone (mai scritte o marchi), monorotaia che gira, auto volanti, ologramma. Blu notte, magenta, ciano, giallo elettrico.
+- **era_robot**: fabbrica-giocattolo di robot: un robot gigante e tenero al centro, bracci, ingranaggi, molle, batterie, razzo giocattolo. Bianco lucido, arancio, azzurro, grafite, verde acceso.
+- **era_mars**: colonia: cupole di vetro con serre, rover, razzo, pannelli solari, canyon rosso, due lune, alieno gentile. Ruggine, sabbia, bianco, verde, viola. Diversa da space e lava.
+- **era_end**: la fine del tempo: isole di pietra bianca che galleggiano, orologio gigante in frantumi sospesi, scale impossibili, specchi, aurora iridescente, stelle, oro. La più bella di tutte.
+
+## Misure
+Esattamente quelle delle scene esistenti: leggi `era_castle`, `era_pirate` ed `era_ice` in scenery.mjs e il loro `mound`; base circa 58 x 35 unità, alta 30-55, y = 0 terra, +z guarda chi osserva. Si vede da 100-500 stud: sagoma fortissima, masse grandi, pochi dettagli minuscoli. Bella anche di tre quarti da entrambi i lati.
+- Massimo 14 mesh per scena (una mesh = tinta + gruppo che si muove), 12.000-20.000 triangoli in tutto, nessuna mesh oltre 19.000. Almeno 2 movimenti (`move`).
+- Le funzioni locali di scenery.mjs che ti servono (mound, crag, gable, lit...) copiale nel tuo file. Importa solo da ./kit.mjs e three. Non toccare altri file. Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `worlds:worlds:3`, aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/worlds.png` con lo strumento immagini. Confronta con `scenery:scenery:4`. Almeno due giri di revisione severa per scena, uno di tre quarti e da dietro. Mai scuro su scuro; niente pezzi che fluttuano o facce coincidenti.
+Mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{const s=(await import('./worlds.mjs')).worlds;for(const [e,[n,d]] of Object.entries(s)){const p=b.pieces(d,1);console.log(e,p.length,'mesh',p.reduce((a,q)=>a+q.triangles,0),'tri')}})"`
+Alla fine togli gli export di prova e lascia `sheets/worlds.png` aggiornato. Risposta finale in massimo 6 righe.

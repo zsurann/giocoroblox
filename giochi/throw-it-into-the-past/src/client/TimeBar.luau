@@ -214,7 +214,7 @@ local function drawBand(
 	end
 	local name = text(frame, 0.02, 0.6, 0.96, 0.39)
 	name.ZIndex = 6
-	name.Visible = width > 0.1
+	name.Visible = width > 0.07
 	-- quando le epoche sono tante resta la parola che conta: "Pirate", "Dino"
 	local label = if width < 0.15 then (string.gsub(string.gsub(info.name, " Age$", ""), " Days$", "")) else info.name
 	name.Text = if hot then `🍀 {label}` else label

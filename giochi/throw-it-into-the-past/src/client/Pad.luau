@@ -12,7 +12,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local Hud = require(script.Parent.Hud)
 local Sound = require(script.Parent.Sound)
+local Train = require(script.Parent.Train)
 local Ui = require(script.Parent.Ui)
+local Visit = require(script.Parent.Visit)
 
 local FIRST = Enum.ContextActionPriority.High.Value + 100 -- prima del salto, che sta su A
 local WALK = 0.5 -- oltre questa spinta la levetta vuole camminare, non scegliere
@@ -133,7 +135,7 @@ end
 type Act = () -> boolean -- vero se il tasto è servito a qualcosa: allora non fa altro
 local acts: { [Enum.KeyCode]: Act } = {
 	[Enum.KeyCode.ButtonA] = function()
-		if Ui.window or Hud.atHome() then
+		if Ui.window or Hud.atHome() or Visit.at or Train.riding then
 			return false -- preme il tasto scelto, oppure salta
 		end
 		Pad.press()

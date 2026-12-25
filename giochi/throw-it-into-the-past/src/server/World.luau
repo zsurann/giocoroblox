@@ -34,6 +34,7 @@ local MONUMENTS: { [string]: { { any } } } = {
 	grandpa = { { "carousel_grandpa", 13, 6, 0 }, { "hourglass_grandpa", 8, -57, 14 }, { "lotus_grandpa", 6, 60, 20 } },
 	pirate = { { "world_pirate", 13, 0, 0 }, { "sword_pirate", 8, -58, 12 }, { "crown_pirate", 6, 58, 14 } },
 	castle = { { "sword_castle", 13, -16, -14 }, { "carousel_castle", 9, 50, 14 }, { "crown_castle", 6, -56, 30 } },
+	viking = { { "carousel_viking", 13, -16, -12 }, { "world_viking", 9, 54, 14 }, { "sword_viking", 7, -58, 24 } },
 	pharaoh = {
 		{ "crown_pharaoh", 13, 4, -14 },
 		{ "hourglass_pharaoh", 9, -54, 18 },

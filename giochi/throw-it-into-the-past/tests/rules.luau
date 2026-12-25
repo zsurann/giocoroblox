@@ -124,6 +124,23 @@ local old = Rules.newSave()
 old.finds = { coin_ice = { size = 2, mark = 3, copies = 4 } } :: any
 old.objects = { bone = true } :: any
 Rules.repair(old)
+-- Le epoche aggiunte dopo: chi arrivava a un'epoca ci arriva ancora, e una volta sola.
+local FIRST = { "grandpa", "pirate", "castle", "pharaoh", "ice", "dino", "lava", "space" }
+for level = 0, 67 do
+	local before = Rules.newSave()
+	before.reach = level
+	local last = math.min(math.ceil(1.3 + 0.1 * level - 1e-9), #FIRST)
+	Rules.repair(before)
+	local after = before.reach
+	local far = math.ceil(Rules.reach(after) - 1e-9)
+	assert(after >= level and Config.eras[far].id == FIRST[last], `gittata {level}: era {FIRST[last]}, ora {far}`)
+	Rules.repair(before)
+	assert(before.reach == after, "la gittata cresce a ogni rientro")
+end
+local odd = Rules.newSave()
+odd.reach, odd.timeline = 5, 12 :: any
+Rules.repair(odd)
+assert(odd.reach == 5, "un elenco di epoche rovinato cambia la gittata")
 assert(old.finds.hourglass_ice.copies == 4 and old.objects.crown, "i salvataggi della prima versione si perdono")
 assert(broken.finds.lotus_dino.mark == 1, "un reperto di prima dei segni non si ripara")
 assert(broken.rebirths == 0 and broken.cash == 0 and broken.reach == Config.reach.maxLevel)
@@ -282,7 +299,7 @@ for era = 1, #Config.eras do
 		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 17,
 		"durata dello spettacolo sbagliata"
 	)
-	assert(era == 1 or new.total > Rules.show(era - 1, true).total)
+	assert(era == 1 or era > Config.show.longest or new.total > Rules.show(era - 1, true).total)
 end
 -- Ogni rarità ha la sua rivelazione, più lunga di quella comune; i colossi cadono dal cielo.
 assert(Rules.reveal("lotus_pirate", 4, 5, false) == "copy" and Rules.reveal("lotus_pirate", 4, 3, true) == "giant")
@@ -506,7 +523,7 @@ assert(Rules.readVisit(nil) == nil)
 assert(Rules.granted({ kind = "mark", value = 2 }, "lotus_ice", 1, 4, false))
 assert(not Rules.granted({ kind = "size", value = 2 }, "lotus_ice", 1, 4, false))
 assert(Rules.granted({ kind = "object", value = 1 }, "lotus_ice", 1, 1, false))
-assert(not Rules.granted({ kind = "era", value = 6 }, "lotus_ice", 1, 1, false))
+assert(not Rules.granted({ kind = "era", value = 5 }, "lotus_ice", 1, 1, false))
 assert(Rules.granted({ kind = "perfect", value = 1 }, "lotus_ice", 1, 1, true))
 assert(a.lifetime.trades == 1 and c.lifetime.trades == Config.trade.historySize + 6)
 assert(smith.lifetime.fused == 28 and smith.lifetime.Cosmic == 1)
@@ -572,3 +589,128 @@ for _, item in Config.achievements do
 	assert(Rules.ownsTitle(winner, item.id) == (item.title ~= nil))
 end
 print("regole ok", #Config.achievements)
+
+-- L'Albero del Tempo: un seme per rinascita, nessuno in più, e gli effetti restano.
+local gardener = Rules.newSave()
+assert(Rules.seeds(gardener) == 0 and not Rules.grow(gardener, "luck"))
+gardener.rebirths = 3
+assert(Rules.grow(gardener, "luck") and Rules.grow(gardener, "sprout") and not Rules.grow(gardener, "nope"))
+assert(not Rules.grow(gardener, 0 / 0) and Rules.seeds(gardener) == 1)
+assert(Rules.grow(gardener, "fruit") and not Rules.grow(gardener, "fruit"), "si pianta più di quanto si ha")
+local calm = Rules.aim(0, 0.05)
+assert(
+	math.abs(Rules.throwLuck(gardener, calm, 300, false) / Rules.throwLuck(Rules.newSave(), calm, 300, false) - 1.1)
+		< 1e-9
+)
+gardener.golden = 0
+assert(Rules.startDay(gardener, 5 * 86400) and gardener.golden == Config.daily.gift + 1)
+for _, object in Config.objects do
+	for _, era in Config.eras do
+		gardener.finds[Rules.key(object.id, era.id)] = { size = 1, mark = 1, copies = 1 }
+	end
+end
+assert(Rules.rebirth(gardener) and gardener.reach == 2 and Rules.seeds(gardener) == 1)
+gardener.tree = { luck = 99, roots = 0 / 0, hack = 3 }
+Rules.repair(gardener)
+assert(
+	gardener.tree.luck == 4 and gardener.tree.roots == 0 and gardener.tree.hack == nil,
+	"albero rovinato non riparato"
+)
+local sleeper = Rules.newSave()
+sleeper.finds.lotus_grandpa = { size = 1, mark = 1, copies = 1 }
+sleeper.lastSeen, sleeper.rebirths, sleeper.tree = 1, 5, { roots = 5 }
+local rate = Rules.income(sleeper, 0)
+assert(Rules.settleOffline(sleeper, 1e6) == math.floor(18 * 3600 * rate), "le radici non allungano il riposo")
+print("albero ok")
+
+-- La Crepa nel tempo: conta chi c'è, si chiude una volta e paga il giusto.
+local per = Config.crack.perPlayer
+assert(Rules.crackShare(0, 3, 3) == 0 and Rules.crackShare(per, 1, 1) == 1 and Rules.crackShare(per, 2, 2) == 0.5)
+assert(Rules.crackShare(per, 1, 6) == 1, "chi entra dopo allarga la crepa")
+assert(Rules.crackShare(per * 2, 4, 2) == 1 and Rules.crackShare(5, 0, 0) < 1)
+local mender = Rules.newSave()
+mender.finds.lotus_grandpa = { size = 1, mark = 1, copies = 1 }
+local pay = Rules.crackReward(mender, 0)
+assert(pay == math.floor(Rules.income(mender, 0) * Config.crack.seconds) and mender.cash == pay)
+assert(mender.golden == Config.crack.golden and mender.lifetime.cracks == 1)
+print("crepa ok")
+
+-- La notte: una per periodo, mai durante un evento, e cala prima di finire.
+local dusk, falling = Rules.night(Config.night.from + 1)
+assert(dusk > 0 and dusk < 1 and falling and Rules.night(Config.night.from) == 0)
+assert(Rules.night(Config.night.from + Config.night.seconds / 2) == 1)
+assert(not select(2, Rules.night(Config.night.from + Config.night.seconds - 1)))
+for second = 0, Config.eventTiming.every - 1 do
+	assert(Rules.night(second) == 0 or not select(2, Rules.eventAt(second)), "notte durante un evento")
+end
+print("notte ok")
+
+-- Gli stili: ogni traguardo richiesto esiste, quelli chiusi non si indossano, un salvataggio rovinato torna ai primi.
+local plain = Rules.newSave()
+for _, kind in Config.styleKinds do
+	assert(
+		Config.styles[kind][1].id == plain.style[kind] and not Config.styles[kind][1].need,
+		"il primo stile è di tutti"
+	)
+	for index, item in Config.styles[kind] do
+		assert(index == 1 or Config.byId[item.need :: string], `traguardo sbagliato: {item.need}`)
+		assert(Rules.wear(plain, kind, item.id) == (index == 1), item.id)
+	end
+end
+assert(
+	not Rules.wear(plain, "portal", 3)
+		and not Rules.wear(plain, {}, "classic")
+		and not Rules.wear(plain, "hat", "classic")
+)
+plain.lifetime.throws = 100
+assert(Rules.wear(plain, "portal", "sunset") and plain.style.portal == "sunset")
+Rules.repair(plain)
+assert(plain.style.portal == "sunset" and plain.style.trail == "auto")
+plain.style = { portal = "void", trail = 7 } :: any
+Rules.repair(plain)
+assert(plain.style.portal == "classic" and plain.style.trail == "auto" and plain.style.party == "confetti")
+plain.style = nil :: any
+Rules.repair(plain)
+assert(plain.style.party == "confetti")
+print("stili ok")
+
+-- Epoche a piedi e compagni
+do
+	local save = Rules.newSave()
+	assert(not Rules.landOpen(save, 1) and Rules.takeShard(save, 1, 1, 0) == nil, "epoca chiusa")
+	save.finds[Rules.key("lotus", Config.eras[1].id)] = { size = 1, mark = 1, copies = 1 }
+	assert(Rules.landOpen(save, 1) and not Rules.landOpen(save, 2))
+	local income, before = Rules.income(save, 0), save.golden
+	for index = 1, 5 do
+		assert(Rules.takeShard(save, 1, index, 0) == math.floor(income * Config.shard.seconds), "premio della scheggia")
+		assert(Rules.takeShard(save, 1, index, 0) == nil, "scheggia presa due volte")
+		income = Rules.income(save, 0) -- l'ultima porta il compagno, che alza i guadagni
+	end
+	assert(save.golden == before + Config.shard.golden and Rules.shards(save, 1) == 5 and save.lifetime.shards == 5)
+	assert(save.pal == Config.pals[1].id, "il primo compagno segue subito")
+	assert(not Rules.call(save, "parrot") and not Rules.call(save, {}) and Rules.call(save, "") and save.pal == "")
+	assert(not Rules.stepPal(save, true) and Rules.palBonus(save, "cash") == 0)
+	assert(Rules.call(save, "ticktock") and Rules.palBonus(save, "cash") == 0.05 and Rules.palBonus(save, "luck") == 0)
+	local ups = 0
+	for _ = 1, 700 do
+		ups += if Rules.stepPal(save, false) then 1 else 0
+	end
+	assert(ups == Config.palLevels - 1, `livelli {ups}`)
+	assert(math.abs(Rules.palBonus(save, "cash") - 0.14) < 1e-9)
+	local steps = save.pals.ticktock
+	Rules.repair(save)
+	assert(save.pal == "ticktock" and save.pals.ticktock == steps and save.lifetime.shards == 5, "riparare non toglie")
+	save.shards = { grandpa = 3, pirate = 99, castle = 0 / 0, boh = 31 } :: any
+	save.pals.parrot = 10
+	Rules.repair(save)
+	assert(save.pal == "" and next(save.pals) == nil == (save.shards.pirate ~= 31), "compagni senza schegge")
+	assert(save.shards.grandpa == 3 and save.shards.castle == nil and (save.shards :: any).boh == nil)
+	for _, pal in Config.pals do
+		local found = false
+		for _, era in Config.eras do
+			found = found or era.id == pal.era
+		end
+		assert(found, `{pal.id}: epoca sconosciuta`)
+	end
+	print("schegge e compagni ok")
+end

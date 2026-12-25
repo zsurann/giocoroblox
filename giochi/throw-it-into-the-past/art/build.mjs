@@ -24,8 +24,9 @@ export function pieces(draw, scale, height) { // [{ tint, geometry, motion }] ne
   return [...groups.values()].map(({ tint, list, motions }) => { const g = mergeVertices(mergeGeometries(list), 1e-3); g.computeBoundingBox(); return { tint, geometry: g, motions, triangles: g.index.count / 3 }; });
 }
 
-const OBJECTS = { lotus: 'flora', hourglass: 'hourglass', crown: 'crown', butterfly: 'butterfly', sword: 'sword', world: 'world', carousel: 'sky', orrery: 'sky',
-  musicbox: 'magic', genie: 'magic', dragon: 'beasts', mask: 'beasts', balloon: 'travel', train: 'travel', lighthouse: 'sea', ship: 'sea' };
+const OBJECTS = { lotus: 'lotus', hourglass: 'hourglass', crown: 'crown', butterfly: 'butterfly', sword: 'sword', world: 'world', carousel: 'carousel', orrery: 'orrery',
+  musicbox: 'musicbox', genie: 'genie', dragon: 'dragon', mask: 'mask', balloon: 'balloon', train: 'train', lighthouse: 'lighthouse', ship: 'ship' };
+const ERAS = ['viking'];
 const HERE = new URL('.', import.meta.url).pathname, GAME = HERE + '../', MARK = 10; // le tacche dicono scala e rotazione scelte da Roblox
 const num = v => String(+v.toFixed(3)).replace(/^-0$/, '0'), rgb = tint => { const h = parseInt(tint.split(':')[1], 16); return [h >> 16, h >> 8 & 255, h & 255].map(v => (v / 255) ** 2.2); };
 
@@ -47,8 +48,12 @@ async function main() {
     }
   }
   const props = Object.assign({}, ...await Promise.all(['props', 'scenery', 'icons', 'wonders'].map(f => import(`./${f}.mjs`))));
-  const life = await import('./life.mjs'); Object.assign(props, { people: life.people, works: life.works, signs: life.icons }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
-  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
+  for (const era of ERAS) { // le epoche arrivate dopo stanno in un file loro, con i 16 oggetti
+    files[era] = [];
+    for (const [id, [name, draw]] of Object.entries((await import(`./era_${era}.mjs`))[era])) { const key = `${id}_${era}`, [s] = size(draw); names[key] = name; files[era].push([key, draw, Math.min(8.4 / s.y, 7.6 / s.x, 7.6 / s.z)]); }
+  }
+  const life = await import('./life.mjs'); Object.assign(props, { people: life.people, works: life.works, signs: life.icons, worlds: (await import('./worlds.mjs')).worlds, lands: (await import('./lands.mjs')).lands, friends: (await import('./friends.mjs')).friends }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
+  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs', 'worlds', 'lands', 'friends']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
   fs.mkdirSync(HERE + 'out', { recursive: true }); fs.mkdirSync(GAME + 'tests/assets', { recursive: true }); let total = 0;
   for (const [file, list] of Object.entries(files)) {
     const nodes = [], cube = new THREE.BoxGeometry(.4, .4, .4), cells = Math.ceil(Math.sqrt(list.length)), step = Math.max(...list.map(([, draw, k]) => { const [s] = size(draw); return Math.max(s.x, s.z) * k; })) + 2;

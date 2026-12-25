@@ -22,6 +22,8 @@ local STAR = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SQUARE = "rbxasset://textures/particles/SquareParticle.png"
 local HOP_EVERY, HOP_SECONDS = 3, 0.5
+local STROLL = 6.4 -- mezzo lato del giro notturno: passa a metà tra un piedistallo e l'altro
+local LAP = 18 -- secondi per un giro
 local HOP_DISTANCE = 120 -- oltre, i reperti stanno fermi: su telefono sono troppi da muovere
 
 local Effects = {
@@ -151,6 +153,138 @@ function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds
 			piece:Destroy()
 		end
 	end)
+end
+
+-- La festa dello stile scelto (Config.styles.party), sui propri momenti belli. `size` come per i coriandoli.
+local style = { portal = "classic", party = "confetti" }
+type Shape = {
+	shape: Enum.PartType,
+	size: Vector3,
+	colors: { string },
+	count: number,
+	seconds: number,
+	clear: number?, -- lucide e trasparenti così; altrimenti fatte di luce
+}
+-- Tante forme lucide mosse insieme: `place` dice dove sta ognuna e quanto è grande.
+local function flock(shape: Shape, place: (index: number, progress: number, time: number) -> (CFrame, number))
+	local pieces: { Part } = {}
+	for index = 1, if Alive.light then shape.count // 3 else shape.count do
+		local piece = Instance.new("Part")
+		piece.Shape = shape.shape
+		piece.Material = if shape.clear then Enum.Material.SmoothPlastic else Enum.Material.Neon
+		piece.Transparency, piece.Reflectance = shape.clear or 0, if shape.clear then 0.25 else 0
+		piece.Color = Color3.fromHex(shape.colors[index % #shape.colors + 1])
+		piece.Anchored = true
+		piece.CanCollide, piece.CanTouch, piece.CanQuery, piece.CastShadow = false, false, false, false
+		piece.Size = Vector3.one * 0.05
+		piece.Parent = workspace
+		pieces[index] = piece
+	end
+	task.spawn(animate, shape.seconds, function(progress: number, time: number)
+		for index, piece in pieces do
+			local frame, grown = place(index, progress, time)
+			piece.CFrame, piece.Size = frame, (shape.size * grown):Max(Vector3.one * 0.05)
+			if progress == 1 then
+				piece:Destroy()
+			end
+		end
+	end)
+end
+
+local PARTIES: { [string]: (Vector3, number, { string }) -> () } = {
+	fireworks = function(position, size, colors)
+		for index, color in colors do
+			task.delay((index - 1) * 0.16, function()
+				local spot = position
+					+ Vector3.new(math.cos(index * 2.4) * 9, 3 + index % 3 * 5, math.sin(index * 2.4) * 5) * size
+				Effects.stars(spot, Color3.fromHex(color), size * 3)
+				Effects.stars(spot, Color3.new(1, 1, 1), size * 1.5)
+				Effects.shockwave(
+					CFrame.new(spot) * CFrame.Angles(math.pi / 2, 0, index),
+					Color3.fromHex(color),
+					size * 14,
+					0.5
+				)
+				Sound.play("sparkle", 0.8 + index * 0.12, 0.5)
+			end)
+		end
+	end,
+	bubbles = function(position, size, colors)
+		local shape: Shape = {
+			shape = Enum.PartType.Ball,
+			size = Vector3.one * size * 3,
+			colors = colors,
+			count = 24,
+			seconds = 2.4,
+			clear = 0.35,
+		}
+		flock(shape, function(index, progress, time)
+			local angle, reach = index * 2.4, size * (3 + index % 5 * 2.4) * (1 - (1 - progress) ^ 3)
+			local up = progress * size * (12 + index % 4 * 5)
+			local sway = math.sin(time * 4 + index) * size
+			local pop = if progress > 0.9 then (1 - progress) * 10 else 1 + math.sin(time * 9 + index) * 0.08
+			return CFrame.new(position + Vector3.new(math.cos(angle) * reach + sway, up, math.sin(angle) * reach)),
+				math.min(progress * 6, 1) * pop * (0.45 + index % 3 * 0.28)
+		end)
+	end,
+	petals = function(position, size, colors)
+		burst(position + Vector3.new(0, size * 8, 0), {
+			texture = SQUARE,
+			count = 18,
+			colors = colors :: any,
+			size = size * 1.7,
+			speed = size * 34,
+			life = 3,
+			fall = size * 12,
+		})
+	end,
+	coins = function(position, size, colors)
+		local shape: Shape = {
+			shape = Enum.PartType.Cylinder,
+			size = Vector3.new(0.5, 2.4, 2.4) * size,
+			colors = colors,
+			count = 26,
+			seconds = 1.7,
+			clear = 0,
+		}
+		flock(shape, function(index, progress, time)
+			local angle, speed = index * 2.4, size * (8 + index % 4 * 5)
+			local up = size * ((34 + index % 5 * 6) * time - 38 * time * time)
+			return CFrame.new(
+				position + Vector3.new(math.cos(angle) * speed * time, up, math.sin(angle) * speed * time)
+			) * CFrame.Angles(time * 9 + index, index, time * 7),
+				math.min(1, (1 - progress) * 6)
+		end)
+	end,
+	nova = function(position, size, colors)
+		local shape: Shape = {
+			shape = Enum.PartType.Block,
+			size = Vector3.one * size * 1.4,
+			colors = colors,
+			count = 45,
+			seconds = 1.6,
+		}
+		flock(shape, function(index, progress, time)
+			local arm = index % 3 * math.pi * 2 / 3
+			local along = (index // 3) / 15
+			local reach = size * 26 * along * (1 - (1 - progress) ^ 2.5)
+			local angle = arm + along * 3.4 + time * 3.2
+			local lift = math.sin(progress * math.pi) * size * 6 * (1 - along)
+			return CFrame.new(position + Vector3.new(math.cos(angle) * reach, lift, math.sin(angle) * reach))
+				* CFrame.Angles(time * 6 + index, time * 5, 0),
+				math.min(progress * 8, 1) * (1 - progress) ^ 0.7 * (1.3 - along * 0.7)
+		end)
+		Effects.shockwave(CFrame.new(position), Color3.fromHex(colors[2]), size * 28, 0.8)
+	end,
+}
+
+function Effects.party(position: Vector3, size: number)
+	local party, chosen = PARTIES[style.party], Rules.style("party", style.party)
+	if party and chosen then
+		party(position, size, chosen.colors)
+	else
+		Effects.confetti(position, size)
+	end
 end
 
 -- L'oggetto lanciato, con la scia del colore dell'epoca.
@@ -428,7 +562,16 @@ local function worth(model: Model): number
 	return ((model:GetAttribute("Income") or 0) :: number) * Effects.multiplier * (Effects.setBonus[era or 0] or 1)
 end
 
-type Hopper = { model: Model, home: CFrame, height: number, phase: number, mine: boolean, resting: boolean }
+type Hopper = {
+	model: Model,
+	home: CFrame,
+	height: number,
+	phase: number,
+	mine: boolean,
+	resting: boolean,
+	since: number, -- da quando è al suo posto
+	out: number, -- 0 sul piedistallo, 1 a passeggio
+}
 local hoppers: { [Instance]: Hopper } = {}
 local lastSlam = 0
 local lastFall = 0 -- di chiunque: quando un museo si riempie tutto insieme basta la polvere
@@ -442,6 +585,8 @@ function Effects.perch(model: Model, home: CFrame, mine: boolean)
 		phase = math.random() * HOP_EVERY,
 		mine = mine,
 		resting = true,
+		since = os.clock(),
+		out = 0,
 	}
 end
 
@@ -505,7 +650,7 @@ function Effects.slam(model: Model, home: CFrame, mine: boolean)
 		Effects.shake = 2
 		Sound.buzz("boom")
 		Effects.shockwave(home * CFrame.new(0, 0.5, 0), Color3.new(1, 1, 1), 30, 0.7)
-		Effects.confetti(home.Position + Vector3.new(0, 4, 0), 0.6)
+		Effects.party(home.Position + Vector3.new(0, 4, 0), 0.6)
 		Effects.popup(home.Position + Vector3.new(0, height + 2, 0), `+${EconomyMath.formatNumber(worth(model))}/s`)
 		local now = os.clock()
 		for _, hopper in hoppers do -- il colpo fa saltare i vicini, a onda
@@ -571,15 +716,49 @@ watch(map, function(thing)
 	end
 end)
 
-local function hop(now: number)
+-- Di notte i reperti vicini saltano giù e fanno il giro del proprio piedistallo, tutti allo stesso passo: così non si scontrano mai.
+Effects.walking = false
+local function stroll(hopper: Hopper, now: number)
+	local side = now / LAP * 4 % 4
+	local along = (side % 1 * 2 - 1) * STROLL
+	local corner = math.clamp((side % 1 - 0.88) / 0.12, 0, 1) -- prende la curva prima di arrivarci
+	local turn = CFrame.Angles(0, -(side // 1) * math.pi / 2, 0)
+	local ground = 1.1 - Hall.DROP * (Hall.level(hopper.home.Position.Y) - 1) - hopper.home.Position.Y
+	local step = now * 5.5 + hopper.phase
+	local out = TweenService:GetValue(hopper.out, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local spot = (turn * CFrame.new(along, 0, -STROLL)).Position * out
+	local leap = math.sin(out * math.pi) * 5 -- il salto dal piedistallo e quello per tornarci
+	local up = ground * out + leap + math.abs(math.sin(step)) * 1.1 * out
+	local ahead = turn * CFrame.Angles(0, -math.pi / 2 * (1 + corner) + math.pi, 0)
+	hopper.model:PivotTo(
+		hopper.home
+			* CFrame.new(spot.X, up, spot.Z)
+			* CFrame.identity:Lerp(ahead * CFrame.Angles(0, 0, math.sin(step) * 0.16), out)
+	)
+end
+
+local function hop(now: number, delta: number)
+	local reach = if not Effects.walking then 0 elseif Alive.light then 32 elseif TOUCH then 46 else 80
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	for _, hopper in hoppers do
 		if not hopper.model.Parent then
 			continue
 		end
+		local distance = (hopper.home.Position - eye).Magnitude
+		local goal = if distance < reach and now - hopper.since > 4 then 1 else 0
+		if goal ~= hopper.out then
+			hopper.out = if goal == 1
+				then math.min(1, hopper.out + delta / 0.9)
+				else math.max(0, hopper.out - delta / 0.9)
+			hopper.resting = false
+		end
+		if hopper.out > 0 then
+			stroll(hopper, now)
+			continue
+		end
 		local time = (now + hopper.phase) % HOP_EVERY
-		if time < HOP_SECONDS and (hopper.home.Position - eye).Magnitude < HOP_DISTANCE then
+		if time < HOP_SECONDS and distance < HOP_DISTANCE then
 			local progress = time / HOP_SECONDS
 			local up = CFrame.new(0, math.sin(progress * math.pi) * 2.4, 0)
 			hopper.model:PivotTo(hopper.home * up * CFrame.Angles(0, progress * math.pi * 2, 0))
@@ -609,7 +788,7 @@ function Effects.celebrate(color: Color3)
 	local character = player.Character
 	if character then
 		local position = character:GetPivot().Position
-		Effects.confetti(position + Vector3.new(0, 3, 0), 0.5)
+		Effects.party(position + Vector3.new(0, 3, 0), 0.5)
 		Effects.shockwave(CFrame.new(position - Vector3.new(0, 2.6, 0)), color, 12, 0.6)
 	end
 end
@@ -650,6 +829,36 @@ local function paintRift(color: Color3?, seconds: number)
 		local tint = if color then color:Lerp(Color3.new(), circle.deep) else circle.calm
 		TweenService:Create(circle.part, info, { Color = tint }):Play()
 	end
+end
+
+-- Lo stile scelto da chi gioca: il suo portale cambia colore sotto i suoi occhi.
+local original = { core = calmCore, water = {} :: { Color3 }, swirl = {} :: { [BasePart]: Color3 } }
+for index, circle in water do
+	original.water[index] = circle.calm
+end
+for _, part in swirl:GetChildren() do
+	original.swirl[part :: BasePart] = (part :: BasePart).Color
+end
+function Effects.setStyle(portal: string, party: string)
+	style.party = party
+	local chosen = Rules.style("portal", portal)
+	if style.portal == portal or not chosen then
+		return
+	end
+	style.portal = portal
+	local plain = chosen.need == nil
+	local main = Color3.fromHex(chosen.colors[1])
+	calmCore = if plain then original.core else main:Lerp(Color3.new(1, 1, 1), 0.5)
+	for index, circle in water do
+		circle.calm = if plain then original.water[index] else main:Lerp(Color3.new(), circle.deep)
+	end
+	local index = 0
+	for part, color in original.swirl do
+		index += 1
+		local goal = if plain then color else Color3.fromHex(chosen.colors[index % #chosen.colors + 1])
+		TweenService:Create(part, TweenInfo.new(0.6), { Color = goal }):Play()
+	end
+	paintRift(riftColor, 0.6)
 end
 
 -- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte (`speed`); nil per tornare normale.
@@ -753,7 +962,7 @@ local BEHIND = 70 -- il Portale è tutto dietro la camera
 local SPIN = { -0.25, 0.5, -1.3 }
 RunService.RenderStepped:Connect(function(delta)
 	-- Il Portale guarda sempre chi gioca, ognuno sul suo schermo: di taglio sarebbe una riga.
-	hop(os.clock())
+	hop(os.clock(), delta)
 	if rain.Enabled and player.Character then
 		weather.CFrame = CFrame.new(player.Character:GetPivot().Position + Vector3.new(0, 55, 0))
 	end

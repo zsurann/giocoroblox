@@ -48,10 +48,15 @@ for _, name in { "Book", "Rebirth", "Missions", "Settings", "TradeButton", "Floo
 	task.wait(0.6)
 	check(name)
 	if name == "Book" then
-		for i = 1, 9 do
+		for i = 1, #Config.eras + 1 do
 			press("Tab" .. i)
 			check("Tab" .. i)
 		end
+	end
+	if name == "Rebirth" then
+		press("TimeTree")
+		task.wait(0.6)
+		check("Albero")
 	end
 	if name == "Workshop" then
 		press("Tab_capsule")

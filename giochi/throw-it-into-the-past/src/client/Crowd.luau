@@ -1,5 +1,5 @@
 --!strict
--- Chi gioca: sopra la testa il titolo guadagnato con il reperto più raro, dietro una scia a nastro del colore delle rinascite.
+-- Chi gioca: sopra la testa il titolo guadagnato con il reperto più raro, dietro una scia a nastro, del colore delle rinascite o dello stile scelto.
 -- Il record è l'attributo "Best" del giocatore (1 su quanto), le rinascite stanno in leaderstats: li scrive il server.
 
 local Players = game:GetService("Players")
@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 
 local RIBBONS = { -- 0, 1, 2... rinascite
 	{ "5FF2FF", "2F6BFF" },
@@ -121,7 +122,10 @@ local function addRibbon(player: Player, root: BasePart)
 	local stats = player:WaitForChild("leaderstats", 60)
 	local rebirths = stats and stats:WaitForChild("Rebirths", 60) :: IntValue?
 	local function paint()
-		local colors = RIBBONS[math.min(if rebirths then rebirths.Value else 0, #RIBBONS - 1) + 1]
+		local chosen = Rules.style("trail", player:GetAttribute("Trail"))
+		local colors: { string } = if chosen and chosen.need
+			then chosen.colors
+			else RIBBONS[math.min(if rebirths then rebirths.Value else 0, #RIBBONS - 1) + 1]
 		local keys = {}
 		for index, hex in colors do
 			keys[index] = ColorSequenceKeypoint.new((index - 1) / (#colors - 1), Color3.fromHex(hex))
@@ -131,12 +135,15 @@ local function addRibbon(player: Player, root: BasePart)
 		end
 	end
 	paint()
+	local connections = { player:GetAttributeChangedSignal("Trail"):Connect(paint) }
 	if rebirths then
-		local changed = rebirths.Changed:Connect(paint)
-		root.Destroying:Once(function()
-			changed:Disconnect()
-		end)
+		table.insert(connections, rebirths.Changed:Connect(paint))
 	end
+	root.Destroying:Once(function()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+	end)
 end
 
 local function dress(player: Player, character: Model)

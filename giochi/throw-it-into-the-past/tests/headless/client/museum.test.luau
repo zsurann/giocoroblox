@@ -40,11 +40,11 @@ local function shown()
 	return client(
 		[[
 		local Hall = require(game.ReplicatedStorage.Shared.Hall)
-		local floors = { 0, 0 }
+		local floors = table.create(Hall.FLOORS, 0)
 		for _, model in plot.Artifacts:GetChildren() do
 			local y = model:GetPivot().Position.Y
-			floors[if y > 0 then 1 else 2] += 1
 			if y ~= y then error("posizione rotta: " .. model.Name) end
+			floors[Hall.level(y)] += 1
 		end
 		return floors
 	]],
@@ -68,7 +68,7 @@ assert(client([[return require(client.Lift).busy]]) == false, "l'ascensore non a
 local y = client([[return game.Players.LocalPlayer.Character:GetPivot().Position.Y]])
 assert(math.abs(y + Hall.DROP) < 9, `l'ascensore ha lasciato il giocatore a {y}`)
 floors = shown()
-assert(floors[2] == #Config.objects * (#Config.eras - Config.museum.eras), `al piano 2: {floors[2]} reperti`)
+assert(floors[2] == half, `al piano 2: {floors[2]} reperti`)
 assert(floors[1] == 0, "il piano 1 si disegna ancora")
 assert(client([[return workspace:FindFirstChild("Strata") ~= nil]]), "manca la sala sotto terra")
 -- il pavimento regge

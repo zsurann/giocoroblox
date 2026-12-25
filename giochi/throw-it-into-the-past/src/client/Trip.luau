@@ -29,6 +29,7 @@ local LOOKS: { [string]: Look } = {
 	grandpa = { top = "5A3BB0", low = "FFB061", land = "D9833B" },
 	pirate = { top = "0B63B5", low = "86F5E2", land = "17A2B8" },
 	castle = { top = "3A2AA8", low = "D3AEFF", land = "54BF63" },
+	viking = { top = "0E3A5C", low = "9BF0D2", land = "4E7F73" },
 	pharaoh = { top = "D9602B", low = "FFE58F", land = "F2BE55" },
 	ice = { top = "2456D6", low = "D8F6FF", land = "DDF3FF" },
 	dino = { top = "0F7F6B", low = "DCFF86", land = "46AE43" },
@@ -96,7 +97,7 @@ local ring: { { part: BasePart, home: CFrame, spin: Vector3 } } = {}
 local weather: ParticleEmitter
 local built = false
 
-local Trip = {}
+local Trip = { LOOKS = LOOKS }
 
 function Trip.build()
 	for era, info in Config.eras do
@@ -235,7 +236,8 @@ end
 -- `onMove`: epoca, anni, epoca appena cambiata, secondi dall'inizio, frazione dell'epoca.
 export type Move = (number, number, boolean, number, number) -> ()
 
-function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> (), onMove: Move)
+-- `rider`: chi viaggia al posto dell'oggetto, attraverso tutte le epoche fino a quella d'arrivo.
+function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> (), onMove: Move, rider: Model?)
 	while not built do
 		task.wait()
 	end
@@ -275,7 +277,10 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 		end
 		return current
 	end
-	for index = 1, if throw.full then throw.era else 1 do
+	if rider then
+		forms[1] = { model = rider, entry = Alive.entry(rider) }
+	end
+	for index = 1, if rider then 0 elseif throw.full then throw.era else 1 do
 		local name = if index == 1 then throw.object else Rules.key(throw.object, Config.eras[index - 1].id)
 		local model = build(name, TRACK, 2)
 		forms[index] = { model = model, entry = Alive.entry(model) }
@@ -283,7 +288,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 	local shape = form(1)
 
 	local finish = throw.era * SECTION
-	local from = if throw.full then -70 else finish - SECTION - 60
+	local from = if throw.full or rider then -70 else finish - SECTION - 60
 	local slowAt, stop = finish - 58, finish + 40
 	if not throw.full then
 		slowAt, stop = finish - 60, finish - 60
@@ -330,7 +335,7 @@ function Trip.run(throw: Net.Throw, seconds: number, shoot: (CFrame, number) -> 
 			local half = if index == 3 then Vector3.new(0, 2.4, 0) else Vector3.new(0, 1, 0)
 			ribbon.top.Position, ribbon.low.Position = center + half, center - half
 		end
-		shape.model:ScaleTo(1 + 0.6 * since)
+		shape.model:ScaleTo((if rider then 1.7 else 1) + 0.6 * since)
 		local spin =
 			CFrame.Angles(math.sin(time * 5) * 0.5 - 0.35, time * 7 * (1 - 0.8 * slow), math.cos(time * 4) * 0.4)
 		shape.model:PivotTo(place * spin * CFrame.new(0, -3.6, 0))

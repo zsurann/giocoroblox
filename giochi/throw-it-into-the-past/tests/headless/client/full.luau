@@ -9,6 +9,7 @@ local save = Rules.newSave()
 while Rules.reachCost(save.reach) do
 	save.reach += 1
 end
+save.tree = { luck = 5, roots = 3, fruit = 1, shade = 2 }
 for index, object in Config.objects do
 	save.objects[object.id] = index < #Config.objects -- l'ultimo si vede ancora con il prezzo
 	for era, info in Config.eras do
@@ -17,6 +18,11 @@ for index, object in Config.objects do
 end
 save.cash, save.rebirths, save.golden, save.best, save.board = 1.234e14, 12, 3, 5000000, true
 save.streak = Config.maxStreak
+for index, info in Config.eras do
+	save.shards[info.id] = if index % 3 == 0 then 21 else 31
+end
+save.pal = "ticktock"
+save.pals = { ticktock = 700, parrot = 20 }
 save.capsule = { key = "crown_ice", at = os.time() - 40000, size = 3, mark = 4, copies = 3 }
 
 local longest = "lotus_grandpa"
@@ -181,7 +187,7 @@ return function(size: Vector2)
 	check(`libro {size.X}`)
 	press("Tab3")
 	shot("libro3")
-	press("Tab9")
+	press(`Tab{#Config.eras + 1}`)
 	shot("probabilita")
 	check(`probabilità {size.X}`)
 	press("Close")
@@ -189,8 +195,19 @@ return function(size: Vector2)
 		press(name)
 		shot(name)
 		check(`{name} {size.X}`)
+		if name == "Rebirth" then
+			press("TimeTree")
+			press("Branch3")
+			shot("albero")
+			check(`albero {size.X}`)
+		end
+		if name == "Floors" then
+			press("Travel")
+			shot("viaggi")
+			check(`viaggi {size.X}`)
+		end
 		if name == "Settings" or name == "Missions" then
-			for _, tab in if name == "Settings" then { "Titles", "Records" } else { "Achievements" } do
+			for _, tab in if name == "Settings" then { "Pals", "Styles", "Titles", "Records" } else { "Achievements" } do
 				press("Tab_" .. tab)
 				shot(tab)
 				check(`{tab} {size.X}`)

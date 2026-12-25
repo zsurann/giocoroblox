@@ -21,6 +21,7 @@ local Profile = require(script.Parent.Profile)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local TimeBar = require(script.Parent.TimeBar)
+local Tree = require(script.Parent.Tree)
 local Ui = require(script.Parent.Ui)
 local Visitors = require(script.Parent.Visitors)
 local Workshop = require(script.Parent.Workshop)
@@ -646,7 +647,8 @@ local function drawBadges(current: Rules.Save)
 	setBookBadge(if new > 0 then tostring(new) else "")
 	local share = Rules.discoveries(current) / Rules.rebirthFinds(current.rebirths)
 	setRebirthBar(math.min(share, 1))
-	setRebirthBadge(if share >= 1 then "!" else "")
+	local seeds = Rules.seeds(current)
+	setRebirthBadge(if share >= 1 then "!" elseif seeds > 0 then tostring(seeds) else "")
 	rebirth.button.BackgroundColor3 = if share >= 1 then GREEN else Ui.PINK
 end
 
@@ -655,6 +657,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	save, friends, receivedAt = newSave, newFriends, os.clock()
 	Workshop.save = newSave
 	Effects.multiplier = Rules.multiplier(newSave, newFriends)
+	Effects.setStyle(newSave.style.portal, newSave.style.party)
 	if not newSave.objects[selected] then -- dopo una rinascita
 		selected = "lotus"
 	end
@@ -679,6 +682,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		end
 	end
 	drawBadges(newSave)
+	Tree.update(newSave)
 	auto.button.Visible = Rules.discoveries(newSave) >= 1
 	change(incomeLabel, `+${format(Rules.income(newSave, friends))}/s`)
 	change(reachLabel, `{format(Rules.aim(newSave.reach, 1).years)} years`)
@@ -696,6 +700,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		Sound.play("jackpot")
 		Effects.celebrate(GOLD)
 		Effects.swallow(GOLD)
+		Hud.toast("You earned a TIME SEED! Plant it in REBIRTH > TIME TREE")
 	elseif newSave.reach > old.reach then
 		Sound.play("buy")
 		Effects.celebrate(GREEN)
@@ -706,6 +711,13 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	end
 	if newSave.golden > old.golden then
 		Ui.pop(golden.button, 1.4)
+	end
+	for _, kind in Config.styleKinds do
+		for _, item in Config.styles[kind] do
+			if Rules.styleOpen(newSave, item) and not Rules.styleOpen(old, item) then
+				Hud.toast(`NEW {string.upper(kind)}: {item.name}! Wear it in SETTINGS > STYLES`)
+			end
+		end
 	end
 	for era, info in Config.eras do
 		local bonus = Rules.setBonus(Rules.eraFinds(newSave, era))
@@ -825,12 +837,23 @@ rebirth.button.Activated:Connect(function()
 	later.Text, later.TextColor3 = `x{bonus + Config.rebirth.cashBonus}`, GOLD
 	local forever = text(panel, 0.2, 0.46, 0.6, 0.09)
 	forever.Text, forever.TextColor3 = "CASH FOREVER", Ui.LIME
-	text(panel, 0.05, 0.57, 0.9, 0.08).Text = "You start over: cash, reach, objects and all your finds go away"
-	Ui.bar(panel, 0.05, 0.7, 0.43, 0.12, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
-	text(panel, 0.05, 0.85, 0.43, 0.08).Text = `Rebirths so far: {current.rebirths}`
+	text(panel, 0.05, 0.57, 0.9, 0.08).Text =
+		"You start over: cash, reach, objects and finds go away. You get 1 🌱 for the TIME TREE"
+	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
+	local seeds = Rules.seeds(current)
+	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.43, 0.165), Ui.TEAL)
+	title(grove, 0.06, 0.12, 0.88, 0.72).Text = `🌳 TIME TREE{if seeds > 0 then ` ({seeds} 🌱)` else ""}`
+	grove.Activated:Connect(function()
+		Tree.open(save or current)
+	end)
 	local ready = found >= needed
-	local confirm =
-		button(panel, "Confirm", UDim2.fromScale(0.53, 0.7), UDim2.fromScale(0.42, 0.24), if ready then GREEN else GREY)
+	local confirm = button(
+		panel,
+		"Confirm",
+		UDim2.fromScale(0.53, 0.67),
+		UDim2.fromScale(0.42, 0.29),
+		if ready then GREEN else GREY
+	)
 	title(confirm, 0.06, 0.15, 0.88, 0.7).Text = if ready then "REBIRTH NOW" else "NOT YET"
 	confirm.Activated:Connect(function()
 		if ready then
@@ -860,7 +883,7 @@ missions.button.Activated:Connect(function()
 	drawMissions(current)
 	local remaining = 86400 - workspace:GetServerTimeNow() % 86400
 	left(text(panel, 0.03, 0.01, 0.94, 0.105)).Text =
-		`New quests and {Config.daily.gift} golden throws in {remaining // 3600}h {remaining % 3600 // 60}m`
+		`New quests and {Rules.dailyGift(current)} golden throws in {remaining // 3600}h {remaining % 3600 // 60}m`
 	for index, mission in Rules.missions(current.daily.day) do
 		local count = current.daily.counts[mission.id] or 0
 		local done = count >= mission.goal
@@ -989,7 +1012,9 @@ local function drawGuest(new: Rules.Visit?)
 		elseif new.state == "bye" then "Nice museum, bye!"
 		else Rules.wishText(new.wish)
 	guestPrize.Text = if new.state == "walk"
-		then `Gift: ⭐ + {Config.visitor.gift}s of cash`
+		then `Gift: ⭐ + {math.round(
+			Config.visitor.gift * (1 + (if save then Rules.branch(save, "shade") + Rules.palBonus(save, "gift") else 0))
+		)}s of cash`
 		else `+${format(new.paid)}{if happy then ` and {Config.visitor.golden} golden throw!` else ""}`
 	guestClock.Text = ""
 	if guestAt ~= new.from then
@@ -1104,7 +1129,11 @@ local hintTarget: GuiObject?
 local function slowDraw(current: Rules.Save, cash: number)
 	local now = workspace:GetServerTimeNow()
 	local event, active, seconds = Rules.eventAt(now)
-	eventLabel.Text = if active then `{event.name}! {string.upper(event.text)}` else `{event.name} IN`
+	local mended = if active then workspace:GetAttribute("Crack") :: number? else nil
+	eventLabel.Text = if mended
+		then if mended >= 1 then "TIME CRACK CLOSED!" else `THROW TO CLOSE THE CRACK! {math.floor(mended * 100)}%`
+		elseif active then `{event.name}! {string.upper(event.text)}`
+		else `{event.name} IN`
 	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.25) else WHITE
 	eventClock.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
 	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK

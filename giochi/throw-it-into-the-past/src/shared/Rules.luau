@@ -16,6 +16,7 @@ export type Settings = { music: number, effects: number, light: boolean, trades:
 export type Save = {
 	settings: Settings,
 	title: string,
+	style: { [string]: string }, -- lo stile scelto per ogni tipo di Config.styleKinds
 	claimed: { [string]: boolean },
 	seen: { [string]: boolean },
 	bestKey: string,
@@ -24,9 +25,14 @@ export type Save = {
 	lastSeen: number,
 	nextVisit: number, -- da quando può arrivare il prossimo visitatore: uscire e rientrare non lo affretta
 	reach: number,
+	timeline: string, -- le epoche che c'erano al momento del salvataggio, nell'ordine
 	objects: { [string]: boolean },
 	finds: { [string]: Find },
 	rebirths: number,
+	pal: string, -- il compagno che segue, o ""
+	pals: { [string]: number }, -- passi fatti da ogni compagno
+	shards: { [string]: number }, -- schegge trovate in ogni epoca: un bit ciascuna
+	tree: { [string]: number }, -- livelli dei rami dell'Albero del Tempo
 	golden: number, -- lanci d'oro da usare
 	streak: number, -- PERFECT di fila
 	best: number, -- la cosa più rara mai trovata: 1 su `best`
@@ -48,6 +54,7 @@ function Rules.newSave(): Save
 	return {
 		settings = { music = 100, effects = 100, light = false, trades = true },
 		title = "auto",
+		style = { portal = "classic", trail = "auto", party = "confetti" },
 		claimed = {},
 		seen = {},
 		bestKey = "",
@@ -62,6 +69,8 @@ function Rules.newSave(): Save
 			fused = 0,
 			capsules = 0,
 			visitors = 0,
+			cracks = 0,
+			shards = 0,
 			trades = 0,
 			cash = 0,
 			income = 0,
@@ -70,9 +79,14 @@ function Rules.newSave(): Save
 		lastSeen = 0,
 		nextVisit = 0,
 		reach = 0,
+		timeline = "",
 		objects = { lotus = true },
 		finds = {},
 		rebirths = 0,
+		pal = "",
+		pals = {},
+		shards = {},
+		tree = {},
 		golden = 0,
 		streak = 0,
 		best = 0,
@@ -191,6 +205,30 @@ function Rules.ownsTitle(save: Save, id: unknown): boolean
 	return item ~= nil and item.title ~= nil and save.claimed[id] == true
 end
 
+function Rules.style(kind: string, id: unknown): Config.Style?
+	for _, item in Config.styles[kind] or {} do
+		if item.id == id then
+			return item
+		end
+	end
+	return nil
+end
+
+-- Gli stili si aprono appena raggiunto il traguardo, anche prima di ritirarne il premio.
+function Rules.styleOpen(save: Save, item: Config.Style): boolean
+	local need = if item.need then Config.byId[item.need] else nil
+	return need == nil or Rules.progress(save, need) >= need.goal
+end
+
+function Rules.wear(save: Save, kind: unknown, id: unknown): boolean
+	local item = if type(kind) == "string" then Rules.style(kind, id) else nil
+	if not item or not Rules.styleOpen(save, item) then
+		return false
+	end
+	save.style[kind :: string] = item.id
+	return true
+end
+
 local function discover(save: Save, key: string)
 	if save.seen[key] then
 		return
@@ -235,7 +273,10 @@ local function repairRecords(save: Save)
 	stats.cash = math.max(stats.cash, save.cash)
 	stats.income = math.max(stats.income, Rules.income(save, 0))
 	stats.trades = math.max(stats.trades, #save.history)
-	stats.ages, stats.discoveries = 0, 0
+	stats.ages, stats.discoveries, stats.shards = 0, 0, 0
+	for era in Config.eras do
+		stats.shards += Rules.shards(save, era)
+	end
 	save.lifetime = stats
 	local seen = save.seen
 	save.seen = {}
@@ -278,6 +319,31 @@ local function repairRecords(save: Save)
 	if not Rules.ownsTitle(save, save.title) then
 		save.title = "auto"
 	end
+	local style = save.style
+	save.style = defaults.style
+	if type(style) == "table" then
+		for _, kind in Config.styleKinds do
+			Rules.wear(save, kind, style[kind])
+		end
+	end
+end
+
+-- Quando nasce un'epoca in mezzo alle altre, chi arrivava più in là deve arrivarci ancora: la gittata si allunga di altrettanto.
+local FIRST_TIMELINE = "grandpa,pirate,castle,pharaoh,ice,dino,lava,space" -- prima che il salvataggio lo scrivesse
+local function repairReach(save: Save)
+	local names: { string } = {}
+	for index, era in Config.eras do
+		names[index] = era.id
+	end
+	local old = string.split(if save.timeline == "" then FIRST_TIMELINE else tostring(save.timeline), ",")
+	local level = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
+	local farthest = math.min(math.ceil(Config.reach.start + Config.reach.step * level - 1e-9), #old)
+	local now = table.find(names, old[farthest])
+	if now then
+		level += math.round((now - farthest) / Config.reach.step)
+	end
+	save.reach = EconomyMath.sanitizeLevel(level, Config.reach.maxLevel)
+	save.timeline = table.concat(names, ",")
 end
 
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
@@ -285,8 +351,28 @@ function Rules.repair(save: Save)
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
 	save.nextVisit = EconomyMath.sanitizeAmount(save.nextVisit)
-	save.reach = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
+	repairReach(save)
 	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
+	local tree = save.tree
+	save.tree = {}
+	for _, branch in Config.tree do -- mai più semi di quante sono le rinascite
+		local level = if type(tree) == "table" then EconomyMath.sanitizeLevel(tree[branch.id], Config.treeLevels) else 0
+		save.tree[branch.id] = math.min(level, Rules.seeds(save))
+	end
+	local shards = save.shards
+	save.shards = {}
+	for _, era in Config.eras do
+		local bits = if type(shards) == "table" then EconomyMath.sanitizeLevel(shards[era.id], 31) else 0
+		save.shards[era.id] = if bits > 0 then bits else nil
+	end
+	local pals = save.pals
+	save.pals = {}
+	for _, pal in Config.pals do
+		local steps = if type(pals) == "table" then EconomyMath.sanitizeAmount(pals[pal.id]) else 0
+		save.pals[pal.id] = if steps > 0 and Rules.hasPal(save, pal) then steps else nil
+	end
+	local worn = Rules.pal(save.pal)
+	save.pal = if worn and Rules.hasPal(save, worn) then worn.id else ""
 	save.golden = EconomyMath.sanitizeAmount(save.golden)
 	save.streak = EconomyMath.sanitizeLevel(save.streak, Config.maxStreak)
 	save.best = EconomyMath.sanitizeAmount(save.best)
@@ -330,6 +416,36 @@ function Rules.repair(save: Save)
 		past.gave, past.got = repairFinds(past.gave), repairFinds(past.got)
 	end
 	repairRecords(save)
+end
+
+-- I semi ancora da piantare: uno per rinascita.
+function Rules.seeds(save: Save): number
+	local used = 0
+	for _, level in save.tree do
+		used += level
+	end
+	return math.max(0, save.rebirths - used)
+end
+
+-- Quanto dà un ramo in tutto, ai livelli che ha.
+function Rules.branch(save: Save, id: string): number
+	for _, branch in Config.tree do
+		if branch.id == id then
+			return branch.step * (save.tree[id] or 0)
+		end
+	end
+	error(`ramo sconosciuto: {id}`)
+end
+
+function Rules.grow(save: Save, id: unknown): boolean
+	for _, branch in Config.tree do
+		local level = save.tree[branch.id] or 0
+		if branch.id == id and level < Config.treeLevels and Rules.seeds(save) >= 1 then
+			save.tree[branch.id] = level + 1
+			return true
+		end
+	end
+	return false
 end
 
 -- Quante epoche copre la barra a questo livello di gittata.
@@ -390,7 +506,7 @@ function Rules.show(era: number, full: boolean, reveal: string?): Show
 	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
-	local tunnel = timing.tunnel + timing.perEra * era
+	local tunnel = timing.tunnel + timing.perEra * math.min(era, Config.show.longest)
 	local landAt = Config.show.windup + timing.flight + tunnel + scene.open + scene.hold
 	return {
 		flight = timing.flight,
@@ -430,6 +546,121 @@ function Rules.eventAt(unixTime: number): (Config.Event, boolean, number)
 	return event, active, if active then untilEnd else untilEnd - timing.seconds
 end
 
+-- Quanto è notte, da 0 a 1, e se sta calando (non se sta tornando giorno).
+function Rules.night(unixTime: number): (number, boolean)
+	local night = Config.night
+	local since = unixTime % Config.eventTiming.every - night.from
+	local left = night.seconds - since
+	return math.clamp(math.min(since, left) / night.dusk, 0, 1), since < left
+end
+
+-- Quanto è chiusa la crepa, da 0 a 1. Chi entra a metà non la allarga, chi esce la restringe.
+function Rules.crackShare(points: number, started: number, here: number): number
+	return math.min(1, points / (Config.crack.perPlayer * math.max(1, math.min(started, here))))
+end
+
+-- Il premio di chi ha aiutato a chiudere la crepa. Restituisce i soldi. Da chiamare dopo `settle`.
+function Rules.crackReward(save: Save, friends: number): number
+	local cash = math.floor(Rules.income(save, friends) * Config.crack.seconds)
+	Rules.earn(save, cash)
+	save.golden += Config.crack.golden
+	save.lifetime.cracks += 1
+	return cash
+end
+
+-- Un'epoca si può visitare quando nel museo c'è almeno un suo reperto.
+function Rules.landOpen(save: Save, era: number): boolean
+	return Rules.eraFinds(save, era) > 0
+end
+
+function Rules.hasShard(save: Save, era: number, index: number): boolean
+	return bit32.btest(save.shards[Config.eras[era].id] or 0, bit32.lshift(1, index - 1))
+end
+
+function Rules.shards(save: Save, era: number): number
+	local count = 0
+	for index = 1, 5 do
+		count += if Rules.hasShard(save, era, index) then 1 else 0
+	end
+	return count
+end
+
+-- Raccoglie la scheggia `index`, già controllata da Lands.shard. Restituisce i soldi, o nil. Da chiamare dopo `settle`.
+function Rules.takeShard(save: Save, era: number, index: number, friends: number): number?
+	if not Rules.landOpen(save, era) or Rules.hasShard(save, era, index) then
+		return nil
+	end
+	local id = Config.eras[era].id
+	save.shards[id] = bit32.bor(save.shards[id] or 0, bit32.lshift(1, index - 1))
+	save.lifetime.shards += 1
+	local cash = math.floor(Rules.income(save, friends) * Config.shard.seconds)
+	Rules.earn(save, cash)
+	if Rules.shards(save, era) == 5 then
+		save.golden += Config.shard.golden
+		for _, pal in Config.pals do
+			if pal.era == id and save.pal == "" then
+				save.pal = pal.id -- il primo compagno segue subito
+			end
+		end
+	end
+	return cash
+end
+
+function Rules.pal(id: unknown): Config.Pal?
+	for _, pal in Config.pals do
+		if pal.id == id then
+			return pal
+		end
+	end
+	return nil
+end
+
+-- Un compagno arriva con tutte le schegge della sua epoca, e resta per sempre.
+function Rules.hasPal(save: Save, pal: Config.Pal): boolean
+	return save.shards[pal.era] == 31
+end
+
+-- A che livello è chi ha fatto `steps` passi, e quanto manca al prossimo (da 0 a 1).
+function Rules.palLevel(steps: number): (number, number)
+	local level = 1
+	while level < Config.palLevels and steps >= Config.palGrowth * level do
+		steps -= Config.palGrowth * level
+		level += 1
+	end
+	return level, if level == Config.palLevels then 1 else steps / (Config.palGrowth * level)
+end
+
+function Rules.palWorth(pal: Config.Pal, level: number): number
+	return pal.base + pal.step * (level - 1)
+end
+
+-- Il bonus del compagno che segue, se è di questo tipo.
+function Rules.palBonus(save: Save, kind: "cash" | "luck" | "gift"): number
+	local pal = Rules.pal(save.pal)
+	return if pal and pal.kind == kind then Rules.palWorth(pal, (Rules.palLevel(save.pals[pal.id] or 0))) else 0
+end
+
+-- Sceglie chi segue, o nessuno con "".
+function Rules.call(save: Save, id: unknown): boolean
+	local pal = Rules.pal(id)
+	if id ~= "" and not (pal and Rules.hasPal(save, pal)) then
+		return false
+	end
+	save.pal = if pal then pal.id else ""
+	return true
+end
+
+-- Dopo un lancio il compagno fa un passo, due con un PERFECT. Vero se è salito di livello.
+function Rules.stepPal(save: Save, perfect: boolean): boolean
+	local pal = Rules.pal(save.pal)
+	if not pal then
+		return false
+	end
+	local before = save.pals[pal.id] or 0
+	save.pals[pal.id] = before + (if perfect then 2 else 1)
+	return Rules.palLevel(save.pals[pal.id]) > Rules.palLevel(before)
+end
+
 -- Dove si trova il cursore, da 0 a 1. Dipende solo da ora e gittata, così server e client vedono lo stesso.
 function Rules.cursor(unixTime: number, level: number): number
 	local event, active = Rules.eventAt(unixTime)
@@ -448,7 +679,10 @@ function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean
 	local event, active = Rules.eventAt(unixTime)
 	local streak = if aim.perfect then math.min(save.streak + 1, Config.maxStreak) else 0
 	local hot = Rules.hotEra(unixTime) == aim.era
-	return Rules.luck(streak, hot, if active then event.luck else 1, golden), streak
+	return Rules.luck(streak, hot, if active then event.luck else 1, golden)
+		* (1 + Rules.branch(save, "luck"))
+		* (1 + Rules.palBonus(save, "luck")),
+		streak
 end
 
 type Outcome = { id: string, weight: number }
@@ -573,6 +807,7 @@ end
 -- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.
 function Rules.multiplier(save: Save, friends: number): number
 	return (1 + Config.discoveryBonus * Rules.discoveries(save))
+		* (1 + Rules.palBonus(save, "cash"))
 		* (1 + Config.friendBonus * friends)
 		* (1 + Config.rebirth.cashBonus * save.rebirths)
 end
@@ -648,9 +883,13 @@ end
 function Rules.settleOffline(save: Save, now: number): number
 	local earned = 0
 	if save.lastSeen > 0 then
-		local offline = Config.offline
-		earned =
-			EconomyMath.offlineIncome(now - save.lastSeen, Rules.income(save, 0), offline.maxHours, offline.efficiency)
+		local offline, roots = Config.offline, Rules.branch(save, "roots")
+		earned = EconomyMath.offlineIncome(
+			now - save.lastSeen,
+			Rules.income(save, 0),
+			offline.maxHours + offline.rootHours * roots,
+			offline.efficiency + offline.rootEfficiency * roots
+		)
 	end
 	Rules.earn(save, earned)
 	save.lastSeen = now
@@ -683,6 +922,10 @@ function Rules.buyObject(save: Save, objectId: unknown): boolean
 	return true
 end
 
+function Rules.dailyGift(save: Save): number
+	return Config.daily.gift + Rules.branch(save, "fruit")
+end
+
 -- Se è un giorno nuovo: missioni da capo e lanci d'oro in regalo.
 function Rules.startDay(save: Save, now: number): boolean
 	local today = now // 86400
@@ -690,7 +933,7 @@ function Rules.startDay(save: Save, now: number): boolean
 		return false
 	end
 	save.daily = { day = today, counts = {} }
-	save.golden += Config.daily.gift
+	save.golden += Rules.dailyGift(save)
 	return true
 end
 
@@ -755,7 +998,7 @@ function Rules.rebirth(save: Save): boolean
 		return false
 	end
 	save.rebirths += 1
-	save.cash, save.reach = 0, 0
+	save.cash, save.reach = 0, Rules.branch(save, "sprout")
 	save.objects, save.finds = { lotus = true }, {}
 	return true
 end

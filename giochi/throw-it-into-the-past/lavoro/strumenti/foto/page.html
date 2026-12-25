@@ -1,0 +1,18 @@
+<canvas id=c width=1600 height=800></canvas><script type="importmap">{"imports":{"three":"/art/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from '/art/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search), data=await (await fetch('/dump.json')).json(), files=await (await fetch('/files.json')).json();
+const r=new THREE.WebGLRenderer({canvas:c,antialias:true}); r.setSize(1600,800,false); r.toneMapping=THREE.NoToneMapping;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(q.get('sky')||'#8fd0ff'); scene.fog=new THREE.Fog(scene.background,+(q.get('fog')||500),+(q.get('fog')||500)*3.2);
+scene.add(new THREE.HemisphereLight('#ffffff','#9a90c0',2.1)); const sun=new THREE.DirectionalLight('#fff1d8',2.2); sun.position.set(.5,1,.7); scene.add(sun);
+const need=new Set(data.parts.map(p=>p[0])), geo={};
+for(const f of files){ const g=await new GLTFLoader().loadAsync('/art/out/'+f); g.scene.traverse(o=>{ if(!o.isMesh)return; const n=need.has(o.name)?o.name:(o.parent&&need.has(o.parent.name)?o.parent.name:null); if(!n)return; const m=o.geometry.clone(); m.computeBoundingBox(); const b=m.boundingBox, s=new THREE.Vector3(), k=new THREE.Vector3(); b.getSize(s); b.getCenter(k); m.translate(-k.x,-k.y,-k.z); geo[n]={m,s}; }); }
+const box=new THREE.BoxGeometry(), ball=new THREE.SphereGeometry(.5,24,16), cyl=new THREE.CylinderGeometry(.5,.5,1,40).rotateZ(Math.PI/2);
+const wedge=new THREE.BufferGeometry(); { const v=[[-.5,-.5,-.5],[.5,-.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[-.5,.5,.5],[.5,.5,.5]], t=[0,1,2,1,3,2,2,3,4,3,5,4,0,4,1,1,4,5,0,2,4,1,5,3]; wedge.setAttribute('position',new THREE.Float32BufferAttribute(t.flatMap(i=>v[i]),3)); wedge.computeVertexNormals(); }
+let miss=0;
+for(const [name,m,s,col,tr,mat,shape] of data.parts){ if(tr>=.98)continue; const g=geo[name], base=g?g.m:shape==='Ball'?ball:shape==='Cylinder'?cyl:shape==='Wedge'?wedge:box; if(!g&&/_\d+$/.test(name))miss++;
+ const mt=mat==='Neon'?new THREE.MeshBasicMaterial({color:'#'+col}):new THREE.MeshStandardMaterial({color:'#'+col,roughness:.65,flatShading:false,side:THREE.DoubleSide}); if(tr>0){mt.transparent=true;mt.opacity=1-tr;}
+ const o=new THREE.Mesh(base,mt), M=new THREE.Matrix4().set(m[3],m[4],m[5],m[0],m[6],m[7],m[8],m[1],m[9],m[10],m[11],m[2],0,0,0,1);
+ const k=g?[s[0]/(g.s.x||1),s[1]/(g.s.y||1),s[2]/(g.s.z||1)]:s; o.matrixAutoUpdate=false; o.matrix.copy(M).scale(new THREE.Vector3(...k)); scene.add(o); }
+window.shoot=(e,t,f)=>{ const cam=new THREE.PerspectiveCamera(f,2,.5,6000); cam.position.set(...e); cam.lookAt(...t); r.render(scene,cam); }; console.log('pezzi',data.parts.length,'senza mesh',miss); document.title='ok';
+</script>

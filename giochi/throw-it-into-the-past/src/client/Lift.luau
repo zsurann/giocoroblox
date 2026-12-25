@@ -16,7 +16,9 @@ local Museum = require(script.Parent.Museum)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
+local Train = require(script.Parent.Train)
 local Ui = require(script.Parent.Ui)
+local Visit = require(script.Parent.Visit)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local LEAVE, ARRIVE = 1.1, 1.7 -- secondi della corsa: partenza e arrivo
@@ -148,7 +150,7 @@ function Lift.open(plot: Instance)
 	end
 	local here = Hall.level(character:GetPivot().Position.Y)
 	local panel, close = Ui.panel("LiftPanel", "MUSEUM FLOORS", Ui.TEAL, "icon_lift", "🛗")
-	local height = 0.79 / math.max(Hall.FLOORS, 2)
+	local height = 0.79 / (Hall.FLOORS + 1)
 	for floor = 1, Hall.FLOORS do
 		local y = 0.18 + (floor - 1) * height
 		local go = Ui.button(
@@ -184,6 +186,27 @@ function Lift.open(plot: Instance)
 			end
 		end)
 	end
+	local travel = Ui.button(
+		panel,
+		"Travel",
+		UDim2.fromScale(0.025, 0.18 + Hall.FLOORS * height),
+		UDim2.fromScale(0.56, height - 0.03),
+		Ui.PURPLE
+	)
+	Ui.title(travel, 0.05, 0.14, 0.9, 0.72).Text = "🌀 WALK INTO THE PAST"
+	travel.Activated:Connect(Visit.open)
+	local train = Ui.button(
+		panel,
+		"Train",
+		UDim2.fromScale(0.6, 0.18 + Hall.FLOORS * height),
+		UDim2.fromScale(0.375, height - 0.03),
+		Ui.TEAL
+	)
+	Ui.title(train, 0.05, 0.14, 0.9, 0.72).Text = "🚂 TIME TRAIN"
+	train.Activated:Connect(function()
+		close()
+		Train.ride()
+	end)
 end
 
 for index = 1, Config.maxPlayers do

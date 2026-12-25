@@ -12,6 +12,7 @@ local Board = require(script.Board)
 local Codes = require(script.Codes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Lands = require(ReplicatedStorage.Shared.Lands)
 local Ledger = require(script.Ledger)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
@@ -66,6 +67,9 @@ local function sync(player: Player, session: Session, offline: number?)
 	local income = Rules.income(session.save, session.friends)
 	session.nextAward = Rules.trackIncome(session.save, income)
 	player:SetAttribute("Title", session.save.title)
+	player:SetAttribute("Trail", session.save.style.trail)
+	local pal = session.save.pal
+	player:SetAttribute("Pal", if pal ~= "" then `{pal},{Rules.palLevel(session.save.pals[pal] or 0)}` else nil)
 	session.income.Value = `${EconomyMath.formatNumber(income)}`
 	World.setIncome(session.plot, `{session.income.Value}/s`)
 	local state = table.clone(session.save)
@@ -85,11 +89,56 @@ local function refresh(session: Session, key: string)
 	World.place(session.plot, key, session.save.finds[key])
 end
 
+-- La Crepa nel tempo: una per evento. `helpers` sono quelli che hanno lanciato almeno una volta.
+type Crack = { points: number, started: number, helpers: { [Player]: boolean }, closed: boolean }
+local crack: Crack?
+
+local function mendCrack()
+	local now = crack
+	if not now or now.closed then
+		return
+	end
+	local share = Rules.crackShare(now.points, now.started, #Players:GetPlayers())
+	workspace:SetAttribute("Crack", share)
+	if share < 1 then
+		return
+	end
+	now.closed = true
+	for player in now.helpers do
+		local session = sessions[player]
+		if session then
+			Rules.settle(session.save, os.time(), session.friends)
+			local cash = Rules.crackReward(session.save, session.friends)
+			sync(player, session)
+			Net.Notice:FireClient(
+				player,
+				`TIME CRACK CLOSED! +${EconomyMath.formatNumber(cash)} and {Config.crack.golden} GOLDEN THROWS`
+			)
+		end
+	end
+end
+
+local function watchCrack(unixTime: number)
+	local event, active = Rules.eventAt(unixTime)
+	local open = active and event.id == "crack"
+	if open and not crack then
+		crack = { points = 0, started = #Players:GetPlayers(), helpers = {}, closed = false }
+		workspace:SetAttribute("Crack", 0)
+	elseif not open and crack then
+		crack = nil
+		workspace:SetAttribute("Crack", nil)
+	end
+end
+
 -- Il visitatore se ne va: contento (con il regalo) o no (con la mancia).
 local function endVisit(session: Session, visit: Rules.Visit, happy: boolean)
 	local save, reward = session.save, Config.visitor
 	Rules.settle(save, os.time(), session.friends)
-	visit.paid = math.floor(Rules.income(save, session.friends) * (if happy then reward.gift else reward.tip))
+	visit.paid = math.floor(
+		Rules.income(save, session.friends)
+			* (if happy then reward.gift else reward.tip)
+			* (1 + Rules.branch(save, "shade") + Rules.palBonus(save, "gift"))
+	)
 	Rules.earn(save, visit.paid)
 	if happy then
 		save.lifetime.visitors += 1
@@ -244,7 +293,7 @@ local function onPlayerAdded(player: Player)
 	showBest(player, session)
 	if gift then
 		task.delay(5, function() -- dopo l'avviso dei soldi guadagnati da spenti
-			Net.Notice:FireClient(player, `DAILY GIFT: {Config.daily.gift} GOLDEN THROWS!`)
+			Net.Notice:FireClient(player, `DAILY GIFT: {Rules.dailyGift(save)} GOLDEN THROWS!`)
 		end)
 	end
 	Net.History:FireClient(player, save.history)
@@ -281,6 +330,9 @@ local function onPlayerRemoving(player: Player)
 		if plot.owner == player then
 			World.setOwner(plot, nil)
 		end
+	end
+	if crack then
+		crack.helpers[player] = nil
 	end
 	local profile = profiles[player]
 	if profile then
@@ -320,6 +372,7 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 	local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
 	local rarity = Rules.rarity(size, mark)
 	save.streak = streak
+	Rules.stepPal(save, aim.perfect)
 	save.golden -= if golden then 1 else 0
 	local key = Rules.key(object.id, Config.eras[aim.era].id)
 	Rules.recordBest(save, key, rarity)
@@ -342,6 +395,12 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, objectId: unknown, pres
 		orbs = if full then Rules.orbs(aim.era, show.tunnel) else {},
 		caught = 0,
 	}
+	watchCrack(serverTime)
+	if crack then
+		crack.points += if aim.perfect then Config.crack.perfect else 1
+		crack.helpers[player] = true
+		mendCrack()
+	end
 	session.trip = trip
 	session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
 	Net.Threw:FireAllClients({
@@ -425,6 +484,7 @@ onBuy(Net.BuyReach, function(save)
 	return Rules.buyReach(save)
 end)
 onBuy(Net.BuyObject, Rules.buyObject)
+onBuy(Net.Tree, Rules.grow)
 
 -- Officina e capsula: le regole stanno in Rules, qui si controlla solo che il momento sia giusto.
 Net.Workshop.OnServerEvent:Connect(function(player: Player, action: unknown, key: unknown, mark: unknown)
@@ -477,6 +537,31 @@ Net.Title.OnServerEvent:Connect(function(player: Player, id: unknown)
 	local session = action(player, Net.Title)
 	if session and Rules.ownsTitle(session.save, id) then
 		session.save.title = id :: string
+		sync(player, session)
+	end
+end)
+
+Net.Style.OnServerEvent:Connect(function(player: Player, kind: unknown, id: unknown)
+	local session = action(player, Net.Style)
+	if session and Rules.wear(session.save, kind, id) then
+		sync(player, session)
+	end
+end)
+
+-- Una scheggia vale solo per chi le sta accanto (con un margine per la connessione).
+Net.Shard.OnServerEvent:Connect(function(player: Player, era: unknown, index: unknown)
+	local session, spot, character = action(player, Net.Shard), Lands.shard(era, index), player.Character
+	if not session or not spot or not character or (character:GetPivot().Position - spot).Magnitude > 30 then
+		return
+	end
+	if Rules.takeShard(session.save, era :: number, index :: number, session.friends) then
+		sync(player, session)
+	end
+end)
+
+Net.Pal.OnServerEvent:Connect(function(player: Player, id: unknown)
+	local session = action(player, Net.Pal)
+	if session and Rules.call(session.save, id) then
 		sync(player, session)
 	end
 end)
@@ -623,6 +708,7 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		local now = workspace:GetServerTimeNow()
+		watchCrack(now)
 		for player, session in table.clone(sessions) do
 			if session.nextAward and os.time() >= session.nextAward then
 				Rules.settle(session.save, os.time(), session.friends)

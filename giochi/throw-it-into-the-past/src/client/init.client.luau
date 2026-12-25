@@ -8,6 +8,8 @@ local UserInputService = game:GetService("UserInputService")
 local Aim = require(script.Aim)
 local Alive = require(script.Alive)
 local Cinematic = require(script.Cinematic)
+require(script.Crack)
+require(script.Night)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
@@ -16,9 +18,13 @@ local Lift = require(script.Lift)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pad = require(script.Pad)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Train = require(script.Train)
 local TripHud = require(script.TripHud)
 local Ui = require(script.Ui)
+local Visit = require(script.Visit)
 local Workshop = require(script.Workshop)
+require(script.Giants)
+require(script.Pals)
 require(script.TradeUi)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
@@ -96,12 +102,19 @@ local function press()
 end
 Pad.press = press
 function Pad.cancel()
+	if Visit.at then
+		Visit.leave()
+		return
+	elseif Train.riding then
+		Train.leave()
+		return
+	end
 	Hud.setAuto(false) -- anche durante il viaggio: è il tasto STOP
 	back()
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
+	if processed or Visit.at or Train.riding then
 		return
 	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		press()
@@ -165,6 +178,11 @@ local function busy(on: boolean)
 	end
 end
 Lift.onBusy, Workshop.onBusy = busy, busy
+local function away(on: boolean)
+	Hud.setAuto(false)
+	busy(on)
+end
+Visit.onBusy, Train.onBusy = away, away
 
 Net.News.OnClientEvent:Connect(function(news: Net.News)
 	Hud.news(news)
@@ -188,6 +206,7 @@ task.spawn(function()
 end)
 
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)
+	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
 	if revealing or waiting then
 		pending = { save, friends }
 	else

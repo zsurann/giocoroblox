@@ -1,8 +1,10 @@
 --!strict
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
---   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth(), Code(testo)
---   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id)
+--   Throw(objectId, istante del tocco, lancio d'oro?), BuyReach(), BuyObject(objectId), Rebirth(), Tree(ramo), Code(testo)
+--   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
+--   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
+--   Pal(id): il compagno che segue, "" per nessuno
 --   Board(vero/falso): mostrare o no la classifica, per ritrovarla così al rientro
 --   Orb(numero): presa una sfera del tempo durante il viaggio
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
@@ -76,9 +78,13 @@ return {
 	BuyReach = remote("BuyReach"),
 	BuyObject = remote("BuyObject"),
 	Rebirth = remote("Rebirth"),
+	Tree = remote("Tree"),
 	Settings = remote("Settings"),
 	Claim = remote("Claim"),
 	Title = remote("Title"),
+	Style = remote("Style"),
+	Shard = remote("Shard"),
+	Pal = remote("Pal"),
 	Code = remote("Code"),
 	Board = remote("Board"),
 	Workshop = remote("Workshop"),

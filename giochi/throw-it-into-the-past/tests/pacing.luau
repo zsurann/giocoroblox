@@ -87,6 +87,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?): { [
 		end
 		mark(`{Rules.discoveries(save)} scoperte`)
 		if rebirths and Rules.rebirth(save) then
+			Rules.grow(save, Config.tree[(save.rebirths - 1) % #Config.tree + 1].id)
 			times[`rinascita {save.rebirths}`] = now - lastRebirth
 			lastRebirth = now
 		end
