@@ -1,0 +1,11 @@
+# Altri Compagni del tempo per "Throw It Into The Past" (Roblox)
+Stesse regole, stessi strumenti e stesse foto degli altri modelli: leggi `art/kit.mjs` e `art/friends.mjs` (gli otto compagni esistenti sono approvati: stessa mano, stessa qualita, non cambiarli). Un modello = `nome: ['', g => {...}]`. Niente rete, niente git, non leggere ~/.codex. Tocca solo il tuo file nuovo, che importa solo da ./kit.mjs e three.
+File nuovo `art/friends2.mjs` che esporta `export const friends2 = {...}` con sette creature che seguono il giocatore, rivolte verso +Z, base a y = 0, alte 3-3,5 unita, massimo 6 mesh e 6.000 triangoli l'una, tenere, occhi grandi, sagome diverse tra loro e dalle otto esistenti, almeno coda, orecchie, pinne o ali che si muovono:
+- `pal_kitsune`: volpina bianca e rosso lacca con code a ventaglio dalle punte luminose e un sonaglio d'oro (epoca dei samurai)
+- `pal_seahorse`: cavalluccio marino turchese e corallo che nuota nell'aria, criniera di bolle e perla (Atlantide)
+- `pal_salamander`: salamandrina di roccia con crepe di lava luminose e coda di fiamma (epoca della lava)
+- `pal_hologato`: gattino olografico con cuffie, coda a cavo luminoso, magenta e ciano (citta al neon)
+- `pal_boltpup`: cagnolino robot giocattolo, orecchie a pala, antenna, occhi verdi accesi (era dei robot)
+- `pal_martian`: piccolo alieno gentile con tre occhi dentro una bolla di vetro su una ruotina (colonia su Marte)
+- `pal_eternal`: cigno di porcellana bianca e oro con ali fatte di lancette e aurora iridescente (la fine del tempo): il piu bello di tutti
+Fai almeno due giri severi di revisione guardando le foto da davanti, tre quarti e dietro. Mai scuro su scuro, niente facce coincidenti ne pezzi staccati senza motivo. Foto: `req/friends2.txt` con `friends2:friends2:4`. Lascia `sheets/friends2.png` aggiornato. Risposta finale in massimo 6 righe.
