@@ -1,4 +1,4 @@
-# Da dove ripartire (aggiornato 26/12/2026, 14:00 UTC)
+# Da dove ripartire (aggiornato 26/12/2026, 22:45 UTC)
 
 Autorizzazioni dell'utente (25/12/2026): ripartire da solo quando si azzera il limite di 5 ore di Claude, far ripartire Codex a ogni suo azzeramento e gestirlo senza chiedere, sempre fino al 95% settimanale e mai oltre. Pubblicare e fare il merge a ogni modifica finita e provata. Al risveglio l'utente vuole un riassunto: cosa è online e a che punto è Codex.
 
@@ -32,6 +32,8 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - **Dieci miglioramenti da professionista + tutorial + suoni, approvati il 26/12** ("fai tutto quello che mi hai detto tranne il lancio insieme agli amici"), rev. 26: misure e numeri a distanza (`Analytics`, `Tuning`), inizio semplice (`Config.unlocks`), prima schiusa Crystal, caricamento corto, inviti (`Invites`), vetrina (`Star`), tabellone del sabato (`Config.updates`, vuoto e invisibile: niente aggiornamenti del sabato finché il gioco non esce, scelta dell'utente), distintivi (creati il 26/12, gratis), azzeramento chiesto dall'utente (`Config.saves`, dati vecchi da cancellare solo dopo la pubblicazione della 26), salvataggio ogni 10 secondi (`Config.autosave`) e avvisi (id a zero finché non c'è), tutorial (`Tutorial`). Suoni fatti in casa (`lavoro/suoni`) già online dalla rev. 25: all'utente piacciono; musica del giorno sempre, quella della notte solo nella Notte al museo.
      Mancano: immagini dei distintivi (mostrarle e aspettare il sì), descrizione della pagina (serve un permesso in più sulla chiave, o la incolla l'utente), contenuto dei sabati (proporre: prossimo 2 gennaio 2027).
      **Bocciati**: lancio insieme agli amici, rubare creature.
+   - **Rev. 26 online e provata nel motore vero; dati di prima cancellati e verificati (26/12, 22:35 UTC).** I nuovi stanno in `PlayerData_2`.
+   - **Rev. 27 in corso**: cose dell'Owner (codice di Codex, unito e rivisto; piedistallo e avatar provati nel motore vero) e 37 icone nuove (`art/marks2.mjs`, famiglia `icons2`, già caricate) al posto delle emoji. Mancano: unione delle icone nel codice, traduzioni delle frasi nuove, tutte le prove, pubblicazione.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
