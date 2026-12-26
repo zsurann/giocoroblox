@@ -141,6 +141,15 @@ hit(Key.ButtonY)
 hit(Key.ButtonL2)
 assert(client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).auto"), "L2 non accende AUTO")
 hit(Key.ButtonL2)
+-- AUTO può essere già in mira: lì lo ferma B, come dice il suo tasto.
+if not client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).atHome()") then
+	hit(Key.ButtonB)
+	task.wait(1)
+end
+assert(
+	client("local h = require(hud.Parent.Parent.PlayerScripts.Client.Hud) return h.atHome() and not h.auto"),
+	"AUTO non si ferma"
+)
 
 for name, panel in
 	{
