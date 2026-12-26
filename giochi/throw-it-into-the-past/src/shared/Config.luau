@@ -49,25 +49,25 @@ Config.objects = {
 -- In ordine: dalla più recente alla più antica. from/to in anni fa. Se ne può aggiungere una in ogni punto: chi arrivava più in là
 -- ci arriva ancora. `force` è la forza che serve per entrarci. Da rifare: `force` e il conto dei tempi (tests/pacing.luau).
 Config.eras = {
-	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F4A259", force = 5 },
-	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5, color = "2EC4B6", force = 60 },
-	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 22, color = "FF6F91", force = 450 },
-	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 100, color = "7B6CF6", force = 3500 },
-	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 450, color = "D6455A", force = 30000 },
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F2C14E", force = 300000 },
+	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F79945", force = 5 },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5, color = "25D4C4", force = 60 },
+	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 22, color = "FF567E", force = 450 },
+	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 100, color = "6655F9", force = 3500 },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 450, color = "E23750", force = 30000 },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F6BE3C", force = 300000 },
 	{
 		id = "atlantis",
 		name = "Lost Atlantis",
 		from = 10000,
 		to = 20000,
 		income = 10000,
-		color = "2F9BFF",
+		color = "2395FF",
 		force = 3e6,
 	},
-	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 50000, color = "8FD8FF", force = 4e7 },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "6BBF59", force = 6e8 },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF5A36", force = 9e9 },
-	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E85DFF", force = 1.5e11 },
+	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 50000, color = "72CEFF", force = 4e7 },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "63D04C", force = 6e8 },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF4F28", force = 9e9 },
+	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E547FF", force = 1.5e11 },
 	-- il Futuro: si lancia dal Portale di sopra, dopo la prima rinascita. Gli anni sono quelli che mancano.
 	{
 		id = "neon",
@@ -75,7 +75,7 @@ Config.eras = {
 		from = 50,
 		to = 200,
 		income = 4000,
-		color = "FF2FB3",
+		color = "FF23AF",
 		force = 1e6,
 		ahead = true,
 	},
@@ -85,7 +85,7 @@ Config.eras = {
 		from = 200,
 		to = 2000,
 		income = 80000,
-		color = "FF9A3D",
+		color = "FF922E",
 		force = 1e8,
 		ahead = true,
 	},
@@ -95,7 +95,7 @@ Config.eras = {
 		from = 2000,
 		to = 1e6,
 		income = 1.6e6,
-		color = "D9573F",
+		color = "E44E32",
 		force = 2e10,
 		ahead = true,
 	},
@@ -105,7 +105,7 @@ Config.eras = {
 		from = 1e6,
 		to = 1e12,
 		income = 3.2e7,
-		color = "FFE9B8",
+		color = "FFE099",
 		force = 4e11,
 		ahead = true,
 	},
@@ -512,7 +512,13 @@ ladder("discoveries", "Different finds", "📖", { 48, 80, 128 }, "MASTER CURATO
 ladder("ages", "Complete ages", "🏛️", { 1, 8 }, "AGE ARCHITECT")
 ladder("best", "Rarity (1 in N)", "💎", { 10000, 100000 }, "LUCKY STAR")
 for _, mark in Config.marks do
-	ladder(mark.id, `Find a {mark.id} relic`, "✨", { 1 }, `{string.upper(mark.id)} SCOUT`)
+	ladder(
+		mark.id,
+		`Find {if mark.id == "Amber" or mark.id == "Eclipse" then "an" else "a"} {mark.id} relic`,
+		"✨",
+		{ 1 },
+		`{string.upper(mark.id)} SCOUT`
+	)
 end
 ladder("fused", "Copies fused", "⚒️", { 10, 100 }, "RELIC SMITH")
 ladder("capsules", "Capsules opened", "🎁", { 1, 10 }, "TIME DIGGER")
@@ -933,7 +939,8 @@ Config.passes = {
 	},
 } :: { Pass }
 -- `cash` moltiplica i soldi, sempre; `sand` la sabbia della Clessidra; `gift` i secondi di guadagno regalati ogni giorno.
-Config.vip = { cash = 1.5, sand = 1.25, slots = 3, gift = 30 * 60 }
+-- `lucky`: quanto pesano di più i livelli di fortuna sopra NORMAL
+Config.vip = { cash = 1.5, sand = 1.25, slots = 3, gift = 30 * 60, lucky = 1.5 }
 Config.starter = { slots = 1, cash = 5000, income = 20 * 60 } -- il regalo: `income` secondi di guadagno, almeno `cash`
 -- La Maestria: lanci di un oggetto per ogni stella, e quanto rendono in più le sue creature. Resta per sempre.
 Config.mastery = { throws = { 5, 15, 30, 80, 200 }, cash = 0.2 }
@@ -988,9 +995,28 @@ Config.revealsByMark = {
 	{ "shatter", "midnight", "phoenix" },
 	{ "eclipse" },
 }
--- Le sfere del tempo: una per epoca attraversata, si prendono al volo. Ognuna aggiunge `luck` alla fortuna del lancio (x1.25, x1.5...).
--- Compaiono finché il viaggio non rallenta (`before`, in frazione) e restano `seconds`; `early` e `lag` sono gli scarti di rete accettati.
-Config.orb = { luck = 0.25, golden = 2, seconds = 1.3, before = 0.86, early = 0.4, lag = 1 }
+-- Le sfere del tempo. Ogni lancio ha il suo livello di fortuna, sorteggiato dal server: più è alto più sfere escono (`clicks`, da - a)
+-- e più vale ognuna (`luck` in più sulla fortuna del lancio). La fortuna del lancio moltiplica i pesi dei livelli sopra il primo:
+-- 1 + log2(fortuna). Lancio d'oro e `pity` NORMAL di fila: almeno LUCKY. Un doppione NORMAL resta svelto e senza sfere, gli altri livelli
+-- hanno sempre il viaggio intero. `omen`: i secondi della scena davanti al Portale prima del viaggio.
+-- Si toccano quando l'anello è nel verde (`green`, in frazioni di `seconds`): fuori tempo valgono `late`.
+-- Escono finché il viaggio non rallenta (`before`, in frazione), una ogni `gap` secondi; `early` e `lag` sono gli scarti di rete accettati.
+Config.orb = {
+	levels = {
+		{ id = "normal", name = "NORMAL", weight = 80, clicks = { 1, 2 }, luck = 0.5, color = "7FB2FF", omen = 0 },
+		{ id = "lucky", name = "LUCKY", weight = 15, clicks = { 3, 3 }, luck = 0.75, color = "3DFF6E", omen = 0 },
+		{ id = "super", name = "SUPER", weight = 4, clicks = { 4, 4 }, luck = 1, color = "D34DFF", omen = 0 },
+		{ id = "jackpot", name = "JACKPOT", weight = 1, clicks = { 5, 5 }, luck = 2, color = "FFC21A", omen = 3 },
+	},
+	pity = 10,
+	seconds = 1.5,
+	green = { 0.42, 0.9 },
+	late = 0.5,
+	gap = 0.75,
+	before = 0.86,
+	early = 0.4,
+	lag = 1,
+}
 Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6

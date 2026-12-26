@@ -1,5 +1,8 @@
 -- Lancio multiplo e negozio: si compra il secondo posto dalla sacca, due oggetti partono e tornano insieme, tutti e due
 -- finiscono nel museo; il negozio dice prezzi e probabilità e finché i pass non esistono non vende nulla.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)

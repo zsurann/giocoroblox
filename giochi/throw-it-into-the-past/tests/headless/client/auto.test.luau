@@ -1,4 +1,7 @@
 -- AUTO lancia da solo, si spegne toccandolo o aprendo una finestra; la propria scoperta fa comparire lo striscione.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
 local a = game:GetService("Players"):GetPlayers()[1]

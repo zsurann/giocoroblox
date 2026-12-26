@@ -2,6 +2,7 @@
 -- Il libro delle scoperte: una linguetta per epoca con i suoi reperti, che scorrono, il dettaglio a destra e le probabilità.
 -- Si costruisce quando si apre e disegna un'epoca sola alla volta: tutti i modelli insieme bloccherebbero il telefono.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -80,15 +81,16 @@ local function bookLuck(): number
 	return total
 end
 
-local function drawOdds(page: Frame)
+local function drawOdds(page: Frame, save: Rules.Save)
 	-- cosa moltiplica la fortuna, in fila: il prodotto è l'ultimo
-	local orbs = Rules.orbLuck(Config.past)
+	local levels = Config.orb.levels
+	local jackpot = levels[#levels]
 	local parts = {
 		{ `{Config.maxStreak} PERFECTs in a row`, 1 + Config.maxStreak, Ui.GREEN },
 		{ "Lucky age", Config.hotEraLuck, Ui.TEAL },
 		{ "Golden throw", Config.goldenLuck, Ui.ORANGE },
 		{ "Time storm", Config.events[1].luck, Ui.PINK },
-		{ "All time orbs", orbs, Ui.BLUE },
+		{ "All JACKPOT clicks", Rules.orbLuck(#levels, jackpot.clicks[2]), Ui.BLUE },
 		{ "Time tree", 1 + Config.treeLevels * Config.tree[1].step, Ui.PURPLE },
 		{ "Companion", 1 + bestPal(), Color3.fromHex("5B6CFF") },
 		{ "Book powers", 1 + bookLuck(), Ui.RED },
@@ -99,7 +101,7 @@ local function drawOdds(page: Frame)
 		best *= luck
 		local chip: Frame = make("Frame", {
 			Position = UDim2.fromScale((index - 1) * step, 0),
-			Size = UDim2.fromScale(step - 0.013, 0.235),
+			Size = UDim2.fromScale(step - 0.013, 0.2),
 			BackgroundColor3 = color:Lerp(Ui.DARK, 0.15),
 		}, page)
 		round(chip, 0.16, 2.5)
@@ -107,30 +109,49 @@ local function drawOdds(page: Frame)
 		text(chip, 0.04, 0.6, 0.92, 0.32).Text = words
 		text(page, index * step - 0.0135, 0.06, 0.014, 0.12).Text = if index < #parts then "×" else "="
 	end
-	local total = title(page, 0.842, 0, 0.158, 0.14)
+	local total = title(page, 0.842, 0, 0.158, 0.125)
 	total.Text, total.TextColor3 = `x{format(best)}`, Ui.GOLD
-	text(page, 0.842, 0.145, 0.158, 0.08).Text = "LUCK, at most"
+	text(page, 0.842, 0.125, 0.158, 0.07).Text = "LUCK, at most"
 
 	local cards: Frame = make("Frame", {
-		Position = UDim2.fromScale(0, 0.53),
-		Size = UDim2.fromScale(1, 0.37),
+		Position = UDim2.fromScale(0, 0.455),
+		Size = UDim2.fromScale(1, 0.32),
 		BackgroundTransparency = 1,
 	}, page)
 	local buttons: { [number]: TextButton } = {}
-	local levels = { 1, 2, 6, 60, best }
+	local lucks = { 1, 2, 6, 60, best }
+	-- quanto è facile ogni livello di fortuna di un lancio, e cosa porta
+	local shares: { TextLabel } = {}
+	for index, level in levels do
+		local chip: Frame = make("Frame", {
+			Position = UDim2.fromScale((index - 1) * 0.2525, 0.785),
+			Size = UDim2.fromScale(0.2425, 0.135),
+			BackgroundColor3 = Color3.fromHex(level.color):Lerp(Ui.DARK, 0.35),
+		}, page)
+		round(chip, 0.2, 2.5)
+		shares[index] = title(chip, 0.04, 0.04, 0.92, 0.52)
+		local few, many = level.clicks[1], level.clicks[2]
+		text(chip, 0.04, 0.56, 0.92, 0.38).Text =
+			`{if few < many then `{few} or {many}` else many} clicks, +{level.luck * 100}% each`
+	end
+	local vip = Rules.owns(save, "vip") and Players.LocalPlayer:GetAttribute("CanBuyThrows") == true
 	local function pick(chosen: number)
 		for index, button in buttons do
 			button.BackgroundColor3 = if index == chosen then Ui.PURPLE else Ui.SLATE;
 			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if index == chosen then Ui.WHITE else Ui.DARK
 		end
-		drawCards(cards, levels[chosen])
+		drawCards(cards, lucks[chosen])
+		local percents = EconomyMath.oddsPercent(Rules.levelOutcomes(lucks[chosen], false, vip))
+		for index, level in levels do
+			shares[index].Text = string.format("%s %.1f%%", level.name, percents[level.id])
+		end
 	end
-	for index, luck in levels do
+	for index, luck in lucks do
 		local button = Ui.button(
 			page,
 			`Luck{index}`,
-			UDim2.fromScale((index - 1) * 0.2025, 0.265),
-			UDim2.fromScale(0.19, 0.245),
+			UDim2.fromScale((index - 1) * 0.2025, 0.205),
+			UDim2.fromScale(0.19, 0.24), -- sul telefono 44 px: di meno è piccolo per un dito
 			Ui.SLATE
 		)
 		title(button, 0.06, 0.2, 0.88, 0.6).Text = `LUCK x{format(luck)}`
@@ -140,8 +161,8 @@ local function drawOdds(page: Frame)
 		end)
 	end
 	pick(1)
-	text(page, 0, 0.925, 1, 0.075).Text =
-		`Each throw rolls one size and one mark. "1 in N" on a find is how rare it is at LUCK x1. Each time orb adds +{Config.orb.luck * 100}%.`
+	text(page, 0, 0.93, 1, 0.07).Text =
+		`Each throw rolls a luck level, a size and a mark. Golden throw, or {Config.orb.pity} NORMAL in a row: LUCKY at least. A click off time is worth half; quick repeats have none.`
 end
 
 function Book.open(save: Rules.Save, multiplier: number)
@@ -187,7 +208,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 		center(0.25)
 		local info = Config.eras[tab]
 		if not info then
-			drawOdds(page)
+			drawOdds(page, save)
 			return
 		end
 		local plain = Color3.fromHex(info.color)

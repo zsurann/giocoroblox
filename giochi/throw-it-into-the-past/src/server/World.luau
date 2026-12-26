@@ -273,6 +273,18 @@ local function buildPlot(parent: Instance, index: number): Plot
 	end
 	solid(part(model, "DockSolid", Vector3.new(4.4, 3, 4.4), origin * Hall.DOCK * CFrame.new(0, 2.2, 0), MARBLE))
 	solid(part(model, "ForgeSolid", Vector3.new(11, 9, 6), origin * Hall.FORGE * CFrame.new(0, 4.5, -1), MARBLE))
+	-- Le due bancarelle: il negozio, la merce in mostra e il prezzo li aggiunge ogni client (Stalls).
+	local wares: { [string]: { string } } = { hourglass = { "FF9F1C", "HOURGLASSES" }, trail = { "FF4D8D", "TRAILS" } }
+	for kind, look in wares do
+		local spot = origin * (Hall.STALLS :: any)[kind]
+		prop(model, "stall", spot, 1, look[1])
+		local mat = spot * CFrame.new(Hall.STALL_PAD)
+		decorative(disc(model, "StallRim", 5, 0.5, mat * CFrame.new(0, 0.05, 0), GOLD))
+		decorative(disc(model, "StallPad", 4.3, 0.5, mat * CFrame.new(0, 0.12, 0), look[1]))
+		local board =
+			decorative(part(model, "StallSign", Vector3.new(11.4, 2.1, 0.4), spot * CFrame.new(0, 9.4, 4.9), look[1]))
+		label(surface(board, Enum.NormalId.Back, 140), look[2], 0.1, 0.8)
+	end
 	-- I due tabelloni si guardano dalla pedana. I nomi li scrive ogni client (Boards).
 	for side, kind in { [-1] = "global", [1] = "rarest" } do
 		local spot = CFrame.new(side * 78, 0, DEPTH / 2 + DECK / 2 + 35)

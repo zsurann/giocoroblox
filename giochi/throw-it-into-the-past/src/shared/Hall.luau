@@ -53,6 +53,13 @@ Hall.LIFT = CFrame.new(-40, 0, Hall.DEPTH / 2 + 42) * CFrame.Angles(0, math.pi, 
 Hall.FORGE = CFrame.new(40, 0, Hall.DEPTH / 2 + 42) * CFrame.Angles(0, math.pi, 0)
 Hall.CAPSULE = CFrame.new(0, 0, Hall.DEPTH / 2 + 54) * CFrame.Angles(0, math.pi, 0)
 Hall.DOCK = CFrame.new(-20, 0, Hall.DEPTH / 2 + 50) * CFrame.Angles(0, math.pi, 0) -- il molo delle Spedizioni
+-- Le bancarelle tra il recinto e la pedana: guardano chi lancia. Davanti hanno il tappeto (dove si apre il negozio), sopra la merce.
+Hall.STALLS = {
+	hourglass = CFrame.new(-31, 1, Hall.DEPTH / 2 - 11),
+	trail = CFrame.new(31, 1, Hall.DEPTH / 2 - 11),
+}
+Hall.STALL_PAD = Vector3.new(0, 0, 8.4)
+Hall.STALL_SHOW = CFrame.new(0, 14.2, 0)
 
 -- Il centro del museo numero `index`, a terra: -Z guarda lo squarcio.
 function Hall.origin(index: number): CFrame

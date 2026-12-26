@@ -32,14 +32,17 @@ end
 local function perks(save: Rules.Save): { string }
 	local vip = Config.vip
 	local cash = math.floor(Rules.income(save, 0) * vip.gift)
-	return {
+	local list = {
 		`x{vip.cash} CASH, always`,
 		`+{vip.slots} pen slots`,
 		`+{math.round((vip.sand - 1) * 100)}% hourglass sand`,
 		`Daily cash: 30 minutes{if cash > 0 then ` (${EconomyMath.formatNumber(cash)})` else ""}`,
-		"Golden name and crown",
-		"Royal bag, trail and launch pad",
+		"Golden name, crown, bag, trail and pad",
 	}
+	if player:GetAttribute("CanBuyThrows") then -- fortuna a pagamento: solo dove è permessa, come i lanci in più
+		table.insert(list, `LUCKY and up weigh x{vip.lucky}, 2 clicks at least`)
+	end
+	return list
 end
 
 -- Il tasto del prezzo di un pass. Restituisce la funzione che lo aggiorna.

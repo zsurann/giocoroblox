@@ -90,32 +90,20 @@ local function pill(parent: Instance, x: number, y: number, w: number, h: number
 	return frame
 end
 
--- In alto al centro l'evento: come si chiama e quanto manca
+-- Il centro dello schermo resta sempre libero: in alto una riga per l'evento, sotto gli avvisi piccoli.
 local top = group(
 	"Event",
 	Vector2.new(0.5, 0),
-	UDim2.fromScale(0.5, 0.01),
-	UDim2.fromScale(0.42, 0.155),
+	UDim2.fromScale(0.5, 0.012),
+	UDim2.fromScale(0.36, 0.075),
 	UDim2.fromScale(0, -0.4)
 )
-local eventGlow = make("Frame", {
-	Position = UDim2.fromScale(-0.1, -0.05),
-	Size = UDim2.fromScale(1.2, 1.1),
-	BackgroundColor3 = Ui.DARK,
-	ZIndex = 0,
-}, top)
-make("UIGradient", { -- pieno al centro, sfuma ai lati
-	Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.5, 0.45),
-		NumberSequenceKeypoint.new(1, 1),
-	}),
-}, eventGlow)
-local eventLabel = title(top, 0, 0, 1, 0.56)
-local eventPill = pill(top, 0.36, 0.56, 0.28, 0.42)
+local eventPill = pill(top, 0, 0, 1, 1)
+eventPill.BackgroundTransparency = 0.2
 local eventFill = pill(eventPill, 0, 0, 0, 1) -- quanto manca a finire l'impresa di tutti
-local eventClock = text(eventPill, 0.08, 0.08, 0.84, 0.84)
-local toastPill = pill(gui, 0.25, 0.46, 0.5, 0.09)
+local eventLabel = title(eventPill, 0.04, 0.1, 0.72, 0.8)
+local eventClock = text(eventPill, 0.78, 0.12, 0.19, 0.76)
+local toastPill = pill(gui, 0.29, 0.1, 0.42, 0.07)
 toastPill.Name = "Toast"
 toastPill.Visible = false
 toastPill.ZIndex = 9
@@ -211,7 +199,7 @@ local way = square(dock, "Way", 0.147, 0, 0.133, 0.97, Ui.TEAL, "icon_way", "⏪
 way.button.Visible = false
 golden.button.Visible = false
 auto.button.Visible = false
-local setGoldenCount, setTrainBadge = Ui.badge(golden.button), Ui.badge(train.button)
+local setGoldenCount = Ui.badge(golden.button)
 -- Durante la mira e lo spettacolo AUTO resta a destra, sotto la fortuna del viaggio, per spegnerlo quando si vuole
 local autoStop: TextButton = button(gui, "AutoStop", UDim2.fromScale(0.902, 0.23), UDim2.fromScale(0.09, 0.16), Ui.RED)
 make("UIAspectRatioConstraint", {}, autoStop)
@@ -222,7 +210,7 @@ local autoStopText = title(autoStop, -0.03, 0.63, 1.06, 0.33)
 autoStopText.Text, autoStopText.ZIndex = "STOP", 4
 
 -- La guida: cosa fare adesso, grande, con una freccia che rimbalza verso il tasto giusto
-local hintLabel = title(dock, -0.12, -0.92, 1.24, 0.42)
+local hintLabel = title(top, -0.1, 1.2, 1.2, 0.9)
 local arrow = title(main, 0, 0, 0.08, 0.11)
 arrow.Text = "▼"
 arrow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -385,55 +373,77 @@ local setMissionBadge, setRebirthBadge = alert(missions), alert(rebirth)
 local setForgeBadge, setVoyageBadge = alert(workshop), alert(voyage)
 local setRebirthBar = Ui.bar(rebirth.button, 0.08, 0.95, 0.84, 0.12, GREEN)
 
--- Sotto l'evento il traguardo: fin dove arriva un PERFECT, e accanto il freno
-local goalSpot = group(
-	"Goal",
-	Vector2.new(0.5, 0),
-	UDim2.fromScale(0.48, 0.18),
-	UDim2.fromScale(0.4, 0.13),
-	UDim2.fromScale(0, -0.5),
-	5.6
-)
--- La carta è anche il tasto del freno: si tocca e si sceglie l'epoca da non superare
+-- Attaccato sopra THROW il traguardo: fin dove arriva un PERFECT. Si tocca per scegliere l'epoca da non superare (il freno).
+local goalSpot: Frame = make("Frame", {
+	Name = "Goal",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, -0.05),
+	Size = UDim2.fromScale(1, 0.46),
+	Visible = false,
+}, throwButton)
+local drawGoal = Goal.strip(goalSpot)
 local brakeButton: TextButton = make("TextButton", {
 	Name = "Brake",
 	Text = "",
 	AutoButtonColor = false,
 	BackgroundTransparency = 1,
-	Position = UDim2.fromScale(0, -0.06), -- sul telefono la carta è alta 43 px: il tasto sborda per arrivare ai 44 del dito
-	Size = UDim2.fromScale(1, 1.12),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.fromScale(0, 1.05),
+	Size = UDim2.fromScale(1, 1.45), -- la striscia è sottile: il tasto sborda in alto per arrivare ai 44 px del dito
 	ZIndex = 5,
 }, goalSpot)
 round(brakeButton, 0.3, 0)
-local goal = Goal.card(goalSpot, 0.7)
-local brakeMark = title(goalSpot, 0.905, 0.22, 0.075, 0.56)
-goalSpot.Visible, brakeMark.Visible = false, false
+local brakeMark = title(goalSpot, 0.87, 0.18, 0.1, 0.64)
 
--- Più sotto il visitatore del proprio museo: chi è, cosa vorrebbe, quanto resta
-local guest = group(
-	"Guest",
-	Vector2.new(0.5, 0),
-	UDim2.fromScale(0.5, 0.33),
-	UDim2.fromScale(0.4, 0.115),
-	UDim2.fromScale(0, -0.5),
-	5.6
-)
-local guestCard: Frame = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.NIGHT }, guest)
-round(guestCard, 0.35, 3)
-Ui.ramp(guestCard)
-local guestFace: Frame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.09, 0.5),
-	Size = UDim2.fromScale(1.15, 1.15),
+-- Accanto alla sacca il visitatore del proprio museo: solo la faccia e il tempo che resta. Cosa vorrebbe si legge toccandolo.
+local GUEST_DOTS = 12
+local guest: TextButton = make("TextButton", {
+	Name = "Guest",
+	Text = "",
+	AutoButtonColor = false,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.fromScale(-0.14, 0.02),
+	Size = UDim2.fromScale(0.2, 0.2),
 	SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	BackgroundColor3 = Ui.ORANGE,
-}, guestCard)
-round(guestFace, 0.5, 3)
-local guestWish = left(text(guestCard, 0.2, 0.08, 0.77, 0.44))
-local guestPrize = left(text(guestCard, 0.2, 0.54, 0.52, 0.36))
+	Visible = false,
+}, belt)
+round(guest, 0.5, 3)
+local guestFace: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, guest)
+local guestDots: { Frame } = {} -- il giro del tempo: un punto alla volta si spegne
+for index = 1, GUEST_DOTS do
+	local angle = (index - 1) / GUEST_DOTS * math.pi * 2
+	guestDots[index] = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5 + math.sin(angle) * 0.56, 0.5 - math.cos(angle) * 0.56),
+		Size = UDim2.fromScale(0.13, 0.13),
+		BackgroundColor3 = GOLD,
+		ZIndex = 3,
+	}, guest)
+	round(guestDots[index], 0.5, 1.5)
+end
+local guestClock = title(guest, -0.3, 1.1, 1.6, 0.36)
+local guestCard: Frame = make("Frame", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.fromScale(-0.2, 0),
+	Size = UDim2.fromScale(4.4, 1),
+	BackgroundColor3 = Ui.NIGHT,
+	Visible = false,
+}, guest)
+round(guestCard, 0.3, 3)
+local guestWish = text(guestCard, 0.04, 0.1, 0.92, 0.44)
+local guestPrize = text(guestCard, 0.04, 0.56, 0.92, 0.36)
 guestPrize.TextColor3 = GOLD
-local guestClock = text(guestCard, 0.74, 0.54, 0.23, 0.36)
-guest.Visible = false
+guest.Activated:Connect(function()
+	guestCard.Visible = not guestCard.Visible
+	if guestCard.Visible then
+		Ui.pop(guestCard, 0.5, 0.35)
+		task.delay(4, function()
+			guestCard.Visible = false
+		end)
+	end
+end)
 
 -- In basso a sinistra i conti: solo scritte, il pollice ci passa sopra per muoversi
 local stats = group(
@@ -457,7 +467,7 @@ local function stat(y: number, h: number, picture: string, emoji: string, color:
 	return label
 end
 local cashLabel = stat(0, 0.4, "icon_cash", "💵", GOLD)
-local incomeLabel = left(text(stats, 0.24, 0.41, 0.95, 0.24))
+local incomeLabel = left(text(stats, 0.24, 0.41, 0.76, 0.24))
 incomeLabel.TextColor3 = Ui.LIME
 local forceLabel = stat(0.7, 0.28, "icon_reach", "💪", Color3.fromHex("FFB25C"))
 -- Una cifra che cambia salta
@@ -507,7 +517,7 @@ local function nextToast()
 	Ui.pop(toastPill, 0.2, 0.4)
 	Ui.letters(toastLabel, "unfold")
 	toastSweep()
-	task.delay(if #toasts > 0 then 2 else 3.5, function()
+	task.delay(2.2, function()
 		toasting, toastPill.Visible = false, false
 		nextToast()
 	end)
@@ -536,10 +546,12 @@ end
 local function upgrade(current: Rules.Save, cash: number): string?
 	local glass = Config.hourglasses[current.hourglass + 1]
 	if glass and cash >= glass.price then
-		return `You can buy the {glass.name} HOURGLASS!`
+		return `Stall next to your pen: buy the {glass.name} HOURGLASS!`
 	end
 	local trail = Config.styles.trail[Rules.bestTrail(current) + 1]
-	return if trail and cash >= (trail.price or math.huge) then `You can buy the {trail.name} TRAIL!` else nil
+	return if trail and cash >= (trail.price or math.huge)
+		then `Stall next to your pen: buy the {trail.name} TRAIL!`
+		else nil
 end
 local trainedForce, trainedThrows = 0, 0 -- la forza e i lanci all'ultimo allenamento
 
@@ -566,7 +578,7 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	end
 	local better = upgrade(current, cash)
 	if better then
-		return better, train.button
+		return better, nil
 	end
 	if Rules.discoveries(current) > #current.pen and PenPanel.better(current) then
 		return "PEN: tap EQUIP BEST for more cash!", penButton.button
@@ -833,12 +845,12 @@ local function drawWay(current: Rules.Save)
 	if Hud.brake and (Hud.brake >= farthest or Hud.brake <= Rules.before(Hud.forward)) then
 		Hud.brake = nil
 	end
-	goal.draw(power, Hud.forward, Hud.brake)
+	drawGoal(power, Hud.forward, Hud.brake)
 	goalSpot.Visible = Rules.discoveries(current) >= 1
 	brakeButton.Visible = farthest > Rules.before(Hud.forward) + 1
 	brakeMark.Visible = brakeButton.Visible
-	brakeMark.Text = if Hud.brake then "🛑" else "▼"
-	change(forceLabel, `{format(power)} force`)
+	brakeMark.Text = if Hud.brake then "🛑" else "▲"
+	change(forceLabel, format(power))
 end
 
 brakeButton.Activated:Connect(function()
@@ -1287,7 +1299,11 @@ local function drawGuest(new: Rules.Visit?)
 		return
 	end
 	local happy = new.state == "happy"
-	guestCard.BackgroundColor3 = if happy then Ui.GREEN else Ui.NIGHT
+	guestCard.Visible = false
+	guest.BackgroundColor3 = if happy then Ui.GREEN else Color3.fromHex(Config.eras[new.era].color)
+	for _, dot in guestDots do
+		dot.Visible = happy
+	end
 	guestWish.Text = if happy
 		then "You made my day!"
 		elseif new.state == "bye" then "Nice museum, bye!"
@@ -1295,11 +1311,11 @@ local function drawGuest(new: Rules.Visit?)
 	guestPrize.Text = if new.state == "walk"
 		then `Gift: ⭐ + {math.round(Config.visitor.gift * (if save then Rules.giftBonus(save) else 1))}s of cash`
 		else `+${format(new.paid)}{if happy then ` and {Config.visitor.golden} golden throw!` else ""}`
-	guestClock.Text = ""
+	guestClock.Text = if happy then `+${format(new.paid)}` else ""
+	guestClock.TextColor3 = if happy then Ui.LIME else WHITE
 	if guestAt ~= new.from then
 		guestAt = new.from
 		local info = Config.eras[new.era]
-		guestFace.BackgroundColor3 = Color3.fromHex(info.color)
 		local old = guestFace:FindFirstChildOfClass("ViewportFrame")
 		if old then
 			old:Destroy()
@@ -1311,7 +1327,10 @@ local function drawGuest(new: Rules.Visit?)
 			Sound.play("bell", 1.5, 0.5)
 		end
 	end
-	Ui.pop(guestCard, if happy then 1.25 else 0.5, 0.45)
+	Ui.pop(guest, if happy then 1.35 else 0.4, 0.5)
+	if happy and mode == "home" then
+		Ui.sparks(guest, GOLD)
+	end
 end
 Visitors.onChange = drawGuest
 drawGuest(Rules.readVisit((Effects.plotOf(player.UserId) or workspace):GetAttribute("Visit")))
@@ -1357,7 +1376,14 @@ function Hud.setMode(new: "home" | "aim" | "show")
 		PowerBar.open()
 		strikeLabel.Visible = false
 		launchLabel.Visible, backButton.Visible = true, true
-		tipLabel.Visible = Rules.discoveries(save) < 4 -- dopo i primi lanci si sa già
+		if Rules.discoveries(save) >= 4 then -- dopo i primi lanci si sa già: quanto manca alla fortuna sicura
+			local left = Rules.luckyIn(save)
+			tipLabel.Text = if left == 0 or Hud.golden
+				then "This throw is LUCKY for sure!"
+				else `LUCKY for sure in {left} {if left == 1 then "throw" else "throws"}`
+			tipLabel.TextColor3 = if left == 0 or Hud.golden then Ui.GREEN else WHITE
+		end
+		tipLabel.Visible = true
 		Ui.pop(powerLabel, 0.4)
 		Ui.pop(launchLabel, 0.4, 0.6)
 		pullLabel.Visible, pullText.Visible = false, false
@@ -1441,6 +1467,7 @@ end
 -- Le scritte che cambiano piano: quattro volte al secondo bastano.
 local nextSlow, nextSweep = 0, 0
 local hintTarget: GuiObject?
+local HINT, hintTill = 6, 0 -- secondi che la guida resta scritta
 local function slowDraw(current: Rules.Save, cash: number)
 	local now = workspace:GetServerTimeNow()
 	local event, active, seconds = Rules.happening(now)
@@ -1448,13 +1475,15 @@ local function slowDraw(current: Rules.Save, cash: number)
 	local beaten = if active then workspace:GetAttribute("Guardian") :: number? else nil
 	eventFill.Size = UDim2.fromScale(beaten or mended or 0, 1)
 	eventFill.BackgroundColor3 = if beaten then Ui.PINK else GREEN
+	local tells = active and now // 3 % 2 == 1 -- il nome e cosa fare si danno il cambio sulla stessa riga
 	eventLabel.Text = if beaten and beaten >= 1
 		then "TIME GUARDIAN BEATEN!"
 		elseif mended then if mended >= 1
 			then "TIME CRACK CLOSED!"
 			else `THROW TO CLOSE THE CRACK! {math.floor(mended * 100)}%`
-		elseif active then `{event.name}! {string.upper(event.text)}`
-		else `{event.name} IN`
+		elseif tells then string.upper(event.text)
+		elseif active then `{event.name}!`
+		else `NEXT: {event.name}`
 	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.25) else WHITE
 	eventClock.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
 	if event == Config.guardianEvent and not active then -- il conto alla rovescia si fa notare
@@ -1464,17 +1493,24 @@ local function slowDraw(current: Rules.Save, cash: number)
 		end
 	end
 	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK
-	setTrainBadge(if upgrade(current, cash) then "!" else "")
 	local words, target = hint(current, cash)
-	hintLabel.Text = string.upper(words)
+	words = string.upper(words)
+	if hintLabel.Text ~= words then
+		hintLabel.Text, hintTill = words, now + HINT
+	end
 	if target and target:IsDescendantOf(drawer) and not drawer.Visible then
 		target = menu.button -- il tasto giusto è nel cassetto: prima si apre
 	end
 	hintTarget = if target and target.Visible then target else nil
-	hintLabel.Visible = not toastPill.Visible -- un messaggio alla volta
+	-- un messaggio alla volta, e solo per un po': dopo basta la freccia
+	hintLabel.Visible = not toastPill.Visible and (now < hintTill or Rules.discoveries(current) == 0)
 	if visit and visit.state == "walk" then
 		local left = math.max(visit.till - now, 0)
 		guestClock.Text = string.format("%d:%02d", left // 60, left % 60)
+		local share = left / math.max(visit.till - visit.from, 1)
+		for index, dot in guestDots do
+			dot.Visible = index <= math.ceil(share * GUEST_DOTS)
+		end
 	end
 	arrow.Visible = hintTarget ~= nil
 end

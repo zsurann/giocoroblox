@@ -60,6 +60,7 @@ export type Save = {
 	tree: { [string]: number }, -- livelli dei rami dell'Albero del Tempo
 	golden: number, -- lanci d'oro da usare
 	streak: number, -- PERFECT di fila
+	dry: number, -- viaggi NORMAL di fila
 	best: number, -- la cosa più rara mai trovata: 1 su `best`
 	daily: { day: number, counts: { [string]: number } },
 	codes: { [string]: boolean }, -- codici regalo già usati
@@ -75,6 +76,7 @@ export type Side = { userId: number, save: Save, offer: { string } }
 -- `open`: nella rivelazione, quando compare il reperto; `born`: quando la creatura che ne esce prende colore
 export type Show = {
 	flight: number,
+	omen: number, -- la scena del JACKPOT davanti al Portale; 0 per gli altri livelli
 	tunnel: number,
 	breach: number,
 	back: number, -- il ritorno, dopo l'anello
@@ -87,7 +89,7 @@ export type Show = {
 }
 -- `stage` è la tappa dentro l'epoca, `frame` il FROZEN SECOND (che è anche un PERFECT).
 export type Aim = { era: number, stage: number, years: number, perfect: boolean, frame: boolean }
-export type Orb = { at: number, worth: number } -- quando compare, in secondi dall'inizio del viaggio, e per quante conta
+export type Orb = { at: number, gold: boolean } -- quando compare, in secondi dall'inizio del viaggio; d'oro quelle del ritorno
 
 local Rules = {}
 
@@ -146,6 +148,7 @@ function Rules.newSave(): Save
 		tree = {},
 		golden = 0,
 		streak = 0,
+		dry = 0,
 		best = 0,
 		daily = { day = 0, counts = {} },
 		codes = {},
@@ -574,6 +577,7 @@ function Rules.repair(save: Save)
 	save.pal = if worn and Rules.hasPal(save, worn) then worn.id else ""
 	save.golden = EconomyMath.sanitizeAmount(save.golden)
 	save.streak = EconomyMath.sanitizeLevel(save.streak, Config.maxStreak)
+	save.dry = EconomyMath.sanitizeLevel(save.dry, Config.orb.pity)
 	save.best = EconomyMath.sanitizeAmount(save.best)
 	local counts: { [string]: number } = {}
 	for _, mission in Config.missions do
@@ -851,19 +855,28 @@ function Rules.rank(size: number, mark: number): number
 	return math.max(size, mark)
 end
 
--- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte e rarità.
-function Rules.show(era: number, full: boolean, reveal: string?, rank: number?): Show
+-- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte, rarità e viaggi fortunati; con tante sfere
+-- (`clicks`) un viaggio corto si allunga quanto basta a toccarle una per una.
+function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, clicks: number?): Show
 	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * math.min(Rules.far(era), Config.show.longest)
 	local back = timing.back + timing.backPerEra * math.min(Rules.far(era), Config.show.longest)
+	if clicks and clicks > 0 then
+		local homeward = Rules.backOrbs(clicks)
+		local orb = Config.orb
+		tunnel = math.max(tunnel, ((clicks - homeward - 1) * orb.gap / 0.9 + orb.seconds) / orb.before)
+		back = math.max(back, (homeward - 1) * orb.gap + orb.seconds)
+	end
 	local twist = if full and (rank or 1) >= Config.show.twist.from then Config.show.twist.length else 0
 	local born = scene.open + twist + (if full then Config.show.hatch[rank or 1] else 0)
 	local done = born + scene.hold
-	local landAt = Config.show.windup + timing.flight + tunnel + timing.breach + back + done
+	local omen = Config.orb.levels[Rules.levelOf(clicks or 0)].omen
+	local landAt = Config.show.windup + timing.flight + omen + tunnel + timing.breach + back + done
 	return {
 		flight = timing.flight,
+		omen = omen,
 		tunnel = tunnel,
 		breach = timing.breach,
 		back = back,
@@ -876,23 +889,74 @@ function Rules.show(era: number, full: boolean, reveal: string?, rank: number?):
 	}
 end
 
--- Le sfere del tempo: una per epoca attraversata, due verso il futuro. Poi quelle del ritorno, d'oro, che valgono doppio.
-function Rules.orbs(era: number, show: Show): { Orb }
-	local orbs: { Orb }, count = {}, Rules.far(era)
-	for index = 1, count do
-		orbs[index] = { at = show.tunnel * Config.orb.before * (index - 0.75) / count, worth = 1 }
+-- I livelli di fortuna di un lancio con i loro pesi: la stessa lista serve al sorteggio e alle probabilità mostrate.
+-- `sure`: almeno LUCKY. `vip` alza i pesi sopra il primo.
+function Rules.levelOutcomes(luck: number, sure: boolean?, vip: boolean?): { EconomyMath.WeightedOutcome }
+	local boost = (1 + math.max(math.log(luck, 2), 0)) * (if vip then Config.vip.lucky else 1)
+	local outcomes = {}
+	for index, level in Config.orb.levels do
+		if index > 1 or not sure then
+			table.insert(outcomes, { id = level.id, weight = level.weight * (if index > 1 then boost else 1) })
+		end
 	end
-	local golden = if count <= 2 then 1 elseif count <= 5 then 2 else 3
-	for index = 1, golden do
-		local wait = (show.back - Config.orb.seconds) * (index - 1) / math.max(golden - 1, 1)
-		table.insert(orbs, { at = show.tunnel + show.breach + wait, worth = Config.orb.golden })
+	return outcomes
+end
+
+-- Il livello che porta tante sfere: 1 (NORMAL) anche senza sfere.
+function Rules.levelOf(clicks: number): number
+	for index, level in Config.orb.levels do
+		if clicks <= level.clicks[2] then
+			return index
+		end
+	end
+	return #Config.orb.levels
+end
+
+-- Il livello di un lancio e quante sfere porta. Con il VIP mai meno del massimo del suo livello.
+function Rules.rollLevel(luck: number, sure: boolean, vip: boolean, roll: () -> number): (number, number)
+	local id = EconomyMath.pickWeighted(Rules.levelOutcomes(luck, sure, vip), roll())
+	for index, level in Config.orb.levels do
+		if level.id == id then
+			local few, many = level.clicks[1], level.clicks[2]
+			return index, if vip then many else few + math.floor(roll() * (many - few + 1))
+		end
+	end
+	error("livello sconosciuto")
+end
+
+-- Dopo tanti NORMAL di fila il prossimo è almeno LUCKY: quanti ne mancano, 0 se tocca adesso.
+function Rules.luckyIn(save: Save): number
+	return math.max(Config.orb.pity - save.dry, 0)
+end
+
+-- Quando escono le sfere di un viaggio. L'ultima (le ultime due, da quattro in su) è d'oro: esce sulla via del ritorno.
+function Rules.orbs(show: Show, clicks: number): { Orb }
+	local orbs: { Orb }, back = {}, Rules.backOrbs(clicks)
+	local ahead = clicks - back
+	local room = show.tunnel * Config.orb.before - Config.orb.seconds
+	for index = 1, ahead do
+		orbs[index] = { at = room * (if ahead == 1 then 0.5 else 0.1 + 0.9 * (index - 1) / (ahead - 1)), gold = false }
+	end
+	for index = 1, back do
+		local wait = (show.back - Config.orb.seconds) * (if back == 1 then 0.5 else index - 1)
+		table.insert(orbs, { at = show.tunnel + show.breach + wait, gold = true })
 	end
 	return orbs
 end
 
--- Quanto le sfere prese moltiplicano la fortuna del lancio.
-function Rules.orbLuck(caught: number): number
-	return 1 + Config.orb.luck * caught
+function Rules.backOrbs(clicks: number): number
+	return if clicks >= 4 then 2 elseif clicks >= 2 then 1 else 0
+end
+
+-- Quanto vale un tocco dato `since` secondi dopo che la sfera è comparsa: intero se l'anello è nel verde.
+function Rules.orbHit(since: number): number
+	local share, green = since / Config.orb.seconds, Config.orb.green
+	return if share >= green[1] and share <= green[2] then 1 else Config.orb.late
+end
+
+-- Quanto le sfere prese moltiplicano la fortuna del lancio. `caught` conta mezza quella presa fuori tempo.
+function Rules.orbLuck(level: number, caught: number): number
+	return 1 + Config.orb.levels[level].luck * caught
 end
 
 -- L'epoca fortunata cambia ogni giorno (UTC) ed è uguale per tutti.

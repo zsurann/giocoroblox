@@ -36,7 +36,8 @@ type Trip = {
 	luck: number,
 	units: { number }, -- i numeri del sorteggio
 	rest: { Rules.Roll }, -- gli altri oggetti dello stesso lancio
-	orbs: { [number]: Rules.Orb }, -- le sfere ancora da prendere
+	clicks: number, -- quante sfere porta questo lancio
+	orbs: { [number]: Rules.Orb }, -- quelle ancora da prendere
 	caught: number,
 }
 -- Alla Clessidra: quando cade il prossimo giro, quando compare o svanisce il granello d'oro, quando finisce la frenesia.
@@ -544,6 +545,11 @@ local function train(player: Player, session: Session)
 	end
 end
 
+-- La fortuna in più del VIP vale solo dove gli oggetti casuali a pagamento sono permessi.
+local function paidLuck(player: Player, save: Rules.Save): boolean
+	return Rules.owns(save, "vip") and player:GetAttribute("CanBuyThrows") == true
+end
+
 Net.Throw.OnServerEvent:Connect(
 	function(player: Player, pressedAt: unknown, wantsGolden: unknown, forward: unknown, brake: unknown)
 		local session = sessions[player]
@@ -583,8 +589,12 @@ Net.Throw.OnServerEvent:Connect(
 		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, roll)
 		local hero = table.remove(rolls, 1) :: Rules.Roll
 		local key, size, mark, rarity, isNew = hero.key, hero.size, hero.mark, hero.rarity, hero.isNew
-		local full = isNew or rarity >= Config.show.rare
-		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark))
+		local sure = golden or Rules.luckyIn(save) == 0
+		local level, clicks = Rules.rollLevel(luck, sure, paidLuck(player, save), roll)
+		save.dry = if level == 1 then math.min(save.dry + 1, Config.orb.pity) else 0
+		local full = isNew or rarity >= Config.show.rare or level > 1
+		clicks = if full then clicks else 0
+		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark), clicks)
 		local trip: Trip = {
 			startedAt = os.clock(),
 			show = show,
@@ -599,7 +609,8 @@ Net.Throw.OnServerEvent:Connect(
 			luck = luck,
 			units = hero.units,
 			rest = rolls,
-			orbs = if full then Rules.orbs(aim.era, show) else {},
+			clicks = clicks,
+			orbs = Rules.orbs(show, clicks),
 			caught = 0,
 		}
 		watchFeats(serverTime)
@@ -632,6 +643,7 @@ Net.Throw.OnServerEvent:Connect(
 			copies = save.finds[key].copies,
 			rarity = rarity,
 			luck = luck,
+			clicks = clicks,
 			rest = if #rest > 0 then rest else nil,
 		} :: Net.Throw)
 		sync(player, session)
@@ -650,36 +662,38 @@ Net.Throw.OnServerEvent:Connect(
 )
 
 -- Una sfera presa al volo rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare.
--- shortcut: un bot le prende tutte; il guadagno ha un tetto (una per epoca, più quelle del ritorno), basta finché non si vendono i reperti.
-Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown)
+-- `seen` è da quanti secondi la vedeva chi l'ha toccata: vale solo entro gli scarti di rete, e decide se era nel verde.
+-- shortcut: un bot le prende tutte nel verde; il guadagno ha un tetto (le sfere del livello), basta finché non si vendono i reperti.
+Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unknown)
 	local session = sessions[player]
 	local trip = session and session.trip
-	if not session or not trip or type(index) ~= "number" then
+	if not session or not trip or type(index) ~= "number" or type(seen) ~= "number" or seen ~= seen then
 		return
 	end
 	local orb = trip.orbs[index]
 	if not orb then
 		return
 	end
-	local since = os.clock() - trip.startedAt - Config.show.windup - trip.show.flight - orb.at
+	local since = os.clock() - trip.startedAt - Config.show.windup - trip.show.flight - trip.show.omen - orb.at
 	if since < -Config.orb.early or since > Config.orb.seconds + Config.orb.lag then
 		return
 	end
 	trip.orbs[index] = nil
-	trip.caught += orb.worth
+	trip.caught += Rules.orbHit(math.clamp(seen, since - Config.orb.lag, since + Config.orb.early))
 	session.save.lifetime.orbs += 1
 	local save = session.save
 	if not save.finds[trip.key] then -- scambiato o perso con una rinascita durante il viaggio
 		return
 	end
-	local luck = trip.luck * Rules.orbLuck(trip.caught)
+	local luck = trip.luck * Rules.orbLuck(Rules.levelOf(trip.clicks), trip.caught)
 	local size, mark = Rules.rollSize(luck, trip.units[1]), Rules.rollMark(luck, trip.units[2])
 	if size ~= trip.size or mark ~= trip.mark then
 		Rules.settle(save, os.time(), session.friends)
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
 		Rules.recordBest(save, trip.key, Rules.rarity(size, mark))
-		trip.show = Rules.show(trip.era, true, Rules.reveal(trip.key, size, mark, true), Rules.rank(size, mark))
+		local reveal = Rules.reveal(trip.key, size, mark, true)
+		trip.show = Rules.show(trip.era, true, reveal, Rules.rank(size, mark), trip.clicks)
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
 	Net.Orb:FireClient(player, { size = size, mark = mark, rarity = Rules.rarity(size, mark) })

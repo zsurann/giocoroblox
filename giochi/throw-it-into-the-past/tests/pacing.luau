@@ -4,7 +4,7 @@ local Config = require("../src/shared/Config")
 local Rules = require("../src/shared/Rules")
 
 local SECONDS_TO_AIM = 3 -- tra uno spettacolo e il lancio dopo
-local ORBS_CAUGHT = 0.6
+local ORBS_SHARP, ORBS_CAUGHT = 0.6, 0.85 -- quante ne prende nel verde, e in tutto
 local PERFECT, FRAME = 0.4, 0.08 -- quante volte ci riesce
 local GRAINS_CAUGHT = 0.7
 local BLOCK = 40 -- secondi alla Clessidra prima di tornare a lanciare
@@ -99,20 +99,22 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		end
 		local hero = rolls[1]
 		local key, size, matter = hero.key, hero.size, hero.mark
-		local full = hero.isNew or hero.rarity >= Config.show.rare
-		if full then -- le sfere prese in viaggio
+		local level, clicks = Rules.rollLevel(luck, golden or Rules.luckyIn(save) == 0, false, math.random)
+		save.dry = if level == 1 then save.dry + 1 else 0
+		local full = hero.isNew or hero.rarity >= Config.show.rare or level > 1
+		clicks = if full then clicks else 0
+		if clicks > 0 then -- le sfere prese in viaggio
 			local caught = 0
-			for _, orb in Rules.orbs(aim.era, Rules.show(aim.era, true)) do
-				if math.random() < ORBS_CAUGHT then
-					caught += orb.worth
-					save.lifetime.orbs += 1
-				end
+			for _ = 1, clicks do
+				local hit = math.random()
+				caught += if hit < ORBS_SHARP then 1 elseif hit < ORBS_CAUGHT then Config.orb.late else 0
 			end
-			local more = luck * Rules.orbLuck(caught)
+			local more = luck * Rules.orbLuck(level, caught)
 			size, matter = Rules.rollSize(more, hero.units[1]), Rules.rollMark(more, hero.units[2])
 			Rules.record(save, key, size, matter, 0)
 		end
-		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full), Rules.rank(size, matter)).total
+		times.veloci = (times.veloci or 0) + (if full then 0 else 60)
+		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full), Rules.rank(size, matter), clicks).total
 		Rules.advance(save, streak, size, matter)
 		Rules.recordBest(save, key, Rules.rarity(size, matter))
 		for _, roll in rolls do -- l'officina, appena ci sono le copie
@@ -196,7 +198,7 @@ local function median(name: string): number
 end
 
 local FULL = PAST
-local names = { "allenato", "lanci", "stella 1", "stella 2", "stella 3", "stella 4", "stella 5" }
+local names = { "allenato", "lanci", "veloci", "stella 1", "stella 2", "stella 3", "stella 4", "stella 5" }
 for index = 2, #Config.hourglasses do
 	table.insert(names, `clessidra {index}`)
 end

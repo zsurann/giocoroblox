@@ -25,7 +25,7 @@ local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 
 local make, title, text, button = Ui.make, Ui.title, Ui.text, Ui.button
-local GOLD, GREEN, GREY, PURPLE, WHITE = Ui.GOLD, Ui.GREEN, Ui.GREY, Ui.PURPLE, Ui.WHITE
+local GOLD, PURPLE, WHITE = Ui.GOLD, Ui.PURPLE, Ui.WHITE
 local VIOLET = Color3.fromHex("C77DFF")
 local format = EconomyMath.formatNumber
 local player = Players.LocalPlayer
@@ -227,7 +227,7 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
--- Le scritte: a sinistra la forza, in alto il traguardo, a destra i due acquisti, in basso STOP e THROW.
+-- Le scritte: a sinistra la forza, in alto il traguardo, in basso STOP e THROW.
 local layer: Frame = make("Frame", {
 	Name = "Training",
 	BackgroundTransparency = 1,
@@ -277,47 +277,6 @@ whyLabel.TextXAlignment = Enum.TextXAlignment.Left
 local cashLabel = text(force, 0, 0.86, 1, 0.16)
 cashLabel.TextXAlignment, cashLabel.TextColor3 = Enum.TextXAlignment.Left, GOLD
 
--- Un acquisto: figura, nome, quanto cambia, prezzo
-type Card = {
-	button: TextButton,
-	name: TextLabel,
-	change: TextLabel,
-	price: TextLabel,
-	picture: Frame,
-	sweep: () -> (),
-}
-local shop = slide(
-	group("Shop", Vector2.new(1, 0), UDim2.fromScale(0.99, 0.02), UDim2.fromScale(0.24, 0.74), 0.86),
-	UDim2.fromScale(0.4, 0)
-)
-local function buyCard(name: string, y: number, head: string): Card
-	local card = button(shop, name, UDim2.fromScale(0, y), UDim2.fromScale(1, 0.48), Ui.SLATE, 0.09)
-	local picture: Frame = make("Frame", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.2, 0.45),
-		Size = UDim2.fromScale(0.86, 0.86),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		ZIndex = 3,
-	}, card)
-	local top = text(card, 0.4, 0.05, 0.56, 0.16)
-	top.Text, top.TextColor3 = head, Color3.fromHex("C9C2EA")
-	local label = title(card, 0.39, 0.2, 0.58, 0.24)
-	local change = text(card, 0.39, 0.45, 0.58, 0.19)
-	change.TextColor3 = Ui.LIME
-	local price = title(card, 0.39, 0.66, 0.58, 0.27)
-	return {
-		button = card,
-		name = label,
-		change = change,
-		price = price,
-		picture = picture,
-		sweep = Ui.sweep(card, 0.09),
-	}
-end
-local glassCard = buyCard("BuyHourglass", 0, "NEXT HOURGLASS")
-local trailCard = buyCard("BuyTrail", 0.52, "NEXT TRAIL")
-
 local dock = slide(
 	group("Dock", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.985), UDim2.fromScale(0.46, 0.17), 5.6),
 	UDim2.fromScale(0, 0.4)
@@ -339,38 +298,7 @@ local rushSpot: Frame = make("Frame", {
 }, layer)
 local rushBar = Ui.bar(rushSpot, 0, 0, 1, 1, PURPLE)
 
-local function trailPicture(colors: { string })
-	trailCard.picture:ClearAllChildren()
-	for band = 1, 3 do -- tre nastri che si rincorrono, come la scia dietro chi corre
-		local ribbon: Frame = make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.24 + band * 0.13),
-			Size = UDim2.fromScale(0.9 - band * 0.08, 0.17),
-			Rotation = -14,
-			BackgroundColor3 = WHITE,
-			ZIndex = 4 - band,
-		}, trailCard.picture)
-		Ui.round(ribbon, 0.5, 2)
-		local keys = {}
-		for index, hex in colors do
-			keys[index] = ColorSequenceKeypoint.new((index - 1) / (#colors - 1), Color3.fromHex(hex))
-		end
-		make("UIGradient", {
-			Color = ColorSequence.new(keys),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(0.65, 0.1),
-				NumberSequenceKeypoint.new(1, 0.85),
-			}),
-		}, ribbon)
-	end
-end
-
-local turnGlass: (() -> ())?
-local shownGlass, shownTrail = 0, 0
 local shownForce = 0
-local nextGlass: Config.Hourglass?
-local nextTrail: Config.Style?
 
 local function sandWords(current: Rules.Save): string
 	local words = { `⏳ x{format(Config.hourglasses[current.hourglass].sand)}` }
@@ -387,39 +315,9 @@ local function sandWords(current: Rules.Save): string
 	return table.concat(words, "  ")
 end
 
-local function drawShop(current: Rules.Save)
-	nextGlass = Config.hourglasses[current.hourglass + 1]
-	local best = Rules.bestTrail(current)
-	nextTrail = Config.styles.trail[best + 1]
+local function drawForce(current: Rules.Save)
 	flipLabel.Text = `+{format(Rules.sand(current))} every flip`
 	whyLabel.Text = sandWords(current)
-	if shownGlass ~= current.hourglass then
-		shownGlass = current.hourglass
-		glassCard.picture:ClearAllChildren()
-		local index = math.min(current.hourglass + 1, #Config.hourglasses)
-		local view, turn = Ui.icon(glassCard.picture, "hourglass")
-		Hourglass.paint(view:FindFirstChildOfClass("Model") :: Model, index)
-		turnGlass = turn
-	end
-	if shownTrail ~= best then
-		shownTrail = best
-		trailPicture((nextTrail or Config.styles.trail[best]).colors)
-	end
-	glassCard.name.Text = if nextGlass then nextGlass.name else "ALL YOURS!"
-	glassCard.change.Text = if nextGlass
-		then `x{format(Config.hourglasses[current.hourglass].sand)} ▶ x{format(nextGlass.sand)} SAND`
-		else "The biggest of all time"
-	trailCard.name.Text = if nextTrail then nextTrail.name else "ALL YOURS!"
-	trailCard.change.Text = if nextTrail
-		then `x{Config.styles.trail[best].sand or 1} ▶ x{nextTrail.sand} SAND`
-		else "The fastest of all time"
-end
-
-local function price(card: Card, cost: number?, cash: number)
-	card.price.Text = if cost then `${format(cost)}` else "MAX"
-	local can = cost ~= nil and cash >= cost
-	card.button.BackgroundColor3 = if can then GREEN else Ui.SLATE
-	card.price.TextColor3 = if can then WHITE elseif cost then GOLD else GREY
 end
 
 local function announce(words: string, color: Color3)
@@ -618,60 +516,13 @@ Net.Train.OnClientEvent:Connect(function(news: Net.Sand)
 end)
 
 function Training.setSave(new: Rules.Save)
-	local old = save
 	save = table.clone(new) -- la forza qui sale a ogni giro: quella vera la porta il server
 	last.force = new.force
 	if not Training.on then
 		return
 	end
-	drawShop(new)
-	if old and new.hourglass > old.hourglass then
-		announce(
-			`{Config.hourglasses[new.hourglass].name} HOURGLASS!`,
-			Color3.fromHex(Config.hourglasses[new.hourglass].trim)
-		)
-		Ui.sparks(glassCard.button, GREEN)
-		Sound.play("found")
-		Sound.buzz("hit")
-		task.delay(DROP, function() -- quando la nuova atterra nelle mani
-			local root = rootOf(player)
-			if root and Training.on then
-				Effects.stars(root.Position + Vector3.new(0, 5, 0), GOLD, 2.4)
-				Effects.shockwave(CFrame.new(root.Position - Vector3.new(0, 2.7, 0)), GOLD, 15, 0.55)
-				Effects.shake = math.max(Effects.shake, 1)
-				Sound.play("slam", 0.9)
-			end
-		end)
-	end
-	if old and Rules.bestTrail(new) > Rules.bestTrail(old) then
-		local trail = Config.styles.trail[Rules.bestTrail(new)]
-		local color = Color3.fromHex(trail.colors[1])
-		announce(`{trail.name} TRAIL!`, color)
-		Ui.sparks(trailCard.button, GREEN)
-		Sound.play("found", 1.2)
-		Flair.stronger(color)
-	end
+	drawForce(new)
 end
-
-local function refuse(card: Card)
-	Sound.play("nope")
-	card.button.Rotation = 4
-	Ui.tween(card.button, 0.5, Enum.EasingStyle.Elastic, { Rotation = 0 })
-end
-glassCard.button.Activated:Connect(function()
-	if nextGlass and Hud.cash() >= nextGlass.price then
-		Net.BuyHourglass:FireServer()
-	else
-		refuse(glassCard)
-	end
-end)
-trailCard.button.Activated:Connect(function()
-	if nextTrail and Hud.cash() >= (nextTrail.price or math.huge) then
-		Net.BuyTrail:FireServer(nextTrail.id)
-	else
-		refuse(trailCard)
-	end
-end)
 
 local connection: RBXScriptConnection?
 local home: CFrame?
@@ -743,7 +594,7 @@ function Training.start()
 	combo, rushTill, shownForce = 0, 0, power
 	last = { gained = 0, force = current.force }
 	reachedEra, reachedStage = goal.draw(power, Hud.forward)
-	drawShop(current)
+	drawForce(current)
 	Net.Train:FireServer("start")
 
 	layer.Visible = true
@@ -810,19 +661,9 @@ function Training.start()
 				end
 			end
 		end
-		if turnGlass and not Ui.calm() then
-			turnGlass()
-		end
 		if now > nextSlow then
 			nextSlow = now + 0.25
-			local cash = Hud.cash()
-			cashLabel.Text = `💵 ${format(cash)}`
-			price(glassCard, if nextGlass then nextGlass.price else nil :: number?, cash)
-			price(trailCard, if nextTrail then nextTrail.price else nil :: number?, cash)
-			if math.floor(now) % 4 == 0 and now % 1 < 0.25 then
-				glassCard.sweep()
-				trailCard.sweep()
-			end
+			cashLabel.Text = `💵 ${format(Hud.cash())}`
 		end
 	end)
 end

@@ -99,6 +99,7 @@ local function draw(kind: string)
 					if row.face.Image ~= face then
 						row.face.Image = face
 					end
+					row.name.AutoLocalize = line.name == "YOU" -- i nomi delle persone non si traducono
 					row.place.Text, row.name.Text, row.value.Text = line.place, line.name, line.value
 					row.value.TextColor3 = line.color
 				end

@@ -1,4 +1,7 @@
 -- Rete ferma a metà caricamento: dopo mezzo minuto compare PLAY NOW, e basta toccarlo per entrare.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local a = game:GetService("Players"):GetPlayers()[1]
 game:GetService("ReplicatedStorage"):WaitForChild("Meshes"):SetAttribute("Count", 1e6) -- pezzi che non arriveranno mai
 local function look(source)

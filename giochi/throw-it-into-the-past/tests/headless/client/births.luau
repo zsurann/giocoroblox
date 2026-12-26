@@ -34,12 +34,13 @@ return function(ranks)
 		local key = Rules.key(object, Config.eras[era].id)
 		local throw = {
 			userId = game.Players.LocalPlayer.UserId, object = object, era = era, stage = 2, years = 5000, perfect = true, frame = false,
-			size = 1, mark = rank, isNew = true, full = true, golden = false, copies = 1, rarity = Rules.rarity(1, rank), luck = 5,
+			size = 1, mark = rank, isNew = true, full = true, golden = false, copies = 1, rarity = Rules.rarity(1, rank), luck = 5, clicks = 1,
 		}
 		_G.said, _G.stage, _G.shown, _G.over = {}, nil, nil, false
 		task.spawn(function()
 			TripHud.start(throw)
 			require(client.Cinematic).play(throw, nil, {
+				onOmen = function() end,
 				onTravel = function() end,
 				onRewind = function() end,
 				onStage = function(seconds, twist)

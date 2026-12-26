@@ -125,33 +125,51 @@ local turnLuck: (() -> ())?
 if Meshes.models.icon_luck then
 	turnLuck = select(2, Ui.icon(luckIcon, "icon_luck"))
 end
-text(luckCard, 0.32, 0.08, 0.62, 0.3).Text = "TRIP LUCK"
+local levelLabel = title(luckCard, 0.3, 0.05, 0.66, 0.34) -- il livello di questo lancio e quante sfere restano
 local luckLabel = title(luckCard, 0.32, 0.36, 0.62, 0.58)
 
 local praise = title(trip, 0.3, 0.175, 0.4, 0.13)
 praise.Rotation = -4
 
--- Le sfere in vista
+-- LUCKY, SUPER, JACKPOT: grande, mentre il Portale cambia colore
+local omen = layer("Omen")
+local omenLabel = title(omen, 0.15, 0.13, 0.7, 0.22)
+omenLabel.Rotation = -3
+
+-- Le sfere in vista. Un anello bianco si stringe: quando entra nell'alone verde è il momento di toccare.
+local WIDE, TIGHT = 2.3, 0.95 -- l'anello all'inizio e alla fine, in volte la sfera
+local GREEN_AT = WIDE + (TIGHT - WIDE) * Config.orb.green[1] -- quanto è largo l'alone
+local WAIT = Color3.fromHex("8E86B8") -- l'alone finché non è il momento
 type Orb = {
 	index: number,
-	worth: number,
 	color: Color3,
 	button: TextButton,
+	halo: Frame,
 	closing: UIScale,
+	edge: UIStroke,
 	turn: () -> (),
 	at: number,
+	ripe: boolean,
 }
 local orbs: { Orb } = {}
-local times: { Rules.Orb } = {} -- quelle del viaggio: quando compaiono e quanto valgono
+local times: { Rules.Orb } = {} -- quelle del viaggio: quando compaiono
 local flown: Net.Throw? -- il lancio in viaggio
 local nextOrb = 1
-local caught = 0
+local caught, taken = 0, 0 -- quanto valgono e quante sono quelle prese
+local clock = 0 -- secondi dall'inizio del viaggio
+local level = 1
 local baseLuck = 1
 local shownEra, shownStage = 0, 0
 
+local function levelColor(index: number): Color3
+	return Color3.fromHex(Config.orb.levels[index].color)
+end
+
 local function showLuck()
-	luckLabel.Text = `x{math.round(baseLuck * Rules.orbLuck(caught) * 100) / 100}`
-	luckLabel.TextColor3 = if caught >= 4 then PINK elseif caught > 0 then GOLD else WHITE
+	luckLabel.Text = `x{math.round(baseLuck * Rules.orbLuck(level, caught) * 100) / 100}`
+	luckLabel.TextColor3 = if taken > 0 then GOLD else WHITE
+	levelLabel.Text = `{Config.orb.levels[level].name} {taken}/{#times}`
+	levelLabel.TextColor3 = levelColor(level):Lerp(WHITE, 0.25)
 end
 
 -- Schegge di luce che schizzano da un punto dello schermo
@@ -189,69 +207,93 @@ local function catch(orb: Orb)
 	if not table.find(orbs, orb) then
 		return
 	end
-	Net.Orb:FireServer(orb.index)
-	sparks(orb.button.Position, orb.color)
+	local since = clock - orb.at
+	local worth = Rules.orbHit(since)
+	local sharp = worth == 1
+	Net.Orb:FireServer(orb.index, since)
+	sparks(orb.button.Position, if sharp then Ui.GREEN else orb.color)
 	remove(orb)
-	caught += orb.worth
+	caught += worth
+	taken += 1
 	showLuck()
-	Ui.pop(luckCard, 1.35, 0.5)
-	praise.Text = PRAISE[math.min(caught, #PRAISE)]
-	praise.TextColor3 = Color3.fromHSV((0.13 + caught * 0.13) % 1, 0.6, 1)
+	Ui.pop(luckCard, if sharp then 1.4 else 1.15, 0.5)
+	local gain = `+{Config.orb.levels[level].luck * 100 * worth}%`
+	praise.Text = if sharp then `{PRAISE[math.min(taken, #PRAISE)]} {gain}` else `ALMOST! {gain}`
+	praise.TextColor3 = if sharp then Color3.fromHSV((0.13 + taken * 0.13) % 1, 0.75, 1) else WHITE
 	praise.Visible = true
-	Ui.pop(praise, 1.9, 0.35)
-	Sound.play("buy", 0.9 + caught * 0.09)
-	Sound.play("sparkle", 1 + caught * 0.06, 0.7)
-	Sound.buzz("hit")
-	Overlay.flash(praise.TextColor3, 0.25, 0.25)
-	Effects.shake = math.max(Effects.shake, 0.7)
+	Ui.pop(praise, if sharp then 1.9 else 1.3, 0.35)
+	Sound.play(if sharp then "buy" else "tick", 0.9 + taken * 0.09)
+	Sound.buzz(if sharp then "hit" else "tap")
+	if sharp then
+		Sound.play("sparkle", 1 + taken * 0.06, 0.7)
+		Overlay.flash(praise.TextColor3, 0.25, 0.25)
+		Effects.shake = math.max(Effects.shake, 0.7)
+	end
+end
+
+local function circle(parent: Instance, size: number, z: number): Frame
+	local frame: Frame = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(size, size),
+		ZIndex = z,
+	}, parent)
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, frame)
+	return frame
 end
 
 local function spawn(index: number, time: number)
-	local worth = times[index].worth
-	local far = Rules.before(flown and Rules.isAhead(flown.era)) + index
-	local color = if worth > 1 then GOLD else Color3.fromHex(Config.eras[math.min(far, #Config.eras)].color) -- d'oro al ritorno
+	local gold = times[index].gold
+	local color = if gold then GOLD else levelColor(level)
 	local side = if index % 2 == 0 then 0.25 else 0.75
-	local spot = UDim2.fromScale(side + math.random(-5, 5) / 100, 0.5 + math.random(-10, 10) / 100)
+	local ball = if gold then 0.3 else 0.27
 	local button: TextButton = make("TextButton", {
 		Name = `Orb{index}`,
 		Text = "",
 		AutoButtonColor = false,
 		Selectable = false, -- con il controller si prende con A o R2
+		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = spot,
-		Size = UDim2.fromScale(if worth > 1 then 0.31 else 0.27, if worth > 1 then 0.31 else 0.27),
+		Position = UDim2.fromScale(side + math.random(-3, 3) / 100, 0.5 + math.random(-6, 6) / 100),
+		Size = UDim2.fromScale(ball * GREEN_AT, ball * GREEN_AT), -- si tocca tutto l'alone
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = color,
-		BackgroundTransparency = if worth > 1 then 0.25 else 0.45,
 		ZIndex = 5,
 	}, trip)
-	round(button, 0.5, 4)
+	local halo = circle(button, 1, 1)
+	halo.BackgroundColor3, halo.BackgroundTransparency = WAIT, 0.65
+	local face = circle(button, 1 / GREEN_AT, 2)
+	face.BackgroundColor3, face.BackgroundTransparency = color, 0.3
+	round(face, 0.5, 4)
 	local turn = function() end
 	if Meshes.models.orb then
-		turn = select(2, Ui.icon(button, "orb"))
+		turn = select(2, Ui.icon(face, "orb"))
 	end
-	-- l'anello che si stringe: quando tocca la sfera, il tempo è finito
-	local closing: Frame = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-	}, button)
-	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, closing)
-	make("UIStroke", { Thickness = 3, Color = WHITE }, closing)
-	local scale: UIScale = make("UIScale", { Scale = 1.9 }, closing)
-	local tag = title(button, -0.1, 0.72, 1.2, 0.34)
-	tag.Text = `+{Config.orb.luck * 100 * worth}%`
+	local closing = circle(button, 1 / GREEN_AT, 3)
+	closing.BackgroundTransparency = 1
+	local edge: UIStroke = make("UIStroke", { Thickness = 5, Color = WHITE }, closing)
+	local scale: UIScale = make("UIScale", { Scale = WIDE }, closing)
+	local tag = title(button, 0, 0.72, 1, 0.24)
+	tag.ZIndex = 4
+	tag.Text = `+{Config.orb.levels[level].luck * 100}%`
 	tag.TextColor3 = GOLD
-	Ui.keycap(button, 0.92, 0.1, 0.36, Enum.KeyCode.ButtonA, "E")
+	Ui.keycap(button, 0.82, 0.18, 0.24, Enum.KeyCode.ButtonA, "E")
 	Ui.pop(button, 0.1, 0.3)
-	local orb: Orb =
-		{ index = index, worth = worth, color = color, button = button, closing = scale, turn = turn, at = time }
+	local orb: Orb = {
+		index = index,
+		color = color,
+		button = button,
+		halo = halo,
+		closing = scale,
+		edge = edge,
+		turn = turn,
+		at = time,
+		ripe = false,
+	}
 	table.insert(orbs, orb)
 	button.MouseButton1Down:Connect(function() -- al tocco, non al rilascio: conta il riflesso
 		catch(orb)
 	end)
-	Sound.play("tick", if worth > 1 then 2 else 1.5, 1.4)
+	Sound.play("tick", if gold then 2 else 1.5, 1.4)
 end
 
 -- Il tasto di tastiera e controller: prende la sfera che sta per sparire.
@@ -266,8 +308,9 @@ function TripHud.start(throw: Net.Throw)
 		remove(orb)
 	end
 	flown = throw
-	times = if throw.full then Rules.orbs(throw.era, Rules.show(throw.era, true)) else {}
-	nextOrb, caught, baseLuck, shownEra, shownStage = 1, 0, throw.luck, 0, 0
+	times = Rules.orbs(Rules.show(throw.era, throw.full, nil, nil, throw.clicks), throw.clicks)
+	level = Rules.levelOf(throw.clicks)
+	nextOrb, caught, taken, baseLuck, shownEra, shownStage = 1, 0, 0, throw.luck, 0, 0
 	showLuck()
 	luckCard.Visible = throw.full
 	praise.Visible = false
@@ -276,9 +319,21 @@ function TripHud.start(throw: Net.Throw)
 	end
 end
 
+-- Il livello del lancio si scopre davanti al Portale, prima delle sfere.
+function TripHud.omen(index: number)
+	omenLabel.Text = `{Config.orb.levels[index].name}{if index < #Config.orb.levels then " THROW" else ""}!`
+	omenLabel.TextColor3 = levelColor(index):Lerp(WHITE, 0.15)
+	omen.Visible = true
+	Ui.letters(omenLabel, "slam")
+	task.delay(1.5, function()
+		omen.Visible = false
+	end)
+end
+
 -- Un passo del viaggio (Trip.Move).
 function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number)
 	trip.Visible = true
+	clock = time
 	yearsLabel.Text = TripHud.yearsText(math.floor(years), era)
 	-- la tappa: sale con il viaggio, ma nell'ultima epoca non va oltre quella del lancio
 	local stage = math.clamp(math.floor(fraction * Config.stages) + 1, 1, Config.stages)
@@ -316,7 +371,18 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		if left <= 0 then
 			remove(orb)
 		else
-			orb.closing.Scale = 1 + 0.9 * left
+			orb.closing.Scale = TIGHT + (WIDE - TIGHT) * left
+			local ripe = Rules.orbHit(time - orb.at) == 1
+			if ripe ~= orb.ripe then
+				orb.ripe = ripe
+				orb.halo.BackgroundColor3 = if ripe then Ui.GREEN else WAIT
+				orb.halo.BackgroundTransparency = if ripe then 0.35 else 0.65
+				orb.edge.Color = if ripe then Ui.GREEN else WHITE
+				if ripe then
+					Ui.pop(orb.button, 1.12, 0.2)
+					Sound.play("tick", 2.2, 0.8)
+				end
+			end
 			orb.button.Rotation = math.sin(time * 9 + orb.index) * 6
 			orb.turn()
 		end
@@ -554,7 +620,10 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 	local color = Color3.fromHex(Rules.color(throw.size, throw.mark))
 	show(odds, false)
 	tierLabel.Visible = false
-	tagText.Text = if throw.isNew then "NEW DISCOVERY!" elseif throw.full then "RARE!" else `COPY x{throw.copies}`
+	tagText.Text = if throw.isNew
+		then "NEW DISCOVERY!"
+		elseif throw.rarity >= Config.show.rare then "RARE!"
+		else `COPY x{throw.copies}`
 	tag.BackgroundColor3 = if throw.isNew then PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
 	nameLabel.Text = string.upper(if throw.full then Rules.creatureName(key) else Meshes.names[key])
 	nameLabel.TextColor3 = color:Lerp(WHITE, 0.25)

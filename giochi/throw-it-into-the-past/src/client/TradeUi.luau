@@ -241,7 +241,7 @@ local function openPlayers()
 			}, row)
 			Ui.round(face, 0.5, 2)
 			local name = Ui.text(row, 0.13, 0.2, 0.52, 0.6)
-			name.Text = other.DisplayName
+			name.AutoLocalize, name.Text = false, other.DisplayName
 			name.TextXAlignment = Enum.TextXAlignment.Left
 			local ask = Ui.button(row, "Ask", UDim2.fromScale(0.7, 0.1), UDim2.fromScale(0.28, 0.8), Ui.GREEN)
 			Ui.text(ask, 0.08, 0.2, 0.84, 0.6).Text = "ASK"

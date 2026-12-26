@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Prova nel motore vero di Roblox, sull'ultima versione pubblicata e senza toccare i salvataggi: run.sh throws|interface|walk|visit|scenes|meshes
+# Prova nel motore vero di Roblox, sull'ultima versione pubblicata e senza toccare i salvataggi: run.sh throws|interface|walk|visit|scenes|meshes|languages
 # Lì non ci sono grafica né fisica. Al massimo 2 prove insieme: oltre, Roblox a volte rifiuta con un errore vuoto.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$(mktemp); trap 'rm -f "$out"' EXIT
-if [ "$1" = meshes ]; then cp "$here/meshes.luau" "$out"; else python3 "$here/bundle.py" "$here/$1.luau" "$out"; fi
+if [ "$1" = meshes ] || [ "$1" = languages ]; then cp "$here/$1.luau" "$out"; else python3 "$here/bundle.py" "$here/$1.luau" "$out"; fi
 api=https://apis.roblox.com/cloud/v2; place=universes/10793933079/places/130249087637231
 reply=$(jq -Rs '{script: ., timeout: "290s"}' "$out" | curl -sS -X POST "$api/$place/luau-execution-session-tasks" -H 'Content-Type: application/json' --data-binary @-)
 task=$(jq -r '.path // empty' <<<"$reply"); [ -n "$task" ] || { echo "$reply"; exit 1; }

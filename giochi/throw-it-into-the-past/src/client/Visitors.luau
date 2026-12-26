@@ -20,6 +20,7 @@ local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local STOPS, PAUSE = 5, 5 -- quante volte si ferma a guardare, e per quanti secondi
 local LANE = Vector3.new(50, 0, 44) -- la passeggiata, tra i cordoni e le colonne
+local FRONT = 52.5 -- dal lato della pedana si passa davanti alle bancarelle
 local BUBBLE = UDim2.fromScale(13, 3.4)
 local ENTRY = 1.2 -- secondi per comparire
 local SEEN = 260 -- oltre, non si disegna
@@ -60,9 +61,9 @@ local function route(visit: Rules.Visit): { Leg }
 		Vector3.new(way * random:NextNumber(10, 34), 0, -z),
 		Vector3.new(x, 0, -z),
 		Vector3.new(x, 0, some(26)),
-		Vector3.new(x, 0, z),
-		Vector3.new(some(30), 0, z),
-		Vector3.new(-x, 0, z),
+		Vector3.new(x, 0, FRONT),
+		Vector3.new(some(30), 0, FRONT),
+		Vector3.new(-x, 0, FRONT),
 		Vector3.new(-x, 0, some(26)),
 		Vector3.new(-x, 0, -z),
 		Vector3.new(-way * random:NextNumber(10, 34), 0, -z),

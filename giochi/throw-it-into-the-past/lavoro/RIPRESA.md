@@ -22,8 +22,13 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - 4 Paradosso: seconda rinascita, per ultima.
    - **Non approvate**: 2 creature che crescono, 8 gara di lancio, 11 fortuna x2 per il server.
    - Le sei schiuse in MP4 piacciono tutte all'utente (26/12): non si toccano.
-   - **Rev. 24 (26/12, chiesta e approvata dall'utente; scritta e in prova, NON ancora online)**: centro dello schermo libero (riga dell'evento e avvisi piccoli in alto, striscia dell'epoca sopra THROW con elenco di lato, faccia del visitatore accanto alla sacca); click di fortuna a probabilità (NORMAL, LUCKY, SUPER, JACKPOT; 10 NORMAL di fila e il prossimo è LUCKY); due bancarelle accanto al recinto (clessidre e scie) che si aprono passandoci; colori più accesi (`Vivid.luau`); gioco tradotto in 45 lingue (sezione Lingue di DESIGN.md).
+   - **Rev. 24 (26/12, chiesta e approvata dall'utente)**: centro dello schermo libero (riga dell'evento e avvisi piccoli in alto, striscia dell'epoca sopra THROW con elenco di lato, faccia del visitatore accanto alla sacca); click di fortuna a probabilità (NORMAL, LUCKY, SUPER, JACKPOT; 10 NORMAL di fila e il prossimo è LUCKY); due bancarelle accanto al recinto (clessidre e scie) che si aprono passandoci; colori più accesi (`Vivid.luau`); gioco tradotto in 45 lingue (sezione Lingue di DESIGN.md).
    - Da proporre: testo della descrizione della pagina, immagini per la Home, spiegare come far entrare un amico.
+   - **Piano "restare e comprare", approvato il 26/12 ("fai tutto quello che hai detto tranne la 9")**, dopo la rev. 24 e in quest'ordine:
+     A) Libro delle versioni (ogni reperto nelle 6 finiture: 1.440 caselle, premi per pagina) + sfide e classifica della settimana (ripartono il lunedì).
+     B) Potenziamenti da 15 minuti (soldi x2 39 Robux, fortuna x2 59), pacchi di soldi (30 minuti, 2 ore, 8 ore del proprio guadagno: 49, 129, 399), regalo a un amico, offerta al momento giusto (una alla volta, si chiude con un tocco).
+     C) Stagione mensile di 10 livelli gratis con creatura esclusiva + Premium 399; fortuna x2 per tutto il server 199, con il nome di chi la regala.
+     **Bocciata**: VIP in prova gratis. Niente finti conti alla rovescia, finestre a raffica o probabilità nascoste; fortuna a pagamento con probabilità in vista e tolta dove la legge lo chiede. Prodotti veri solo quando il gioco è pubblico e con un sì a parte.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.

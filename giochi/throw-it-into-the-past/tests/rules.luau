@@ -510,21 +510,55 @@ for mark in Config.marks do
 		assert(mark == 1 or Config.show.hatch[mark] > Config.show.hatch[mark - 1])
 	end
 end
--- Le sfere del tempo: una per epoca, tutte dentro il viaggio; più fortuna con gli stessi numeri non peggiora mai.
+-- I livelli di fortuna: probabilità scritte nel piano, più fortuna e VIP li alzano, oro e pazienza garantiscono LUCKY.
+local function shares(luck, sure, vip)
+	return EconomyMath.oddsPercent(Rules.levelOutcomes(luck, sure, vip))
+end
+local base = shares(1)
+assert(base.normal == 80 and base.lucky == 15 and base.super == 4 and base.jackpot == 1)
+assert(math.abs(shares(16).normal - 44.4) < 0.1 and math.abs(shares(16).jackpot - 2.8) < 0.1)
+assert(shares(0.5).normal == 80, "sotto x1 la fortuna non toglie niente")
+assert(shares(1, false, true).normal < 80 and shares(1, true).normal == nil)
+local tally = { 0, 0, 0, 0 }
+for _ = 1, 20000 do
+	local level, clicks = Rules.rollLevel(1, false, false, math.random)
+	tally[level] += 1
+	assert(Rules.levelOf(clicks) == level, "le sfere non dicono il livello")
+	local sure, most = Rules.rollLevel(1, true, true, math.random)
+	assert(sure > 1 and most == Config.orb.levels[sure].clicks[2])
+end
+assert(math.abs(tally[1] / 20000 - 0.8) < 0.02 and tally[4] > 100 and Rules.levelOf(0) == 1)
+assert(select(
+	2,
+	Rules.rollLevel(1, false, true, function()
+		return 0
+	end)
+) == 2, "col VIP mai una sfera sola")
+local patient = Rules.newSave()
+assert(Rules.luckyIn(patient) == Config.orb.pity)
+patient.dry = 99
+Rules.repair(patient)
+assert(patient.dry == Config.orb.pity and Rules.luckyIn(patient) == 0)
+-- Le sfere stanno tutte dentro il viaggio, una alla volta; più fortuna con gli stessi numeri non peggiora mai.
 for era = 1, #Config.eras do
-	local show = Rules.show(era, true)
-	local orbs, far = Rules.orbs(era, show), Rules.far(era)
-	assert(#orbs > far and orbs[1].at > 0 and orbs[far].at + Config.orb.seconds < show.tunnel - 0.3)
-	for index, orb in orbs do
-		assert(orb.worth == (if index > far then Config.orb.golden else 1), `sfera {index} di {era}`)
-		assert(index <= far or orb.at >= show.tunnel + show.breach, "una sfera d'oro prima dell'anello")
-		assert(orb.at + Config.orb.seconds < show.tunnel + show.breach + show.back + 1e-6, `fuori dal viaggio {era}`)
+	for clicks = 0, 5 do
+		local show = Rules.show(era, true, nil, nil, clicks)
+		local orbs = Rules.orbs(show, clicks)
+		assert(#orbs == clicks and show.omen == (if clicks == 5 then Config.orb.levels[4].omen else 0))
+		for index, orb in orbs do
+			local previous = orbs[index - 1]
+			assert(not previous or orb.at - previous.at > Config.orb.gap - 1e-6, `sfere troppo vicine {era} {clicks}`)
+			local last = if orb.gold then show.tunnel + show.breach + show.back else show.tunnel * Config.orb.before
+			assert(orb.at > 0 and orb.at + Config.orb.seconds < last + 1e-6, `fuori dal viaggio {era} {clicks}`)
+			assert(orb.gold == (orb.at >= show.tunnel + show.breach), "una sfera d'oro prima dell'anello")
+		end
 	end
 end
-assert(Rules.orbLuck(0) == 1 and Rules.orbLuck(8) == 3)
+assert(Rules.orbLuck(1, 0) == 1 and Rules.orbLuck(1, 2) == 2 and Rules.orbLuck(4, 5) == 11)
+assert(Rules.orbHit(0.9) == 1 and Rules.orbHit(0.2) == 0.5 and Rules.orbHit(1.45) == 0.5)
 for _ = 1, 3000 do
 	local luck, first, second = 1 + math.random() * 60, math.random(), math.random()
-	local more = luck * Rules.orbLuck(math.random(1, 8))
+	local more = luck * Rules.orbLuck(math.random(1, 4), math.random(1, 5))
 	assert(
 		Rules.rollSize(more, first) >= Rules.rollSize(luck, first)
 			and Rules.rollMark(more, second) >= Rules.rollMark(luck, second),

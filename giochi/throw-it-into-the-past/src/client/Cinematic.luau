@@ -2,6 +2,7 @@
 -- Lo spettacolo di un lancio, visto solo da chi lancia: volo, viaggio nel tempo (Trip), rivelazione (Reveals), caduta nel museo.
 -- Il palco si costruisce una volta sola, lontano dalla mappa.
 
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -276,7 +277,8 @@ end
 
 -- La camera parte accanto alle mani, si lancia dietro l'oggetto, gli gira attorno mentre il tempo rallenta
 -- davanti allo squarcio e ci si tuffa dentro con lui.
-local function flight(throw: Net.Throw, start: CFrame)
+local function flight(throw: Net.Throw, start: CFrame, onOmen: (number) -> ())
+	local level = Rules.levelOf(throw.clicks)
 	local color = Color3.fromHex(Config.eras[throw.era].color)
 	Sound.play("zoom", 1.1)
 	Overlay.bars(true)
@@ -303,6 +305,17 @@ local function flight(throw: Net.Throw, start: CFrame)
 		if slow > 0.5 and not slowed then
 			slowed = true
 			Sound.play("riser", 3.2, 0.6)
+			if level > 1 and level < #Config.orb.levels then -- il Portale cambia colore: questo lancio è fortunato
+				local omen = Color3.fromHex(Config.orb.levels[level].color)
+				local core = Effects.target(throw.era)
+				Effects.tintRift(omen, 4 + 5 * level, Rules.isAhead(throw.era))
+				Effects.shockwave(core.CFrame * CFrame.Angles(math.pi / 2, 0, 0), omen, 40 + 20 * level, 0.6)
+				Effects.stars(core.Position, omen, 1 + level)
+				Overlay.streak(omen, 0.4)
+				Sound.play("bell", 0.8 + 0.3 * level)
+				Sound.buzz("hit")
+				onOmen(level)
+			end
 		elseif dive > 0.05 and not dived then
 			dived = true
 			Sound.play("zoom", 1.6, 0.7)
@@ -312,6 +325,88 @@ local function flight(throw: Net.Throw, start: CFrame)
 	Effects.tintRift(nil)
 	Sound.play("boom")
 	Sound.buzz("hit")
+end
+
+-- Il JACKPOT: scende la notte, il Portale diventa d'oro e cinque stelle, una per sfera, si accendono una a una sul suo cerchio;
+-- poi si stringono al centro, un attimo di buio, e tutto si apre. La camera ci si tuffa dentro.
+local GLOW_AT, GATHER_AT, HIT_AT = 0.2, 1.6, 1.95 -- la prima stella, quando si stringono, il colpo
+local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ())
+	local level = #Config.orb.levels
+	local count = Config.orb.levels[level].clicks[2]
+	local color = Color3.fromHex(Config.orb.levels[level].color)
+	local core = Effects.target(throw.era)
+	local camera = workspace.CurrentCamera
+	local away = if camera then camera.CFrame.Position - core.Position else core.CFrame.LookVector
+	local face = CFrame.lookAt(core.Position, core.Position - Vector3.new(away.X, 0, away.Z)) -- +Z verso chi guarda
+	local clock = Lighting.ClockTime
+	local night = if clock < 12 then -clock else 24 - clock
+	local stars: { Model } = {}
+	for index = 1, count do
+		stars[index] = build("orb", face, 1, 1)
+		stars[index].Parent = workspace
+	end
+	local lit, black, struck = 0, false, false
+	Lens.look("dusk", color, 0.2)
+	Effects.tintRift(color, 14, Rules.isAhead(throw.era))
+	Sound.play("riser", 1.4)
+	local ok, problem = pcall(Effects.animate, seconds, function(_, time)
+		Lighting.ClockTime = (clock + night * smooth(time / 0.4)) % 24
+		local gather = smooth((time - GATHER_AT) / (HIT_AT - GATHER_AT))
+		for index, star in stars do
+			local at = GLOW_AT + (index - 1) * (GATHER_AT - GLOW_AT - 0.2) / (count - 1)
+			local grown = math.clamp((time - at) / 0.22, 0, 1)
+			local bump = grown * (1 + 0.7 * math.sin(grown * math.pi))
+			local angle = (index - 3) * 0.62 + gather * 3
+			local place = face
+				* CFrame.Angles(0, 0, -angle)
+				* CFrame.new(0, 27 * (1 - gather), 9)
+				* CFrame.Angles(0, time * 4 + index, 0)
+			star:ScaleTo(math.max(5 * bump * (1 - 0.8 * gather), 0.01))
+			star:PivotTo(if struck then face * CFrame.new(0, -900, 0) else place)
+			if grown > 0 and lit < index then
+				lit = index
+				Effects.stars((face * CFrame.Angles(0, 0, -angle) * CFrame.new(0, 27, 9)).Position, color, 1.2)
+				Sound.play("bell", 0.9 + index * 0.18)
+				Sound.buzz("tap")
+				Effects.shake = math.max(Effects.shake, 0.2 * index)
+			end
+		end
+		if time > HIT_AT - 0.2 and not black then
+			black = true
+			Overlay.black(color, 0.2)
+		elseif time > HIT_AT and not struck then
+			struck = true
+			Overlay.dawn()
+			Overlay.streak(color, 0.5)
+			Lens.look("burst", color, 0.1)
+			Lens.pulse(9)
+			Effects.shake = 1.6
+			Effects.swallow(color, throw.era)
+			Effects.shockwave(face, color, 160, 1.2)
+			Effects.party(core.Position + Vector3.new(0, 8, 0), 1)
+			Sound.play("jackpot", 1.1)
+			Sound.play("boom")
+			Sound.buzz("boom")
+			onOmen(level)
+		end
+		local after = math.max(time - HIT_AT, 0)
+		local open = 1 - math.exp(-5 * after)
+		local dive = smooth((time - seconds + 0.45) / 0.45)
+		local come = smooth(time / HIT_AT)
+		local eye = face
+			* CFrame.Angles(0, 0.5 * (1 - come), 0)
+			* CFrame.new(0, (31 + 3 * open) * (1 - dive), (90 - 14 * come + 12 * open) * (1 - 0.9 * dive)) -- dall'alto: davanti fluttuano i cristalli
+		shoot(CFrame.lookAt(eye.Position, core.Position), 62 - 8 * come + 14 * open + 16 * dive, core.Position)
+		Overlay.lines(dive)
+	end)
+	for _, star in stars do
+		star:Destroy()
+	end
+	Lighting.ClockTime = clock
+	Effects.tintRift(nil)
+	if not ok then
+		error(problem, 0)
+	end
 end
 
 -- Il tempo del montaggio: corre, trattiene il fiato poco prima del colpo, e subito dopo si ferma un istante sull'impatto.
@@ -785,6 +880,7 @@ local function landing(throw: Net.Throw, seconds: number, back: CFrame)
 end
 
 export type Script = {
+	onOmen: (number) -> (), -- si scopre il livello di fortuna del lancio (solo da LUCKY in su)
 	onTravel: Trip.Move,
 	onRewind: () -> (), -- comincia il ritorno
 	onStage: (number, boolean) -> (), -- i secondi che mancano al colpo di scena, e se prima c'è un falso finale
@@ -796,7 +892,7 @@ export type Script = {
 -- `back` è dove torna la camera alla fine.
 function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	local key = Rules.key(throw.object, Config.eras[throw.era].id)
-	local trip = Rules.show(throw.era, throw.full)
+	local trip = Rules.show(throw.era, throw.full, nil, nil, throw.clicks)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -805,12 +901,15 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	Effects.awaiting = if throw.full then key else nil
 	local home = back or start
 	local ok, problem = pcall(function()
-		flight(throw, start)
+		flight(throw, start, on.onOmen)
+		if trip.omen > 0 then
+			jackpot(throw, trip.omen, on.onOmen)
+		end
 		local round = if throw.full then { seconds = trip.back, key = key, begin = on.onRewind } else nil
 		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, round)
 		-- solo adesso il reperto è deciso: le sfere prese in viaggio possono averlo migliorato
 		local reveal = Rules.reveal(key, throw.size, throw.mark, throw.full)
-		local show = Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark))
+		local show = Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark), throw.clicks)
 		on.onStage(show.born, show.twist > 0)
 		stage(throw, reveal, show, on.onReveal, on.onTwist)
 		on.onLand()

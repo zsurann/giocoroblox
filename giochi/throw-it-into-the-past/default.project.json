@@ -23,13 +23,16 @@
 		"Workspace": {
 			"$properties": { "StreamingEnabled": false, "PlayerCharacterDestroyBehavior": "Enabled", "ClientAnimatorThrottling": "Enabled" }
 		},
+		"LocalizationService": {
+			"Texts": { "$path": "src/lingue/Texts.csv" }
+		},
 		"Lighting": {
 			"$properties": {
 				"ClockTime": 14.4,
 				"GeographicLatitude": 25,
 				"Brightness": 1.7,
 				"ExposureCompensation": -0.1,
-				"Ambient": [0.3, 0.29, 0.38],
+				"Ambient": [0.34, 0.31, 0.46],
 				"OutdoorAmbient": [0.42, 0.42, 0.5]
 			},
 			"Atmosphere": {
@@ -42,7 +45,7 @@
 			},
 			"Grade": {
 				"$className": "ColorCorrectionEffect",
-				"$properties": { "Saturation": 0.3, "Contrast": 0.1 }
+				"$properties": { "Saturation": 0.4, "Contrast": 0.12 }
 			},
 			"SunRays": {
 				"$className": "SunRaysEffect",

@@ -25,6 +25,7 @@ local Pad = require(script.Pad)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Sound)
 local Train = require(script.Train)
+local Stalls = require(script.Stalls)
 local Training = require(script.Training)
 local TripHud = require(script.TripHud)
 local Ui = require(script.Ui)
@@ -161,6 +162,7 @@ local function reveal(result: Net.Throw)
 	flying = result
 	TripHud.start(result)
 	Cinematic.play(result, Aim.release(true), {
+		onOmen = TripHud.omen,
 		onTravel = TripHud.travel,
 		onRewind = TripHud.rewind,
 		onStage = function(seconds, twist)
@@ -230,6 +232,9 @@ Ui.onOpen = function() -- una finestra (uno scambio che parte) chiude l'allename
 	end
 	Training.stop()
 end
+function Stalls.free(): boolean
+	return not (revealing or waiting or leaving or Hud.aiming or Training.on or Visit.at or Train.riding)
+end
 Training.onThrow = function()
 	task.defer(throw)
 end
@@ -291,6 +296,7 @@ end)
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)
 	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
 	Training.setSave(save)
+	Stalls.update(save)
 	if (revealing and not Training.on) or waiting then
 		pending = { save, friends }
 	else

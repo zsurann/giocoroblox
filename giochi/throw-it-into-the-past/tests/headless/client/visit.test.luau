@@ -1,5 +1,8 @@
 -- Le epoche a piedi: si entra dal Portale, si atterra, si raccolgono le cinque schegge, si torna a casa.
 -- Il server accetta solo schegge vere, di un'epoca aperta, da chi ci sta accanto.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local a = Players:GetPlayers()[1]

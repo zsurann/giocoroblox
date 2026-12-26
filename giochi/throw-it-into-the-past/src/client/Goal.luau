@@ -68,4 +68,30 @@ local function card(parent: Instance, wide: number): Card
 	}
 end
 
-return { card = card }
+-- La striscia sopra THROW: solo il nome della tappa, la barra e la freccia che apre le epoche.
+local function strip(parent: Instance): (number, boolean, number?) -> ()
+	local frame: Frame = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.NIGHT }, parent)
+	Ui.round(frame, 0.32, 3)
+	local edge = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
+	edge.Color = Ui.GOLD
+	local place = title(frame, 0.05, 0.06, 0.78, 0.52)
+	place.TextXAlignment = Enum.TextXAlignment.Left
+	local fill = Ui.bar(frame, 0.05, 0.62, 0.78, 0.24, Ui.GREEN)
+	local shown = ""
+	return function(power, ahead, brake)
+		local aim = Rules.aim(power, Config.bar.perfect, ahead, brake)
+		local name = string.upper(Rules.stageName(aim.era, aim.stage))
+		if name ~= shown then
+			place.Text, place.TextColor3 = name, Color3.fromHex(Config.eras[aim.era].color):Lerp(Ui.WHITE, 0.35)
+			if shown ~= "" then
+				Ui.pop(frame, 1.12, 0.4)
+			end
+			shown = name
+		end
+		edge.Color = if brake then Ui.RED else Ui.GOLD
+		local _, _, _, share = Rules.nextStage(power, ahead)
+		fill(share)
+	end
+end
+
+return { card = card, strip = strip }

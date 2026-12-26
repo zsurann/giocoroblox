@@ -13,7 +13,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 
-local STAY = 5
+local STAY = 3.5
 local MOST = 3 -- in coda: oltre, le più vecchie si saltano
 local RAYS, STARS = 6, 22
 local AWAY = -0.4 -- dove aspetta, sopra lo schermo
@@ -54,7 +54,7 @@ local function draw(news: Net.News, mine: boolean): Frame
 		Name = "News",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.52, AWAY),
-		Size = UDim2.fromScale(0.5, if mine then 0.25 else 0.2),
+		Size = UDim2.fromScale(0.5, if mine then 0.2 else 0.16),
 		BackgroundColor3 = if mine then Ui.GOLD else Ui.NIGHT,
 		ZIndex = 9,
 	}, Ui.gui)

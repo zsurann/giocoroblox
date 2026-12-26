@@ -2,6 +2,7 @@
 -- I mattoni dell'interfaccia. Tutto è in proporzione allo schermo: telefono, tablet e PC.
 
 local GuiService = game:GetService("GuiService")
+local LocalizationService = game:GetService("LocalizationService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +21,7 @@ local Ui = {
 	WHITE = Color3.new(1, 1, 1),
 	DARK = Color3.fromHex("1B1433"),
 	GREEN = Color3.fromHex("43E03B"),
-	GREY = Color3.fromHex("8C8FB0"),
+	GREY = Color3.fromHex("7F86E6"),
 	GOLD = Color3.fromHex("FFC61A"),
 	PURPLE = Color3.fromHex("9B5CFF"),
 	BLUE = Color3.fromHex("28B4FF"),
@@ -28,9 +29,9 @@ local Ui = {
 	RED = Color3.fromHex("FF3B3B"),
 	ORANGE = Color3.fromHex("FF8A1F"),
 	LIME = Color3.fromHex("7CFF6B"),
-	TEAL = Color3.fromHex("1FB8A8"),
-	NIGHT = Color3.fromHex("241D42"), -- il fondo delle finestre
-	SLATE = Color3.fromHex("41376E"), -- le righe sopra il fondo
+	TEAL = Color3.fromHex("0CCBB9"),
+	NIGHT = Color3.fromHex("2B1B6B"), -- il fondo delle finestre
+	SLATE = Color3.fromHex("4F3AA8"), -- le righe sopra il fondo
 }
 
 -- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
@@ -235,6 +236,22 @@ local ENTRANCES: { [string]: Entrance } = {
 	slam = { scale = 2.3, spread = 1.3, rise = 0, turn = 9, gap = 0.02 }, -- si schiantano sullo schermo
 	unfold = { scale = 0.5, spread = 0.2, rise = 0, turn = 0, gap = 0.015 }, -- si aprono dal centro
 }
+-- La frase nella lingua di chi gioca. Roblox traduce da solo ogni scritta intera (src/lingue): serve solo a chi la spezza.
+local texts = LocalizationService:FindFirstChildOfClass("LocalizationTable")
+local translator: Translator? = nil
+if texts then
+	pcall(function()
+		translator = texts:GetTranslator(LocalizationService.RobloxLocaleId)
+	end)
+end
+function Ui.translate(words: string): string
+	if not translator then
+		return words
+	end
+	local ok, done = pcall(translator.Translate, translator, game, words)
+	return if ok and done ~= "" then done else words
+end
+
 local entering: { [TextLabel]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
 local LONGEST = 28 -- oltre, le lettere sono troppo piccole per vederle entrare
 function Ui.letters(label: TextLabel, style: string)
@@ -242,7 +259,7 @@ function Ui.letters(label: TextLabel, style: string)
 	if stop then
 		stop()
 	end
-	local message, way = label.Text, ENTRANCES[style]
+	local message, way = Ui.translate(label.Text), ENTRANCES[style]
 	local old = label:FindFirstChildOfClass("UIScale")
 	if old then
 		old.Scale = 1
@@ -256,7 +273,14 @@ function Ui.letters(label: TextLabel, style: string)
 	end
 	local box, total = label.AbsoluteSize, TextService:GetTextSize(message, 100, label.Font, free).X
 	local size = math.min(100, box.Y, box.X / math.max(total, 1) * 100) -- la stessa che sceglie TextScaled
-	if Ui.calm() or #signs > LONGEST or total == 0 or size < math.max(box.Y * 0.55, 1) then -- va a capo o non c'è posto
+	-- Arabo, hindi, thai e simili legano le lettere fra loro: staccate non si leggono.
+	if
+		Ui.calm()
+		or string.find(message, "[\216-\219\224\225]")
+		or #signs > LONGEST
+		or total == 0
+		or size < math.max(box.Y * 0.55, 1)
+	then -- va a capo o non c'è posto
 		Ui.pop(label, 1.7, 0.35)
 		return
 	end
@@ -296,6 +320,7 @@ function Ui.letters(label: TextLabel, style: string)
 		scale.Scale = 0
 		local x = (sign.center - total / 2) * size / 100 / box.X
 		letter.AnchorPoint = Vector2.new(0.5, 0.5)
+		letter.AutoLocalize = false
 		letter.TextScaled, letter.TextSize, letter.Text = false, size, sign.text
 		letter.TextXAlignment = Enum.TextXAlignment.Center
 		letter.Size = UDim2.fromScale(sign.wide * size / 100 / box.X * 2, 1)
@@ -715,6 +740,7 @@ local DOORS: { [string]: Door } = {
 	PlayersPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 }, -- una mano tesa di lato
 	HistoryPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 },
 	DealPanel = { x = 0, y = 0, turn = 0, scale = 0.3 },
+	StallPanel = { x = 0, y = 0.4, turn = -6, scale = 0.5 }, -- salta su da dietro il bancone
 }
 
 -- Una finestra sola alla volta: testata spessa con l'icona che sporge, corpo scuro, mondo sfocato dietro.

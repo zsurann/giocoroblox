@@ -8,6 +8,7 @@ local Config = require("./Config")
 local Meshes = require("./Meshes")
 local Rules = require("./Rules")
 local glow = require("./Glow")
+local vivid = require("./Vivid")
 
 local SHADOW = 3.5 -- sotto questa misura un pezzo non fa ombra: su telefono conta
 
@@ -126,7 +127,7 @@ local function assemble(
 		local part = Builder.piece(name, index)
 		local kind, hex = string.match(data[1], "(%a+):(%x+)")
 		assert(kind and hex)
-		local color = if kind == "Era" and tint then tint else Color3.fromHex(hex)
+		local color = if kind == "Era" and tint then tint else vivid(Color3.fromHex(hex))
 		if look and kind ~= "Glass" then
 			local kept = if alive and kind ~= "Neon" then face(color, mark, part.Size) else nil
 			if kept then

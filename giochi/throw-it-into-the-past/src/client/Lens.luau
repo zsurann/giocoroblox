@@ -15,11 +15,11 @@ local MOST = 11 -- la sfocatura più forte: oltre non si capisce più cosa succe
 
 type Mood = { saturation: number, contrast: number, brightness: number, tint: number }
 local MOODS: { [string]: Mood } = {
-	hush = { saturation = -0.3, contrast = 0.12, brightness = -0.02, tint = 0.16 }, -- il fiato sospeso: i colori si spengono
-	burst = { saturation = 0.24, contrast = 0.07, brightness = 0, tint = 0.06 }, -- il colpo di scena: si riaccendono di colpo
+	hush = { saturation = 0, contrast = 0.12, brightness = -0.03, tint = 0.2 }, -- il fiato sospeso: tutto prende il colore del segreto
+	burst = { saturation = 0.3, contrast = 0.07, brightness = 0, tint = 0.06 }, -- il colpo di scena: si riaccendono di colpo
 	-- il mondo si oscura e brilla solo ciò che conta: chi lancia, il Portale
-	dusk = { saturation = -0.1, contrast = 0.2, brightness = -0.13, tint = 0.22 },
-	travel = { saturation = 0.1, contrast = 0.07, brightness = 0, tint = 0.1 },
+	dusk = { saturation = 0.12, contrast = 0.2, brightness = -0.13, tint = 0.22 },
+	travel = { saturation = 0.18, contrast = 0.07, brightness = 0, tint = 0.1 },
 }
 
 local Lens = {

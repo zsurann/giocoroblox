@@ -24,6 +24,7 @@ local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
 local Ui = require(script.Parent.Ui)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local vivid = require(ReplicatedStorage.Shared.Vivid)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
 local WHITE, GOLD, ICE = Color3.new(1, 1, 1), Color3.fromHex("FFD23F"), Color3.fromHex("7CF3FF")
@@ -195,7 +196,7 @@ local function raise(era: number, save: Rules.Save): Land
 	local info = Config.eras[era]
 	local center = Lands.center(era)
 	local look = Trip.LOOKS[info.id]
-	local color, grass = Color3.fromHex(info.color), Color3.fromHex(look.land)
+	local color, grass = Color3.fromHex(info.color), vivid(Color3.fromHex(look.land))
 	local model = Instance.new("Model")
 	model.Name = "Land"
 	local air = Hall.part(model, "Air", Vector3.new(130, 50, 130), center, WHITE)
@@ -361,10 +362,10 @@ local calmSky, calmDecay, calmHaze, calmClock =
 	atmosphere.Color, atmosphere.Decay, atmosphere.Density, Lighting.ClockTime
 local function paint(era: number?)
 	local look = if era then Trip.LOOKS[Config.eras[era].id] else nil
-	atmosphere.Color = if look then Color3.fromHex(look.low) else calmSky
-	atmosphere.Decay = if look then Color3.fromHex(look.top) else calmDecay
+	atmosphere.Color = if look then vivid(Color3.fromHex(look.low)) else calmSky
+	atmosphere.Decay = if look then vivid(Color3.fromHex(look.top)) else calmDecay
 	atmosphere.Density = if look then 0.3 else calmHaze
-	local top = if look then Color3.fromHex(look.top) else WHITE
+	local top = if look then vivid(Color3.fromHex(look.top)) else WHITE
 	Lighting.ClockTime = if look and math.max(top.R, top.G, top.B) < 0.25 then 0 else calmClock -- lava e spazio: notte stellata
 end
 
@@ -557,6 +558,7 @@ function Visit.go(era: number)
 			isNew = false,
 			full = false,
 			golden = false,
+			clicks = 0,
 			copies = 1,
 			rarity = 1,
 			luck = 1,

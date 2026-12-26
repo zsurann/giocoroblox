@@ -57,6 +57,7 @@ local throw = {
 	copies = 1,
 	rarity = 5000000,
 	luck = 60,
+	clicks = 5, -- JACKPOT: tutte e cinque le sfere
 }
 local function hud(source, ...)
 	return headless.client(a, "local Hud = require(game.Players.LocalPlayer.PlayerScripts.Client.Hud) " .. source, ...)
@@ -161,8 +162,8 @@ return function(size: Vector2)
 	press("Brake")
 	shot("freno")
 	check(`freno {size.X}`)
-	press("Era2")
-	assert(hud("return Hud.brake") == 2, "il freno non si mette")
+	press("Era10")
+	assert(hud("return Hud.brake") == 10, "il freno non si mette")
 	press("Brake")
 	press("NoBrake")
 	assert(hud("return Hud.brake") == nil, "il freno non si toglie")

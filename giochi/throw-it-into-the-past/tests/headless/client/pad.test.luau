@@ -1,4 +1,7 @@
 -- Console: tutto con il controller, su un televisore. Ogni tasto si raggiunge con le frecce, B chiude, A lancia.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
@@ -93,8 +96,18 @@ end
 save.cash, save.rebirths, save.golden = 1e9, 2, 3
 Rules.repair(save)
 save.lifetime.throws = 900
-Net.State:FireClient(a, save, 1)
-task.wait(6.5) -- due rinascite in più: prima passa la loro scena
+-- Il server ogni tanto manda il salvataggio vero, che è quasi vuoto (ritorno del viaggio, premi, visitatori): si riprova.
+local function rich(): boolean
+	return client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).cash()") > 1e8
+end
+for _ = 1, 6 do
+	Net.State:FireClient(a, save, 1)
+	task.wait(6.5) -- due rinascite in più: prima passa la loro scena
+	if rich() and client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).atHome()") then
+		break
+	end
+end
+assert(rich(), "il salvataggio finto non resta")
 
 for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Train", [Key.DPadUp] = "Menu" } do
 	hit(key)
@@ -117,7 +130,7 @@ Net.BuyBag.OnServerEvent:Connect(function()
 end)
 hit(Key.ButtonR1)
 task.wait(0.2)
-assert(bought == 1, "R1 non potenzia la sacca")
+assert(bought == 1, `R1 non potenzia la sacca (soldi finti: {rich()})`)
 hit(Key.ButtonL1)
 expect(window(), "BagPanel", "L1 non apre la sacca")
 hit(Key.ButtonB)

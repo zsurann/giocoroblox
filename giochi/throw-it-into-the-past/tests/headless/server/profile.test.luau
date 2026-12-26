@@ -1,4 +1,7 @@
 --!strict
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local players = game:GetService("Players"):GetPlayers()
 local a, b = players[1], players[2]
 local Config = require(game.ReplicatedStorage.Shared.Config)

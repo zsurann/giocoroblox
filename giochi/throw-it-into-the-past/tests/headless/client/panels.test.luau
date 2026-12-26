@@ -1,5 +1,8 @@
 --!strict
 -- Telefono: missioni, codici, lancio d'oro e libro. Con le foto.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)

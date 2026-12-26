@@ -16,6 +16,7 @@ local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local vivid = require(ReplicatedStorage.Shared.Vivid)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
 local TRACK = CFrame.new(0, 4000, 0) -- si percorre verso -Z
@@ -137,7 +138,7 @@ function Trip.build()
 		local depth = depthOf(era)
 		local start = TRACK * CFrame.new(0, 0, -depth)
 		local middle = start * CFrame.new(0, 0, -SECTION / 2)
-		local land = Color3.fromHex(look.land)
+		local land = vivid(Color3.fromHex(look.land))
 		for strip = 1, 6 do -- strisce chiare e scure: fanno sentire la velocità
 			local at = start * CFrame.new(0, -17, -(strip - 0.5) * SECTION / 6)
 			local shade = if strip % 2 == 0 then land else land:Lerp(Color3.new(), 0.13)
@@ -168,7 +169,7 @@ function Trip.build()
 		end
 		local left = if era % 2 == 0 then 1 else -1
 		riser(`era_{info.id}`, left * 92, depth + 0.58 * SECTION, 2.1, land)
-		local dark = Color3.fromHex(look.top):Lerp(Color3.new(), 0.45)
+		local dark = vivid(Color3.fromHex(look.top)):Lerp(Color3.new(), 0.45)
 		for index = 1, 3 do
 			local object = Config.objects[(era * 3 + index * 2) % #Config.objects + 1]
 			local far = index == 2
@@ -395,7 +396,7 @@ function Trip.run(
 	-- il cielo segue la camera e sfuma nei colori dell'epoca; `hands` è l'ora sul sole
 	local function surround(depth: number, time: number, era: number, blend: number, hands: number)
 		local look = LOOKS[Config.eras[era].id]
-		top, low = top:Lerp(Color3.fromHex(look.top), blend), low:Lerp(Color3.fromHex(look.low), blend)
+		top, low = top:Lerp(vivid(Color3.fromHex(look.top)), blend), low:Lerp(vivid(Color3.fromHex(look.low)), blend)
 		local around = TRACK * CFrame.new(0, 0, -depth)
 		for _, item in sky do
 			item.part.CFrame = around * item.offset

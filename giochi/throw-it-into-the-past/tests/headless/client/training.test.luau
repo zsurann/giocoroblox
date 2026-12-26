@@ -1,16 +1,15 @@
 -- La Clessidra sul telefono, tutto vero anche sul server: si comincia, i giri danno forza, il granello accende la frenesia,
--- si compra senza uscire, gli altri la vedono, STOP restituisce il personaggio.
+-- gli altri la vedono, STOP restituisce il personaggio.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(rs.Shared.Config)
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
-Config.hourglasses[2].price = 0 -- la seconda si compra subito
 Config.hourglasses[1].sand = 40
 for _, player in { a, b } do
 	headless.client(
 		player,
-		"local Config = require(game.ReplicatedStorage.Shared.Config) Config.hourglasses[2].price, Config.hourglasses[1].sand = 0, 40"
+		"local Config = require(game.ReplicatedStorage.Shared.Config) Config.hourglasses[1].sand = 40"
 	)
 end
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
@@ -55,10 +54,6 @@ shot("giro")
 assert(glasses(a) == 1 and glasses(b) == 1, `clessidre in vista: {glasses(a)} e {glasses(b)}`)
 task.wait(1.5)
 assert(client(a, "return tonumber(gui.Training.Force.Power.Text) or 0") >= 55, "la forza non sale")
-press("BuyHourglass")
-task.wait(1.2)
-shot("nuova")
-assert(string.sub(a:GetAttribute("Flip"), 1, 2) == "2,", "la nuova clessidra non arriva")
 local deadline = os.clock() + 8
 while not client(a, "return gui:FindFirstChild('Grain', true) ~= nil") do
 	assert(os.clock() < deadline, "il granello d'oro non compare")

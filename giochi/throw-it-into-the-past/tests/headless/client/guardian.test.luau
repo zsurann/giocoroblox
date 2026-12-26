@@ -1,5 +1,8 @@
 -- Il Guardiano del Tempo: l'annuncio, l'arrivo, i lanci che lo ricacciano, il premio a tutti una volta sola; e se nessuno lancia se ne va.
 -- Poi la Tredicesima Ora: la lancetta passa sul recinto e una creatura cambia segno.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(rs.Shared.Config)
@@ -46,14 +49,18 @@ Config.guardian.perPlayer = 1 -- due giocatori, due punti: qui il tempo costa
 local now = workspace:GetServerTimeNow() % Config.guardian.every
 guardian(now + 9, 300, 180)
 task.wait(1)
-assert(string.find(label(), "TIME GUARDIAN IN"), label())
+assert(string.find(label(), "NEXT: TIME GUARDIAN"), label())
 assert(workspace:GetAttribute("Guardian") == nil and not face(a))
 headless.screenshot(a, { Path = "guardiano-annuncio", Scale = 2 })
 task.wait(9.5)
 assert(workspace:GetAttribute("Guardian") == 0, "il Guardiano non arriva")
 task.wait(4)
 assert(face(a) and face(b), "il Guardiano non si vede")
-assert(string.find(label(), "THROW TO PUSH HIM BACK"), label())
+local said = os.clock() + 7
+while not string.find(label(), "THROW TO PUSH HIM BACK") do -- si dà il cambio con il nome
+	assert(os.clock() < said, label())
+	task.wait(0.3)
+end
 headless.screenshot(a, { Path = "guardiano", Scale = 2 })
 local before = (save(b) or { golden = 0 }).golden
 local throws = 0

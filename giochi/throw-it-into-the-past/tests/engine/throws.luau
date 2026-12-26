@@ -11,17 +11,17 @@ local folder = plots[1].model
 task.wait(1)
 local base = #workspace:GetDescendants()
 local t0, seen = os.clock(), {}
-local CASES = { { 5, 1, 1, 3 }, { 6, 1, 2, 4 }, { 5, 2, 3, 5 } } -- oggetto, epoca, taglia, segno: cambiali per provarne altri
+local CASES = { { 5, 1, 1, 3, 1 }, { 6, 1, 2, 4, 5 }, { 5, 2, 3, 5, 3 } } -- oggetto, epoca, taglia, segno, sfere: cambiali per provarne altri
 while os.clock() - t0 < 50 do
 	local case = table.remove(CASES, 1)
 	if not case then
 		break
 	end
-	local o, e, size, mark = table.unpack(case)
+	local o, e, size, mark, clicks = table.unpack(case)
 	local full = true
 	local key = Rules.key(Config.objects[o].id, Config.eras[e].id)
 	local reveal = Rules.reveal(key, size, mark, full)
-	local show = Rules.show(e, full, reveal, Rules.rank(size, mark))
+	local show = Rules.show(e, full, reveal, Rules.rank(size, mark), clicks)
 	local throw = {
 		userId = 42,
 		object = Config.objects[o].id,
@@ -38,6 +38,7 @@ while os.clock() - t0 < 50 do
 		copies = 1,
 		rarity = Rules.rarity(size, mark),
 		luck = 6,
+		clicks = clicks,
 		rest = if #CASES == 1 -- il secondo lancio è triplo
 			then {
 				{ object = "crown", size = 2, mark = 2, rarity = 40, isNew = true },

@@ -17,6 +17,7 @@ local throw = {
 	copies = 1,
 	rarity = 48_600,
 	luck = 6,
+	clicks = 3,
 }
 require("./ready")
 task.wait(3)
@@ -36,16 +37,19 @@ for name, view in { phone = Vector2.new(844, 390), pc = Vector2.new(1280, 720) }
 	headless.viewport = view
 	task.wait(0.2)
 	local Rules = require(rs.Shared.Rules)
-	local times = Rules.orbs(throw.era, Rules.show(throw.era, true))
+	local times = Rules.orbs(Rules.show(throw.era, true, nil, nil, throw.clicks), throw.clicks)
 	client(
 		[[
 		local throw, first, second = ...
 		TripHud.start(throw)
+		TripHud.omen(2)
 		TripHud.travel(1, 42, true, 0, 0)
 		TripHud.travel(1, 80, false, first, 0.5)
+		TripHud.travel(1, 80, false, first + 0.9, 0.5) -- l'anello è nel verde
 		TripHud.grab()
+		assert(game.Players.LocalPlayer.PlayerGui:FindFirstChild("Omen", true).Visible)
 		TripHud.travel(2, 1250, true, second, 0.4)
-		TripHud.travel(2, 1250, false, second + 0.5, 0.6)
+		TripHud.travel(2, 1250, false, second + 0.75, 0.6)
 	]],
 		throw,
 		times[1].at,

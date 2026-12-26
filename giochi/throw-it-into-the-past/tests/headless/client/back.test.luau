@@ -26,6 +26,7 @@ local throw = {
 	full = true,
 	golden = false,
 	luck = 2,
+	clicks = 2,
 }
 client(
 	[[
@@ -41,6 +42,7 @@ client(
 		Hud.setMode("show")
 		TripHud.start(throw)
 		require(Client.Cinematic).play(throw, Aim.release(true), {
+			onOmen = TripHud.omen,
 			onTravel = function(era, years, changed, time, fraction)
 				if _G.back then
 					table.insert(_G.years, years)

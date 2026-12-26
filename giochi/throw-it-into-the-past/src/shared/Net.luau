@@ -7,7 +7,7 @@
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
 --   Pal(id): il compagno che segue, "" per nessuno
---   Orb(numero): presa una sfera del tempo durante il viaggio
+--   Orb(numero, secondi): presa una sfera del tempo durante il viaggio, tanti secondi dopo che è comparsa
 --   Pen(azione, chiave?): "equip" mette o toglie una creatura dal recinto, "best" sceglie le migliori, "slot" compra un posto,
 --     "sell" vende le copie in più (di una, o di tutte quelle fuori dal recinto)
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
@@ -50,6 +50,7 @@ export type Throw = {
 	copies: number,
 	rarity: number, -- 1 su `rarity`
 	luck: number, -- prima delle sfere
+	clicks: number, -- quante sfere escono: dicono anche il livello di fortuna (Rules.levelOf)
 	rest: { Extra }?, -- gli altri oggetti dello stesso lancio
 }
 

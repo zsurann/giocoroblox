@@ -1,4 +1,7 @@
 -- Il registro degli scambi: DataStore che fallisce, uscite durante il salvataggio, server caduto in ogni punto.
+for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
+	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
+end
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")

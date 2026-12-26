@@ -1,0 +1,479 @@
+-- Le frasi scritte nel codice (non nella configurazione), una per riga.
+return [==[
+TIME BAG
+THROW\nAT ONCE
+{1} joins at bag level {2}
+A new object always comes out first!
+{1}: its creatures earn +{2}% cash
+{1} more throws for star {2}. Stars stay forever!
+All stars earned: MASTER!
+👑 SHOP
+{1}  LV {2}
++{1}% cash from the bag
+LV {1}
+🏆 WORLD TOP · LIVE
+💎 RAREST FINDS
+YOU
+1 in {1}
+1 IN {1}
+{1} PERFECTs in a row
+Lucky age
+Golden throw
+Time storm
+All JACKPOT clicks
+Time tree
+Book powers
+LUCK, at most
+{1} clicks, +{2}% each
+{1} or {2} clicks, +{3}% each
+LUCK x{1}
+LUCK X{1}
+Each throw rolls a luck level, a size and a mark. Golden throw, or {1} NORMAL in a row: LUCKY at least. A click off time is worth half; quick repeats have none.
+TIME BOOK
+Cash x{1}
+Cash x{1}   ({2} more: x{3})
+🔒 Find all {1}: {2}
+{1}  1 in {2}
+{1}  1 IN {2}
+in the pen
+when in the pen
+{1} copy: each one +{2}%
+{1} copies: each one +{2}%
++{1}% cash forever
+Reach it from the Future Portal
+TRAIN: it takes {1} force
+{1}: bag level {2}
+Throw the {1} there!
+NEW
+NEW!
+ODDS
+STOP AT...
+AS FAR AS I CAN
+No stop
+✔ ALL FOUND
+{1} missing
+BRAKE ON: YOU STOP AT
+A PERFECT REACHES
+💪 {1}  THE END OF TIME
+Stop near the top for bigger finds!
+Stop at the very top for bigger finds!
+THROW!
+TRAIN
+TRAIN!
+AUTO
+GOLDEN
+PAST
+STOP
+CLICK OR PRESS E!
+PRESS TO THROW!
+TAP TO THROW!
+UPGRADE BAG
+MY OBJECTS
+BOOK
+PETS
+SHOP
+MENU
+TRADE
+REBIRTH
+SETTINGS
+QUESTS
+FLOORS
+FORGE
+EXPLORE
+EXPLORE!
+You need ${1}
+Not found yet: {1} + {2}
+Not found yet: {1} + {2} = x{3} cash!
+MAX!
+{1} is in your bag: it comes out on your next throw!
+You have the {1}!
+ON!
+You are now #{1} in the world!
+FUTURE
+The FUTURE PORTAL wakes up at {1} force: TRAIN!
+PEN FULL! {1} waits in the PEN window
+PEN FULL
+x{1} CASH FOREVER
+NEW SKY: {1}!
+NEW SKY: {1}
+YOUR MUSEUM IS NOW A {1}!
+You earned a TIME SEED! Plant it in REBIRTH > TIME TREE
+THROW FORWARD IN TIME
+THE FUTURE PORTAL IS OPEN! Throw forward in time
+{1} FOREVER
+{1}: {2}, forever!
+You now throw {1} objects at once!
+{1} MASTERY {2} Its creatures earn +{3}% forever
+NEW PORTAL: {1}! Wear it in SETTINGS > STYLES
+NEW TRAIL: {1}! Wear it in SETTINGS > STYLES
+NEW PARTY: {1}! Wear it in SETTINGS > STYLES
+{1}: {2} finds! Its cash is now x{3}
+CASH FOREVER
+CASH FOREVER, and your museum becomes a {1}!
+CASH FOREVER.  {1} more rebirths: {2}!
+You start over: cash, force, hourglass, bag and finds go away. Trails, stars and Book powers stay! Sand x{1} and 1 🌱
+{1}/{2} finds
+🌳 TREE
+🌳 TREE ({1})
+REBIRTH NOW
+NOT YET
+New quests and {1} golden throws in {2}h {3}m
+DONE!
++{1} GOLDEN
+A GOLDEN THROW makes your luck x{1}
+Type a code here
+REDEEM
+Every code works once. New codes come with updates!
+You made my day!
+Nice museum, bye!
+Gift: ⭐ + {1}s of cash
++${1} and {2} golden throw!
+This throw is LUCKY for sure!
+LUCKY for sure in {1} throw
+LUCKY for sure in {1} throws
+RARE! {1}
+RARE!
+POWER {1}%
+FROZEN SECOND!
+PERFECT x{1}!
+PERFECT!
+PERFECT
+GREAT!
+GOOD!
+WEAK!
+⭐ LUCK x{1}
+LUCK x{1}  🔥{2} IN A ROW
+⭐ LUCK x{1}  🔥{2} IN A ROW
+TIME GUARDIAN BEATEN!
+TIME CRACK CLOSED!
+THROW TO CLOSE THE CRACK! {1}%
+NEXT: {1}
+MUSEUM FLOORS
+CREATURE PEN: {1} creature
+CREATURE PEN: {1} creatures
+HERE
+GO!
+🌀 WALK THROUGH TIME
+🚂 TIME TRAIN
+Choose a floor
+Museum lift
+REBIRTH!
+THE FUTURE IS OPEN!
+PARADOX!
+PARADOX
+YOU FOUND
+NIGHT AT THE MUSEUM! Downstairs your finds are waking up...
+LEVEL {1}!
+LEVEL {1}
+MAX LEVEL
+CASH FOREVER, and sand x{1}!
+❌ rebirths, Time Tree, cash, force, bag, finds
+✅ trails, stars, Book powers, pen slots, throws
+{1}/{2} rebirths
+BREAK TIME!
+TIME CREATURES
+EQUIP BEST
++1 SLOT
+SELL EXTRAS
+Throw something: what comes back hatches into a creature!
++${1}/s   +{2}% pen cash
+TAKE OUT
+EXPLORING
+EQUIP
+SELL x{1}
+Page {1} of {2}
+PEN {1}/{2}
+More cash in one tap
+Already the best
+ALL OPEN
+{1} copies: +${2}
+No copies to sell
+FROZEN x{1}
+ON
+OFF
+MUSIC  {1}%
+SOUNDS  {1}%
+LIGHT GRAPHICS
+TRADE REQUESTS
+✔ Equipped
+Use best rarity
+AUTOMATIC
+Find 1 in {1}
+PORTAL
+TRAIL
+PARTY
+👑 In the SHOP
+${1}: x{2} sand
+Equip (x{1} sand)
+Equip
++{1}% cash
++{1}% luck
++{1}% visitor gifts
+5 shards in {1}
+PERFECT throws
+Best streak
+Time orbs
+Rarest find
+Best cash / sec
+Lifetime cash
+Happy visitors
+World rank
+CLAIM
+x{1} CASH, always
++{1} pen slots
++{1}% hourglass sand
+Daily cash: 30 minutes
+Daily cash: 30 minutes (${1})
+Golden name, crown, bag, trail and pad
+LUCKY and up weigh x{1}, 2 clicks at least
+✔ YOURS
+SOON  {1}
+HOURGLASSES
+TRAILS
+x{1} FORCE
+x{1} ▶ x{2} FORCE
++{1} force every flip
+✔ WEARING
+WEAR IT
+GET {1} FIRST
+BUY ${1}
+ALL YOURS!
+TRADE COMPLETE!
+Trade complete!
+a player
+YOUR TRADES
+No trades yet. Your finds will show up here!
+YOU GAVE
+YOU GOT
+With {1}, {2}
+just now
+< NEWER
+OLDER >
+TRADING
+HISTORY
+Trading isn't available on this account
+ASK
+Nobody can trade right now. Invite a friend!
+{1} wants to trade
+NO
+TRADE WITH {1}
+Pick your finds to add or remove them
+{1} can't throw that far yet: nothing to give
+YOU GIVE - READY
+YOU GET - READY
+YOU GIVE
+YOU GET
+SAVING
+WAIT!
+READY
+READY!
+Saving the trade...
+Trading in {1}... Press WAIT! to stop
+Both of you must add at least one find
+Waiting for {1}
+Check what you give and get, then press READY
+HOP OFF
+MUSEUM STATION
+All aboard! Your friends can hop on here
+All aboard!
+{1} - {2} years ago
+{1} - {2} years ahead
+Time Train
+TIME FORCE
++{1} every flip
+SAND RUSH! x{1}
+SAND RUSH x{1}
+x{1} SAND!
+NEW AGE! {1}
+TIME TREE
+🌱 GROW!
+NO SEEDS
+🌱 {1} seed
+🌱 {1} seeds
+GOT IT!
+TICK-TOCK!
+RIGHT ON TIME!
+TIMELESS!
+CLOCKBREAKER!
+TIME MASTER!
+ETERNAL!
+PERFECT TRIP!
+GOOD TIMES!
+TIME OF YOUR LIFE!
+ONCE IN A CENTURY!
+ONCE IN A MILLENNIUM!
+ONCE IN ALL OF TIME!
+ALMOST! {1}
+{1} THROW!
+JACKPOT!
+{1}% chance
+{1}   {2} chance
+GOT IT! {1}
+TICK-TOCK! {1}
+RIGHT ON TIME! {1}
+TIMELESS! {1}
+CLOCKBREAKER! {1}
+TIME MASTER! {1}
+ETERNAL! {1}
+PERFECT TRIP! {1}
+⏪ REWIND!
+{1} YEARS AGO
+{1} YEARS AHEAD
+{1} YEAR AGO
+{1} YEAR AHEAD
+TIME CHANGED ITS MIND.
+ORDINARY  1 IN {1}
+NEW DISCOVERY!
+COPY x{1}
+UPGRADE! This find now earns x{1}
++{1}% for this find
+Sonny, have you seen my glasses?
+Yo ho! Who moved me treasure?
+Honor! Also, free noodles.
+Bow before the king! ...or just wave.
+SKÅL! Did you row all the way here?
+Shh... the mummies are napping.
+Blub blub! I mean... welcome!
+It's a warm day! Only -40.
+Ooga! Big lizard ate my lunch!
+Careful! The floor is ACTUALLY lava.
+The stars were born right here.
+FIVE time shards are hidden here!
+Climb the floating stones. What a view!
+I heard something shining under the edge...
+That spring throws you REALLY high!
+Follow the stones off the island!
+Have you looked behind the statues?
+HOME
+AGE EXPLORED! +{1} GOLDEN THROWS
+{1} JOINS YOU!
+TIME SHARD {1}/{2}
+TIME TRAVEL
+Walk through time and find 5 shards in each age
+Throw into this age first
+Walk through time
+Time Portal
+Back to the museum
+Time Gate
+WOW! Thank you! +${1}
+Nice museum! +${1}
+IN THE PEN
+BOOK {1}/{2}
++{1} cash
+GOLDEN THROW
+GOLDEN THROWS
+{1} HOUR
+{1} HOURS
+SEND!
+BACK HOME!
+OPEN!
+TRAVELING
+REACH THE AGE
+FREE BALLOON
+It works while you are away!
+ONE MORE BALLOON
+REBIRTH {1}
+EXPEDITIONS
+OFF TO THE {1}!
+Back in {1} hour, even while you are away
+Back in {1} hours, even while you are away
+{1} TREASURE!
+Your explorer is back from the {1}! Open the chest!
+Nothing to fuse yet
+Throw the same object into the same age to get copies
+{1}/{2} copies
+x{1} cash for this find
+{1}/{2} spare copies
+FUSE!
+{1} MORE
+Nothing to bury yet
+Really ages for {1} hours
+It leaves the museum until then
+BURY IT!
+It keeps aging while you are away
+Time has done its magic
+Reach its age and own its object first
+DIG IT UP!
+AGING...
+TIME WORKSHOP
+FUSE: copies into a rarer find
+TIME CAPSULE: bury and wait
+Fuse copies
+Time forge
+Bury or dig
+Time capsule
+TIME CAPSULE
+Your museum earned ${1} while you were away!
+Light graphics on for smoother play: change it in SETTINGS
+THE TIME GUARDIAN IS COMING!
+OPENING THE TIME PORTAL
+PLAY NOW
+BUILDING THE WORLD
+BUILDING THE WORLD  {1} / {2}
+LOADING TREASURES
+OPENING YOUR MUSEUM
+TUNING THE CLOCKS
+{1} can't trade right now
+You asked {1} to trade
+The trade didn't work. Nothing was moved.
+{1} left the trade
+{1} closed the trade
+FREE MUSEUM
+{1}'s Museum
+{1}'s Museum {2}
+{1} +${2} and {3} GOLDEN THROWS
+THE HAND TOUCHED YOUR {1}: {2}!
+THE HAND LEFT YOU A GOLDEN THROW!
+MISSION DONE: {1}! +{2} GOLDEN THROWS
+{1} IS YOURS! Thank you!
+Could not load your museum. Please rejoin.
+Your museum was opened on another server. Please rejoin.
+This server is full. Please join another one.
+DAILY GIFT: {1} GOLDEN THROWS!
+DAILY GIFT: {1} GOLDEN THROWS and ${2}!
+EXTRAS SOLD! +${1}
+Wait a second and try again
+{1} was reborn! x{2} cash forever
+was reborn! x{1} cash forever
+broke time! PARADOX {1}: x{2} cash forever
+This code doesn't work
+You already used this code
++{1} GOLDEN THROWS!
+Something from the {1}!
+I love a {1}!
+Something {1} or larger!
+Something {1} or rarer!
+Show me a PERFECT throw!
++ {1}
++${1}/s in the pen
++${1}/s when in the pen
+{1}h ago
+{1} copies inside
+1 copy inside
+PALS
+STYLES
+TITLES
+RECORDS
+DAILY
+ACHIEVEMENTS
+EFFECTS  {1}%
+MUSIC  {1}%
+{1}\n${2}/s  x{3}
+{1} found
+✔ x{1} CASH, always
+✔ +{1} pen slots
+✔ +{1}% hourglass sand
+✔ Daily cash: 30 minutes
+✔ Daily cash: 30 minutes (${1})
+✔ Golden name, crown, bag, trail and pad
+✔ LUCKY and up weigh x{1}, 2 clicks at least
+Companion
+Discoveries
+Rebirths
+Throws
+Trades
++${1}  +{2} GOLDEN THROWS
+1 creature
+{1} creatures
+{1} broke time! PARADOX {2}: x{3} cash forever
+]==]
