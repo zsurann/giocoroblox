@@ -11,6 +11,7 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
 ## Da fare
 
 0. **Ciclo nuovo, seconda metà** (approvata: "si fai il ciclo completo"): i reperti si schiudono in creature (sei schiuse, una per rarità, falso finale per le due più alte), recinto a terra, finestra PEN. L'utente guarda sei video MP4, uno per rarità, e dice quali schiuse gli piacciono (`strumenti/film/`). Poi prove e pubblicazione.
+   - **Codice già scritto e non ancora pubblicato** (revisioni 22-26: tutto l'elenco qui sopra, Paradosso compreso): `lavoro/scorta.patch.gz`, da applicare a questa cartella con `gunzip -c lavoro/scorta.patch.gz | git apply --directory=giochi/throw-it-into-the-past` dalla radice, poi `node art/build.mjs` e `scripts/check.sh`. Si toglie quando è pubblicato.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
