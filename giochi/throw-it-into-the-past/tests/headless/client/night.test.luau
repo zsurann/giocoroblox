@@ -27,6 +27,17 @@ local function set(night)
 	)
 end
 set(false)
+-- i reperti stanno sotto terra: ci si va
+local Hall = require(rs.Shared.Hall)
+local floor = Hall.floorOf(4)
+local under = -Hall.DROP * (floor - 1)
+a.Character:PivotTo(Hall.floor(Hall.origin(tonumber(string.match(plot.Name, "%d+"))), floor) * CFrame.new(0, 5, 0))
+headless.client(
+	a,
+	"local plot, floor = ... require(game.Players.LocalPlayer.PlayerScripts.Client.Museum).expect(plot, floor)",
+	plot,
+	floor
+)
 task.wait(5)
 local MEASURE = [[
 	local root = game.Players.LocalPlayer
@@ -81,7 +92,7 @@ for turn = 1, 4 do
 	assert(closest(night.spots) > 13, `due reperti si scontrano: {closest(night.spots)}`)
 	for _, spot in night.spots do
 		assert(spot.away > 6 and spot.away < 9.2, `passo fuori dal corridoio: {spot.away}`)
-		assert(spot.y > 0.9 and spot.y < 2.6, `non cammina per terra: {spot.y}`)
+		assert(spot.y - under > 0.9 and spot.y - under < 2.6, `non cammina per terra: {spot.y - under}`)
 	end
 	if turn == 1 then
 		headless.screenshot(a, { Path = "42-notte", Scale = 1 })

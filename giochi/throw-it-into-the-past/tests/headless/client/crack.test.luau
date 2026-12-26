@@ -39,7 +39,7 @@ headless.screenshot(a, { Path = "40-crepa", Scale = 2 })
 local need = Config.crack.perPlayer * 2
 local throws, half = 0, false
 while workspace:GetAttribute("Crack") < 1 do
-	headless.client(a, "game.ReplicatedStorage.Throw:FireServer('lotus', workspace:GetServerTimeNow())")
+	headless.client(a, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
 	task.wait(0.5)
 	throws += 1
 	assert(throws < 120, `la crepa non si chiude: {workspace:GetAttribute("Crack")} su {need} punti`)
@@ -55,7 +55,7 @@ local other = headless.client(b, "return _G.save")
 assert(not other or other.lifetime.cracks == 0, "premio a chi non ha lanciato")
 task.wait(4)
 assert(not crack(a), "la crepa chiusa resta in cielo")
-headless.client(a, "game.ReplicatedStorage.Throw:FireServer('lotus', workspace:GetServerTimeNow())")
+headless.client(a, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
 task.wait(1)
 assert(headless.client(a, "return _G.save").lifetime.cracks == 1, "premio dato due volte")
 -- finisce l'evento

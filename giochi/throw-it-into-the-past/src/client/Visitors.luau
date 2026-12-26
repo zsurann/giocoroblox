@@ -1,5 +1,5 @@
 --!strict
--- I visitatori del museo: entrano dallo squarcio, girano tra i reperti, dicono cosa vorrebbero vedere e se ne vanno.
+-- I visitatori del museo: entrano dallo squarcio, girano attorno al recinto, dicono cosa vorrebbero vedere e se ne vanno.
 -- Il server decide chi viene, cosa vuole e quanto paga (attributo "Visit"); qui camminano, uguali per tutti, sull'ora del server.
 
 local Players = game:GetService("Players")
@@ -19,6 +19,7 @@ local Sound = require(script.Parent.Sound)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local STOPS, PAUSE = 5, 5 -- quante volte si ferma a guardare, e per quanti secondi
+local LANE = Vector3.new(50, 0, 44) -- la passeggiata, tra i cordoni e le colonne
 local BUBBLE = UDim2.fromScale(13, 3.4)
 local ENTRY = 1.2 -- secondi per comparire
 local SEEN = 260 -- oltre, non si disegna
@@ -45,19 +46,27 @@ Visitors.onChange = nil :: ((Rules.Visit?) -> ())? -- la visita nel proprio muse
 local player = Players.LocalPlayer
 local walkers: { [number]: Walker } = {}
 
--- Il giro: corridoi tra le file e tra le colonne, sempre lo stesso per lo stesso visitatore.
+-- Il giro attorno al recinto, una sosta per lato, sempre lo stesso per lo stesso visitatore.
 local function route(visit: Rules.Visit): { Leg }
 	local random = Random.new(visit.from)
-	local aisle = Hall.PITCH
-	local points = { Vector3.new(0, 0, Hall.FRONT + 2) }
-	local x, z = 0, Hall.FRONT + 2
-	for stop = 1, STOPS do
-		local row = math.round((Hall.ROWS - 1) * (1 - stop / (STOPS + 1))) + random:NextInteger(-1, 0)
-		z = Hall.DEPTH / 2 - math.clamp(row, 1, Hall.ROWS - 1) * aisle
-		table.insert(points, Vector3.new(x, 0, z))
-		x = random:NextInteger(-2, 2) * aisle
-		table.insert(points, Vector3.new(x, 0, z))
+	local way = if random:NextNumber() < 0.5 then -1 else 1
+	local x, z = LANE.X * way, LANE.Z
+	local function some(most: number): number
+		return random:NextNumber(-most, most)
 	end
+	local points = { -- a coppie: dove svolta, dove si ferma
+		Vector3.new(0, 0, Hall.GATE + 2),
+		Vector3.new(0, 0, -z),
+		Vector3.new(way * random:NextNumber(10, 34), 0, -z),
+		Vector3.new(x, 0, -z),
+		Vector3.new(x, 0, some(26)),
+		Vector3.new(x, 0, z),
+		Vector3.new(some(30), 0, z),
+		Vector3.new(-x, 0, z),
+		Vector3.new(-x, 0, some(26)),
+		Vector3.new(-x, 0, -z),
+		Vector3.new(-way * random:NextNumber(10, 34), 0, -z),
+	}
 	local long = 0
 	for index = 2, #points do
 		long += (points[index] - points[index - 1]).Magnitude
@@ -108,7 +117,7 @@ local function enter(index: number, visit: Rules.Visit)
 		return
 	end
 	local origin = Hall.origin(index)
-	local model = build(name, origin * CFrame.new(0, 1.1, Hall.FRONT + 2), 1)
+	local model = build(name, origin * CFrame.new(0, 1.1, Hall.GATE + 2), 1)
 	local head = model:FindFirstChildWhichIsA("BasePart") :: BasePart
 	local bubble = Instance.new("BillboardGui")
 	bubble.Name = "Wish"
@@ -227,9 +236,11 @@ RunService.RenderStepped:Connect(function(delta)
 		local goal = walker.turn
 		if walking then
 			goal = math.atan2(ahead.X, ahead.Z)
-		else -- fermo: guarda chi gioca se è vicino, altrimenti i reperti
+		else -- fermo: guarda le creature, e chi gioca se gli sta accanto
 			local to = walker.origin:PointToObjectSpace(eye) - Vector3.new(at.X, 0, at.Z)
-			goal = if to.Magnitude < 60 then math.atan2(to.X, to.Z) else math.sin(time * 0.6) * 1.2
+			goal = if to.Magnitude < 24
+				then math.atan2(to.X, to.Z)
+				else math.atan2(-at.X, -at.Z) + math.sin(time * 0.6) * 0.5
 		end
 		local gap = (goal - walker.turn + math.pi) % (2 * math.pi) - math.pi
 		walker.turn += gap * math.min(delta * 7, 1)

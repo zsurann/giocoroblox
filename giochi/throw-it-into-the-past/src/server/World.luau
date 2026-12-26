@@ -16,6 +16,7 @@ export type Plot = {
 	spawn: SpawnLocation,
 	names: { TextLabel }, -- l'insegna ha due facce
 	incomes: { TextLabel },
+	pen: Folder, -- attributo "Keys": le creature nel recinto
 	finds: Folder, -- un attributo per reperto: li disegnano i client (Museum)
 	growth: Folder, -- ciò che il museo guadagna con le rinascite
 	owner: Player?,
@@ -103,7 +104,7 @@ local function buildColonnade(model: Instance, origin: CFrame)
 			build("column", origin * CFrame.new(x, 0.7, DEPTH / 2 - (step - 1) * PITCH), 1).Parent = model
 		end
 		for row = 1, ROWS do
-			local info = Config.eras[Hall.eraOfRow(1, row)]
+			local info = Config.eras[row]
 			local hook = CFrame.new(x, 15.4, Hall.row(row)) * CFrame.Angles(0, -side * math.pi / 2, 0)
 			build("banner", origin * hook, if side == 1 then 1.3 else 1, nil, Color3.fromHex(info.color)).Parent = model
 		end
@@ -134,6 +135,82 @@ local function buildGate(model: Instance, origin: CFrame): ({ TextLabel }, { Tex
 	return names, incomes
 end
 
+-- Il recinto delle creature: un prato chiuso dai cordoni del museo, con il nido, lo stagno e le tane. Attorno, la passeggiata.
+local GRASS, MOWN, SAND = "4FC93A", "68E04A", "FFDF8E"
+local function buildPen(model: Instance, origin: CFrame)
+	local wide, deep, top = Hall.PEN.X, Hall.PEN.Z, Hall.GRASS
+	local paving = part(model, "Row", Vector3.new(WIDTH + 13, 1, DEPTH), origin * CFrame.new(0, 0.5, 0), "FFE9B0")
+	paving.CastShadow = false
+	for column = -4, 4 do
+		for row = 1, ROWS do
+			local x, z = column * 13.6, Hall.row(row)
+			local hidden = math.abs(x) + 6.8 < wide and math.abs(z) + PITCH / 2 < deep
+			if (column + row) % 2 == 0 and not hidden then
+				local info = Config.eras[row]
+				local pale = Color3.fromHex("FFE9B0"):Lerp(Color3.fromHex(info.color), 0.75)
+				decorative(part(model, "Tile", Vector3.new(13.6, 0.12, PITCH), origin * CFrame.new(x, 1, z), "FFFFFF")).Color =
+					pale
+			end
+		end
+	end
+	part(model, "PenEdge", Vector3.new(wide * 2 + 3, 1, deep * 2 + 3), origin * CFrame.new(0, top - 0.7, 0), GOLD)
+	part(model, "Grass", Vector3.new(wide * 2 + 1.4, 1, deep * 2 + 1.4), origin * CFrame.new(0, top - 0.5, 0), GRASS)
+	for stripe = 0, 5 do -- appena tosato, a strisce
+		local z = -deep + (stripe * 2 + 0.5) * deep / 6
+		decorative(
+			part(model, "Mown", Vector3.new(wide * 2, 0.06, deep / 6), origin * CFrame.new(0, top + 0.01, z), MOWN)
+		)
+	end
+	local function flat(name: string, x: number, z: number, radius: number, up: number, color: string)
+		decorative(disc(model, name, radius, 0.3, origin * CFrame.new(x, top - 0.15 + up, z), color))
+	end
+	for step = 0, 5 do -- il sentiero dal nido alla clessidra
+		flat("Trail", math.sin(step * 1.3) * 3.4, 15 - step * 6.6, 3.6 - step % 2 * 0.7, 0.05, SAND)
+	end
+	local nest = Hall.NEST.Position
+	flat("NestRim", nest.X, nest.Z, 8.4, 0.28, GOLD)
+	flat("Nest", nest.X, nest.Z, 7.6, 0.4, SAND)
+	local pond = Hall.NOOKS[2]
+	flat("PondRim", pond.X, pond.Y, 10.4, 0.22, "FFF3D6")
+	flat("Pond", pond.X, pond.Y, 9.2, 0.3, "35C6FF")
+	flat("PondDeep", pond.X + 1.4, pond.Y - 0.8, 6, 0.33, "1E9BF0")
+	local ground = origin * CFrame.new(0, top, 0)
+	local statue = Hall.NOOKS[1]
+	disc(model, "Plinth", 6.4, 1, ground * CFrame.new(statue.X, 0.5, statue.Y), MARBLE)
+	disc(model, "PlinthRim", 5.2, 1.3, ground * CFrame.new(statue.X, 0.65, statue.Y), GOLD)
+	build("hourglass", ground * CFrame.new(statue.X, 8.8, statue.Y), 5).Parent = model
+	local function plant(name: string, x: number, z: number, scale: number, turn: number, tint: string?)
+		local info = if tint then Color3.fromHex(tint) else nil
+		build(name, ground * CFrame.new(x, 0, z) * CFrame.Angles(0, turn, 0), scale, nil, info).Parent = model
+	end
+	for index, x in { -24, 24 } do -- le tane: ci vanno a dormire
+		plant("house", x, -28, 4.2, -x * 0.012, Config.eras[index * 3].color)
+		solid(part(model, "Den", Vector3.new(8, 10, 8), ground * CFrame.new(x, 5, -28), MARBLE))
+	end
+	plant("tree", 38, -8, 0.8, 0.6)
+	plant("pine", 37, 31, 3.4, 0)
+	plant("pine", 41, 23, 2.6, 1.2)
+	plant("pine", -40, 31, 3, 2)
+	plant("pine", -41, -31, 3.8, 0.5)
+	plant("pine", 41, -31, 3.4, 2.6)
+	plant("coral", -33, -3, 0.9, 0.8)
+	plant("crystal", -20, 9, 0.7, 0.3)
+	plant("fish", -27, 2, 1.3, 0.9)
+	for side = -1, 1, 2 do -- i cordoni: tredici per lungo, undici per largo
+		for index = -6, 6 do
+			plant("rope_stand", index * 7, side * deep, 1, 0)
+		end
+		for index = -5, 5 do
+			plant("rope_stand", side * wide, index * 7, 1, math.pi / 2)
+		end
+		solid(part(model, "Fence", Vector3.new(wide * 2, 4, 0.6), ground * CFrame.new(0, 2, side * deep), MARBLE))
+		solid(part(model, "Fence", Vector3.new(0.6, 4, deep * 2), ground * CFrame.new(side * wide, 2, 0), MARBLE))
+		for _, z in { -48, 48 } do
+			prop(model, "lamp", origin * CFrame.new(side * 53, 1, z), 0.8)
+		end
+	end
+end
+
 local function buildPlot(parent: Instance, index: number): Plot
 	local origin = Hall.origin(index)
 	local model = Instance.new("Model")
@@ -152,12 +229,11 @@ local function buildPlot(parent: Instance, index: number): Plot
 		end
 	end
 	disc(model, "LaunchRim", 7.4, 1, origin * deck * CFrame.new(0, 0.35, 2), GOLD)
-	disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "2A9DB8") -- non Neon: sotto i piedi abbaglia
+	disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "1FB6E0") -- non Neon: sotto i piedi abbaglia
 	for step = 0, 2 do
 		for _, side in { -1, 1 } do
 			local chevron = CFrame.new(side * 2, 0.62, -6.4 - step * 1.9) * CFrame.Angles(0, side * -0.6, 0)
-			decorative(part(model, "Chevron", Vector3.new(5, 0.2, 1), origin * deck * chevron, "B9B2D0")).Material =
-				Enum.Material.Neon
+			decorative(part(model, "Chevron", Vector3.new(5, 0.2, 1), origin * deck * chevron, "FFD84A"))
 		end
 	end
 	local spawn = Instance.new("SpawnLocation")
@@ -170,10 +246,10 @@ local function buildPlot(parent: Instance, index: number): Plot
 	spawn.Parent = model
 
 	part(model, "Base", Vector3.new(WIDTH + 16, 1, DEPTH + 6), origin * CFrame.new(0, 0.2, 0), GOLD)
-	Hall.lay(model, origin, 1)
+	buildPen(model, origin)
 	-- Il cortile dietro la pedana: ascensore, officina, capsula del tempo. Ciò che si muove lo aggiunge ogni client.
 	part(model, "YardEdge", Vector3.new(WIDTH + 2, 1, 32), origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17), GOLD)
-	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "CFC3E6")
+	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "FFD98A")
 	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD)
 	disc(model, "ShaftHole", 5.9, 1, origin * Hall.LIFT * CFrame.new(0, 0.24, 0), "17102E")
 	local yard: { [string]: CFrame } = { lift_gate = Hall.LIFT, forge = Hall.FORGE, capsule_pit = Hall.CAPSULE }
@@ -217,6 +293,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		names = names,
 		incomes = incomes,
 		finds = folder("Finds"),
+		pen = folder("Pen"),
 		growth = folder("Growth"),
 	}
 	model.Parent = parent
@@ -524,6 +601,11 @@ function World.place(plot: Plot, key: string, find: Rules.Find?)
 	plot.finds:SetAttribute(key, if find then Hall.write(find) else nil)
 end
 
+-- Chi sta nel recinto: chiavi dei reperti, separate da virgole. Taglia e segno si leggono in "Finds".
+function World.setPen(plot: Plot, keys: { string })
+	plot.pen:SetAttribute("Keys", table.concat(keys, ","))
+end
+
 function World.setIncome(plot: Plot, text: string)
 	for _, income in plot.incomes do
 		income.Text = text
@@ -531,6 +613,7 @@ function World.setIncome(plot: Plot, text: string)
 end
 
 function World.clear(plot: Plot)
+	World.setPen(plot, {})
 	for key in plot.finds:GetAttributes() do
 		plot.finds:SetAttribute(key, nil)
 	end

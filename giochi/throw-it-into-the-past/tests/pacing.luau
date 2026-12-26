@@ -23,7 +23,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 	local start = 1.8e9 + math.random(0, 2700) -- gli eventi arrivano a orario fisso
 	local now, lastRebirth = start, start
 	save.lastSeen = now
-	local repeats, trained = 0, 0
+	local repeats, trained, thrown = 0, 0, 0
 	local function mark(name: string)
 		times[name] = times[name] or now - start
 	end
@@ -33,22 +33,27 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < if beyond then EVERYTHING else PAST
 		)
 	do
-		-- cosa manca nelle epoche raggiunte, dalla più ricca
-		local bestObject, bestEra, bestScore = 1, 1, -1
+		-- la sacca ha già deciso l'oggetto; col freno si va nell'epoca più ricca in cui gli manca qualcosa. Se manca solo
+		-- ad altri oggetti si lancia lo stesso nella più ricca, per arrivare a loro.
+		local bestObject, bestEra = 1, 1
 		for objectIndex, object in Config.objects do
-			for era in Config.eras do
-				if save.objects[object.id] and Rules.reached(save, era) then
-					local score = object.income * Config.eras[era].income
-					if not save.finds[Rules.key(object.id, Config.eras[era].id)] then
-						score += 1e15
-					end
-					if score > bestScore then
-						bestObject, bestEra, bestScore = objectIndex, era, score
+			bestObject = if object.id == save.next then objectIndex else bestObject
+		end
+		local missing, wanted = 0, 0
+		for era, info in Config.eras do
+			if Rules.reached(save, era) then
+				bestEra = if wanted == 0 then era else bestEra
+				for objectIndex, object in Config.objects do
+					if save.objects[object.id] and not save.finds[Rules.key(object.id, info.id)] then
+						missing += 1
+						if objectIndex == bestObject then
+							bestEra, wanted = era, era
+						end
 					end
 				end
 			end
 		end
-		if bestScore < 1e15 and repeats <= 0 then -- niente di nuovo: alla Clessidra
+		if missing == 0 and repeats <= 0 then -- niente di nuovo: alla Clessidra
 			local training = Config.training
 			local start, grain, rush = now, now + training.grain.first, 0
 			while now - start < BLOCK do
@@ -72,7 +77,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			end
 			continue
 		end
-		repeats -= if bestScore < 1e15 then 1 else 0
+		repeats -= if missing == 0 then 1 else 0
 		now += SECONDS_TO_AIM
 		Rules.settle(save, now, 0)
 		local ahead, luckyHit = Rules.isAhead(bestEra), math.random()
@@ -89,6 +94,10 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		local first, second = math.random(), math.random()
 		local size, matter = Rules.rollSize(luck, first), Rules.rollMark(luck, second)
 		save.streak = streak
+		thrown += 1
+		save.mastery[save.next] = (save.mastery[save.next] or 0) + 1
+		local star = Rules.stars(save, save.next)
+		mark(`stella {star}`)
 		local key = Rules.key(Config.objects[bestObject].id, Config.eras[aim.era].id)
 		local full = Rules.record(save, key, size, matter, if active then event.copies else 1)
 			or Rules.rarity(size, matter) >= Config.show.rare
@@ -104,7 +113,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			size, matter = Rules.rollSize(more, first), Rules.rollMark(more, second)
 			Rules.record(save, key, size, matter, 0)
 		end
-		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full)).total
+		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full), Rules.rank(size, matter)).total
 		Rules.advance(save, streak, size, matter)
 		Rules.recordBest(save, key, Rules.rarity(size, matter))
 		Rules.fuse(save, key) -- l'officina, appena ci sono le copie
@@ -113,12 +122,18 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			Rules.earn(save, Config.visitor.gift * Rules.income(save, 0))
 			save.golden += Config.visitor.golden
 		end
-		mark(`era {aim.era}`)
-		for _, object in Config.objects do
-			if Rules.buyObject(save, object.id) then
-				mark(`oggetto {object.id}`)
-			end
+		if save.pen[1] ~= nil then
+			Rules.equipBest(save)
 		end
+		while Rules.buySlot(save) do
+			mark(`posto {save.slots}`)
+		end
+		mark(`era {aim.era}`)
+		while Rules.buyBag(save) do
+			mark(`sacca {save.bag}`)
+			mark(`oggetto {Config.objects[Rules.bagObjects(save.bag)].id}`)
+		end
+		Rules.draw(save, math.random())
 		while Rules.buyHourglass(save) do
 			mark(`clessidra {save.hourglass}`)
 		end
@@ -139,7 +154,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			end
 		end
 	end
-	times.allenato = trained
+	times.allenato, times.lanci = trained, thrown * 60
 	return times
 end
 
@@ -178,12 +193,15 @@ local function median(name: string): number
 end
 
 local FULL = PAST
-local names = { "allenato" }
+local names = { "allenato", "lanci", "stella 1", "stella 2", "stella 3", "stella 4", "stella 5" }
 for index = 2, #Config.hourglasses do
 	table.insert(names, `clessidra {index}`)
 end
 for index = 2, #Config.styles.trail do
 	table.insert(names, `scia {index}`)
+end
+for index = Config.pen.free + 1, Config.pen.most do
+	table.insert(names, `posto {index}`)
 end
 for index = 2, #Config.objects do
 	table.insert(names, `oggetto {Config.objects[index].id}`)

@@ -15,7 +15,7 @@ task.wait(2)
 for _ = 1, 2 do -- la prima volta si mira, la seconda si lancia
 	headless.key(a, Enum.KeyCode.E, true)
 	headless.key(a, Enum.KeyCode.E, false)
-	task.wait(0.5)
+	task.wait(0.8) -- prima l'oggetto esce dalla Sacca
 end
 headless.screenshot(b, { Path = "5-pc-altro-giocatore" })
 task.wait(Rules.show(2, true).total + 0.5)

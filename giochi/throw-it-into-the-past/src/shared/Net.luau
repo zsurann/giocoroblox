@@ -1,14 +1,16 @@
 --!strict
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
---   Throw(objectId, istante del tocco, lancio d'oro?, verso il futuro?, freno: l'epoca da non superare?)
---   BuyObject(objectId), BuyHourglass(), BuyTrail(id), Rebirth(), Tree(ramo), Code(testo)
+--   Throw(istante del tocco, lancio d'oro?, verso il futuro?, freno: l'epoca da non superare?)
+--   BuyBag(), BuyHourglass(), BuyTrail(id), Rebirth(), Tree(ramo), Code(testo)
 --   Train(azione): "start", "stop", "grain" quando si tocca il granello d'oro
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
 --   Pal(id): il compagno che segue, "" per nessuno
 --   Board(vero/falso): mostrare o no la classifica, per ritrovarla così al rientro
 --   Orb(numero): presa una sfera del tempo durante il viaggio
+--   Pen(azione, chiave?): "equip" mette o toglie una creatura dal recinto, "best" sceglie le migliori, "slot" compra un posto,
+--     "sell" vende le copie in più (di una, o di tutte quelle fuori dal recinto)
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
 --   Workshop(azione, chiave?): "fuse" fonde le copie, "bury" seppellisce nella capsula del tempo, "dig" la scava
 -- Dal server:
@@ -87,7 +89,7 @@ return {
 	BuyHourglass = remote("BuyHourglass"),
 	BuyTrail = remote("BuyTrail"),
 	Train = remote("Train"),
-	BuyObject = remote("BuyObject"),
+	BuyBag = remote("BuyBag"),
 	Rebirth = remote("Rebirth"),
 	Tree = remote("Tree"),
 	Settings = remote("Settings"),
@@ -98,6 +100,7 @@ return {
 	Pal = remote("Pal"),
 	Code = remote("Code"),
 	Board = remote("Board"),
+	Pen = remote("Pen"),
 	Workshop = remote("Workshop"),
 	State = remote("State"),
 	Threw = remote("Threw"),

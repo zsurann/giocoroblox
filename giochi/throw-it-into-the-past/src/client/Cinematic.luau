@@ -6,19 +6,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Alive = require(script.Parent.Alive)
+local Births = require(script.Parent.Births)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Kit = require(script.Parent.StageKit)
 local Lens = require(script.Parent.Lens)
-local Museum = require(script.Parent.Museum)
+local Pen = require(script.Parent.Pen)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
 local Reveals = require(script.Parent.Reveals)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
-local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
+local build = Builder.build
 local WHITE = Color3.new(1, 1, 1)
 local STAGE = CFrame.new(0, 4000, 2000)
 local RAYS = 12
@@ -26,6 +29,9 @@ local FOV = 70
 local BLACK = 0.32 -- secondi di buio prima del colpo di scena, per i reperti rari
 local EXIT = 0.34 -- secondi: il reperto lascia il palco alla fine della rivelazione
 local FALL = 0.42 -- quanto dura la sua caduta nel museo (Effects.slam)
+
+local FLOOD = 0.3 -- in quanto la creatura appena nata ritrova tutti i suoi colori
+local CROWN = 0.7 -- in quanto il reperto le si ricompone addosso
 
 local TURN = math.pi * 2
 
@@ -324,8 +330,157 @@ local function montage(time: number, open: number): number
 	return open + (if after < 0.12 then after elseif after < 0.28 then 0.12 + (after - 0.12) * 0.125 else after - STILL)
 end
 
+-- La creatura e i suoi attrezzi: chi recita nella schiusa (Births) e cosa resta quando è nata.
+type Newborn = {
+	extents: Vector3,
+	relic: Births.Actor,
+	step: ((number) -> ())?, -- la schiusa, solo negli spettacoli interi
+	free: () -> (), -- è nata: da qui è un modello come gli altri
+	place: (frame: CFrame, scale: number) -> (),
+	dress: (after: number) -> (), -- ritrova i colori, occhi per primi, e i pezzi del reperto le si ricompongono addosso
+	pose: (time: number) -> (),
+}
+local function newborn(
+	scene: Reveals.Stage,
+	throw: Net.Throw,
+	show: Rules.Show,
+	relicModel: Model,
+	relicTall: number,
+	scale: number,
+	giant: boolean,
+	say: (Births.Phase) -> ()
+): Newborn
+	local pal = `pal_{Config.pals[throw.era].id}`
+	local function make(): (Model, Births.Actor)
+		local new = Builder.creature(scene.key, STAGE, 1, throw.mark)
+		return new, Births.actor(scene, new, pal)
+	end
+	local beast, body = make()
+	local entry, extents = Alive.entry(beast), beast:GetExtentsSize()
+	local relic = Births.actor(scene, relicModel, scene.key)
+	local low: number, high: number, wide: number = math.huge, -math.huge, 0
+	for index, rest in body.prop.rests :: { CFrame } do
+		local size: Vector3 = body.prop.sizes[index]
+		low = math.min(low, rest.Position.Y - size.Y / 2) :: number
+		high = math.max(high, rest.Position.Y + size.Y / 2) :: number
+		wide = math.max(wide, size.X) :: number
+	end
+	local held: { { part: BasePart, clear: number, from: BasePart?, size: Vector3 } } = {}
+	for index, part in relic.prop.parts do
+		local home = beast:FindFirstChild(part.Name) :: BasePart
+		held[index] = { part = home, clear = home.Transparency, from = part, size = relic.prop.sizes[index] }
+	end
+	local step: ((number) -> ())?
+	if throw.full then
+		for _, item in held do
+			item.part.Transparency = 1
+		end
+		local birth = Births.scenes[Rules.rank(throw.size, throw.mark)]
+		local cast: Births.Cast = {
+			relic = relic,
+			body = body,
+			plain = {
+				prop = body.prop,
+				own = Births.actor(scene, Builder.creature(scene.key, STAGE, 1, 1), pal).own,
+				eyes = body.eyes,
+				wearing = "own",
+			},
+			twin = function()
+				local model, actor = make()
+				for _, item in relic.prop.parts do
+					(model:FindFirstChild(item.Name) :: Instance):Destroy()
+				end
+				Kit.hide(actor.prop) -- si mostra quando la schiusa la muove
+				model.Parent = scene.root
+				return actor
+			end,
+			scale = scale,
+			tall = (high - low) * scale,
+			wide = wide * scale,
+			relicTall = relicTall,
+			giant = giant,
+			length = show.born - show.open,
+			color = scene.color,
+			cue = function(at, run)
+				scene.cue(show.open + at, run)
+			end,
+			say = say,
+		}
+		local act = if show.twist > 0 then Births.twist(scene, cast, birth) else birth(scene, cast)
+		step = function(time: number) -- entrano in scena adesso: prima non si deve sapere chi nascerà
+			if not beast.Parent then
+				relicModel.Parent, beast.Parent = scene.root, scene.root
+			end
+			act(time)
+		end
+	end
+	local order: { number } = {}
+	for index in body.own do
+		table.insert(order, index)
+	end
+	table.sort(order, function(a, b)
+		return if body.eyes[a] ~= body.eyes[b] then body.eyes[a] else a < b
+	end)
+	local dressed, worn = 0, false
+	return {
+		extents = extents,
+		relic = relic,
+		step = step,
+		free = function()
+			Kit.put(body.prop, CFrame.identity, 1)
+			Births.restore(relic)
+		end,
+		place = function(frame, size)
+			beast.Parent = scene.root
+			if math.abs(beast:GetScale() - size) > 0.002 then
+				beast:ScaleTo(size)
+			end
+			beast:PivotTo(STAGE * frame)
+		end,
+		dress = function(after)
+			while dressed < #order and after >= dressed * FLOOD / #order do
+				dressed += 1
+				Births.bare(body, order[dressed])
+			end
+			if worn then
+				return
+			end
+			local progress = math.min(after / CROWN, 1)
+			for index, item in held do -- un giro largo attorno a lei, sempre più stretto, e si posano al loro posto
+				local part = item.from :: BasePart
+				local angle = index / #held * TURN + progress * 7
+				local far = 7.5 * math.sin(math.min(progress * 1.25, 1) * math.pi) ^ 0.7
+				local start = STAGE
+					* CFrame.new(math.cos(angle) * far, extents.Y * (0.25 + 0.75 * progress), math.sin(angle) * far)
+				local home = smooth((progress - 0.35) / 0.65)
+				part.Size = (item.size * 0.35):Lerp(item.part.Size, home) * math.min(progress * 6, 1)
+				part.CFrame = (start * CFrame.Angles(angle, angle * 2, 0)):Lerp(item.part.CFrame, home)
+			end
+			if progress >= 1 then
+				worn = true
+				for _, item in held do
+					item.part.Transparency = item.clear;
+					(item.from :: BasePart).Transparency = 1
+				end
+				Sound.play("tick", 1.8)
+				Sound.play("copy", 1.5, 0.5)
+				Effects.stars((STAGE * CFrame.new(0, extents.Y, 0)).Position, scene.color, 1)
+			end
+		end,
+		pose = function(time)
+			Alive.pose(entry, time)
+		end,
+	}
+end
+
 -- Il palco: la rivelazione della sua rarità (Reveals), il colpo di scena, poi il reperto che gira nella festa.
-local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onReveal: () -> ())
+local function stage(
+	throw: Net.Throw,
+	reveal: string,
+	show: Rules.Show,
+	onReveal: () -> (),
+	onTwist: (Births.Phase) -> ()
+)
 	local era = Config.eras[throw.era]
 	local key = Rules.key(throw.object, era.id)
 	local rank = math.max(throw.size, throw.mark)
@@ -410,7 +565,7 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 	elseif throw.size > 1 then
 		for size = 2, throw.size do
 			table.insert(cues, {
-				at = show.open + (if throw.full then 0.45 + (size - 2) * 0.35 else 0.1),
+				at = show.born + (if throw.full then 0.45 + (size - 2) * 0.35 else 0.1),
 				run = function()
 					local info = Config.sizes[size]
 					local color = Color3.fromHex(info.color)
@@ -424,22 +579,43 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 		end
 	end
 
+	local child = newborn(scene, throw, show, model, extents.Y, grown, reveal == "giant", onTwist)
+
 	local dance = DANCES[reveal] or ORBIT
 	local moons: { BasePart } = {}
-	local revealed, again = false, 0
+	local revealed, born, again = false, false, 0
 	local last = scene.view
 	local shownSize = grown
 	local portrait = 1
+	local lastTime = 0
 	local function open()
 		revealed = true
-		gloom = 0
+		gloom = if throw.full then 0.3 else 0 -- la luce piena arriva con la nascita
 		Overlay.dawn()
 		last = scene.view
 		paint(bright:Lerp(Color3.fromHex("110735"), 0.86), bright:Lerp(Color3.fromHex("1C0B4A"), 0.64))
 		Overlay.flash(WHITE, if throw.full then 0.45 else 0.25)
 		Overlay.streak(bright, 0.55)
 		Lens.look("burst", bright, 0.1)
-		Lens.pulse(if throw.full then 9 else 4)
+		Lens.pulse(if throw.full then 7 else 4)
+		Effects.shake = math.max(Effects.shake, 0.8)
+		Effects.stars(confettiSpot.Position, bright, 1.4)
+		Sound.play("boom", 1.4, 0.8)
+		Sound.buzz("hit")
+	end
+	local function birth()
+		born = true
+		gloom = 0
+		if throw.full then
+			child.free()
+		else
+			model.Parent = nil
+		end
+		paint(bright:Lerp(Color3.fromHex("110735"), 0.86), bright:Lerp(Color3.fromHex("1C0B4A"), 0.64))
+		if throw.full then
+			Overlay.streak(bright, 0.55)
+			Lens.pulse(9)
+		end
 		Overlay.bars(true)
 		Overlay.focus(false)
 		Effects.shake = math.max(Effects.shake, 0.8 + rank * 0.4)
@@ -489,23 +665,47 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 			if not revealed then
 				open()
 			end
-			local after = time - show.open
-			local pop =
-				TweenService:GetValue(math.min(after / 0.9, 1), Enum.EasingStyle.Elastic, Enum.EasingDirection.Out)
+			if child.step then
+				child.step(time - show.open)
+			end
+			if not born and time >= show.born then
+				birth()
+			end
+			local after = math.max(time - show.born, 0) -- da quando è nata
 			shownSize += (grown - shownSize) * 0.18
-			local squash = if reveal == "giant" then 1 else 0.4 + 0.6 * pop
-			local bounce = 1 + 0.12 * math.exp(-6 * (os.clock() - grownAt))
-			local lift = if reveal == "giant" then 0 else math.sin(after * 3) * 0.2 + 0.35
-			lift += hop
-			local turn = if reveal == "giant"
-				then after * 0.2
-				else -2.4 * math.exp(-after * 2.6) + math.sin(after * 1.1) * 0.5
-			place(CFrame.new(0, lift, 0) * CFrame.Angles(0, turn, 0), math.max(shownSize * squash * bounce, 0.05))
-			if throw.rarity >= Config.newsRarity then -- arcobaleno e coriandoli a raffica
+			if born then
+				local pop =
+					TweenService:GetValue(math.min(after / 0.9, 1), Enum.EasingStyle.Elastic, Enum.EasingDirection.Out)
+				local bounce = 1 + 0.12 * math.exp(-6 * (os.clock() - grownAt))
+				local lift = math.sin(after * 3) * 0.2 + 0.35 * smooth(after / 0.4) + hop
+				local frame, size
+				if throw.full then -- appena nata si gonfia, fa una capriola su sé stessa, poi saluta dondolando
+					local leap = math.sin(math.min(after / 0.6, 1) * math.pi) * (2.5 + rank * 0.4)
+					local puff = 1 + (0.1 + rank * 0.02) * math.exp(-5 * after) * math.cos(after * 14)
+					frame = CFrame.new(0, lift + leap, 0)
+						* CFrame.Angles(
+							0,
+							TURN * smooth(after / 0.6) + math.sin(after * 1.1) * 0.4,
+							math.sin(after * 5) * 0.09
+						)
+					size = shownSize * bounce * puff
+				else
+					frame = CFrame.new(0, lift, 0)
+						* CFrame.Angles(0, -2.4 * math.exp(-after * 2.6) + math.sin(after * 1.1) * 0.5, 0)
+					size = shownSize * bounce * (0.4 + 0.6 * pop)
+				end
+				child.place(frame, math.max(size, 0.05))
+				child.pose(time)
+				if throw.full then
+					child.dress(after)
+				end
+			end
+			local body = child.extents
+			if born and throw.rarity >= Config.newsRarity then -- arcobaleno e coriandoli a raffica
 				if reveal ~= "eclipse" then -- l'eclissi ha già il suo cielo
 					paint(
-						Color3.fromHSV((after * 0.5 + 0.5) % 1, 0.8, 0.35),
-						Color3.fromHSV(after * 0.5 % 1, 0.8, 0.75)
+						Color3.fromHSV((after * 0.12 + 0.62) % 1, 0.75, 0.2),
+						Color3.fromHSV((after * 0.12 + 0.75) % 1, 0.7, 0.42)
 					)
 				end
 				if after > again + 0.4 then
@@ -515,31 +715,38 @@ local function stage(throw: Net.Throw, reveal: string, show: Rules.Show, onRevea
 			end
 			for index, moon in moons do
 				local out = 1 - (1 - math.min(after * 2.5, 1)) ^ 3 -- schizzano fuori, poi danzano
-				local radius = (math.max(extents.X, extents.Z) * 0.5 * shownSize + 3) * out
+				local radius = (math.max(body.X, body.Z) * 0.5 * shownSize + 3) * out
 				moon.CFrame = STAGE
 					* CFrame.new(0, hop, 0)
-					* dance.move(index / #moons, after, radius, extents.Y * shownSize)
+					* dance.move(index / #moons, after, radius, body.Y * shownSize)
 			end
-			kick = if throw.full then math.exp(-3 * after) else 0
-			local settle = smooth(after / 0.9)
-			local size = shownSize * extents.Y
+			local since = time - show.open
+			kick = if throw.full then math.exp(-3 * since) * 0.6 + (if born then math.exp(-3 * after) else 0) else 0
+			local size = shownSize * body.Y
 			local wide = if reveal == "giant" then 11 else 0
-			local final = {
-				angle = math.sin(after * 0.7) * 0.12 + 0.32 * kick,
-				distance = (10.5 + size * 1.2 + wide) * (1 - 0.03 * math.min(after, 2)),
-				height = 5.5 + after * 0.4 + wide * 0.45,
-				look = size * 0.46 + math.max(hop, 0) * 0.3,
-				fov = 42,
+			local away = (10.5 + size * 1.4 + wide) * (1 - 0.03 * math.min(after, 2))
+			local goal = if born or not throw.full
+				then {
+					angle = math.sin(after * 0.7) * 0.12 + 0.32 * kick,
+					distance = away,
+					height = 5.5 + after * 0.4 + wide * 0.45,
+					look = size * 0.46 + away * 0.14 + math.max(hop, 0) * 0.3, -- sta nella metà bassa: sopra c'è il suo nome
+					fov = 42,
+				}
+				else scene.view -- la regia della schiusa
+			local follow = 1 - math.exp(-(if born then 6 else 8) * math.clamp(time - lastTime, 0, 0.1))
+			last = {
+				angle = last.angle + (goal.angle - last.angle) * follow,
+				distance = last.distance + (goal.distance - last.distance) * follow,
+				height = last.height + (goal.height - last.height) * follow,
+				look = last.look + (goal.look - last.look) * follow,
+				fov = last.fov + (goal.fov - last.fov) * follow,
 			}
-			view = {
-				angle = last.angle + (final.angle - last.angle) * settle,
-				distance = last.distance + (final.distance - last.distance) * settle,
-				height = last.height + (final.height - last.height) * settle,
-				look = last.look + (final.look - last.look) * settle,
-				fov = last.fov + (final.fov - last.fov) * settle,
-			}
+			view = last
+		else
+			Alive.pose(entry, time)
 		end
-		Alive.pose(entry, time)
+		lastTime = time
 		-- effetto vertigine: al colpo di scena lo sfondo si spalanca dietro al reperto, che resta grande uguale
 		local fov = view.fov + 15 * kick
 		local far = view.distance * portrait * tense * Lens.dolly(view.fov, fov)
@@ -555,17 +762,16 @@ end
 
 -- La camera aspetta davanti al piedistallo; la caduta la fa Effects quando il server mette il reperto.
 local function landing(throw: Net.Throw, seconds: number, back: CFrame)
-	local home = Museum.await(Rules.key(throw.object, Config.eras[throw.era].id), 1)
+	local home = Pen.await(Rules.key(throw.object, Config.eras[throw.era].id), 1)
 	if not home then
 		return
 	end
 	local target = home.Position + Vector3.new(0, 5, 0)
-	local deep = home.Position.Y < 0
 	Lens.look(nil, nil, 0.25)
 	local struck = false
 	Effects.animate(seconds, function(progress, time)
 		-- lo si aspetta con lo sguardo in alto, lo si segue giù, e all'impatto lo zoom si spalanca e torna
-		local above = (if deep then 8 else 48) * (1 - math.min(time / FALL, 1) ^ 2)
+		local above = 48 * (1 - math.min(time / FALL, 1) ^ 2)
 		local fov = 62 + (if time > FALL then 18 * math.exp(-5 * (time - FALL)) else 0)
 		if time > FALL and not struck then
 			struck = true
@@ -573,19 +779,16 @@ local function landing(throw: Net.Throw, seconds: number, back: CFrame)
 		end
 		local around = CFrame.Angles(0, 0.55 - Cinematic.smooth(progress) * 0.5, 0)
 		local eye = (home * around * CFrame.new(0, 8 + progress * 5, 27 * Lens.dolly(62, fov))).Position
-		-- da un piano sotto terra si torna con uno stacco: la camera passerebbe nella roccia
-		local leave = if deep then 0 else smooth((progress - 0.75) / 0.25)
+		local leave = smooth((progress - 0.75) / 0.25)
 		shoot(CFrame.lookAt(eye, target + Vector3.new(0, above, 0)):Lerp(back, leave), fov, target)
 	end)
-	if deep then
-		Overlay.flash(WHITE, 0.4, 0.8)
-	end
 end
 
 export type Script = {
 	onTravel: Trip.Move,
 	onRewind: () -> (), -- comincia il ritorno
-	onStage: (number) -> (), -- i secondi che mancano al colpo di scena
+	onStage: (number, boolean) -> (), -- i secondi che mancano al colpo di scena, e se prima c'è un falso finale
+	onTwist: (Births.Phase) -> (),
 	onReveal: () -> (),
 	onLand: () -> (),
 }
@@ -607,9 +810,9 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, round)
 		-- solo adesso il reperto è deciso: le sfere prese in viaggio possono averlo migliorato
 		local reveal = Rules.reveal(key, throw.size, throw.mark, throw.full)
-		local show = Rules.show(throw.era, throw.full, reveal)
-		on.onStage(show.open)
-		stage(throw, reveal, show, on.onReveal)
+		local show = Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark))
+		on.onStage(show.born, show.twist > 0)
+		stage(throw, reveal, show, on.onReveal, on.onTwist)
 		on.onLand()
 		if throw.full then
 			landing(throw, show.total - show.landAt, home)

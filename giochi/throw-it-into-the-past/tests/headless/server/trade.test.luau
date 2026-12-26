@@ -4,7 +4,7 @@ local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
 local Rules = require(rs.Shared.Rules)
 Config.cooldownSlack = math.huge -- niente attese tra un lancio e l'altro
-Config.objects[1].income = 1e15 -- soldi subito, per comprare tutto dal flusso vero
+Config.objects[1].income = 1e17 -- soldi subito, per comprare tutto dal flusso vero
 Config.eventTiming.seconds = 0
 
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
@@ -27,7 +27,15 @@ local function send(player, remote, ...)
 	headless.client(player, `game.ReplicatedStorage.{remote}:FireServer(...)`, ...)
 	task.wait(0.15)
 end
+-- Dalla sacca esce l'oggetto che serve alla prova.
+local wanted
+local byId = Rules.objectById
+function Rules.objectById(id)
+	return byId(wanted or id)
+end
 local function throwAt(player, object, era)
+	assert(get(player, "save").objects[object], object .. " non è nella sacca")
+	wanted = object
 	local power = Rules.power(get(player, "save"))
 	local function lands(at)
 		return Rules.aim(power, Rules.cursor(at), false, era).era == era
@@ -37,7 +45,9 @@ local function throwAt(player, object, era)
 		task.wait()
 		now = workspace:GetServerTimeNow()
 	until lands(now - 0.04) and lands(now) and lands(now + 0.06)
-	send(player, "Throw", object, workspace:GetServerTimeNow(), false, false, era) -- il freno tiene il lancio in quell'epoca
+	send(player, "Throw", workspace:GetServerTimeNow(), false, false, era) -- il freno tiene il lancio in quell'epoca
+	task.wait(0.3) -- con la rete lenta la richiesta arriva dopo: fino ad allora vale l'oggetto scelto
+	wanted = nil
 end
 local function artifacts(player)
 	for _, plot in workspace.Map:GetChildren() do
@@ -56,7 +66,7 @@ end
 task.wait(2)
 for _, player in { a, b } do
 	listen(player)
-	send(player, "Throw", "lotus", workspace:GetServerTimeNow())
+	send(player, "Throw", workspace:GetServerTimeNow())
 	task.wait(1.5)
 end
 task.wait(14) -- il lancio di prima deve atterrare: in volo non ci si allena
@@ -66,10 +76,17 @@ task.wait(Config.training.flip + 0.5)
 send(a, "Train", "stop")
 Config.hourglasses[1].sand = 1
 assert(get(a, "save").force == 15000, "la Clessidra non dà forza")
-for _, object in Config.objects do
-	send(a, "BuyObject", object.id)
+local function bag(player, level)
+	for _ = 1, level * 2 do -- due richieste arrivate insieme valgono una: si riprova
+		if get(player, "save").bag < level then
+			send(player, "BuyBag")
+		end
+	end
+	task.wait(0.3)
 end
-send(b, "BuyObject", "hourglass")
+bag(a, Rules.bagLevel(#Config.objects))
+bag(b, Rules.bagLevel(2))
+assert(get(a, "save").bag >= Rules.bagLevel(#Config.objects) and get(b, "save").bag >= Rules.bagLevel(2), "la sacca")
 throwAt(a, "lotus", 1)
 throwAt(a, "hourglass", 1)
 throwAt(a, "hourglass", 4)
@@ -124,7 +141,7 @@ send(b, "Trade", "offer", "lotus_grandpa") -- torna com'era
 
 -- Durante lo scambio niente lanci e niente rinascita.
 local copies = get(a, "save").finds.lotus_grandpa.copies
-send(a, "Throw", "lotus", workspace:GetServerTimeNow())
+send(a, "Throw", workspace:GetServerTimeNow())
 send(a, "Rebirth")
 assert(get(a, "save").finds.lotus_grandpa.copies == copies, "si può lanciare durante lo scambio")
 
@@ -182,6 +199,8 @@ assert(
 	reborn.cash == 0
 		and reborn.force == 0
 		and reborn.hourglass == 1
+		and reborn.bag == 1
+		and reborn.mastery.lotus > 0
 		and not reborn.objects.hourglass
 		and next(reborn.finds) == nil
 )

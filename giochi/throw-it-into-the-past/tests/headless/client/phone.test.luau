@@ -48,7 +48,7 @@ press(phone, "Back")
 task.wait(0.4)
 assert(shown("Belt") and not shown("PowerBar") and free(), "la X non riporta indietro")
 press(phone, "Throw")
-task.wait(0.5)
+task.wait(0.8) -- prima l'oggetto esce dalla Sacca
 press(phone, "Launch")
 task.wait(1)
 headless.screenshot(phone, { Path = "2-volo", Scale = 2 })

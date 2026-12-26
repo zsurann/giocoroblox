@@ -34,7 +34,7 @@ client(
 	_G.years, _G.eras = {}, {}
 	task.spawn(function()
 		Hud.setMode("aim")
-		Aim.enter("crown", false)
+		Aim.enter("crown", 1, false, false)
 		Aim.show(Color3.new(1, 0.8, 0.2), true)
 		Aim.charge(true)
 		Aim.charged()

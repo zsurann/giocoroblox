@@ -341,7 +341,7 @@ Config.tree = {
 } :: { Branch }
 
 -- Il museo: ogni piano ospita `eras` epoche, su due file da `columns` oggetti. Sotto il primo si scende con l'ascensore.
-Config.museum = { eras = 4, columns = 8 }
+Config.museum = { eras = 5, columns = 8 }
 
 -- Officina: quante copie si fondono per salire dal segno 1 al 2, dal 2 al 3, dal 3 al 4. Più su ci vogliono la capsula o la fortuna.
 -- Ogni copia vale +10%: il costo resta sotto ciò che il segno nuovo rende in più, così fondere conviene sempre.
@@ -540,25 +540,204 @@ export type Pal = {
 	kind: "cash" | "luck" | "gift",
 	base: number, -- bonus al livello 1
 	step: number, -- in più a ogni livello
+	species: string, -- la creatura che nasce dai lanci in questa epoca
+	gait: string, -- come si muove nel recinto (Pen)
+	seat: { number }, -- dove porta l'oggetto: altezza, avanti, larghezza rispetto a lei
 }
 -- I Compagni del tempo: uno alla volta segue il giocatore. Crescono a ogni lancio fatto insieme.
 Config.pals = {
-	{ id = "ticktock", name = "TICK-TOCK", era = "grandpa", kind = "cash", base = 0.05, step = 0.01 },
-	{ id = "parrot", name = "CAPTAIN BEAK", era = "pirate", kind = "gift", base = 0.25, step = 0.05 },
-	{ id = "kitsune", name = "SAKURA", era = "samurai", kind = "luck", base = 0.04, step = 0.01 },
-	{ id = "dragonet", name = "PEBBLE", era = "castle", kind = "cash", base = 0.08, step = 0.015 },
-	{ id = "raven", name = "RUNE", era = "viking", kind = "luck", base = 0.05, step = 0.01 },
-	{ id = "scarab", name = "GOLDIE", era = "pharaoh", kind = "cash", base = 0.12, step = 0.02 },
-	{ id = "seahorse", name = "BUBBLES", era = "atlantis", kind = "cash", base = 0.15, step = 0.02 },
-	{ id = "mammoth", name = "SNOWBALL", era = "ice", kind = "gift", base = 0.5, step = 0.1 },
-	{ id = "raptor", name = "CHOMP", era = "dino", kind = "luck", base = 0.1, step = 0.015 },
-	{ id = "salamander", name = "EMBER", era = "lava", kind = "cash", base = 0.2, step = 0.025 },
-	{ id = "nebula", name = "NEBULA", era = "space", kind = "luck", base = 0.15, step = 0.02 },
-	{ id = "hologato", name = "PIXEL", era = "neon", kind = "cash", base = 0.18, step = 0.025 },
-	{ id = "boltpup", name = "BOLT", era = "robot", kind = "gift", base = 0.75, step = 0.15 },
-	{ id = "martian", name = "ZIP", era = "mars", kind = "luck", base = 0.18, step = 0.02 },
-	{ id = "eternal", name = "ETERNITY", era = "end", kind = "luck", base = 0.25, step = 0.03 },
+	{
+		id = "ticktock",
+		name = "TICK-TOCK",
+		era = "grandpa",
+		kind = "cash",
+		base = 0.05,
+		step = 0.01,
+		species = "Mouse",
+		gait = "scurry",
+		seat = { 3.0, 0, 0.62 },
+	},
+	{
+		id = "parrot",
+		name = "CAPTAIN BEAK",
+		era = "pirate",
+		kind = "gift",
+		base = 0.25,
+		step = 0.05,
+		species = "Parrot",
+		gait = "flap",
+		seat = { 3.05, 0, 0.62 },
+	},
+	{
+		id = "kitsune",
+		name = "SAKURA",
+		era = "samurai",
+		kind = "luck",
+		base = 0.04,
+		step = 0.01,
+		species = "Fox",
+		gait = "bound",
+		seat = { 2.75, 0, 0.4 },
+	},
+	{
+		id = "dragonet",
+		name = "PEBBLE",
+		era = "castle",
+		kind = "cash",
+		base = 0.08,
+		step = 0.015,
+		species = "Drake",
+		gait = "flap",
+		seat = { 2.8, 0, 0.42 },
+	},
+	{
+		id = "raven",
+		name = "RUNE",
+		era = "viking",
+		kind = "luck",
+		base = 0.05,
+		step = 0.01,
+		species = "Raven",
+		gait = "flap",
+		seat = { 2.95, 0, 0.62 },
+	},
+	{
+		id = "scarab",
+		name = "GOLDIE",
+		era = "pharaoh",
+		kind = "cash",
+		base = 0.12,
+		step = 0.02,
+		species = "Scarab",
+		gait = "scurry",
+		seat = { 2.65, 0, 0.42 },
+	},
+	{
+		id = "seahorse",
+		name = "BUBBLES",
+		era = "atlantis",
+		kind = "cash",
+		base = 0.15,
+		step = 0.02,
+		species = "Seahorse",
+		gait = "float",
+		seat = { 3.2, 0, 0.75 },
+	},
+	{
+		id = "mammoth",
+		name = "SNOWBALL",
+		era = "ice",
+		kind = "gift",
+		base = 0.5,
+		step = 0.1,
+		species = "Mammoth",
+		gait = "stomp",
+		seat = { 3.2, 0, 0.62 },
+	},
+	{
+		id = "raptor",
+		name = "CHOMP",
+		era = "dino",
+		kind = "luck",
+		base = 0.1,
+		step = 0.015,
+		species = "Raptor",
+		gait = "bound",
+		seat = { 3.1, 0, 0.72 },
+	},
+	{
+		id = "salamander",
+		name = "EMBER",
+		era = "lava",
+		kind = "cash",
+		base = 0.2,
+		step = 0.025,
+		species = "Salamander",
+		gait = "scurry",
+		seat = { 1.75, 0.3, 0.5 },
+	},
+	{
+		id = "nebula",
+		name = "NEBULA",
+		era = "space",
+		kind = "luck",
+		base = 0.15,
+		step = 0.02,
+		species = "Star Whale",
+		gait = "float",
+		seat = { 2.5, 0.6, 0.42 },
+	},
+	{
+		id = "hologato",
+		name = "PIXEL",
+		era = "neon",
+		kind = "cash",
+		base = 0.18,
+		step = 0.025,
+		species = "Neon Cat",
+		gait = "bound",
+		seat = { 2.7, 0, 0.5 },
+	},
+	{
+		id = "boltpup",
+		name = "BOLT",
+		era = "robot",
+		kind = "gift",
+		base = 0.75,
+		step = 0.15,
+		species = "Robo Pup",
+		gait = "bound",
+		seat = { 2.75, 0, 0.5 },
+	},
+	{
+		id = "martian",
+		name = "ZIP",
+		era = "mars",
+		kind = "luck",
+		base = 0.18,
+		step = 0.02,
+		species = "Martian",
+		gait = "float",
+		seat = { 3.05, 0, 0.55 },
+	},
+	{
+		id = "eternal",
+		name = "ETERNITY",
+		era = "end",
+		kind = "luck",
+		base = 0.25,
+		step = 0.03,
+		species = "Time Swan",
+		gait = "stomp",
+		seat = { 2.75, 0.75, 0.32 },
+	},
 } :: { Pal }
+-- Il recinto: i posti per le creature che rendono. `free` si hanno subito, gli altri si comprano: ognuno costa `growth` volte
+-- il precedente. `boost`: quanto ognuna alza i soldi di tutto il recinto, per segno del tempo. `sell`: secondi di guadagno per copia venduta.
+-- La Sacca del Tempo decide quale oggetto si lancia. Tra un oggetto e il successivo ci sono `steps` livelli; `start` è il prezzo
+-- da cui partono i primi. Un oggetto nuovo è raro (`fresh`), poi a ogni oggetto dopo di lui diventa comune (`grow`) e infine
+-- sempre meno (`fade`). Quelli a cui manca una creatura che si può già trovare escono `missing` volte più spesso.
+Config.bag = {
+	steps = 4,
+	start = 8,
+	cash = 0.02, -- soldi in più per livello
+	fresh = 0.25,
+	grow = 0.5,
+	fade = 0.82,
+	missing = 5,
+	rare = 0.05, -- sotto questa probabilità l'oggetto pescato fa più festa
+	forms = { -- dal primo oggetto che contiene: la sacca cambia veste
+		{ from = 1, name = "CANVAS BAG", color = "FFD48A" },
+		{ from = 4, name = "LEATHER BAG", color = "FF9B54" },
+		{ from = 7, name = "GOLDEN BAG", color = "FFC629" },
+		{ from = 10, name = "CRYSTAL BAG", color = "6FD6FF" },
+		{ from = 13, name = "COSMIC BAG", color = "C48BFF" },
+	},
+}
+-- La Maestria: lanci di un oggetto per ogni stella, e quanto rendono in più le sue creature. Resta per sempre.
+Config.mastery = { throws = { 5, 15, 30, 80, 200 }, cash = 0.2 }
+
+Config.pen = { free = 4, most = 24, price = 300, growth = 5, boost = { 0.02, 0.04, 0.07, 0.12, 0.2, 0.35 }, sell = 20 }
 Config.palLevels = 10
 Config.palGrowth = 15 -- passi per il livello 2; il 3 ne chiede il doppio, il 4 il triplo... Un lancio è un passo, un PERFECT due
 
@@ -573,6 +752,10 @@ Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocc
 Config.show = {
 	windup = 0.4,
 	rare = 100,
+	hatch = { 1.8, 2.6, 3, 3.6, 4.2, 5.5 }, -- la schiusa, solo per scoperte e rarità: una scena per ogni rarità (Births)
+	-- Il falso finale, dalla rarità `from` in su, prima della schiusa vera: nasce una creatura qualunque (`born`), sembra finita, il
+	-- tempo si ferma (`stop`), si riavvolge (`back`) e ricomincia. È solo scena: la fortuna è già decisa.
+	twist = { from = 5, born = 1.5, stop = 2.6, back = 4, length = 4.6 },
 	longest = 8, -- da questa epoca in poi il viaggio non si allunga: si corre di più
 	-- `breach`: il rallentatore in più davanti all'anello, dopo l'ultima sfera
 	new = { flight = 1.4, tunnel = 1.4, perEra = 1.1, breach = 0.6, back = 1.7, backPerEra = 0.15, land = 1.3 },

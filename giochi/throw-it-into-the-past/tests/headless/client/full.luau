@@ -6,13 +6,14 @@ local Players = game:GetService("Players")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 local Config, Rules, Meshes = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Meshes)
 local save = Rules.newSave()
+save.bag, save.next = Rules.bagLevel(#Config.objects) - 1, "genie" -- l'ultimo oggetto si vede ancora in ombra, con il prezzo
 save.force, save.hourglass = 1e13, #Config.hourglasses - 1
 for _, trail in Config.styles.trail do
 	save.trails[trail.id] = trail.price ~= nil or nil
 end
 save.tree = { luck = 5, roots = 3, fruit = 1, shade = 2 }
 for index, object in Config.objects do
-	save.objects[object.id] = index < #Config.objects -- l'ultimo si vede ancora con il prezzo
+	save.mastery[object.id] = index * 14
 	for era, info in Config.eras do
 		save.finds[Rules.key(object.id, info.id)] = { size = index % 4 + 1, mark = era % 6 + 1, copies = 7 }
 	end
@@ -100,6 +101,7 @@ local function news(who)
 	}
 end
 -- Ogni tasto in vista sta nello schermo ed è grande abbastanza per un dito (44 px sul telefono).
+local faults = {} -- tutti insieme, così una prova sola li dice tutti
 local function check(where)
 	local wrong = hud([[
 		local gui, wrong = game.Players.LocalPlayer.PlayerGui.Hud, {}
@@ -124,7 +126,9 @@ local function check(where)
 		end
 		return table.concat(wrong, "; ")
 	]])
-	assert(wrong == "" or wrong == nil, `{where}: {wrong}`)
+	if wrong and wrong ~= "" then
+		table.insert(faults, `{where}: {wrong}`)
+	end
 end
 
 return function(size: Vector2)
@@ -154,9 +158,11 @@ return function(size: Vector2)
 	press("Stop")
 	task.wait(0.4)
 	rich() -- allenarsi ha fatto arrivare il salvataggio vero, che è vuoto
+	press("Menu")
 	press("Top") -- con la classifica aperta il traguardo e il freno lasciano il posto
 	shot("classifica")
 	check(`classifica {size.X}`)
+	press("Menu")
 	press("Top")
 	press("Brake")
 	shot("freno")
@@ -218,7 +224,14 @@ return function(size: Vector2)
 	shot("probabilita")
 	check(`probabilità {size.X}`)
 	press("Close")
-	for _, name in { "Rebirth", "Missions", "Settings", "Floors", "Workshop", "TradeButton" } do
+	press("Menu")
+	shot("menu")
+	check(`menu {size.X}`)
+	press("Menu")
+	for _, name in { "BagOpen", "PenButton", "Rebirth", "Missions", "Settings", "Floors", "Workshop", "TradeButton" } do
+		if name ~= "BagOpen" and name ~= "PenButton" then
+			press("Menu")
+		end
 		press(name)
 		shot(name)
 		check(`{name} {size.X}`)
@@ -270,5 +283,6 @@ return function(size: Vector2)
 	task.wait(0.4)
 	shot("scambio")
 	check(`scambio {size.X}`)
+	assert(#faults == 0, table.concat(faults, "\n"))
 	print("interfaccia piena ok")
 end

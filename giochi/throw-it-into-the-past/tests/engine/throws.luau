@@ -21,7 +21,7 @@ while os.clock() - t0 < 50 do
 	local full = true
 	local key = Rules.key(Config.objects[o].id, Config.eras[e].id)
 	local reveal = Rules.reveal(key, size, mark, full)
-	local show = Rules.show(e, full, reveal)
+	local show = Rules.show(e, full, reveal, Rules.rank(size, mark))
 	local throw = {
 		userId = 42,
 		object = Config.objects[o].id,

@@ -29,7 +29,7 @@ orb(a, 1) -- nessun viaggio in corso
 while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - 0.3) > 0.03 do
 	task.wait()
 end
-headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", "lotus", workspace:GetServerTimeNow())
+headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
 local started = os.clock()
 orb(a, 1) -- troppo presto
 task.wait(0.2)

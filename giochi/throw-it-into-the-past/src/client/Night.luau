@@ -74,10 +74,15 @@ RunService.RenderStepped:Connect(function()
 		dark = not asleep
 		Effects.walking = dark
 		if dark then
-			Hud.toast("NIGHT AT THE MUSEUM! Your finds are waking up...")
+			Hud.toast("NIGHT AT THE MUSEUM! Downstairs your finds are waking up...")
 			Sound.play("bell", 0.8, 0.8)
 		end
 	end
 end)
 
-return {}
+-- Una scena o una visita ha rimesso l'ora che aveva trovato: intanto può essere calata la notte.
+return {
+	refresh = function()
+		shown = -1
+	end,
+}

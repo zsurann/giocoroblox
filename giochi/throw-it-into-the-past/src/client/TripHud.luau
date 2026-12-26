@@ -3,6 +3,7 @@
 -- il conto "1 in N" che sale prima del colpo di scena e il nome del reperto.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
@@ -380,6 +381,20 @@ local tagText = text(tag, 0.06, 0.12, 0.88, 0.76)
 local gainLabel = title(stage, 0.15, 0.87, 0.7, 0.1)
 gainLabel.TextColor3 = Color3.fromHex("7CFF6B")
 
+-- Il falso finale: il buio cala sulla scena ferma e una frase si batte a macchina, una lettera a ticchettio.
+local veil: Frame = make("Frame", {
+	Name = "Veil",
+	Size = UDim2.fromScale(3, 3),
+	Position = UDim2.fromScale(-1, -1),
+	BackgroundColor3 = Color3.fromHex("05030C"),
+	BackgroundTransparency = 1,
+	ZIndex = 6,
+	Visible = false,
+}, stage)
+local whisper = title(stage, 0.1, 0.44, 0.8, 0.1)
+whisper.Font, whisper.ZIndex, whisper.Visible = Enum.Font.SpecialElite, 7, false
+local WHISPER = "TIME CHANGED ITS MIND."
+
 local function write(labels: { TextLabel }, message: string, color: Color3)
 	for _, label in labels do
 		label.Text = message
@@ -402,8 +417,31 @@ local function tierOf(rarity: number): number
 	return found
 end
 
--- Il viaggio è finito: se il reperto è raro il conto sale fino al colpo di scena, fra `seconds`.
-function TripHud.arrive(throw: Net.Throw, seconds: number)
+-- Il viaggio è finito: se il reperto è raro la fortuna sale di grado in grado fino alla nascita, fra `seconds`.
+-- Quanto è raro lo dice solo il numero che cade alla fine: prima lo si intuisce dalla schiusa.
+local function climb(throw: Net.Throw, seconds: number)
+	local reached = 1
+	Effects.animate(seconds, function(progress)
+		if tag.Visible then -- il nome è già arrivato
+			return
+		end
+		local tier = tierOf(throw.rarity ^ math.min(progress / 0.92, 1) ^ 0.85)
+		if tier > reached then
+			reached = tier
+			tierLabel.Text = TIERS[tier].word
+			tierLabel.TextColor3 = TIERS[tier].color
+			tierLabel.Visible = true
+			Ui.letters(tierLabel, "slam")
+			Overlay.flash(TIERS[tier].color, 0.35, 0.3)
+			Effects.shake = math.max(Effects.shake, 0.3 + tier * 0.2)
+			Sound.play("era", 0.7 + tier * 0.18, 1.3)
+			Sound.buzz("hit")
+		end
+	end)
+end
+
+-- `twist`: prima c'è un falso finale, la fortuna sale solo dopo.
+function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 	trip.Visible = false
 	for _, orb in table.clone(orbs) do
 		remove(orb)
@@ -412,38 +450,50 @@ function TripHud.arrive(throw: Net.Throw, seconds: number)
 	show(odds, false)
 	show(oddsBelow, false)
 	stage.Visible = true
-	if not throw.full or tierOf(throw.rarity) == 1 then
-		return
+	veil.Visible, whisper.Visible = false, false
+	if throw.full and not twist and tierOf(throw.rarity) > 1 then
+		task.spawn(climb, throw, seconds)
 	end
-	show(odds, true)
-	task.spawn(function()
-		local reached, ticked = 1, 0
-		Effects.animate(seconds, function(progress, time)
-			if tag.Visible then -- il nome è già arrivato
-				return
-			end
-			local value = throw.rarity ^ math.min(progress / 0.92, 1) ^ 0.85
-			local tier = tierOf(value)
-			write(odds, `1 IN {TripHud.commas(math.round(value))}`, TIERS[tier].color)
-			if tier > reached then
-				reached = tier
-				tierLabel.Text = TIERS[tier].word
-				tierLabel.TextColor3 = TIERS[tier].color
-				tierLabel.Visible = true
-				Ui.letters(tierLabel, "slam")
-				for _, label in odds do
-					Ui.pop(label, 1.4, 0.35)
+end
+
+function TripHud.twist(throw: Net.Throw, phase: "card" | "stop" | "back")
+	local T = Config.show.twist
+	if phase == "card" then -- il cartellino di una creatura qualunque
+		nameLabel.Text = string.upper(Rules.creatureName(Rules.key(throw.object, Config.eras[throw.era].id)))
+		nameLabel.TextColor3 = WHITE
+		write(oddsBelow, `ORDINARY  1 IN {math.round(Rules.rarity(1, 1))}`, WHITE)
+		nameLabel.Visible = true
+		show(oddsBelow, true)
+		Ui.letters(nameLabel, "drop")
+	elseif phase == "stop" then
+		veil.BackgroundTransparency, veil.Visible = 1, true
+		TweenService:Create(veil, TweenInfo.new(0.3, Enum.EasingStyle.Quint), { BackgroundTransparency = 0.2 }):Play()
+		whisper.Text, whisper.MaxVisibleGraphemes, whisper.Visible = WHISPER, 0, true
+		task.spawn(function()
+			local typed = 0
+			Effects.animate(T.back - T.stop, function(progress)
+				local want = math.floor(math.clamp((progress - 0.12) / 0.55, 0, 1) * #WHISPER)
+				if want > typed then
+					typed = want
+					whisper.MaxVisibleGraphemes = typed
+					Sound.play("tick", 1.6, 0.35)
 				end
-				Overlay.flash(TIERS[tier].color, 0.35, 0.3)
-				Effects.shake = math.max(Effects.shake, 0.3 + tier * 0.2)
-				Sound.play("era", 0.7 + tier * 0.18, 1.3)
-				Sound.buzz("hit")
-			elseif time > ticked + 0.07 then
-				ticked = time
-				Sound.play("tick", 0.8 + progress, 0.7)
-			end
+			end)
 		end)
-	end)
+	else -- tutto torna indietro: la frase si cancella, il cartellino sparisce, il buio si apre
+		nameLabel.Visible = false
+		show(oddsBelow, false)
+		TweenService
+			:Create(veil, TweenInfo.new(T.length - T.back, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
+			:Play()
+		task.spawn(function()
+			Effects.animate(T.length - T.back, function(progress)
+				whisper.MaxVisibleGraphemes = math.floor(#WHISPER * (1 - math.min(progress * 1.6, 1)))
+			end)
+			veil.Visible, whisper.Visible = false, false
+			climb(throw, Config.show.hatch[Rules.rank(throw.size, throw.mark)])
+		end)
+	end
 end
 
 -- Il colpo di scena: nome, "1 in N" e cosa ci si guadagna. `old` è il reperto com'era prima del lancio.
@@ -455,7 +505,7 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 	tierLabel.Visible = false
 	tagText.Text = if throw.isNew then "NEW DISCOVERY!" elseif throw.full then "RARE!" else `COPY x{throw.copies}`
 	tag.BackgroundColor3 = if throw.isNew then PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
-	nameLabel.Text = string.upper(Meshes.names[key])
+	nameLabel.Text = string.upper(if throw.full then Rules.creatureName(key) else Meshes.names[key])
 	nameLabel.TextColor3 = color:Lerp(WHITE, 0.25)
 	write(
 		oddsBelow,

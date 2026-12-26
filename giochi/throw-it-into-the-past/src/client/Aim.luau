@@ -13,13 +13,17 @@ local Flair = require(script.Parent.Flair)
 local Lens = require(script.Parent.Lens)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
+local build = require(game:GetService("ReplicatedStorage").Shared.ModelBuilder).build
 local glow = require(game:GetService("ReplicatedStorage").Shared.Glow)
 
-local WHITE = Color3.new(1, 1, 1)
+local WHITE, GOLD = Color3.new(1, 1, 1), Color3.fromHex("FFC629")
 local DOTS = 14
 local FOV = 62
 
-local Aim = {}
+local Aim = {
+	OPEN = 0.32, -- quando la sacca si apre
+	PULL = 0.62, -- quando l'oggetto è tra le mani e si può lanciare
+}
 
 local player = Players.LocalPlayer
 local dots: { Part } = {}
@@ -35,6 +39,7 @@ end
 local root: BasePart?
 local back: CFrame? -- dove torna la camera alla fine
 local held: Model?
+local sack: Model? -- la Sacca del Tempo da cui esce
 local connections: { RBXScriptConnection } = {}
 local hands = Vector3.zero -- dove sta l'oggetto, sopra la testa
 local aimedAt = Vector3.zero -- il Portale scelto
@@ -88,7 +93,8 @@ end
 
 Aim.pose = pose
 
-function Aim.enter(objectId: string, future: boolean)
+-- La sacca gonfia si accuccia, scatta e si apre: l'oggetto salta fuori, fa una capriola e si ferma sopra la testa.
+function Aim.enter(objectId: string, form: number, rare: boolean, future: boolean)
 	local camera = workspace.CurrentCamera
 	local character = player.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -109,6 +115,12 @@ function Aim.enter(objectId: string, future: boolean)
 	local object = Effects.object(objectId, 1, 0.95)
 	object.Parent = workspace
 	held = object
+	object:ScaleTo(0.02)
+	local bag = build(`bag_{form}`, CFrame.identity, 1)
+	bag.Parent = workspace
+	sack = bag
+	local bagColor = Color3.fromHex(Config.bag.forms[form].color)
+	local opened = false
 	for _, dot in dots do
 		dot.Parent = workspace
 	end
@@ -161,16 +173,49 @@ function Aim.enter(objectId: string, future: boolean)
 				if chargedAt then hands else nil -- mirando si vede tutto nitido; caricando il fuoco va sull'oggetto
 			)
 			-- oggetto: galleggia; caricandosi arretra, trema e gira sempre più forte
-			local float = Vector3.new(0, math.sin(time * 4) * 0.3 * (1 - pull) - pull * 0.8, 0) - ahead * pull * 2.4
+			local out = math.clamp((time - Aim.OPEN) / (Aim.PULL - Aim.OPEN), 0, 1)
+			if bag.Parent then
+				local crouch = math.sin(math.clamp((time - 0.14) / (Aim.OPEN - 0.14), 0, 1) * math.pi)
+				local fall = math.clamp((time - Aim.OPEN - 0.08) / 0.34, 0, 1) -- vuota, scivola via alle sue spalle
+				local swell = math.min(time / 0.14, 1) * (1 - 0.22 * crouch) + 0.25 * math.sin(out * math.pi)
+				bag:ScaleTo(math.max(swell * (1 - fall ^ 2), 0.02))
+				bag:PivotTo(
+					facing.Rotation * CFrame.Angles(0.9 * fall, 0, math.sin(time * 38) * 0.12 * crouch)
+						+ hands
+						- Vector3.new(0, 2.4 + 0.5 * crouch + 7 * fall ^ 2, 0)
+						- ahead * 3 * fall
+				)
+				if fall == 1 then
+					bag:Destroy()
+				end
+			end
+			if time >= Aim.OPEN and not opened then
+				opened = true
+				Effects.stars(hands + Vector3.new(0, 2.5, 0), if rare then GOLD else bagColor, if rare then 3 else 1.4)
+				Effects.shockwave(CFrame.new(hands + Vector3.new(0, 2, 0)), bagColor, if rare then 13 else 7, 0.4)
+				Sound.play(if rare then "jackpot" else "sparkle", if rare then 1.3 else 1.1)
+				Sound.buzz("tap")
+				if rare then
+					Flair.helix(function()
+						return position - Vector3.new(0, 2.4, 0)
+					end, GOLD, 1, 0.8)
+				end
+			end
+			if object:GetScale() < 1 then
+				object:ScaleTo(math.max(math.min(out * 1.6, 1), 0.02))
+			end
+			local float = Vector3.new(0, 3 * math.sin(out * math.pi), 0)
+			float += Vector3.new(0, math.sin(time * 4) * 0.3 * (1 - pull) - pull * 0.8, 0) - ahead * pull * 2.4
 			local tremble = Vector3.new(math.noise(now * 30, 0), math.noise(0, now * 30), 0) * charge * 0.7
 			object:PivotTo(
-				CFrame.new(hands + float + tremble) * CFrame.Angles(pull * 0.5, time * 2 + charge ^ 2 * 16, 0)
+				CFrame.new(hands + float + tremble)
+					* CFrame.Angles(pull * 0.5 + (1 - Cinematic.smooth(out)) * 5, time * 2 + charge ^ 2 * 16, 0)
 			)
 			for index, dot in dots do
 				-- fitte vicino: la prospettiva le schiaccia lontano. Caricando, rientrano tutte nell'oggetto.
 				local at = (((index + time * 2.5) / DOTS) % 1) ^ 2.5 * (1 - pull)
 				dot.Position = Effects.path(hands, target, 0.02 + at * 0.98)
-				dot.Size = Vector3.one * (0.5 + at * 4) * (if shownPerfect then 1.5 else 1)
+				dot.Size = Vector3.one * (0.5 + at * 4) * (if shownPerfect then 1.5 else 1) * math.max(out, 0.01)
 			end
 		end)
 	)
@@ -227,6 +272,10 @@ function Aim.release(thrown: boolean): CFrame?
 		held:Destroy()
 		held = nil
 	end
+	if sack then
+		sack:Destroy()
+		sack = nil
+	end
 	for _, dot in dots do
 		dot.Parent = nil
 	end
@@ -245,8 +294,7 @@ function Aim.release(thrown: boolean): CFrame?
 			local rest = Cinematic.smooth((time - 0.3) / 0.3)
 			return (198 - 168 * snap) * (1 - rest), (16 - 40 * snap) * (1 - rest)
 		end)
-		local gold = Color3.fromHex("FFC629")
-		local color = if struckPerfect then gold else WHITE
+		local color = if struckPerfect then GOLD else WHITE
 		local aimed = CFrame.lookAt(hands, aimedAt)
 		local flat = aimed * CFrame.Angles(math.pi / 2, 0, 0)
 		Effects.shockwave(flat, color, 6, 0.35)

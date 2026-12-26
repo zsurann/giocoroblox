@@ -27,14 +27,14 @@
 			"$properties": {
 				"ClockTime": 14.4,
 				"GeographicLatitude": 25,
-				"Brightness": 1.4,
-				"ExposureCompensation": -0.2,
+				"Brightness": 1.7,
+				"ExposureCompensation": -0.1,
 				"Ambient": [0.3, 0.29, 0.38],
 				"OutdoorAmbient": [0.42, 0.42, 0.5]
 			},
 			"Atmosphere": {
 				"$className": "Atmosphere",
-				"$properties": { "Density": 0.22, "Haze": 0.6, "Color": [0.62, 0.82, 1] }
+				"$properties": { "Density": 0.14, "Haze": 0.2, "Color": [0.62, 0.82, 1] }
 			},
 			"Bloom": {
 				"$className": "BloomEffect",
@@ -42,7 +42,7 @@
 			},
 			"Grade": {
 				"$className": "ColorCorrectionEffect",
-				"$properties": { "Saturation": 0.14, "Contrast": 0.05 }
+				"$properties": { "Saturation": 0.3, "Contrast": 0.1 }
 			},
 			"SunRays": {
 				"$className": "SunRaysEffect",

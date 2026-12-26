@@ -19,15 +19,17 @@ local GLITTER = 150 -- oltre, i reperti rari tengono il fascio di luce ma non le
 local TURN = math.pi * 2
 
 type Motion = { kind: string, axis: Vector3, pivot: CFrame, back: CFrame, amount: number, speed: number, phase: number }
-type Mover = { part: BasePart, rest: CFrame, motions: { Motion } }
+type Mover = { part: BasePart, rest: CFrame, motions: { Motion }, seat: Vector3, ratio: number } -- dove sta il modello di cui è un pezzo
 type Sized = { part: BasePart, size: number }
-type Entry = {
+export type Entry = {
 	model: Model,
 	scale: number,
 	movers: { Mover },
 	sized: { Sized },
 	shown: number,
 	glitter: ParticleEmitter?,
+	driven: boolean, -- la muove qualcun altro (Alive.drive): qui si scelgono solo i pezzi da disegnare
+	still: { { part: BasePart, rest: CFrame } }?, -- i pezzi che non si muovono da soli, rispetto al modello
 }
 
 local Alive = { light = false }
@@ -112,21 +114,34 @@ local function restOf(name: string, index: number): CFrame
 end
 
 function Alive.entry(model: Model): Entry
-	local entry: Entry = { model = model, scale = 1, movers = {}, sized = {}, shown = 0 }
+	local entry: Entry = { model = model, scale = 1, movers = {}, sized = {}, shown = 0, driven = false }
 	entry.scale = (model:GetAttribute("Scale") :: number?) or 1
-	local name = model:GetAttribute("Look") :: string?
-	if not name then
-		return entry
-	end
-	for index, data in Meshes.models[name] do
-		local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
-		if part then
-			if data[8] then
-				table.insert(entry.movers, { part = part, rest = restOf(name, index), motions = prepare(data[8]) })
+	local function gatherPieces(name: string?, seat: Vector3, ratio: number)
+		if not name then
+			return
+		end
+		for index, data in Meshes.models[name] do
+			local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
+			if part then
+				if data[8] then
+					table.insert(entry.movers, {
+						part = part,
+						rest = restOf(name, index),
+						motions = prepare(data[8]),
+						seat = seat,
+						ratio = ratio,
+					})
+				end
+				table.insert(entry.sized, { part = part, size = math.max(part.Size.X, part.Size.Y, part.Size.Z) })
 			end
-			table.insert(entry.sized, { part = part, size = math.max(part.Size.X, part.Size.Y, part.Size.Z) })
 		end
 	end
+	gatherPieces(model:GetAttribute("Look") :: string?, Vector3.zero, 1)
+	gatherPieces(
+		model:GetAttribute("Held") :: string?, -- ciò che porta una creatura (ModelBuilder)
+		(model:GetAttribute("HeldAt") or Vector3.zero) :: Vector3,
+		(model:GetAttribute("HeldScale") or 1) :: number
+	)
 	table.sort(entry.sized, function(a: Sized, b: Sized)
 		return a.size > b.size
 	end)
@@ -156,16 +171,19 @@ end
 -- Si raccolgono qui e si spostano tutti insieme (`flush`): il motore lo fa molto più in fretta che uno alla volta.
 local parts: { BasePart }, places: { CFrame } = {}, {}
 @native
-local function gather(entry: Entry, time: number)
-	local pivot = entry.model:GetPivot()
+local function gather(entry: Entry, time: number, at: CFrame?)
+	local pivot = at or entry.model:GetPivot()
 	local scale = entry.scale * entry.model:GetScale()
 	for _, mover in entry.movers do
 		local frame = offset(mover.motions, time) * mover.rest
 		table.insert(parts, mover.part)
-		table.insert(places, pivot * (frame - frame.Position + frame.Position * scale))
+		table.insert(places, pivot * (frame - frame.Position + (mover.seat + frame.Position * mover.ratio) * scale))
 	end
 end
 local function flush()
+	if not parts[1] then
+		return
+	end
 	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
 	table.clear(parts)
 	table.clear(places)
@@ -173,6 +191,32 @@ end
 function Alive.pose(entry: Entry, time: number)
 	gather(entry, time)
 	flush()
+end
+
+-- Porta tutto il modello in `pivot`, pezzi mobili compresi. Si vede solo dopo `flush`: così un recinto intero è uno spostamento solo.
+Alive.flush = flush
+function Alive.drive(entry: Entry, pivot: CFrame, time: number)
+	local still = entry.still
+	if not still then
+		local new: { { part: BasePart, rest: CFrame } } = {}
+		local moving: { [BasePart]: boolean } = {}
+		for _, mover in entry.movers do
+			moving[mover.part] = true
+		end
+		local origin = entry.model:GetPivot()
+		for _, item in entry.sized do
+			if not moving[item.part] then
+				table.insert(new, { part = item.part, rest = origin:ToObjectSpace(item.part.CFrame) })
+			end
+		end
+		entry.still, still = new, new
+	end
+	for _, item in still :: { { part: BasePart, rest: CFrame } } do
+		table.insert(parts, item.part)
+		table.insert(places, pivot * item.rest)
+	end
+	gather(entry, time, pivot)
+	entry.model.WorldPivot = pivot -- le distanze si misurano da qui
 end
 
 local entries: { [Model]: Entry } = {}
@@ -186,17 +230,19 @@ function Alive.ready(model: Model)
 	end
 end
 
-function Alive.add(model: Model)
+function Alive.add(model: Model, driven: boolean?): Entry?
 	Alive.ready(model)
 	if not model.Parent then
-		return
+		return nil
 	end
 	local entry = Alive.entry(model)
+	entry.driven = driven == true
 	entry.glitter = model:FindFirstChildWhichIsA("ParticleEmitter", true)
 	entries[model] = entry
 	model.Destroying:Once(function()
 		entries[model] = nil
 	end)
+	return entry
 end
 
 type Near = { entry: Entry, distance: number }
@@ -214,7 +260,7 @@ local function choose(eye: Vector3)
 		if Alive.light and (distance > 145 or entry.model:GetAttribute("Optional")) then
 			distance = math.huge
 		end
-		if #entry.movers > 0 and distance < math.max(NEAR, entry.sized[1].size * REACH) then
+		if #entry.movers > 0 and not entry.driven and distance < math.max(NEAR, entry.sized[1].size * REACH) then
 			table.insert(close, { entry = entry, distance = distance })
 		end
 		trim(entry, if Alive.light then distance * 1.8 else distance)
@@ -283,9 +329,7 @@ RunService.RenderStepped:Connect(function()
 			gather(entry, now)
 		end
 	end
-	if parts[1] then
-		flush()
-	end
+	flush()
 end)
 
 return Alive

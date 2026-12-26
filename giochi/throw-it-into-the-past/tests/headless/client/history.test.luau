@@ -32,6 +32,7 @@ local function shows(text)
 	)
 end
 
+press("Menu")
 press("TradeButton")
 press("History")
 assert(shows("No trades yet"), "lo storico vuoto non lo dice")
@@ -48,6 +49,7 @@ rs.History:FireClient(a, list)
 for index, size in { Vector2.new(844, 390), Vector2.new(1024, 768), Vector2.new(1280, 720) } do
 	headless.viewport = size
 	task.wait(0.1)
+	press("Menu")
 	press("TradeButton")
 	if index == 1 then
 		headless.screenshot(a, { Path = "13-telefono-scambi", Scale = 2 })

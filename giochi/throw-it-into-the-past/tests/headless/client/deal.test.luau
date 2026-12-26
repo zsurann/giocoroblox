@@ -45,9 +45,10 @@ local function has(player, name)
 end
 
 for _, player in { a, b } do
-	headless.client(player, "game.ReplicatedStorage.Throw:FireServer('lotus', workspace:GetServerTimeNow())")
+	headless.client(player, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
 end
 task.wait(Rules.show(2, true).total + 0.5)
+press(a, "Menu")
 press(a, "TradeButton")
 press(a, "Ask")
 press(a, "Close")
@@ -70,9 +71,11 @@ task.wait(4)
 headless.datastore.configure({ latencyMs = 0 })
 assert(not has(a, "DealPanel") and not has(b, "DealPanel"), "la trattativa non si chiude")
 assert(a.leaderstats.Finds.Value + b.leaderstats.Finds.Value == before, "lo scambio ha creato o perso reperti")
+press(a, "Menu")
 press(a, "TradeButton")
 press(a, "Close")
 assert(not has(a, "PlayersPanel"))
+press(a, "Menu")
 press(a, "TradeButton")
 press(a, "History")
 headless.screenshot(a, { Path = "12-telefono-storico", Scale = 2 })

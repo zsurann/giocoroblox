@@ -1,4 +1,4 @@
--- Il museo a piani: i reperti li disegna il client, solo sul piano in cui si è. L'ascensore.
+-- Il museo a piani: a terra il recinto, sotto i reperti, che il client disegna solo sul piano in cui si è. L'ascensore.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Rules, Hall = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Hall)
@@ -54,7 +54,7 @@ local function shown()
 end
 local half = #Config.objects * Config.museum.eras
 local floors = shown()
-assert(floors[1] == half and floors[2] == 0, `al piano 1: {floors[1]} reperti, sotto {floors[2]}`)
+assert(floors[1] == 0 and floors[2] == 0, `a terra ci sono solo creature: {floors[1]} reperti, sotto {floors[2]}`)
 
 client([[task.spawn(require(client.Lift).open, plot)]], plot)
 task.wait(0.5)
@@ -70,7 +70,7 @@ local y = client([[return game.Players.LocalPlayer.Character:GetPivot().Position
 assert(math.abs(y + Hall.DROP) < 9, `l'ascensore ha lasciato il giocatore a {y}`)
 floors = shown()
 assert(floors[2] == half, `al piano 2: {floors[2]} reperti`)
-assert(floors[1] == 0, "il piano 1 si disegna ancora")
+assert(floors[1] == 0 and floors[3] == 0, "si disegnano reperti di altri piani")
 assert(client([[return workspace:FindFirstChild("Strata") ~= nil]]), "manca la sala sotto terra")
 -- il pavimento regge
 task.wait(2)

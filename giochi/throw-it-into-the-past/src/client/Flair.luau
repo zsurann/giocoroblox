@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local Effects = require(script.Parent.Effects)
 local Sound = require(script.Parent.Sound)
+local Config = require(ReplicatedStorage.Shared.Config)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local TURN = math.pi * 2
@@ -149,39 +150,76 @@ function Flair.stronger(color: Color3)
 	end
 end
 
--- Oggetto nuovo: piove dal cielo girando, si ferma davanti a chi l'ha comprato, si mostra e gli salta in tasca.
-function Flair.bought(objectId: string, color: Color3)
+-- La sacca cresce: si posa davanti a chi l'ha migliorata, l'oggetto nuovo piove dal cielo e ci cade dentro, lei fa un salto.
+-- Se cambia veste (`form` diverso da `was`) sale girando sempre più forte e nel lampo diventa quella nuova. Poi torna in tasca.
+local packing = false
+function Flair.packed(objectId: string, was: number, form: number)
 	local at = feet()
 	local character = Players.LocalPlayer.Character
-	if not at or not character then
+	if not at or not character or packing then
 		return
 	end
-	local model = build(objectId, CFrame.identity, 0.1)
-	model.Parent = workspace
-	local landed = false
+	packing = true
+	local color = Color3.fromHex(Config.bag.forms[form].color)
+	local model, bag = build(objectId, CFrame.identity, 0.75), build(`bag_{was}`, CFrame.identity, 1)
+	model:ScaleTo(0.02)
+	bag:ScaleTo(0.02)
+	model.Parent, bag.Parent = workspace, workspace
+	local inside, changed = false, was == form
+	local swap = if changed then 0.75 else 1.55 -- il lampo del cambio di veste
+	local total = swap + 0.95
 	task.spawn(function()
-		Effects.animate(1.5, function(progress, time)
-			local ahead = character:GetPivot().LookVector * Vector3.new(1, 0, 1)
-			local fall = math.min(time / 0.38, 1)
-			local bounce = if fall < 1
-				then 0
-				else 1.3 * math.abs(math.sin((time - 0.38) * 8)) * math.exp(-4 * (time - 0.38))
-			local leave = smooth((progress - 0.78) / 0.22)
-			local spot = at() + ahead * 5 * (1 - leave)
-			spot += Vector3.new(0, 0.4 + 22 * (1 - fall ^ 2) + bounce + 3 * math.sin(leave * math.pi) + 2 * leave, 0)
-			model:ScaleTo(math.max((0.5 + 0.5 * fall) * (1 - leave), 0.02))
-			model:PivotTo(CFrame.new(spot) * CFrame.Angles(0, time * (3 + 16 * leave) + (1 - fall) * 9, 0))
-			if fall == 1 and not landed then
-				landed = true
-				Effects.shockwave(CFrame.new(spot), color, 12, 0.5)
+		Effects.animate(total, function(_, time)
+			local look = character:GetPivot().LookVector * Vector3.new(1, 0, 1)
+			local leave = smooth((time - total + 0.35) / 0.35)
+			local spot = at() + look * 5 * (1 - leave) + Vector3.new(0, 0.2, 0)
+			local fall = math.clamp((time - 0.25) / 0.45, 0, 1)
+			if model.Parent then
+				model:ScaleTo(math.max(math.min(fall * 8, 1) * (1 - math.max(fall - 0.8, 0) * 4), 0.02))
+				model:PivotTo(
+					CFrame.new(spot + Vector3.new(0, 3 + 20 * (1 - fall ^ 2), 0)) * CFrame.Angles(fall * 5, time * 9, 0)
+				)
+			end
+			if fall == 1 and not inside then
+				inside = true
+				model:Destroy()
 				Effects.puff(spot)
-				Effects.stars(spot + Vector3.new(0, 2, 0), color, 1.8)
-				Effects.shake = math.max(Effects.shake, 0.5)
-				Sound.play("slam", 1.4, 0.8)
+				Effects.stars(spot + Vector3.new(0, 4.5, 0), color, 1.6)
+				Effects.shake = math.max(Effects.shake, 0.4)
+				Sound.play("slam", 1.5, 0.7)
 				Sound.buzz("hit")
 			end
+			local spin = if was == form then 0 else math.clamp((time - 0.8) / (swap - 0.8), 0, 1)
+			if time >= swap and not changed then
+				changed = true
+				bag:Destroy()
+				bag = build(`bag_{form}`, CFrame.identity, 1)
+				bag.Parent = workspace
+				Effects.shockwave(CFrame.new(spot + Vector3.new(0, 4, 0)), color, 16, 0.6)
+				Effects.shockwave(CFrame.new(spot), color, 11, 0.5)
+				Effects.stars(spot + Vector3.new(0, 5, 0), color, 3)
+				Effects.shake = math.max(Effects.shake, 0.8)
+				Sound.play("jackpot", 1)
+				Sound.buzz("hit")
+			end
+			-- quando l'oggetto entra si schiaccia e rimbalza; dopo il lampo ricade e rimbalza ancora
+			local since = if was ~= form and time >= swap then time - swap else math.max(time - 0.7, 0)
+			local hop = if since > 0 and (spin == 0 or time >= swap)
+				then 1.6 * math.abs(math.sin(since * 8)) * math.exp(-4 * since)
+				else 0
+			local lift = 3 * smooth(spin) * (if time >= swap then math.max(1 - since * 4, 0) else 1)
+			local size = math.min(time / 0.2, 1) * (1 + 0.15 * math.sin(math.min(since * 6, math.pi))) * (1 - leave)
+			bag:ScaleTo(math.max(size, 0.02))
+			bag:PivotTo(
+				CFrame.lookAt(Vector3.zero, look) -- lo stemma guarda la camera, alle spalle del personaggio
+						* CFrame.Angles(0, (if time < swap then spin ^ 3 * 30 else 0) + leave * 8, 0)
+					+ spot
+					+ Vector3.new(0, hop + lift + 3 * math.sin(leave * math.pi) + 2 * leave, 0)
+			)
 		end)
 		model:Destroy()
+		bag:Destroy()
+		packing = false
 		Effects.stars(at() + Vector3.new(0, 3, 0), color, 1)
 		Sound.play("click", 1.8, 0.6)
 	end)

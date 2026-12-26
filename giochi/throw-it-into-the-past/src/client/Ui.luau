@@ -13,7 +13,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
-local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
+local build, creature = Builder.build, Builder.creature
 
 local Ui = {
 	WHITE = Color3.new(1, 1, 1),
@@ -516,7 +517,8 @@ function Ui.icon(
 		LightDirection = Vector3.new(-1, -2, -1.5),
 	}, parent)
 	Ui.make("UIAspectRatioConstraint", {}, viewport)
-	local model = build(name, CFrame.identity, 1, mark)
+	local beast = string.match(name, "^beast:(.+)$") -- non il reperto, ma la creatura che ne è nata
+	local model = if beast then creature(beast, CFrame.identity, 1, mark) else build(name, CFrame.identity, 1, mark)
 	if dark then
 		viewport.Ambient, viewport.LightColor = Color3.new(), Color3.new()
 		for _, part in model:GetChildren() :: { any } do
@@ -590,7 +592,8 @@ end
 
 -- Un reperto in una casella del colore della sua rarità: modello in alto, nome sotto.
 function Ui.find(cell: GuiObject, key: string, size: number, mark: number, nameY: number, nameH: number)
-	local _, era = Rules.parse(key)
+	local relic = string.gsub(key, "^beast:", "")
+	local _, era = Rules.parse(relic)
 	cell.BackgroundColor3 = Ui.rare(size, mark, Color3.fromHex(Config.eras[era or 1].color):Lerp(Ui.DARK, 0.25))
 	if size > 2 or mark > 2 then -- i rari brillano: un alone dietro il modello e il filo del loro colore
 		local glow = Ui.make("Frame", {
@@ -615,7 +618,7 @@ function Ui.find(cell: GuiObject, key: string, size: number, mark: number, nameY
 		end
 	end
 	Ui.icon(cell, key, mark, nameY + 0.1) -- il modello ha un margine: il nome gli sta sopra senza coprirlo
-	Ui.text(cell, 0.03, nameY, 0.94, nameH).Text = Meshes.names[key]
+	Ui.text(cell, 0.03, nameY, 0.94, nameH).Text = if relic == key then Meshes.names[key] else Rules.creatureName(relic)
 end
 
 Ui.gui = Ui.make("ScreenGui", {
@@ -705,6 +708,7 @@ local DOORS: { [string]: Door } = {
 	LiftPanel = { x = 0, y = 0.5, turn = 0, scale = 1, style = Enum.EasingStyle.Quint }, -- sale come la cabina
 	VisitPanel = { x = 0, y = 0, turn = -140, scale = 0.05 }, -- esce da un vortice
 	RebirthPanel = { x = 0, y = 0, turn = 140, scale = 0.05 },
+	PenPanel = { x = -0.3, y = 0.2, turn = 8, scale = 0.6 }, -- salta fuori dal recinto
 	MissionsPanel = { x = 0, y = -0.35, turn = 7, scale = 0.85 }, -- un manifesto srotolato
 	PlayersPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 }, -- una mano tesa di lato
 	HistoryPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 },

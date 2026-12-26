@@ -40,7 +40,7 @@ end
 
 -- Quanto rende un reperto è scritto su ogni casella, così si capisce se lo scambio conviene.
 local function fill(cell: GuiObject, item: Net.TradeItem)
-	Ui.find(cell, item.key, item.size, item.mark, 0.44, 0.27)
+	Ui.find(cell, `beast:{item.key}`, item.size, item.mark, 0.44, 0.27)
 	local objectIndex, era = Rules.parse(item.key)
 	if objectIndex and era then
 		local income = Rules.findIncome(objectIndex, era, { size = item.size, mark = item.mark, copies = item.copies })

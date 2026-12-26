@@ -10,8 +10,18 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
 
 ## Da fare
 
-0. **Ciclo nuovo, seconda metà** (approvata: "si fai il ciclo completo"): i reperti si schiudono in creature (sei schiuse, una per rarità, falso finale per le due più alte), recinto a terra, finestra PEN. L'utente guarda sei video MP4, uno per rarità, e dice quali schiuse gli piacciono (`strumenti/film/`). Poi prove e pubblicazione.
-   - **Codice già scritto e non ancora pubblicato** (revisioni 22-26: tutto l'elenco qui sopra, Paradosso compreso): `lavoro/scorta.patch.gz`, da applicare a questa cartella con `gunzip -c lavoro/scorta.patch.gz | git apply --directory=giochi/throw-it-into-the-past` dalla radice, poi `node art/build.mjs` e `scripts/check.sh`. Si toglie quando è pubblicato.
+0. **Notte del 26/12/2026.** L'utente: "lavora per tutta la notte autonomamente a tutte queste cose che abbiamo deciso insieme, non fermarti mai". In ordine, una pubblicazione per ogni pezzo finito e provato:
+   - Rev. 22: Sacca del Tempo con la Maestria (al posto del catalogo a destra), schiuse e recinto, HUD semplice "a prova di bambino", colori accesi in tutto il gioco.
+   - Lancio multiplo: 2° e 3° posto con i soldi del gioco, 4° (149 Robux) e 5° (249), insieme 349.
+   - Negozio: VIP 299 (soldi x1,5, +3 posti nel recinto, clessidra +25%, premio in soldi al giorno, corona, nome d'oro, scia e sacca reali, pedana d'oro; mai fortuna), Soldi x2 per sempre 149, Pacchetto iniziale 79 (una volta sola: soldi, scia esclusiva, un posto nel recinto). **Solo il codice, con gli id vuoti**: i prodotti veri si creano quando il gioco va al pubblico e dopo un sì esplicito.
+   - 3 Potenziamenti del Libro: un potere permanente per ogni epoca completata.
+   - 6 Museo che si evolve con le rinascite: tenda, marmo, oro, cristallo, cosmico.
+   - 5 Spedizioni: creature mandate in un'epoca per 1, 4 o 8 ore, forziere al ritorno anche da fuori.
+   - 7 Guardiano del Tempo: ogni 2 ore, alla stessa ora in tutti i server, avviso in alto al centro 5 minuti prima; tutto il server lo respinge, premio per tutti.
+   - 9 La Tredicesima Ora (al posto della pioggia di meteore, che c'è nel gioco di riferimento): la torre batte 13 colpi, cielo d'ambra, una lancetta gigante passa sui recinti e le creature toccate cambiano finitura.
+   - 4 Paradosso: seconda rinascita, per ultima.
+   - **Non approvate**: 2 creature che crescono, 8 gara di lancio, 11 fortuna x2 per il server.
+   - Le sei schiuse in MP4 aspettano ancora il giudizio dell'utente: si cambiano solo quelle che non piacciono.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.

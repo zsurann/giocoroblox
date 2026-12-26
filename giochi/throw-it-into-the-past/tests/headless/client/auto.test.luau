@@ -25,7 +25,7 @@ local function until_(limit, done)
 end
 
 assert(not gui("return hud:FindFirstChild('Auto', true).Visible"), "AUTO prima della prima scoperta confonde")
-headless.client(a, "game.ReplicatedStorage.Throw:FireServer('lotus', workspace:GetServerTimeNow())")
+headless.client(a, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
 until_(20, function()
 	return gui("return hud:FindFirstChild('News') ~= nil")
 end)

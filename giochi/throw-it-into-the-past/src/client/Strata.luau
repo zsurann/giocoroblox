@@ -74,7 +74,7 @@ local function raise(model: Model, origin: CFrame, floor: number)
 	local along = math.round(long / PANEL)
 	for index = 1, along do
 		local z = Hall.BACK - (index - 0.5) * long / along
-		local row = math.clamp(math.ceil((Hall.DEPTH / 2 - z) / Hall.PITCH), 1, Hall.ROWS)
+		local row = math.clamp(math.ceil((Hall.DEPTH / 2 - z) / Hall.PITCH), 1, Hall.DEEP)
 		local color = tint(Hall.eraOfRow(floor, row))
 		for _, side in { -1, 1 } do
 			local frame = CFrame.new(side * Hall.SIDE, 0, z) * CFrame.Angles(0, -side * math.pi / 2, 0)
@@ -101,7 +101,7 @@ local function raise(model: Model, origin: CFrame, floor: number)
 	end
 	for index = 1, 5 do
 		local x = (index - 3) * PANEL
-		local first = tint(Hall.eraOfRow(floor, Hall.ROWS))
+		local first = tint(Hall.eraOfRow(floor, Hall.DEEP))
 		put(model, "stratum", ground * CFrame.new(x, 0, Hall.FRONT), 1, first)
 		put(
 			model,

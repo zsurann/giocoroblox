@@ -14,7 +14,7 @@ local function parts()
 	return client([[
 		local count = 0
 		for _, item in workspace:GetChildren() do
-			count += if item:IsA("BasePart") or item.Name == "crown" then 1 else 0
+			count += if item:IsA("BasePart") then 1 else 0
 		end
 		return count
 	]])
@@ -23,7 +23,6 @@ local before = parts()
 for name, call in
 	{
 		stronger = "Flair.stronger(Ui.GREEN)",
-		bought = "Flair.bought('crown', Ui.GOLD)",
 		collected = "Flair.collected(Ui.PINK)",
 		coins = "Flair.coins()",
 		sands = "Flair.sands(root.Position - Vector3.new(0, 2.6, 0) + root.CFrame.LookVector * 6, true, 1)",
@@ -33,7 +32,7 @@ for name, call in
 do
 	client(call)
 	task.wait(0.5)
-	assert(name == "bought" or parts() > before, `{name}: non si vede niente`)
+	assert(parts() > before, `{name}: non si vede niente`)
 	headless.screenshot(a, { Path = `flair-{name}` })
 	task.wait(2)
 	assert(parts() == before, `{name}: {parts() - before} pezzi rimasti in giro`)

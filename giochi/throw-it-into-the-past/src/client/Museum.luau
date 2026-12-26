@@ -1,6 +1,6 @@
 --!strict
 -- I reperti nei musei. Il server scrive soltanto che cosa c'è (attributi della cartella "Finds"); qui diventano piedistalli e modelli,
--- e solo dove servono: il piano su cui si è, e i musei vicini. Così 240 reperti pesano come 64.
+-- e solo dove servono: la sala giusta. Le creature che ne nascono stanno a terra, nel recinto (Pen).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -18,7 +18,6 @@ local Strata = require(script.Parent.Strata)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local SIGHT = if TOUCH then 330 else 640 -- fino a qui si vedono i musei degli altri
 local BUDGET = if TOUCH then 0.002 else 0.004 -- secondi per fotogramma spesi a costruire
 local CROWD = 4 -- da tanti cambiamenti insieme in su è un caricamento, non un lancio
 local PEDESTALS = { 1.7, 2.1, 2.4, 2.8, 3.29, 3.7 } -- altezza dei piedistalli, uno per segno del tempo
@@ -65,7 +64,7 @@ function Museum.eye(): Vector3
 end
 
 -- I reperti rari brillano da lontano, per tutti.
-local function decorate(root: BasePart, level: number, color: Color3, home: CFrame)
+function Museum.sparkle(root: BasePart, level: number, color: Color3, home: CFrame)
 	if level < 3 then
 		return
 	end
@@ -83,10 +82,18 @@ local function decorate(root: BasePart, level: number, color: Color3, home: CFra
 	sparkles.SpreadAngle = Vector2.new(180, 180)
 	sparkles.Rate = if level >= 4 then 14 else 7
 	sparkles.Parent = glow
-	if level >= 4 then -- una colonna di luce, sotto terra fino al soffitto
+end
+
+-- Una colonna di luce fino al soffitto, sul reperto raro di una sala.
+local function decorate(root: BasePart, level: number, color: Color3, home: CFrame)
+	Museum.sparkle(root, level, color, home)
+	if level >= 4 then
+		local glow = Instance.new("Attachment")
+		glow.Parent = root
+		glow.WorldCFrame = home * CFrame.new(0, 4, 0)
 		local sky = Instance.new("Attachment")
 		sky.Parent = root
-		sky.WorldCFrame = home * CFrame.new(0, if home.Position.Y > 0 then 110 else 22, 0)
+		sky.WorldCFrame = home * CFrame.new(0, 22, 0)
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = glow, sky
 		beam.Width0, beam.Width1 = 9, 13
@@ -100,11 +107,9 @@ local function decorate(root: BasePart, level: number, color: Color3, home: CFra
 end
 
 local function write(spot: Spot, model: Model)
-	local income = Rules.findIncome(spot.object, spot.era, spot.find)
-	model:SetAttribute("Income", income)
-	local label = model:FindFirstChild("Cash", true) :: TextLabel?
+	local label = model:FindFirstChild("Copies", true) :: TextLabel?
 	if label then
-		label.Text = `${EconomyMath.formatNumber(income)}/s`
+		label.Text = if spot.find.copies > 1 then `x{spot.find.copies}` else ""
 	end
 end
 
@@ -118,7 +123,7 @@ local function sign(spot: Spot, model: Model, color: Color3)
 	gui.LightInfluence = 0
 	Hall.label(gui, Meshes.names[spot.key], 0.46, 0.29)
 	local cash = Hall.label(gui, "", 0.75, 0.25)
-	cash.Name, cash.TextColor3 = "Cash", Color3.fromHex("7CFF6B")
+	cash.Name = "Copies"
 	local size, mark = spot.find.size, spot.find.mark
 	local rare = Rules.title(size, mark)
 	if rare ~= "" then
@@ -163,9 +168,8 @@ local function raise(gallery: Gallery, spot: Spot)
 			task.spawn(Effects.rise, pedestal)
 		end
 		task.spawn(Effects.slam, model, spot.home, mine)
-	else
-		Effects.perch(model, spot.home, mine)
 	end
+	Effects.perch(model, spot.home, mine)
 	spot.fresh = false
 end
 
@@ -252,7 +256,6 @@ local hall: { gallery: Gallery, floor: number, need: number }?
 -- Quali piani di un museo si vedono da qui.
 local function choose(gallery: Gallery, eye: Vector3)
 	local mine, level = isMine(gallery), Hall.level(eye.Y)
-	local flat = (gallery.origin.Position - eye) * Vector3.new(1, 0, 1)
 	local at = gallery.origin:PointToObjectSpace(eye)
 	local inside = math.abs(at.X) <= Hall.SIDE + 2 and at.Z >= Hall.FRONT - 2 and at.Z <= Hall.BACK + 2
 	local coming = if expected
@@ -260,13 +263,8 @@ local function choose(gallery: Gallery, eye: Vector3)
 			and os.clock() < expected.till
 		then expected.floor
 		else nil
-	local landing: number?
-	if mine and Effects.awaiting then
-		landing = Hall.floorOf(select(2, Rules.parse(Effects.awaiting)) or 1)
-	end
-	for floor = 1, Hall.FLOORS do
-		local near = if floor == 1 then flat.Magnitude < SIGHT else inside -- sotto terra c'è posto per una sala sola
-		local wanted = floor == coming or floor == landing or floor == level and near
+	for floor = 2, Hall.FLOORS do -- a terra c'è il recinto (Pen)
+		local wanted = floor == coming or floor == level and inside -- c'è posto per una sala sola
 		if gallery.wanted[floor] == wanted then
 			continue
 		end
@@ -289,10 +287,7 @@ local function choose(gallery: Gallery, eye: Vector3)
 	-- quanto serve ogni sala sotto terra: quella dove si sta andando, poi quella già costruita, poi le altre
 	for floor = 2, Hall.FLOORS do
 		if gallery.wanted[floor] then
-			local need = if floor == coming or floor == landing
-				then 3
-				elseif Strata.shows(gallery.plot, floor) then 2
-				else 1
+			local need = if floor == coming then 3 elseif Strata.shows(gallery.plot, floor) then 2 else 1
 			local best = hall
 			if not best or need > best.need then
 				hall = { gallery = gallery, floor = floor, need = need }
@@ -304,13 +299,6 @@ end
 -- Costruisce i reperti che mancano, i più importanti prima, senza mai fermare il gioco.
 local function work()
 	local started = os.clock()
-	local awaited = Effects.awaiting
-	for _, gallery in galleries do
-		local first = if awaited and isMine(gallery) then gallery.spots[awaited] else nil
-		if first and not first.artifact and gallery.wanted[Hall.floorOf(first.era)] then
-			raise(gallery, first)
-		end
-	end
 	for _, gallery in galleries do
 		for _, spot in gallery.spots do
 			if not spot.artifact and gallery.wanted[Hall.floorOf(spot.era)] then
@@ -326,21 +314,6 @@ end
 -- Si sta per scendere (o salire) a quel piano: comincia a prepararlo.
 function Museum.expect(plot: Instance, floor: number)
 	expected = { plot = plot, floor = floor, till = os.clock() + 6 }
-end
-
--- Dove sta un reperto del proprio museo, appena è al suo posto.
-function Museum.await(key: string, seconds: number): CFrame?
-	local deadline = os.clock() + seconds
-	repeat
-		for _, gallery in galleries do
-			local spot = gallery.spots[key]
-			if spot and spot.artifact and isMine(gallery) then
-				return spot.home
-			end
-		end
-		task.wait()
-	until os.clock() > deadline
-	return nil
 end
 
 -- Quale museo è quello di `userId`, e dove sta.

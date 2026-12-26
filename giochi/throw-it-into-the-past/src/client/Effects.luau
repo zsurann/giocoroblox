@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 local Alive = require(script.Parent.Alive)
 require(script.Parent.Boards) -- i tabelloni e, con loro, titoli e scie dei giocatori (Crowd)
 local Config = require(ReplicatedStorage.Shared.Config)
-local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Hall = require(ReplicatedStorage.Shared.Hall)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -29,6 +28,7 @@ local HOP_DISTANCE = 120 -- oltre, i reperti stanno fermi: su telefono sono trop
 
 local Effects = {
 	multiplier = 1, -- del proprio museo: serve alle scritte dei soldi
+	penBoost = 1, -- quanto le creature del recinto si aiutano a vicenda
 	setBonus = {} :: { number }, -- lo stesso, per ogni epoca
 	awaiting = nil :: string?, -- il reperto del lancio in corso: la sua caduta è speciale
 	shake = 0, -- quanto trema la camera durante lo spettacolo; si spegne da solo
@@ -605,12 +605,6 @@ function Effects.popup(position: Vector3, text: string)
 	tween:Play()
 end
 
--- Quanto rende al secondo un reperto del proprio museo, con tutti i bonus.
-local function worth(model: Model): number
-	local _, era = Rules.parse(model.Name)
-	return ((model:GetAttribute("Income") or 0) :: number) * Effects.multiplier * (Effects.setBonus[era or 0] or 1)
-end
-
 type Hopper = {
 	model: Model,
 	home: CFrame,
@@ -643,14 +637,9 @@ function Effects.unperch(model: Model)
 	hoppers[model] = nil
 end
 
--- Un reperto cade dal cielo (sotto terra dal soffitto) sul suo piedistallo.
+-- Qualcosa cade dal cielo (sotto terra dal soffitto) in `home`: un reperto sul piedistallo, una creatura sul nido.
 function Effects.slam(model: Model, home: CFrame, mine: boolean)
 	local drop = if home.Position.Y > 0 then 90 else 20
-	local height = model:GetExtentsSize().Y
-	local gone = false -- distrutto mentre cade: non va più animato
-	model.Destroying:Once(function()
-		gone = true
-	end)
 	local star = mine and model.Name == Effects.awaiting -- quello appena scoperto, non quelli caricati all'ingresso
 	local beam: Part?
 	if star then -- una colonna di luce segna il posto e si stringe
@@ -700,7 +689,6 @@ function Effects.slam(model: Model, home: CFrame, mine: boolean)
 		Sound.buzz("boom")
 		Effects.shockwave(home * CFrame.new(0, 0.5, 0), Color3.new(1, 1, 1), 30, 0.7)
 		Effects.party(home.Position + Vector3.new(0, 4, 0), 0.6)
-		Effects.popup(home.Position + Vector3.new(0, height + 2, 0), `+${EconomyMath.formatNumber(worth(model))}/s`)
 		Effects.ripple(home.Position)
 	end
 	animate(0.55, function(progress) -- due rimbalzi, dondolando
@@ -712,9 +700,6 @@ function Effects.slam(model: Model, home: CFrame, mine: boolean)
 	end)
 	if model.Parent then
 		model:PivotTo(home)
-	end
-	if not gone then
-		Effects.perch(model, home, mine)
 	end
 end
 
@@ -827,10 +812,6 @@ local function hop(now: number, delta: number)
 			local progress = time / HOP_SECONDS
 			local up = CFrame.new(0, math.sin(progress * math.pi) * 2.4, 0)
 			hopper.model:PivotTo(hopper.home * up * CFrame.Angles(0, progress * math.pi * 2, 0))
-			if hopper.resting and hopper.mine then
-				local text = `+${EconomyMath.formatNumber(worth(hopper.model) * HOP_EVERY)}`
-				Effects.popup(hopper.home.Position + Vector3.new(0, hopper.height + 1, 0), text)
-			end
 			hopper.resting = false
 		elseif not hopper.resting then
 			hopper.resting = true

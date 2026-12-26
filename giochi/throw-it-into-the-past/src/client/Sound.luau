@@ -2,6 +2,7 @@
 -- I suoni del gioco: tutti ufficiali (Roblox, APM, Pro Sound Effects), gratuiti per ogni esperienza.
 
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 type Clip = { id: number, volume: number, speed: number? }
 local CLIPS: { [string]: Clip } = {
@@ -83,9 +84,22 @@ music.Looped = true
 music.Parent = SoundService
 music:Play()
 
+local loudness, hushed = 0, 0
 function Sound.volume(song: number, clips: number)
-	music.Volume = 0.16 * song / 100
+	loudness = 0.16 * song / 100
+	music.Volume = if os.clock() < hushed then 0 else loudness
 	effects.Volume = clips / 100
+end
+
+-- La musica tace di colpo per `seconds`, poi rientra piano.
+function Sound.hush(seconds: number)
+	hushed = os.clock() + seconds
+	music.Volume = 0
+	task.delay(seconds, function()
+		if os.clock() >= hushed - 0.05 then
+			TweenService:Create(music, TweenInfo.new(1.2), { Volume = loudness }):Play()
+		end
+	end)
 end
 
 return Sound

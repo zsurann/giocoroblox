@@ -172,7 +172,11 @@ for key, step in { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 } d
 				Ui.turnPage(step)
 			end
 		elseif Hud.atHome() then
-			Hud.nextObject(step)
+			if step == 1 then
+				Hud.buyBag()
+			else
+				Hud.openBag()
+			end
 		end
 		return true
 	end

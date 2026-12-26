@@ -184,16 +184,63 @@ assert(math.abs(save.cash - (100 + 10 * Rules.income(save, 0))) < 1e-9)
 local fresh = Rules.newSave()
 Rules.record(fresh, "lotus_grandpa", 1, 1, 1)
 assert(Rules.settleOffline(fresh, 5000) == 0)
-assert(Rules.settleOffline(fresh, 5000 + 100) == math.floor(100 * 1.1 * 0.5))
-assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * 1.1 * 0.5))
+assert(Rules.settleOffline(fresh, 5000 + 100) == math.floor(100 * Rules.income(fresh, 0) * 0.5))
+assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * Rules.income(fresh, 0) * 0.5))
 
 -- Acquisti: niente saldo negativo, niente doppioni, niente id inventati.
 local buyer = Rules.newSave()
-assert(not Rules.buyObject(buyer, "hourglass"))
-buyer.cash = Config.objects[2].price
-assert(Rules.buyObject(buyer, "hourglass") and buyer.cash == 0)
-buyer.cash = 1e15
-assert(not Rules.buyObject(buyer, "hourglass") and not Rules.buyObject(buyer, "nope") and not Rules.buyObject(buyer, 5))
+assert(not Rules.buyBag(buyer))
+local paid = 0
+for level = 2, Rules.bagLevel(#Config.objects) do
+	local price, before = Rules.bagPrice(buyer) :: number, Rules.bagObjects(buyer.bag)
+	assert(price > paid, "la sacca deve costare sempre di più")
+	paid, buyer.cash = price, price * 0.9
+	assert(not Rules.buyBag(buyer))
+	buyer.cash = price
+	assert(Rules.buyBag(buyer) and buyer.cash == 0 and buyer.bag == level)
+	local owned = Rules.bagObjects(level)
+	if owned > before then -- un oggetto nuovo costa quanto l'oggetto ed esce subito
+		assert(level == Rules.bagLevel(owned) and price == Config.objects[owned].price)
+		assert(buyer.objects[Config.objects[owned].id] and buyer.next == Config.objects[owned].id)
+	end
+end
+buyer.cash = 1e300
+assert(not Rules.bagPrice(buyer) and not Rules.buyBag(buyer) and Rules.bagForm(buyer.bag) == #Config.bag.forms)
+-- Le probabilità: tutti gli oggetti della sacca e nessun altro, somma 100, e il sorteggio pesca solo da lì.
+for level = 1, buyer.bag do
+	local save = Rules.newSave()
+	save.bag, save.next = level, "nope"
+	Rules.repair(save)
+	assert(save.bag == level and save.next == "lotus")
+	local total, count = 0, 0
+	for id, percent in EconomyMath.oddsPercent(Rules.bagOutcomes(save)) do
+		assert(save.objects[id] and percent > 0.2, `{id} al livello {level}: {percent}%`)
+		total += percent
+		count += 1
+	end
+	assert(math.abs(total - 100) < 1e-6 and count == Rules.bagObjects(level))
+	for _, unit in { 0, 0.5, 0.999999 } do
+		Rules.draw(save, unit)
+		assert(save.objects[save.next])
+	end
+end
+-- Maestria: le stelle arrivano ai lanci giusti e alzano solo le creature di quell'oggetto.
+do
+	local save = Rules.newSave()
+	Rules.record(save, "lotus_grandpa", 1, 1, 1)
+	local plain = Rules.worth(save, "lotus_grandpa")
+	for star, need in Config.mastery.throws do
+		save.mastery.lotus = need - 1
+		local stars, missing = Rules.stars(save, "lotus")
+		assert(stars == star - 1 and missing == 1)
+		save.mastery.lotus = need
+		assert(Rules.stars(save, "lotus") == star and Rules.stars(save, "crown") == 0)
+		assert(math.abs(Rules.worth(save, "lotus_grandpa") / plain - 1 - Config.mastery.cash * star) < 1e-9)
+	end
+	save.mastery = { lotus = 0 / 0, hack = 5, crown = 7.9 }
+	Rules.repair(save)
+	assert(save.mastery.crown == 7 and not save.mastery.hack and not save.mastery.lotus)
+end
 -- Salvataggi rovinati si riparano.
 local broken = Rules.newSave()
 broken.cash = 0 / 0
@@ -309,11 +356,14 @@ for _, object in Config.objects do
 		end
 	end
 end
-reborn.cash, reborn.force, reborn.objects.hourglass, reborn.lastSeen = 5e9, 20, true, 77
+reborn.cash, reborn.force, reborn.lastSeen, reborn.bag, reborn.mastery.lotus = 5e9, 20, 77, 9, 40
+Rules.repair(reborn)
+assert(reborn.objects.crown == nil and reborn.objects.musicbox)
 reborn.hourglass, reborn.trails.berry = 5, true
 assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
 assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.force == 0 and reborn.lastSeen == 77)
 assert(reborn.hourglass == 1 and reborn.trails.berry, "la rinascita porta via le scie")
+assert(reborn.bag == 1 and reborn.next == "lotus" and reborn.mastery.lotus == 40, "la rinascita porta via le stelle")
 assert(reborn.objects.lotus and not reborn.objects.hourglass and next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
 assert(Rules.rebirthFinds(1) == Config.rebirth.firstFinds + Config.rebirth.moreFinds)
@@ -402,7 +452,7 @@ assert(#c.history == Config.trade.historySize, "lo storico cresce senza limite")
 for era = 1, #Config.eras do
 	local new, copy = Rules.show(era, true), Rules.show(era, false)
 	assert(
-		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 20,
+		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 22,
 		"durata dello spettacolo sbagliata"
 	)
 	assert(
@@ -422,8 +472,13 @@ for mark in Config.marks do
 		local reveal = Rules.reveal(key, 1, mark, true)
 		seen[reveal] = true
 		local show = Rules.show(#Config.eras, true, reveal)
-		assert(show.open < show.reveal and show.total < 24, `durata di {reveal}`)
+		assert(show.open < show.reveal and show.total < 26, `durata di {reveal}`)
 		assert(mark == 1 or show.total > Rules.show(#Config.eras, true).total)
+		-- la schiusa: più è rara più dura, e la creatura nasce prima che la rivelazione finisca
+		local rare = Rules.show(#Config.eras, true, reveal, mark)
+		assert(math.abs(rare.born - rare.open - rare.twist - Config.show.hatch[mark]) < 1e-6)
+		assert((rare.twist > 0) == (mark >= Config.show.twist.from) and rare.born < rare.reveal and rare.total < 35)
+		assert(mark == 1 or Config.show.hatch[mark] > Config.show.hatch[mark - 1])
 	end
 end
 -- Le sfere del tempo: una per epoca, tutte dentro il viaggio; più fortuna con gli stessi numeri non peggiora mai.
@@ -452,6 +507,7 @@ for name in Config.reveals do
 end
 -- Serie d'epoca: ogni quattro reperti diversi i soldi di quell'epoca raddoppiano.
 local set = Rules.newSave()
+set.slots = Config.pen.most -- qui conta la serie, non il recinto
 for index, object in Config.objects do
 	Rules.record(set, Rules.key(object.id, "pirate"), 1, 1, 1)
 	assert(Rules.eraFinds(set, 2) == index and Rules.eraFinds(set, 1) == 0)
@@ -460,7 +516,7 @@ for index, object in Config.objects do
 		plainIncome += Config.objects[before].income * Config.eras[2].income
 	end
 	local bonus = 2 ^ (index // 4)
-	assert(math.abs(Rules.income(set, 0) - plainIncome * bonus * Rules.multiplier(set, 0)) < 1e-6)
+	assert(math.abs(Rules.income(set, 0) - plainIncome * bonus * Rules.penBoost(set) * Rules.multiplier(set, 0)) < 1e-6)
 end
 
 -- PERFECT di fila: sale fino al tetto, un errore azzera; il lancio d'oro moltiplica.
@@ -825,3 +881,81 @@ do
 	end
 	print("schegge e compagni ok")
 end
+
+-- Il recinto: rende solo chi c'è dentro; EQUIP BEST trova la squadra migliore; le copie si vendono, una resta sempre.
+do
+	for index, pal in Config.pals do
+		assert(pal.era == Config.eras[index].id, "ogni epoca ha la sua creatura, nello stesso ordine")
+	end
+	local keeper = Rules.newSave()
+	Rules.repair(keeper)
+	assert(keeper.slots == Config.pen.free and Rules.income(keeper, 0) == 0)
+	for index = 1, 6 do
+		Rules.record(keeper, Rules.key(Config.objects[index].id, "grandpa"), 1, 1, 1)
+	end
+	assert(#keeper.pen == Config.pen.free, "i primi posti si riempiono da soli")
+	local few = Rules.income(keeper, 0)
+	assert(Rules.equipBest(keeper) and Rules.income(keeper, 0) > few and not Rules.equipBest(keeper))
+	assert(table.find(keeper.pen, "butterfly_grandpa") and not table.find(keeper.pen, "lotus_grandpa"))
+	assert(
+		not Rules.equip(keeper, "lotus_grandpa")
+			and not Rules.equip(keeper, "dragon_ice")
+			and not Rules.equip(keeper, 5)
+	)
+	assert(Rules.equip(keeper, "butterfly_grandpa") and #keeper.pen == Config.pen.free - 1)
+	assert(Rules.equip(keeper, "lotus_grandpa") and #keeper.pen == Config.pen.free)
+	-- la squadra trovata è davvero la migliore: si confronta con tutte
+	keeper.finds.lotus_grandpa.mark = 6
+	keeper.finds.hourglass_grandpa.mark = 5
+	Rules.equipBest(keeper)
+	local best, keys = Rules.income(keeper, 0), {}
+	for key in keeper.finds do
+		table.insert(keys, key)
+	end
+	for bits = 1, 2 ^ #keys - 1 do
+		local team = {}
+		for index, key in keys do
+			if bit32.btest(bits, bit32.lshift(1, index - 1)) then
+				table.insert(team, key)
+			end
+		end
+		if #team <= Config.pen.free then
+			keeper.pen = team
+			assert(Rules.income(keeper, 0) <= best * (1 + 1e-9), "c'è una squadra migliore")
+		end
+	end
+	Rules.equipBest(keeper)
+	-- posti: si pagano, si riempiono, finiscono
+	assert(not Rules.buySlot(keeper))
+	keeper.cash = Rules.slotPrice(keeper) :: number
+	assert(Rules.buySlot(keeper) and keeper.cash == 0 and #keeper.pen == Config.pen.free + 1)
+	keeper.cash = math.huge
+	while Rules.buySlot(keeper) do
+	end
+	assert(keeper.slots == Config.pen.most and Rules.slotPrice(keeper) == nil)
+	-- copie
+	keeper.cash = 0
+	Rules.equip(keeper, "crown_grandpa")
+	keeper.finds.crown_grandpa.copies, keeper.finds.musicbox_grandpa.copies = 4, 3
+	local count, cash = Rules.extras(keeper)
+	assert(count == 3 and cash > 0 and Rules.sell(keeper) == cash and keeper.cash == cash)
+	assert(
+		keeper.finds.crown_grandpa.copies == 1 and keeper.finds.musicbox_grandpa.copies == 3 and Rules.sell(keeper) == 0
+	)
+	assert(Rules.sell(keeper, "musicbox_grandpa") > 0 and keeper.finds.musicbox_grandpa.copies == 1)
+	assert(Rules.sell(keeper, "nope") == 0 and Rules.sell(keeper, 0 / 0) == 0)
+	-- chi esce dal museo esce dal recinto; i salvataggi storti si riparano
+	assert(Rules.bury(keeper, "butterfly_grandpa", 0) and not table.find(keeper.pen, "butterfly_grandpa"))
+	keeper.pen = { "nope", "musicbox_grandpa", "musicbox_grandpa", 5 :: any }
+	Rules.repair(keeper)
+	assert(#keeper.pen == 1 and keeper.pen[1] == "musicbox_grandpa")
+	-- il museo di prima non perde posti
+	local old = Rules.newSave()
+	for index, object in Config.objects do
+		old.finds[Rules.key(object.id, "grandpa")] = { size = 1, mark = 1, copies = 1 }
+	end
+	Rules.repair(old)
+	assert(old.slots == #Config.objects and #old.pen == #Config.objects)
+	assert(Rules.creatureName("crown_dino") == "Crown Raptor")
+end
+print("recinto ok")

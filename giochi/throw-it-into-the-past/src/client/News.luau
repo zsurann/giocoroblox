@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
-local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -98,7 +97,7 @@ local function draw(news: Net.News, mine: boolean): Frame
 			}, ray)
 		end
 	end
-	local _, turn = Ui.icon(stand, news.key, news.mark)
+	local _, turn = Ui.icon(stand, `beast:{news.key}`, news.mark)
 	local spinning = RunService.RenderStepped:Connect(function(step)
 		if not Ui.calm() then
 			turn()
@@ -112,7 +111,7 @@ local function draw(news: Net.News, mine: boolean): Frame
 	local x, w = 0.21, 0.76
 	text(banner, x, 0.07, w, 0.23).Text = if mine then "YOU FOUND" else `{news.name} found`
 	local name = title(banner, x, 0.28, w, 0.4)
-	name.Name, name.Text = "Find", string.upper(Meshes.names[news.key])
+	name.Name, name.Text = "Find", string.upper(Rules.creatureName(news.key))
 	name.TextColor3 = if mine then Ui.WHITE else color:Lerp(Ui.WHITE, 0.2)
 	local words = Rules.title(news.size, news.mark)
 	local rare = text(banner, x + 0.35, 0.69, w, 0.25)

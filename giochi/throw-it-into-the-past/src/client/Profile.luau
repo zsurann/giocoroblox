@@ -360,7 +360,7 @@ local function records(page: Frame, save: Rules.Save)
 	tile(
 		"💎",
 		if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
-		Meshes.names[save.bestKey] or "Rarest find"
+		if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
 	)
 	tile("📖", `{stats.discoveries}/{#Config.objects * #Config.eras}`, "Discoveries")
 	tile("⚡", `${format(stats.income)}`, "Best cash / sec")

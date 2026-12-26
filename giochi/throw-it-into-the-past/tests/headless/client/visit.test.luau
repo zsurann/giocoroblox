@@ -30,7 +30,7 @@ local function until_(seconds, code)
 end
 
 -- un lancio vero, per avere un reperto: solo la sua epoca si apre
-client([[Net.Throw:FireServer("lotus", workspace:GetServerTimeNow(), false)]])
+client([[Net.Throw:FireServer(workspace:GetServerTimeNow(), false)]])
 assert(until_(40, [[return Hud.atHome() and Visit.save ~= nil and next(Visit.save.finds) ~= nil]]), "nessun reperto")
 local era = client([[
 	for index in require(game.ReplicatedStorage.Shared.Config).eras do

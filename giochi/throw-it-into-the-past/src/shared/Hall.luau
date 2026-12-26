@@ -1,6 +1,7 @@
 --!strict
 -- La pianta del museo, uguale per server e client: dove stanno piani, posti, ascensore, fucina e capsula.
--- Il primo piano è all'aperto e lo costruisce il server; quelli sotto terra li costruisce ogni client per sé (Strata).
+-- Il primo piano è all'aperto e lo costruisce il server: è il recinto delle creature. Sotto terra c'è la collezione, un reperto per
+-- piedistallo, e la costruisce ogni client per sé (Strata).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,12 +14,13 @@ local BANKS = math.ceil(#Config.objects / COLUMNS) -- file di posti per epoca
 
 local Hall = {
 	PITCH = PITCH,
-	ROWS = ERAS * BANKS,
+	ROWS = 8, -- campate del colonnato, a terra
+	DEEP = ERAS * BANKS, -- file di posti, sotto terra
 	WIDTH = PITCH * COLUMNS,
-	DEPTH = PITCH * ERAS * BANKS,
+	DEPTH = PITCH * 8,
 	DECK = 26, -- la pedana di lancio
 	RADIUS = 116, -- dal centro della mappa al bordo del museo
-	FLOORS = math.ceil(#Config.eras / ERAS),
+	FLOORS = 1 + math.ceil(#Config.eras / ERAS),
 	DROP = 36, -- da un piano a quello sotto
 	HEIGHT = 30, -- dal pavimento al soffitto, sotto terra
 	SIDE = 70, -- mezza larghezza delle sale sotto terra
@@ -26,7 +28,26 @@ local Hall = {
 	GOLD = "FFC629",
 	MARBLE = "FBF7FF",
 }
-Hall.FRONT, Hall.BACK = -Hall.DEPTH / 2 - 6, Hall.DEPTH / 2 + 50 -- le sale si allungano fin sotto l'ascensore
+Hall.GATE = -Hall.DEPTH / 2 - 6 -- l'ingresso dalla piazza
+-- le sale sotto terra: più lunghe del recinto, fin sotto l'ascensore
+Hall.FRONT, Hall.BACK = Hall.DEPTH / 2 - Hall.DEEP * PITCH - 6, Hall.DEPTH / 2 + 50
+-- Il recinto, visto dal centro del museo: mezza larghezza e mezza profondità (sette e undici cordoni da museo), l'erba, il nido
+-- dove si schiudono le creature nuove, e ciò a cui girano attorno (x, z, raggio).
+Hall.PEN = Vector3.new(45.5, 0, 38.5)
+Hall.GRASS = 1.35
+Hall.NEST = CFrame.new(0, 1.75, 23)
+Hall.NOOKS = {
+	Vector3.new(0, -25, 7.5), -- la clessidra di marmo
+	Vector3.new(-27, 2, 11), -- lo stagno
+	Vector3.new(-24, -28, 6),
+	Vector3.new(24, -28, 6), -- le tane
+	Vector3.new(38, -8, 5.5),
+	Vector3.new(37, 31, 4),
+	Vector3.new(41, 23, 3.5),
+	Vector3.new(-40, 31, 4),
+	Vector3.new(-41, -31, 5),
+	Vector3.new(41, -31, 5),
+}
 -- Nel cortile dietro la pedana, lontano dalla camera di chi mira. L'ascensore si apre verso il museo.
 Hall.LIFT = CFrame.new(-40, 0, Hall.DEPTH / 2 + 42) * CFrame.Angles(0, math.pi, 0)
 Hall.FORGE = CFrame.new(40, 0, Hall.DEPTH / 2 + 42) * CFrame.Angles(0, math.pi, 0)
@@ -39,7 +60,7 @@ function Hall.origin(index: number): CFrame
 end
 
 function Hall.floorOf(era: number): number
-	return (era - 1) // ERAS + 1
+	return (era - 1) // ERAS + 2
 end
 
 -- Il centro di un piano, a terra.
@@ -58,7 +79,7 @@ function Hall.row(row: number): number
 end
 
 function Hall.eraOfRow(floor: number, row: number): number
-	return (floor - 1) * ERAS + (row - 1) // BANKS + 1
+	return (floor - 2) * ERAS + (row - 1) // BANKS + 1
 end
 
 -- Dove si appoggia il piedistallo di un reperto.
@@ -139,7 +160,7 @@ end
 -- Il pavimento di un piano: una fila per volta, con i posti e l'insegna di ogni epoca. `rest` prende fiato tra una fila e l'altra.
 function Hall.lay(parent: Instance, origin: CFrame, floor: number, rest: (() -> ())?)
 	local ground = Hall.floor(origin, floor)
-	for row = 1, Hall.ROWS do
+	for row = 1, Hall.DEEP do
 		local era = Hall.eraOfRow(floor, row)
 		local info = Config.eras[era]
 		local z = Hall.row(row)

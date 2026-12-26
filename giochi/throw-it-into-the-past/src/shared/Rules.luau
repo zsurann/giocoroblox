@@ -29,8 +29,13 @@ export type Save = {
 	trails: { [string]: boolean }, -- le scie comprate
 	forward: boolean, -- si lancia dal Portale del Futuro
 	timeline: string, -- le epoche che c'erano al momento del salvataggio, nell'ordine
-	objects: { [string]: boolean },
-	finds: { [string]: Find },
+	bag: number, -- il livello della Sacca del Tempo
+	next: string, -- l'oggetto che uscirà dalla sacca: deciso prima, così rientrare non cambia la sorte
+	mastery: { [string]: number }, -- lanci fatti con ogni oggetto
+	objects: { [string]: boolean }, -- gli oggetti nella sacca: li decide il suo livello
+	finds: { [string]: Find }, -- le creature, una per coppia oggetto ed epoca
+	pen: { string }, -- quelle nel recinto: solo loro rendono
+	slots: number, -- i posti del recinto; 0 finché il salvataggio non è passato da repair
 	rebirths: number,
 	pal: string, -- il compagno che segue, o ""
 	pals: { [string]: number }, -- passi fatti da ogni compagno
@@ -47,13 +52,15 @@ export type Save = {
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 }
 export type Side = { userId: number, save: Save, offer: { string } }
--- `open`: nella rivelazione, quando compare il reperto
+-- `open`: nella rivelazione, quando compare il reperto; `born`: quando la creatura che ne esce prende colore
 export type Show = {
 	flight: number,
 	tunnel: number,
 	breach: number,
 	back: number, -- il ritorno, dopo l'anello
 	open: number,
+	twist: number, -- quanto dura il falso finale; 0 se non c'è
+	born: number,
 	reveal: number,
 	landAt: number,
 	total: number,
@@ -98,8 +105,13 @@ function Rules.newSave(): Save
 		trails = {},
 		forward = false,
 		timeline = "",
+		bag = 1,
+		next = "lotus",
+		mastery = {},
 		objects = { lotus = true },
 		finds = {},
+		pen = {},
+		slots = 0,
 		rebirths = 0,
 		pal = "",
 		pals = {},
@@ -119,14 +131,18 @@ function Rules.key(objectId: string, eraId: string): string
 	return `{objectId}_{eraId}`
 end
 
+local places: { [any]: { object: number, era: number } } = {}
+for object, item in Config.objects do
+	for era, info in Config.eras do
+		places[Rules.key(item.id, info.id)] = { object = object, era = era }
+	end
+end
+
 -- Il contrario di key: indice dell'oggetto e dell'epoca, o nil se la chiave non esiste.
 function Rules.parse(key: unknown): (number?, number?)
-	for objectIndex, object in Config.objects do
-		for era, info in Config.eras do
-			if Rules.key(object.id, info.id) == key then
-				return objectIndex, era
-			end
-		end
+	local place = if type(key) == "string" then places[key] else nil
+	if place then
+		return place.object, place.era
 	end
 	return nil, nil
 end
@@ -399,6 +415,33 @@ local function repairForce(save: Save): boolean
 	return reach ~= nil
 end
 
+-- Il livello a cui la sacca contiene l'oggetto `index`.
+function Rules.bagLevel(index: number): number
+	return 1 + (index - 1) * Config.bag.steps
+end
+
+-- Quanti oggetti contiene la sacca a questo livello.
+function Rules.bagObjects(level: number): number
+	return math.min(1 + (level - 1) // Config.bag.steps, #Config.objects)
+end
+
+-- La veste della sacca: il numero in Config.bag.forms.
+function Rules.bagForm(level: number): number
+	local form = 1
+	for index, info in Config.bag.forms do
+		form = if Rules.bagObjects(level) >= info.from then index else form
+	end
+	return form
+end
+
+local function fillBag(save: Save, level: number)
+	save.bag, save.objects = level, {}
+	for index = 1, Rules.bagObjects(level) do
+		save.objects[Config.objects[index].id] = true
+	end
+	save.next = if save.objects[save.next] then save.next else Config.objects[1].id
+end
+
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
 function Rules.repair(save: Save)
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
@@ -443,13 +486,20 @@ function Rules.repair(save: Save)
 	end
 	save.codes = codes
 	save.board = save.board == true
-	local objects: { [string]: boolean } = { lotus = true }
-	for _, object in Config.objects do
+	-- prima della sacca gli oggetti si compravano uno a uno: il livello parte dal più prezioso che si aveva
+	local level = math.max(1, EconomyMath.sanitizeLevel(save.bag, Rules.bagLevel(#Config.objects)))
+	for index, object in Config.objects do
 		if save.objects[object.id] == true or save.objects[RENAMED[object.id] or ""] == true then
-			objects[object.id] = true
+			level = math.max(level, Rules.bagLevel(index))
 		end
 	end
-	save.objects = objects
+	fillBag(save, level)
+	local mastery = save.mastery
+	save.mastery = {}
+	for _, object in Config.objects do
+		local throws = if type(mastery) == "table" then EconomyMath.sanitizeAmount(mastery[object.id]) else 0
+		save.mastery[object.id] = if throws > 0 then throws else nil
+	end
 	save.finds = repairFinds(save.finds)
 	if save.pending then
 		save.pending.get = repairFinds(save.pending.get)
@@ -468,6 +518,15 @@ function Rules.repair(save: Save)
 	end
 	for _, past in save.history do
 		past.gave, past.got = repairFinds(past.gave), repairFinds(past.got)
+	end
+	-- il museo di prima rendeva tutto intero: chi lo aveva riceve un posto per ogni reperto
+	local pen = Config.pen
+	local slots = EconomyMath.sanitizeLevel(save.slots, pen.most)
+	local old = slots == 0
+	save.slots = if old then math.clamp(Rules.discoveries(save), pen.free, pen.most) else math.max(slots, pen.free)
+	Rules.tidyPen(save)
+	if old then
+		Rules.equipBest(save)
 	end
 	repairRecords(save, first)
 end
@@ -673,21 +732,31 @@ function Rules.reveal(key: string, size: number, mark: number, full: boolean): s
 	return scenes[((objectIndex or 0) + (era or 0)) % #scenes + 1]
 end
 
+-- Quanto è raro un reperto, da 1 a 6: conta il più alto fra taglia e segno. Decide la schiusa.
+function Rules.rank(size: number, mark: number): number
+	return math.max(size, mark)
+end
+
 -- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte e rarità.
-function Rules.show(era: number, full: boolean, reveal: string?): Show
+function Rules.show(era: number, full: boolean, reveal: string?, rank: number?): Show
 	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * math.min(Rules.far(era), Config.show.longest)
 	local back = timing.back + timing.backPerEra * math.min(Rules.far(era), Config.show.longest)
-	local landAt = Config.show.windup + timing.flight + tunnel + timing.breach + back + scene.open + scene.hold
+	local twist = if full and (rank or 1) >= Config.show.twist.from then Config.show.twist.length else 0
+	local born = scene.open + twist + (if full then Config.show.hatch[rank or 1] else 0)
+	local done = born + scene.hold
+	local landAt = Config.show.windup + timing.flight + tunnel + timing.breach + back + done
 	return {
 		flight = timing.flight,
 		tunnel = tunnel,
 		breach = timing.breach,
 		back = back,
 		open = scene.open,
-		reveal = scene.open + scene.hold,
+		twist = twist,
+		born = born,
+		reveal = done,
 		landAt = landAt,
 		total = landAt + timing.land,
 	}
@@ -932,6 +1001,9 @@ function Rules.record(save: Save, key: string, size: number, mark: number, copie
 	local find = save.finds[key]
 	if not find then
 		save.finds[key] = { size = size, mark = mark, copies = copies }
+		if #save.pen < Rules.slots(save) then -- c'è posto: ci va da sola
+			table.insert(save.pen, key)
+		end
 		return true
 	end
 	find.size = math.max(find.size, size)
@@ -988,6 +1060,22 @@ function Rules.multiplier(save: Save, friends: number): number
 		* (1 + Rules.palBonus(save, "cash"))
 		* (1 + Config.friendBonus * friends)
 		* (1 + Config.rebirth.cashBonus * save.rebirths)
+		* (1 + Config.bag.cash * (save.bag - 1))
+end
+
+-- Le stelle di Maestria di un oggetto, e quanti lanci mancano alla prossima (nil con tutte).
+function Rules.stars(save: Save, objectId: string): (number, number?)
+	local throws = save.mastery[objectId] or 0
+	for star, need in Config.mastery.throws do
+		if throws < need then
+			return star - 1, need - throws
+		end
+	end
+	return #Config.mastery.throws, nil
+end
+
+function Rules.starCash(save: Save, objectId: string): number
+	return 1 + Config.mastery.cash * Rules.stars(save, objectId)
 end
 
 -- Soldi al secondo di un reperto, prima del moltiplicatore del museo.
@@ -1012,18 +1100,138 @@ function Rules.setBonus(count: number): number
 	return Config.set.bonus ^ (count // Config.set.every)
 end
 
+-- Quanto rende una creatura nel recinto, prima dei moltiplicatori.
+function Rules.worth(save: Save, key: string): number
+	local objectIndex, era = Rules.parse(key)
+	local find = save.finds[key]
+	if not objectIndex or not era or not find then
+		return 0
+	end
+	return Rules.findIncome(objectIndex, era, find)
+		* Rules.setBonus(Rules.eraFinds(save, era))
+		* Rules.starCash(save, Config.objects[objectIndex].id)
+end
+
+function Rules.slots(save: Save): number
+	return math.max(save.slots, Config.pen.free)
+end
+
+-- Quanto le creature nel recinto si aiutano a vicenda: 1 senza nessuna.
+function Rules.penBoost(save: Save): number
+	local boost = 1
+	for _, key in save.pen do
+		boost += Config.pen.boost[save.finds[key].mark]
+	end
+	return boost
+end
+
 function Rules.income(save: Save, friends: number): number
 	local total = 0
-	for era, info in Config.eras do
-		local bonus = Rules.setBonus(Rules.eraFinds(save, era))
-		for objectIndex, object in Config.objects do
-			local find = save.finds[Rules.key(object.id, info.id)]
-			if find then
-				total += Rules.findIncome(objectIndex, era, find) * bonus
+	for _, key in save.pen do
+		total += Rules.worth(save, key)
+	end
+	return total * Rules.penBoost(save) * Rules.multiplier(save, friends)
+end
+
+-- Toglie dal recinto chi non c'è più e chi non ci sta.
+function Rules.tidyPen(save: Save)
+	local kept: { string } = {}
+	for _, key in if type(save.pen) == "table" then save.pen else {} do
+		if save.finds[key] and not table.find(kept, key) and #kept < Rules.slots(save) then
+			table.insert(kept, key)
+		end
+	end
+	save.pen = kept
+end
+
+type Candidate = { key: string, worth: number, boost: number }
+-- Le creature che insieme rendono di più. Vero se il recinto è cambiato.
+function Rules.equipBest(save: Save): boolean
+	local all: { Candidate } = {}
+	for key, find in save.finds do
+		table.insert(all, { key = key, worth = Rules.worth(save, key), boost = Config.pen.boost[find.mark] })
+	end
+	table.sort(all, function(a: Candidate, b: Candidate)
+		return if a.worth == b.worth then a.key < b.key else a.worth > b.worth
+	end)
+	local room = math.min(Rules.slots(save), #all)
+	local sum, boost = 0, 1
+	for index = 1, room do
+		sum += all[index].worth
+		boost += all[index].boost
+	end
+	for inside = room, 1, -1 do -- una che rende poco cede il posto a chi aiuta di più tutte le altre
+		for outside = room + 1, #all do
+			local old, new = all[inside], all[outside]
+			local nextSum, nextBoost = sum - old.worth + new.worth, boost - old.boost + new.boost
+			if nextSum * nextBoost > sum * boost then
+				all[inside], all[outside] = new, old
+				sum, boost = nextSum, nextBoost
 			end
 		end
 	end
-	return total * Rules.multiplier(save, friends)
+	local before = table.concat(save.pen, " ")
+	save.pen = {}
+	for index = 1, room do
+		save.pen[index] = all[index].key
+	end
+	return table.concat(save.pen, " ") ~= before
+end
+
+-- Mette o toglie una creatura. Falso se non c'è posto.
+function Rules.equip(save: Save, key: unknown): boolean
+	if type(key) ~= "string" or not save.finds[key] or save.pending then
+		return false
+	end
+	local place = table.find(save.pen, key)
+	if place then
+		table.remove(save.pen, place)
+	elseif #save.pen < Rules.slots(save) then
+		table.insert(save.pen, key)
+	else
+		return false
+	end
+	return true
+end
+
+-- Il prezzo del prossimo posto; nil se ci sono tutti.
+function Rules.slotPrice(save: Save): number?
+	local slots, pen = Rules.slots(save), Config.pen
+	return if slots < pen.most then pen.price * pen.growth ^ (slots - pen.free) else nil
+end
+
+-- Quanto valgono le copie in più: di tutte le creature fuori dal recinto, o solo di `key`.
+function Rules.extras(save: Save, key: string?): (number, number)
+	local count, cash = 0, 0
+	for each, find in save.finds do
+		if find.copies > 1 and (if key then each == key else not table.find(save.pen, each)) then
+			local alone = Rules.worth(save, each) / (1 + Config.copyBonus * (find.copies - 1))
+			count += find.copies - 1
+			cash += (find.copies - 1) * alone * Rules.multiplier(save, 0) * Config.pen.sell
+		end
+	end
+	return count, math.floor(cash)
+end
+
+-- Vende le copie in più: di ogni creatura ne resta sempre una. Restituisce quanto ha reso.
+function Rules.sell(save: Save, key: unknown): number
+	if save.pending or key ~= nil and (type(key) ~= "string" or not save.finds[key]) then
+		return 0
+	end
+	local _, cash = Rules.extras(save, key :: string?)
+	for each, find in save.finds do
+		if if key ~= nil then each == key else not table.find(save.pen, each) then
+			find.copies = 1
+		end
+	end
+	Rules.earn(save, cash)
+	return cash
+end
+
+-- Il nome della creatura: ciò che porta e chi è. "Crown Mouse"
+function Rules.creatureName(key: string): string
+	local objectIndex, era = Rules.parse(key)
+	return if objectIndex and era then `{Config.objects[objectIndex].name} {Config.pals[era].species}` else ""
 end
 
 -- Il bollino arriva anche se il museo guadagna senza altri comandi.
@@ -1093,6 +1301,25 @@ function Rules.buyHourglass(save: Save): boolean
 end
 
 -- Una scia comprata si indossa subito.
+function Rules.buySlot(save: Save): boolean
+	local price = Rules.slotPrice(save)
+	if not price or not spend(save, price) then
+		return false
+	end
+	save.slots = Rules.slots(save) + 1
+	local best: string?, worth: number = nil, 0 -- il posto nuovo non resta vuoto
+	for key in save.finds do
+		local each = Rules.worth(save, key)
+		if each > worth and not table.find(save.pen, key) then
+			best, worth = key, each
+		end
+	end
+	if best then
+		table.insert(save.pen, best)
+	end
+	return true
+end
+
 function Rules.buyTrail(save: Save, id: unknown): boolean
 	local item = Rules.style("trail", id)
 	if not item or Rules.styleOpen(save, item) or not spend(save, item.price or math.huge) then
@@ -1102,13 +1329,51 @@ function Rules.buyTrail(save: Save, id: unknown): boolean
 	return Rules.wear(save, "trail", item.id)
 end
 
-function Rules.buyObject(save: Save, objectId: unknown): boolean
-	local object = Rules.objectById(objectId)
-	if not object or save.objects[object.id] or not spend(save, object.price) then
+-- Il prezzo del prossimo livello della sacca; nil se è al massimo. Quello che porta un oggetto costa quanto l'oggetto.
+function Rules.bagPrice(save: Save): number?
+	local bag, index = Config.bag, Rules.bagObjects(save.bag)
+	local new = Config.objects[index + 1]
+	if not new then
+		return nil
+	end
+	local from = if index == 1 then bag.start else Config.objects[index].price
+	return math.floor(from * (new.price / from) ^ (((save.bag - 1) % bag.steps + 1) / bag.steps) + 0.5)
+end
+
+function Rules.buyBag(save: Save): boolean
+	local price = Rules.bagPrice(save)
+	if not price or not spend(save, price) then
 		return false
 	end
-	save.objects[object.id] = true
+	local before = Rules.bagObjects(save.bag)
+	fillBag(save, save.bag + 1)
+	if Rules.bagObjects(save.bag) > before then -- l'oggetto nuovo esce subito
+		save.next = Config.objects[before + 1].id
+	end
 	return true
+end
+
+-- Quanto è facile che esca ogni oggetto. La stessa lista serve al sorteggio e alle probabilità mostrate.
+function Rules.bagOutcomes(save: Save): { EconomyMath.WeightedOutcome }
+	local bag, outcomes = Config.bag, {}
+	local newest = 1 + (save.bag - 1) / bag.steps
+	for index = 1, Rules.bagObjects(save.bag) do
+		local id, age = Config.objects[index].id, newest - index
+		local weight = math.min(1, bag.fresh + bag.grow * age) * bag.fade ^ math.max(age - 1, 0)
+		for era, info in Config.eras do
+			if not save.finds[Rules.key(id, info.id)] and Rules.reached(save, era) then
+				weight *= bag.missing
+				break
+			end
+		end
+		table.insert(outcomes, { id = id, weight = weight })
+	end
+	return outcomes
+end
+
+-- Pesca il prossimo oggetto. `unit` va da 0 a 1.
+function Rules.draw(save: Save, unit: number)
+	save.next = EconomyMath.pickWeighted(Rules.bagOutcomes(save), unit)
 end
 
 function Rules.dailyGift(save: Save): number
@@ -1188,7 +1453,8 @@ function Rules.rebirth(save: Save): boolean
 	end
 	save.rebirths += 1
 	save.cash, save.force, save.hourglass, save.forward = 0, 0, 1, false
-	save.objects, save.finds = { lotus = true }, {}
+	save.finds, save.pen = {}, {}
+	fillBag(save, 1)
 	return true
 end
 
@@ -1234,6 +1500,7 @@ function Rules.bury(save: Save, key: unknown, now: number): boolean
 		return false
 	end
 	save.finds[key :: string] = nil
+	Rules.tidyPen(save)
 	save.capsule = { key = key :: string, at = now, size = find.size, mark = find.mark, copies = find.copies }
 	return true
 end
@@ -1357,6 +1624,7 @@ function Rules.finishTrade(save: Save, done: boolean)
 		gave[key] = save.finds[key]
 		save.finds[key] = nil
 	end
+	Rules.tidyPen(save)
 	for key, find in pending.get do
 		Rules.record(save, key, find.size, find.mark, find.copies)
 	end

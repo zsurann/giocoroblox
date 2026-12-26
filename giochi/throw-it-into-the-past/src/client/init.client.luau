@@ -9,7 +9,7 @@ local Aim = require(script.Aim)
 local Alive = require(script.Alive)
 local Cinematic = require(script.Cinematic)
 require(script.Crack)
-require(script.Night)
+local Night = require(script.Night)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
@@ -33,8 +33,7 @@ require(script.TradeUi)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
 local AUTO_REST = 1.3
-local AUTO_AIM = NumberRange.new(0.7, 2.2)
-local SETTLE = 0.35 -- la camera sta ancora arrivando: un doppio tocco non deve lanciare
+local AUTO_AIM = NumberRange.new(0.9, 2.2)
 
 local player = Players.LocalPlayer
 local waiting: number? -- quando è partito il lancio che aspetta risposta
@@ -69,14 +68,15 @@ local function throw()
 	if not Hud.aiming then
 		aimedAt = os.clock()
 		Hud.setMode("aim")
-		Aim.enter(Hud.selected(), Hud.forward)
+		local objectId, form, rare = Hud.pulled()
+		Aim.enter(objectId, form, rare, Hud.forward)
 		return
 	end
-	if os.clock() - aimedAt < SETTLE then
+	if os.clock() - aimedAt < Aim.PULL then -- la sacca si sta aprendo: un doppio tocco non deve lanciare
 		return
 	end
 	local pressedAt = workspace:GetServerTimeNow()
-	Net.Throw:FireServer(Hud.selected(), pressedAt, Hud.golden, Hud.forward, Hud.brake)
+	Net.Throw:FireServer(pressedAt, Hud.golden, Hud.forward, Hud.brake)
 	Aim.charge(Hud.strike(pressedAt))
 	local sentAt = os.clock()
 	waiting = sentAt
@@ -131,6 +131,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		Hud.toggleGolden()
 	elseif input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.ButtonL3 then
 		Hud.turnWay()
+	elseif input.KeyCode == Enum.KeyCode.B then
+		Hud.buyBag()
 	elseif input.KeyCode == Enum.KeyCode.R then
 		if Training.on then
 			Training.stop()
@@ -158,9 +160,12 @@ local function reveal(result: Net.Throw)
 	Cinematic.play(result, Aim.release(true), {
 		onTravel = TripHud.travel,
 		onRewind = TripHud.rewind,
-		onStage = function(seconds)
+		onStage = function(seconds, twist)
 			flying = nil -- il reperto è deciso
-			TripHud.arrive(result, seconds)
+			TripHud.arrive(result, seconds, twist)
+		end,
+		onTwist = function(phase)
+			TripHud.twist(result, phase)
 		end,
 		onReveal = function()
 			TripHud.reveal(result, Hud.find(result))
@@ -196,6 +201,7 @@ local function busy(on: boolean)
 	if on then
 		Hud.setMode("show")
 	else
+		Night.refresh()
 		goHome()
 	end
 end

@@ -33,7 +33,7 @@ client(free .. "\nNet.State.OnClientEvent:Connect(function(save) _G.save = save 
 assert(not client("return gui:FindFirstChild('Way', true).Visible"), "il tasto PAST si vede prima della rinascita")
 
 -- chiuso: chi prova a lanciare lo stesso non ottiene niente
-client([[Net.Throw:FireServer("lotus", workspace:GetServerTimeNow(), false, true)]])
+client([[Net.Throw:FireServer(workspace:GetServerTimeNow(), false, true)]])
 task.wait(0.4)
 assert(a.leaderstats.Finds.Value == 0, "un lancio dal Portale chiuso è passato")
 client([[Net.Pal:FireServer("")]]) -- fa arrivare uno stato nuovo
@@ -85,7 +85,7 @@ assert(era == Config.past + 1 and years >= Config.eras[era].from, `il viaggio pa
 assert(client("return next(_G.save.finds)") == Rules.key("lotus", Config.eras[era].id), "reperto sbagliato")
 assert(client("return _G.save.forward"), "il salvataggio non ricorda il Portale scelto")
 press("Way")
-client([[Net.Throw:FireServer("lotus", workspace:GetServerTimeNow(), false, "sì")]])
+client([[Net.Throw:FireServer(workspace:GetServerTimeNow(), false, "sì")]])
 task.wait(0.6)
 assert(a.leaderstats.Finds.Value == 2, "tornati al passato non si lancia")
 print("futuro ok")

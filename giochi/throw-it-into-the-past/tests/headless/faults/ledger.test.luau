@@ -51,7 +51,7 @@ end
 local function newSave(key)
 	local finds = { [key] = { size = 2, copies = 3 } }
 	local save = require(rs.Shared.Rules).newSave()
-	save.objects.hourglass, save.finds = true, finds
+	save.bag, save.finds = 5, finds
 	return save
 end
 local function finds(index)
@@ -176,6 +176,6 @@ task.wait(Config.trade.saveTries * 5 + 2)
 send(1, "Pal", "")
 send(2, "Pal", "")
 check(false, "disco spento")
-send(1, "Throw", "lotus", workspace:GetServerTimeNow())
+send(1, "Throw", workspace:GetServerTimeNow())
 assert(finds(1).lotus_grandpa.copies > 3 or finds(1).lotus_pirate, "dopo l'annullo non si può lanciare")
 print("registro ok")

@@ -1,10 +1,12 @@
 --!strict
--- Monta un modello di Meshes: pezzi ancorati, tinti, con il perno a terra. I pezzi mobili li muove Alive, sul client.
+-- Monta un modello di Meshes, o una creatura fatta di due modelli: pezzi ancorati, tinti, con il perno a terra. I pezzi mobili li muove Alive, sul client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require("./Config")
 local Meshes = require("./Meshes")
+local Rules = require("./Rules")
 local glow = require("./Glow")
 
 local SHADOW = 3.5 -- sotto questa misura un pezzo non fa ombra: su telefono conta
@@ -20,8 +22,11 @@ local FINISHES: { [string]: Finish } = {
 FINISHES.Era = FINISHES.Paint
 
 -- Ricolora tenendo i chiari e gli scuri dell'originale: il disegno resta leggibile.
+local function brightness(color: Color3): number
+	return color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+end
 local function regrade(color: Color3, dark: string, middle: string, light: string): Color3
-	local bright = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+	local bright = brightness(color)
 	if bright < 0.5 then
 		return Color3.fromHex(dark):Lerp(Color3.fromHex(middle), bright * 2)
 	end
@@ -92,18 +97,40 @@ function Builder.finish(part: BasePart, kind: string, color: Color3)
 	part.Material, part.Reflectance, part.Transparency = finish.material, finish.reflectance, finish.transparency
 end
 
--- `tint` è il colore dei pezzi senza colore proprio (tetti, stendardi, schegge).
-function Builder.build(name: string, origin: CFrame, scale: number, mark: number?, tint: Color3?): Model
-	local model = Instance.new("Model")
-	model.Name = name
-	local look = LOOKS[mark or 1]
+-- Un muso resta leggibile in ogni materia: occhi, bocca e riflessi non si ricolorano. Sui corpi neri si scambiano.
+local function face(color: Color3, mark: number, size: Vector3): Color3?
+	local bright = brightness(color)
+	if bright < 0.16 then
+		return if mark >= 5 then Color3.new(1, 1, 1) else color
+	elseif bright > 0.97 and math.max(size.X, size.Y) < 1.6 then
+		return if mark >= 5 then Color3.fromHex("17132B") else color
+	end
+	return nil
+end
+
+-- Aggiunge a `model` i pezzi di `name`. `tint` è il colore dei pezzi senza colore proprio (tetti, stendardi, schegge).
+local function assemble(
+	model: Model,
+	name: string,
+	origin: CFrame,
+	scale: number,
+	mark: number,
+	tint: Color3?,
+	alive: boolean?
+)
+	local look = LOOKS[mark]
 	for index, data in Meshes.models[name] do
 		local part = Builder.piece(name, index)
 		local kind, hex = string.match(data[1], "(%a+):(%x+)")
 		assert(kind and hex)
 		local color = if kind == "Era" and tint then tint else Color3.fromHex(hex)
 		if look and kind ~= "Glass" then
-			color, kind = look(color, index, kind)
+			local kept = if alive and kind ~= "Neon" then face(color, mark, part.Size) else nil
+			if kept then
+				color = kept
+			else
+				color, kind = look(color, index, kind)
+			end
 		end
 		Builder.finish(part, kind, color)
 		local rest = part.CFrame
@@ -112,10 +139,59 @@ function Builder.build(name: string, origin: CFrame, scale: number, mark: number
 		part.CastShadow = kind ~= "Glass" and math.max(part.Size.X, part.Size.Y, part.Size.Z) > SHADOW
 		part.Parent = model
 	end
+end
+
+function Builder.build(name: string, origin: CFrame, scale: number, mark: number?, tint: Color3?): Model
+	local model = Instance.new("Model")
+	model.Name = name
+	assemble(model, name, origin, scale, mark or 1, tint)
 	model.WorldPivot = origin
 	model:SetAttribute("Look", name)
 	model:SetAttribute("Scale", scale)
 	model:SetAttribute("Pieces", #model:GetChildren()) -- il client aspetta che siano arrivati tutti
+	return model
+end
+
+-- Quanto è largo, alto e da dove parte un modello, a grandezza 1.
+type Bounds = { wide: number, tall: number, low: number }
+local measured: { [string]: Bounds } = {}
+local function measure(name: string): Bounds
+	local known = measured[name]
+	if known then
+		return known
+	end
+	local low: Vector3, high: Vector3 = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, data in Meshes.models[name] do
+		local center, half = Vector3.new(data[2], data[3], data[4]), Vector3.new(data[5], data[6], data[7]) / 2
+		low, high = low:Min(center - half) :: Vector3, high:Max(center + half) :: Vector3
+	end
+	local size: Vector3 = high - low
+	local bounds = { wide = math.max(size.X, size.Z), tall = size.Y, low = low.Y }
+	measured[name] = bounds
+	return bounds
+end
+
+-- Una creatura del tempo: l'animale della sua epoca che porta il reperto da cui è nato, fatti della stessa materia.
+-- A grandezza 1 è alta quanto un reperto. Alive legge gli attributi e muove tutti e due.
+local BODY, LOAD = 1.6, 1.9 -- grandezza dell'animale, altezza massima di ciò che porta
+function Builder.creature(key: string, origin: CFrame, scale: number, mark: number?): Model
+	local _, era = Rules.parse(key)
+	local pal = Config.pals[era or 1]
+	local body = `pal_{pal.id}`
+	local animal, relic = measure(body), measure(key)
+	local small = math.min(pal.seat[3] * animal.wide / relic.wide, LOAD / relic.tall)
+	local seat = Vector3.new(0, pal.seat[1] - relic.low * small, pal.seat[2])
+	local model = Instance.new("Model")
+	model.Name = key
+	assemble(model, body, origin, scale * BODY, mark or 1, nil, true)
+	assemble(model, key, origin * CFrame.new(seat * scale * BODY), scale * BODY * small, mark or 1)
+	model.WorldPivot = origin
+	model:SetAttribute("Look", body)
+	model:SetAttribute("Scale", scale * BODY)
+	model:SetAttribute("Held", key)
+	model:SetAttribute("HeldAt", seat)
+	model:SetAttribute("HeldScale", small)
+	model:SetAttribute("Pieces", #model:GetChildren())
 	return model
 end
 

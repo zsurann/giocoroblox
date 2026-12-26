@@ -237,7 +237,8 @@ function Book.open(save: Rules.Save, multiplier: number)
 					else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark)))}`
 				rare.TextColor3 = if words == "" then Ui.WHITE else Color3.fromHex(Rules.color(find.size, find.mark))
 				local income = Rules.findIncome(index, tab, find) * Rules.setBonus(count) * multiplier
-				earns.Text = `+${format(income)}/s`
+				earns.Text =
+					`+${format(income)}/s {if table.find(save.pen, key) then "in the pen" else "when in the pen"}`
 				earns.TextColor3 = Ui.LIME
 				note.Text =
 					`{find.copies} {if find.copies == 1 then "copy" else "copies"}: each one +{Config.copyBonus * 100}%`
@@ -251,7 +252,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 					then if Rules.isAhead(tab)
 						then "Reach it from the Future Portal"
 						else `TRAIN: it takes {format(info.force)} force`
-					elseif not save.objects[object.id] then `Get the {object.name} first`
+					elseif not save.objects[object.id] then `{object.name}: bag level {Rules.bagLevel(index)}`
 					else `Throw the {object.name} there!`
 			end
 		end

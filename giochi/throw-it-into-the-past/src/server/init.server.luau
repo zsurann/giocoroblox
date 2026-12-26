@@ -64,7 +64,19 @@ Assets.load()
 local plots = World.build()
 local random = Random.new()
 
+-- Il recinto mostra le creature che rendono. Quella ancora in viaggio non si vede: il server la conosce già, chi guarda no.
+local function showPen(session: Session)
+	local trip, keys = session.trip, {}
+	for _, key in session.save.pen do
+		if not trip or key ~= trip.key or not trip.isNew then
+			table.insert(keys, key)
+		end
+	end
+	World.setPen(session.plot, keys)
+end
+
 local function sync(player: Player, session: Session, offline: number?)
+	showPen(session)
 	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
 	local income = Rules.income(session.save, session.friends)
@@ -410,17 +422,10 @@ local function train(player: Player, session: Session)
 end
 
 Net.Throw.OnServerEvent:Connect(
-	function(
-		player: Player,
-		objectId: unknown,
-		pressedAt: unknown,
-		wantsGolden: unknown,
-		forward: unknown,
-		brake: unknown
-	)
+	function(player: Player, pressedAt: unknown, wantsGolden: unknown, forward: unknown, brake: unknown)
 		local session = sessions[player]
-		local object = Rules.objectById(objectId)
-		if not session or not object or not session.save.objects[object.id] or Trade.isTrading(player) then
+		local object = session and Rules.objectById(session.save.next) -- lo sceglie la sacca, mai il client
+		if not session or not object or Trade.isTrading(player) then
 			return
 		end
 		if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
@@ -454,12 +459,14 @@ Net.Throw.OnServerEvent:Connect(
 		local rarity = Rules.rarity(size, mark)
 		save.streak = streak
 		Rules.stepPal(save, aim.perfect)
+		save.mastery[object.id] = (save.mastery[object.id] or 0) + 1
 		save.golden -= if golden then 1 else 0
 		local key = Rules.key(object.id, Config.eras[aim.era].id)
 		Rules.recordBest(save, key, rarity)
 		local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
+		Rules.draw(save, random:NextNumber())
 		local full = isNew or rarity >= Config.show.rare
-		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full))
+		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark))
 		local trip: Trip = {
 			startedAt = os.clock(),
 			show = show,
@@ -546,7 +553,7 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown)
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
 		Rules.recordBest(save, trip.key, Rules.rarity(size, mark))
-		trip.show = Rules.show(trip.era, true, Rules.reveal(trip.key, size, mark, true))
+		trip.show = Rules.show(trip.era, true, Rules.reveal(trip.key, size, mark, true), Rules.rank(size, mark))
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
 	Net.Orb:FireClient(player, { size = size, mark = mark, rarity = Rules.rarity(size, mark) })
@@ -567,7 +574,7 @@ local function onBuy(remote: RemoteEvent, buy: (Rules.Save, unknown) -> boolean)
 end
 onBuy(Net.BuyHourglass, Rules.buyHourglass)
 onBuy(Net.BuyTrail, Rules.buyTrail)
-onBuy(Net.BuyObject, Rules.buyObject)
+onBuy(Net.BuyBag, Rules.buyBag)
 onBuy(Net.Tree, Rules.grow)
 
 -- Officina e capsula: le regole stanno in Rules, qui si controlla solo che il momento sia giusto.
@@ -602,6 +609,32 @@ local function action(player: Player, remote: RemoteEvent): Session?
 	Rules.settle(session.save, os.time(), session.friends)
 	return session
 end
+
+Net.Pen.OnServerEvent:Connect(function(player: Player, what: unknown, key: unknown)
+	local session = action(player, Net.Pen)
+	if not session or session.trip or Trade.isTrading(player) then
+		return
+	end
+	local save = session.save
+	if
+		what == "equip" and Rules.equip(save, key)
+		or what == "best" and Rules.equipBest(save)
+		or what == "slot" and Rules.buySlot(save)
+	then
+		sync(player, session)
+	elseif what == "sell" then
+		local cash = Rules.sell(save, key)
+		if cash > 0 then
+			for each in save.finds do
+				if key == nil or each == key then
+					refresh(session, each)
+				end
+			end
+			Net.Notice:FireClient(player, `EXTRAS SOLD! +${EconomyMath.formatNumber(cash)}`)
+			sync(player, session)
+		end
+	end
+end)
 
 Net.Train.OnServerEvent:Connect(function(player: Player, what: unknown)
 	local session = sessions[player]

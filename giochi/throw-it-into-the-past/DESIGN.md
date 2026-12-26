@@ -1,10 +1,10 @@
 # Throw It Into The Past
 
-**Fantasia:** lancio un oggetto prezioso in un portale nel tempo e lui riemerge subito nel mio museo, invecchiato di migliaia di anni e trasformato.
+**Fantasia:** lancio un oggetto prezioso in un portale nel tempo e lui torna indietro, invecchiato di migliaia di anni, e si schiude in una creatura del tempo che vive nel mio museo.
 
-**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto sorge nel museo → produce soldi → compri una clessidra più grande, una scia più forte o un oggetto nuovo → più Forza, più lontano.
+**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto si schiude in una creatura → va nel recinto, davanti a tutti, e produce soldi → compri una clessidra più grande, una scia più forte o un oggetto nuovo → più Forza, più lontano.
 
-**La novità:** ci si allena con il tempo stesso (la sabbia della Clessidra) e si lancia nel passato: ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo, 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 scoperte. I posti vuoti sono sempre in vista.
+**La novità:** ci si allena con il tempo stesso (la sabbia della Clessidra) e si lancia nel passato: ogni coppia oggetto + epoca è una ricetta: l'epoca decide l'animale, l'oggetto decide cosa porta addosso. 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 creature. I posti vuoti sono sempre in vista.
 
 **Obiettivo di sessione:** la tappa successiva (il riquadro in alto dice dove arriva un PERFECT e quanta Forza manca), la prossima clessidra, chiudere una serie d'epoca, finire le 3 missioni di oggi.
 
@@ -36,8 +36,17 @@
 - **12 clessidre** e **11 scie** si comprano con i soldi senza uscire dalla scena. Le scie già guadagnate restano; conta sempre la migliore, qualunque si indossi.
 - **Lancio al buio**: la colonna dice solo la potenza; tappa ed epoca si scoprono in volo. Ogni epoca ha 3 tappe (I, II, III), ognuna con +4% di fortuna in più.
 - **Andata e ritorno**: nel punto più lontano il tempo si ferma, i pezzi dell'anello tornano al loro posto e il reperto, ancora in ombra, ripercorre le epoche al contrario fino a casa. Doppioni: niente ritorno, si resta brevi.
-- **Freno** (accanto al traguardo): si sceglie un'epoca massima, per tornare a prendere le scoperte che mancano. Il server lo controlla.
+- **Freno** (si tocca la carta del traguardo): si sceglie un'epoca massima, per tornare a prendere le scoperte che mancano. Il server lo controlla.
 - Chi giocava prima non perde nulla: la vecchia gittata è diventata la Forza che serve per arrivare dove già arrivava.
+
+## Sacca del Tempo e Maestria
+
+- Niente catalogo da cui scegliere: a ogni lancio la Sacca tira fuori un oggetto a caso fra quelli che contiene. Il prossimo lo decide il server (`save.next`), il client lo mostra soltanto.
+- **La Sacca** (R1, tasto B, si tiene premuto per continuare): +2% di soldi per livello, 4 livelli per ogni oggetto nuovo, che esce subito. La sagoma del prossimo è sempre in vista. Cambia aspetto cinque volte: tela, cuoio, oro, cristallo, cosmica (`art/bags.mjs`).
+- **Probabilità**: gli oggetti nuovi escono più spesso dei vecchi, e chi ha ancora scoperte da fare in quell'oggetto pesa di più. Sorteggio e percentuali mostrate vengono dalla stessa lista (`Rules.bagOutcomes`).
+- **Maestria**: ogni oggetto ha 5 stelle (5, 15, 30, 80, 200 lanci); ognuna dà +20% ai soldi delle sue creature, per sempre, anche dopo la rinascita.
+- **MY OBJECTS** (L1): 16 caselle con percentuale, stelle e quanto manca alla prossima.
+- Con la rinascita la Sacca riparte dal livello 1. Chi giocava prima parte dal livello che conteneva i suoi oggetti.
 
 ## Ogni giorno (UTC)
 
@@ -47,20 +56,29 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, scie, oggetti e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Restano lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, Sacca e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Restano scie, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
 - Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
+## Creature e recinto
+
+- Ogni reperto nuovo si schiude in una creatura: la specie è quella dell'epoca (`Config.pals`), addosso porta l'oggetto lanciato ("Crown Mouse"). Taglia e segno del reperto diventano i suoi.
+- **Recinto** (piano terra, `src/client/Pen.luau`): un prato chiuso dai cordoni del museo. Lì le creature camminano, volano o saltano, ognuna col passo della sua specie; salutano il padrone e ogni 4 secondi fanno un salto con i soldi che ne escono. Tutti le vedono, nessuno le tocca. Il server scrive solo chi c'è (attributo `Keys` di `Plot.Pen`); il resto lo fa ogni client, senza fisica né traffico. Di altri musei se ne disegnano al massimo 24, 12 col tocco, 6 con la grafica leggera.
+- **Rendono solo quelle nel recinto**: ognuna i suoi soldi, più un aiuto a tutte le altre secondo il segno (+2% Plain ... +35% Eclipse, `Config.pen.boost`).
+- **Posti**: 4 gratis, fino a 24, ognuno costa 5 volte il precedente, solo soldi del gioco. Chi giocava prima parte con un posto per ogni scoperta che aveva: i suoi guadagni non scendono.
+- **PEN** (`src/client/PenPanel.luau`): EQUIP BEST in un tocco (il bollino dice quando conviene), si mette o si toglie una creatura, +1 SLOT, SELL EXTRAS vende le copie in più di chi sta fuori (ne resta sempre una). Chi è nel recinto non si vende per sbaglio.
+- Se c'è posto una creatura nuova entra da sola; se no il gioco dice che il recinto è pieno. La più bella non si perde mai: resta nel Libro del Tempo e nella collezione.
+
 ## Museo a piani
 
-- 4 epoche per piano, 16 oggetti su due file. Il primo piano è all'aperto; gli altri scendono sotto terra, ognuno in una sala scavata nella roccia, con l'ascensore di vetro (tasto FLOORS o F alla cabina).
+- A terra c'è il recinto. Sotto terra la collezione dei reperti: 5 epoche per piano, 16 oggetti su due file, ognuna in una sala scavata nella roccia, con l'ascensore di vetro (tasto FLOORS o F alla cabina).
 - La pianta sta in `src/shared/Hall.luau`. Il server scrive solo che cosa c'è in ogni museo (attributi in `Finds`); i reperti li costruisce ogni telefono, solo per il piano che sta guardando e una sala sotterranea alla volta (`src/client/Museum.luau`, `Strata.luau`). Così il museo può crescere senza pesare.
 
 ## Officina, capsula, visitatori
 
 - **Officina** (FORGE): copie dello stesso reperto si fondono per salire di segno: 5 per Amber, 9 per Crystal, 14 per Cosmic. Ne resta sempre una. Più su servono la capsula o la fortuna.
 - **Capsula del tempo**: si seppellisce un reperto; dopo 20 ore riemerge con un segno in più, fino a Paradox. Nel frattempo non rende. Una alla volta; nessuna fretta e niente da perdere.
-- **Visitatori**: ogni due minuti e mezzo un personaggio di un'epoca gira per il museo con un desiderio nel fumetto (un oggetto, un'epoca, una taglia, un segno o un PERFECT). Se un lancio lo esaudisce paga 60 secondi di guadagno e un lancio d'oro; se no saluta e lascia comunque 20 secondi.
+- **Visitatori**: ogni due minuti e mezzo un personaggio di un'epoca fa il giro del recinto con un desiderio nel fumetto (un oggetto, un'epoca, una taglia, un segno o un PERFECT). Se un lancio lo esaudisce paga 60 secondi di guadagno e un lancio d'oro; se no saluta e lascia comunque 20 secondi.
 - Decide tutto il server (`Rules.fuse`, `bury`, `digUp`, `wish`, `granted`); niente di questo si compra.
 
 ## Classifica globale
@@ -99,7 +117,7 @@ Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il c
 
 ## Notte al museo (W4)
 
-In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti, uguale per tutti (`Rules.night`). Il sole tramonta in 12 secondi, escono le lucciole e i reperti vicini saltano giù dai piedistalli e fanno il giro del posto a saltelli. Vanno tutti allo stesso passo, quindi non si scontrano; all'alba tornano su. Raggio: 80 stud su PC e console, 46 col tocco, 32 con la grafica leggera. Durante i viaggi resta giorno. Solo bellezza: guadagni e premi non cambiano. Sta in `src/client/Night.luau` e `Effects.walking`.
+In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti, uguale per tutti (`Rules.night`). Il sole tramonta in 12 secondi, escono le lucciole e nelle sale sotto terra i reperti vicini saltano giù dai piedistalli e fanno il giro del posto a saltelli. Vanno tutti allo stesso passo, quindi non si scontrano; all'alba tornano su. Raggio: 80 stud su PC e console, 46 col tocco, 32 con la grafica leggera. Durante i viaggi resta giorno. Solo bellezza: guadagni e premi non cambiano. Sta in `src/client/Night.luau` e `Effects.walking`.
 
 ## Epoche a piedi (W2)
 
@@ -170,12 +188,34 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 | Colossal | La caduta del gigante su una cittadina (se il segno non è Cosmic o più raro) | 1,9 s |
 | Doppione | Lampo di schegge | 0,25 s |
 
+- **Schiusa** (`src/client/Births.luau`, durata in `Config.show.hatch`): dopo la rivelazione il reperto diventa creatura. Una scena per ogni rarità (la più alta fra taglia e segno), e fino a quel momento non si vede chi nascerà:
+
+| Rarità | Schiusa | Dura |
+| --- | --- | --- |
+| 1 | Polvere: il reperto si affloscia in un mucchio che respira, e la creatura ne esce impastandosi | 1,8 s |
+| 2 | Clessidra: si macina nell'ampolla alta e la sabbia che scende la modella | 2,6 s |
+| 3 | Riavvolgimento: scoppia, le schegge si fermano in aria, il tempo torna indietro e si ricompongono in lei | 3 s |
+| 4 | Una vita in tre secondi: nasce cucciolo e cresce a ogni giro fra i suoi echi | 3,6 s |
+| 5 | L'incontro: da due portali arrivano lei del passato e lei del futuro, e si fondono | 4,2 s |
+| 6 | Clessidra eterna: si capovolge due volte, buio, due occhi aperti, il vetro esplode | 5,5 s |
+
+- **Falso finale** (`Config.show.twist`, solo rarità 5 e 6): nasce una creatura qualunque, sembra finita, il tempo si ferma. "TIME CHANGED ITS MIND.": la scena si riavvolge e comincia la schiusa vera. È solo scena: il sorteggio è già deciso, e la carta mostrata alla fine è quella giusta.
+- Per i doppioni niente schiusa: si resta brevi.
 - Notizia: atterrato il reperto, uno striscione d'oro con i raggi e una pioggia di stelle ne dice nome e rarità; da 1 su 1.000 lo vede tutto il server.
 - AUTO: mira e lancia da solo in un istante a caso, quindi senza cercare il PERFECT. Il server lo tratta come ogni altro lancio.
 - COLOSSAL o 1 su 1.000: raggi arcobaleno, coriandoli a raffica, colonna di luce sul reperto.
 - I reperti saltellano e mostrano quanto rendono. I tasti si gonfiano, si schiacciano e suonano; comprare, rinascere e non avere soldi hanno ognuno la sua risposta.
 - Suoni: solo audio ufficiale Roblox (`src/client/Sound.luau`).
 - Chi attiva "riduci movimento" in Roblox non ha scosse né cambi di campo visivo.
+
+### Schermata di casa
+
+- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), a destra la Sacca, in basso TRAIN, THROW! e AUTO. Tutto il resto sta nel cassetto di MENU, che si illumina quando dentro qualcosa aspetta.
+- Tre numeri soli: soldi, soldi al secondo (con l'aiuto degli amici) e Forza. Un messaggio alla volta: con un avviso in vista il suggerimento tace.
+
+### Colori
+
+- Accesi e puliti: erba verde brillante, viola, oro, turchese, corallo; niente grigi e niente pastelli slavati nelle superfici grandi. Accesi vuol dire saturi, non luminosi: il bianco che abbaglia resta vietato (sotto, Luci).
 
 ### Luci
 
@@ -190,7 +230,7 @@ Ogni scena passa da `Cinematic.shoot(frame, fov, focus)`, e lì dall'obiettivo (
 - **Lancio**: scatto, inseguimento, giro di profilo al rallentatore col Portale sullo sfondo, tuffo.
 - **Viaggio**: quattro riprese a rotazione (di lato, rasoterra, dall'alto, di profilo), corsa che accelera a ogni porta; davanti all'anello effetto vertigine, poi le schegge galleggiano (`Config.show.new.breach`).
 - **Ritorno**: un respiro sospeso nel punto più lontano con le schegge che tornano a comporre l'anello, poi lo strappo; la camera indietreggia davanti al reperto in ombra e il mondo si allontana come un film riavvolto (`Config.show.new.back`).
-- **Rivelazione**: colori spenti e quadro stretto; per i rari stacco al nero con una lama di luce; al colpo i colori si riaccendono, fermo immagine, vertigine. Attorno al reperto danzano pezzi della materia da cui è uscito (`DANCES` in `Cinematic.luau`): un giro diverso per ogni rivelazione. All'uscita il reperto schizza in alto e nella scena dopo cade sul suo piedistallo.
+- **Rivelazione**: colori spenti e quadro stretto; per i rari stacco al nero con una lama di luce; al colpo i colori si riaccendono, fermo immagine, vertigine. Attorno al reperto danzano pezzi della materia da cui è uscito (`DANCES` in `Cinematic.luau`): un giro diverso per ogni rivelazione. All'uscita il reperto schizza in alto e nella scena dopo la creatura cade sul nido del recinto.
 - **Momenti** (`src/client/Moments.luau`): ingresso dall'alto del Portale (si interrompe appena si tocca qualcosa). Rinascita: dentro a una clessidra i cui granelli risalgono mentre il sole corre all'indietro, poi pioggia d'oro sul museo. Portale del Futuro: cala la notte e tessere di luce salgono da terra a costruirlo.
 - **Gesti** (`src/client/Flair.luau`): ogni conquista ha il suo, con un'attesa, un colpo e una coda. Braccio più forte: nastri che salgono al pugno. Oggetto nuovo: cade dal cielo, rimbalza e salta in tasca. Epoca premiata: scala di anelli e colonna di tessere. Codice: pioggia di monete. Visitatori: un giro di sabbia li porta e li riprende. Compagni: planano a spirale, crescono accucciandosi. Officina: tre colpi con tre inquadrature e scintille che rimbalzano, sabbia che riempie la capsula, luce che filtra dallo scavo. Scambio riuscito: le due carte si incrociano in volo.
 - **Finestre** (`DOORS` in `Ui.luau`): ognuna entra dalla sua parte e col suo passo, il contenuto arriva a cascata in meno di mezzo secondo; ogni tasto fa un'onda (`Ui.wave`), ogni successo scintille (`Ui.sparks`). Movimento ridotto: niente di tutto questo.
@@ -219,7 +259,8 @@ PC, tablet, telefono e console alla pari: interfaccia in proporzione allo scherm
 | Tornare indietro, chiudere, fermare AUTO e la Clessidra | X, STOP | Q | B |
 | Lancio d'oro | tasto | G | Y |
 | AUTO | tasto | clic | L2 |
-| Cambiare oggetto | tasto | 1-8 | L1 e R1 |
+| Migliorare la Sacca | tasto | B | R1 |
+| I miei oggetti | tasto | clic | L1 |
 | Cambiare pagina in una finestra | linguetta | clic | L1 e R1 |
 | Andare sui tasti dello schermo | - | - | frecce (ognuna dalla sua parte), oppure B da fermi |
 | Ascensore e officina | tocco | F | X |

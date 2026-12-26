@@ -24,6 +24,7 @@ local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 local LEAVE, ARRIVE = 1.1, 1.7 -- secondi della corsa: partenza e arrivo
 local BASE = 0.62 -- il pavimento del cortile
 local WHITE = Color3.new(1, 1, 1)
+local CHIP = 0.672 / Config.museum.eras -- larghezza di un'epoca nel pannello
 local CREAM = Color3.fromHex("FFE9B0")
 
 type Cabin = { index: number, plot: Instance, origin: CFrame, model: Model?, floor: number, prompt: ProximityPrompt }
@@ -163,18 +164,31 @@ function Lift.open(plot: Instance)
 		local number = Ui.title(go, 0.01, 0.1, 0.12, 0.8)
 		number.Text = if floor == 1 then "★" else `-{floor - 1}`
 		number.TextColor3 = Ui.GOLD
+		if floor == 1 then -- a terra non ci sono epoche: c'è il recinto
+			local inside = plot:FindFirstChild("Pen")
+			local keys = if inside then inside:GetAttribute("Keys") :: string? else nil
+			local many = if keys and keys ~= "" then #string.split(keys, ",") else 0
+			local pen: Frame = Ui.make("Frame", {
+				Position = UDim2.fromScale(0.14, 0.14),
+				Size = UDim2.fromScale(0.664, 0.72),
+				BackgroundColor3 = Color3.fromHex("5FA04F"),
+			}, go)
+			Ui.round(pen, 0.2, 2.5)
+			Ui.text(pen, 0.03, 0.18, 0.94, 0.64).Text =
+				`CREATURE PEN: {many} {if many == 1 then "creature" else "creatures"}`
+		end
 		for place = 1, Config.museum.eras do
-			local info = Config.eras[(floor - 1) * Config.museum.eras + place]
+			local era = (floor - 2) * Config.museum.eras + place
+			local info = Config.eras[era]
 			if info then
 				local chip: Frame = Ui.make("Frame", {
-					Position = UDim2.fromScale(0.14 + (place - 1) * 0.168, 0.14),
-					Size = UDim2.fromScale(0.16, 0.72),
+					Position = UDim2.fromScale(0.14 + (place - 1) * CHIP, 0.14),
+					Size = UDim2.fromScale(CHIP - 0.008, 0.72),
 					BackgroundColor3 = Color3.fromHex(info.color),
 				}, go)
 				Ui.round(chip, 0.2, 2.5)
 				Ui.text(chip, 0.05, 0.1, 0.9, 0.42).Text = string.gsub(string.gsub(info.name, " Days", ""), " Age", "")
-				Ui.text(chip, 0.05, 0.54, 0.9, 0.36).Text =
-					`{found[(floor - 1) * Config.museum.eras + place] or 0}/{#Config.objects}`
+				Ui.text(chip, 0.05, 0.54, 0.9, 0.36).Text = `{found[era] or 0}/{#Config.objects}`
 			end
 		end
 		Ui.title(go, 0.82, 0.2, 0.17, 0.6).Text = if floor == here then "HERE" else "GO!"

@@ -26,11 +26,11 @@ end
 
 local Rules = require(rs.Shared.Rules)
 -- Lancia quando il cursore passa da quel punto della barra, come farebbe una persona.
-local function throwAt(player, object, fraction, golden)
+local function throwAt(player, fraction, golden)
 	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - fraction) > 0.03 do
 		task.wait()
 	end
-	send(player, "Throw", object, workspace:GetServerTimeNow(), golden)
+	send(player, "Throw", workspace:GetServerTimeNow(), golden)
 end
 
 assert(plotOf(a) ~= plotOf(b), "due giocatori nello stesso museo")
@@ -41,13 +41,11 @@ for _, player in { a, b } do
 end
 
 -- Richieste truccate: nessun effetto e nessun errore.
-send(a, "Throw", "world", workspace:GetServerTimeNow()) -- oggetto non posseduto
-send(a, "Throw", "nope", workspace:GetServerTimeNow())
-send(a, "Throw", "lotus", "0.5")
-send(a, "Throw", "lotus", 0 / 0)
-send(a, "Throw", "lotus", "x", { 1 })
-send(a, "BuyObject", "world")
-send(a, "BuyObject", 5)
+send(a, "Throw", "0.5")
+send(a, "Throw", 0 / 0)
+send(a, "Throw", "x", { 1 })
+send(a, "BuyBag")
+send(a, "BuyBag", 5)
 send(a, "BuyHourglass")
 send(a, "BuyTrail", "berry")
 send(a, "BuyTrail", 0 / 0)
@@ -61,9 +59,9 @@ assert(finds(a) == 0 and a.leaderstats.Rebirths.Value == 0, "una richiesta trucc
 headless.client(a, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 
 -- Lancio valido, poi uno troppo presto che viene ignorato.
-throwAt(a, "lotus", 0.3)
+throwAt(a, 0.3)
 assert(finds(a) == 1)
-send(a, "Throw", "lotus", workspace:GetServerTimeNow())
+send(a, "Throw", workspace:GetServerTimeNow())
 assert(finds(a) == 1, "il tempo di attesa non è rispettato")
 task.wait(Rules.show(1, true).landAt - 1) -- la rivelazione più breve
 assert(next(plotOf(a).Finds:GetAttributes()) == nil, "il reperto compare prima della rivelazione")
@@ -73,7 +71,7 @@ assert(next(plotOf(b).Finds:GetAttributes()) == nil, "il reperto è finito nel m
 local golden = headless.client(a, "return _G.save.golden")
 assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)
 assert(string.find(a.leaderstats.Rarest.Value, "1 in"), "il record di rarità non c'è")
-throwAt(a, "lotus", 0.9, true)
+throwAt(a, 0.9, true)
 assert(finds(a) == 1 and finds(b) == 0)
 assert(headless.client(a, "return _G.save.golden") == golden - 1, "il lancio d'oro non si paga")
 task.wait(Rules.show(2, true, "midnight").total)
@@ -111,9 +109,35 @@ assert(headless.client(a, "return _G.save.board") == false, "la classifica non p
 for _, junk in { "true", 1, 0 / 0, { true } } do
 	send(a, "Board", junk)
 end
-send(a, "BuyObject", "nope") -- qualunque richiesta fa rispedire lo stato
+send(a, "BuyTrail", "nope") -- qualunque richiesta fa rispedire lo stato
 assert(headless.client(a, "return _G.save.board") == false, "la preferenza accetta di tutto")
 send(a, "Board", true)
+
+-- Il recinto: la creatura nata dal primo lancio c'è già; si toglie, si rimette, e le richieste storte non fanno nulla.
+local function pen(player)
+	return plotOf(player).Pen:GetAttribute("Keys")
+end
+assert(pen(a) == "lotus_grandpa", `nel recinto: {pen(a)}`)
+for _, junk in { "nope", 5, 0 / 0, { 1 }, "world_ice", string.rep("a", 4000) } do
+	send(a, "Pen", junk)
+	send(a, "Pen", "equip", junk)
+	send(b, "Pen", "sell", junk)
+end
+assert(pen(a) == "lotus_grandpa" and pen(b) == "", "una richiesta storta cambia il recinto")
+send(b, "Pen", "slot") -- senza soldi
+assert(headless.client(a, "return _G.save.slots") == Config.pen.free, "un posto regalato")
+send(a, "Pen", "equip", "lotus_grandpa")
+assert(pen(a) == "", "la creatura non esce")
+send(a, "Pen", "best")
+assert(pen(a) == "lotus_grandpa", "EQUIP BEST non la rimette")
+local copies = headless.client(a, "return _G.save.finds.lotus_grandpa.copies")
+local purse = headless.client(a, "return _G.save.cash")
+send(a, "Pen", "sell") -- chi è nel recinto non si tocca, a meno di chiederlo
+assert(headless.client(a, "return _G.save.finds.lotus_grandpa.copies") == copies, "sono spariti doppioni del recinto")
+send(a, "Pen", "sell", "lotus_grandpa")
+assert(headless.client(a, "return _G.save.finds.lotus_grandpa.copies") == 1 and copies > 1, "i doppioni restano")
+local sold = headless.client(a, "return _G.save.cash") - purse
+assert(sold > 0, "i doppioni non pagano")
 
 -- Con il tempo i soldi arrivano e gli acquisti funzionano.
 task.wait(40)
@@ -156,12 +180,12 @@ task.wait(0.5)
 assert(string.sub(a:GetAttribute("Flip"), -2) == ",1", "la frenesia non parte")
 task.wait(Config.training.rush.seconds + 1)
 assert(string.sub(a:GetAttribute("Flip"), -2) == ",0", "la frenesia non finisce")
-throwAt(a, "lotus", 0.3) -- lanciare ferma l'allenamento
+throwAt(a, 0.3) -- lanciare ferma l'allenamento
 assert(a:GetAttribute("Flip") == nil, "si lancia allenandosi")
 state = headless.client(a, "return _G.save")
-local perSecond = Rules.income(state, 0)
+local perSecond = Rules.income(state, 0) -- in tre minuti può passare anche un visitatore, col suo regalo
 assert(
-	state.cash >= 0 and state.cash < perSecond * (180 + Config.visitor.gift),
+	state.cash >= 0 and state.cash < perSecond * (180 + Config.visitor.gift) + sold,
 	`saldo strano: {state.cash} con {perSecond}/s`
 )
 
@@ -184,7 +208,7 @@ local again = headless.join(id, name)
 task.wait(5)
 assert(finds(again) == 1, "scoperte perse al rientro")
 headless.client(again, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
-send(again, "BuyObject", "nope")
+send(again, "BuyTrail", "nope")
 assert(headless.client(again, "return _G.save.board") == true, "la classifica aperta non resta aperta al rientro")
 local shown = 0
 for _ in plotOf(again).Finds:GetAttributes() do
@@ -217,7 +241,7 @@ assert(buried and buried.key == "lotus_grandpa" and finds(again) == 0, "il reper
 assert(plotOf(again).Finds:GetAttribute("lotus_grandpa") == nil, "il reperto sepolto è ancora in mostra")
 send(again, "Workshop", "dig")
 assert(finds(again) == 0, "si scava prima del tempo")
-throwAt(again, "lotus", 0.3) -- in un museo vuoto non viene nessuno
+throwAt(again, 0.3) -- in un museo vuoto non viene nessuno
 
 -- I visitatori: arriva, gira, se ne va lasciando la mancia; poi il museo torna libero.
 local function visit()

@@ -29,7 +29,8 @@ return function(name, view)
 	calm("dopo l'ingresso")
 	headless.viewport = view
 	task.wait(0.3)
-	local clock = client("return game.Lighting.ClockTime")
+	local Rules = require(game.ReplicatedStorage.Shared.Rules)
+	local clock, night = client("return game.Lighting.ClockTime"), Rules.night(workspace:GetServerTimeNow())
 	client(
 		[[
 		local name = ...
@@ -45,5 +46,7 @@ return function(name, view)
 	headless.screenshot(a, { Path = `moments-{name}` })
 	task.wait(2.4)
 	calm(name)
-	assert(math.abs(client("return game.Lighting.ClockTime") - clock) < 0.01, `{name}: l'ora non è tornata`)
+	local now = client("return game.Lighting.ClockTime")
+	local same = Rules.night(workspace:GetServerTimeNow()) == night -- se intanto cala la notte l'ora cambia
+	assert(not same or math.abs(now - clock) < 0.01, `{name}: l'ora non è tornata: {clock} → {now}`)
 end

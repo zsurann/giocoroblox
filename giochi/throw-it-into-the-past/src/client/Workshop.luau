@@ -19,7 +19,8 @@ local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
-local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
+local build, creature = Builder.build, Builder.creature
 
 local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 local COLUMNS, ROWS = 4, 2 -- caselle in vista
@@ -108,7 +109,7 @@ local function compare(parent: Frame, key: string, size: number, mark: number, t
 		}, parent)
 		round(cell, 0.12, 2.5)
 		Ui.ramp(cell)
-		local _, turn = Ui.icon(cell, key, mark + step)
+		local _, turn = Ui.icon(cell, `beast:{key}`, mark + step)
 		table.insert(turns, turn)
 		local words = text(parent, 0.01 + step * 0.52, 0.405, 0.46, 0.08)
 		words.Text = markName(mark + step)
@@ -145,7 +146,7 @@ local function grid(page: Frame, list: { Item }, note: (Item) -> string, pick: (
 			UDim2.fromScale(0.228, 0.93 / (ROWS * pages)),
 			Ui.BLUE
 		)
-		Ui.find(cell, item.key, item.find.size, item.find.mark, 0.6, 0.2)
+		Ui.find(cell, `beast:{item.key}`, item.find.size, item.find.mark, 0.6, 0.2)
 		local label = text(cell, 0.03, 0.79, 0.94, 0.19)
 		label.Text = note(item)
 		label.TextColor3 = if item.ready then Ui.LIME else WHITE
@@ -249,7 +250,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 	round(card, 0.06, 2.5)
 	compare(card, buried.key, buried.size, buried.mark, turns)
 	local name = title(card, 0.04, 0.58, 0.92, 0.18)
-	name.Text = string.upper(Meshes.names[buried.key])
+	name.Text = string.upper(Rules.creatureName(buried.key))
 	text(card, 0.04, 0.8, 0.92, 0.12).Text = `{buried.copies} {if buried.copies == 1 then "copy" else "copies"} inside`
 	local count = title(page, 0.43, 0.06, 0.55, 0.26)
 	local setBar = Ui.bar(page, 0.45, 0.38, 0.51, 0.12, Ui.ORANGE)
@@ -358,10 +359,10 @@ local function ground(): CFrame?
 	return nil
 end
 
--- Un reperto che si può muovere e ingrandire a piacere; vive finché dura la scena.
+-- Una creatura che si può muovere e ingrandire a piacere; vive finché dura la scena.
 type Actor = { model: Model, entry: any }
 local function actor(folder: Folder, key: string, scale: number, mark: number?): Actor
-	local model = build(key, CFrame.identity, scale, mark)
+	local model = creature(key, CFrame.identity, scale, mark)
 	model.Parent = folder
 	return { model = model, entry = Alive.entry(model) }
 end
@@ -394,7 +395,7 @@ local function triumph(spot: CFrame, who: Actor, height: number, key: string, si
 	Effects.confetti(at.Position + Vector3.new(0, 4, 0), 0.7)
 	Effects.stars(at.Position + Vector3.new(0, 3, 0), color, 3)
 	local banner = title(Ui.gui, 0.1, 0.03, 0.8, 0.17)
-	banner.Text, banner.TextColor3 = string.upper(Meshes.names[key]), WHITE
+	banner.Text, banner.TextColor3 = string.upper(Rules.creatureName(key)), WHITE
 	local rare = title(Ui.gui, 0.15, 0.19, 0.7, 0.12)
 	rare.Text, rare.TextColor3 = `{markName(mark)}!`, color
 	Ui.letters(banner, "drop")
