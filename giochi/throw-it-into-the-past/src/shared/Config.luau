@@ -1320,8 +1320,54 @@ Config.orb = {
 	early = 0.4,
 	lag = 1,
 }
+-- I primi minuti: dopo quanti lanci compare ogni tasto, uno alla volta. THROW e TRAIN ci sono da subito.
+Config.unlocks = {
+	pen = 1,
+	event = 2,
+	golden = 2,
+	bag = 3,
+	book = 3,
+	menu = 4,
+	goal = 5,
+	shop = 5,
+	auto = 6,
+} :: { [string]: number }
+Config.firstMark = 3 -- la prima schiusa di tutte è almeno Crystal
+-- Il tutorial: quanti giri di Clessidra chiede, i lanci d'oro alla fine, e dopo quanti lanci si chiude comunque.
+Config.lessons = { flips = 3, golden = 3, last = 12 }
+Config.notify = { voyage = "" }
+-- Gli inviti: quante scoperte deve fare chi arriva, i lanci d'oro per chi ha invitato e per chi arriva, quanti amici contano.
+Config.invite = { finds = 3, golden = 5, welcome = 3, most = 20 }
+-- I primi dieci passi di un giocatore nuovo, per vedere nei grafici di Roblox dove si ferma la gente (Rules.step).
+Config.steps = {
+	"Joined",
+	"Loaded",
+	"First throw",
+	"Trained",
+	"Second throw",
+	"First hourglass",
+	"5 throws",
+	"5 creatures",
+	"10 creatures",
+	"First rebirth",
+}
+-- I distintivi di Roblox. `asset` 0: non ancora creato.
+Config.badges = {
+	{ id = "first", asset = 1423551768528078, name = "FIRST CREATURE", stat = "discoveries", goal = 1 },
+	{ id = "fifty", asset = 1496554952245638, name = "FULL OF LIFE", stat = "discoveries", goal = 50 },
+	{ id = "rebirth", asset = 851148064306156, name = "TIME REBORN", stat = "rebirths", goal = 1 },
+	{ id = "guardian", asset = 605962945724740, name = "GUARDIAN BEATEN", stat = "guardians", goal = 1 },
+	{ id = "eclipse", asset = 4432990886161537, name = "TOTAL ECLIPSE", stat = "Eclipse", goal = 1 },
+}
+-- Gli aggiornamenti del sabato: quando arrivano (ora del server) e cosa portano. Il tabellone in piazza fa il conto alla rovescia
+-- solo per quelli scritti qui: niente date inventate. Vuoto finché il gioco non esce: il tabellone non c'è.
+-- Esempio: { at = 1798822800, name = "MIDNIGHT PARTY" }, con il nome anche in lingue/testi.luau.
+Config.updates = {} :: { { at: number, name: string } }
 Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6
+-- In coda al nome dei salvataggi e delle classifiche: cambiarlo fa ripartire tutti da zero. I dati di prima restano su Roblox, non letti.
+Config.saves = "_2"
+Config.autosave = 10 -- secondi fra un salvataggio e l'altro; chi esce viene salvato subito
 
 return Config

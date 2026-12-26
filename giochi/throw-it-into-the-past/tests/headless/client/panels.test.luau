@@ -45,7 +45,7 @@ end
 assert(
 	gui(
 		phone,
-		[[return math.abs(game.SoundService.Music.Volume-0.144)<0.001 and math.abs(game.SoundService.Effects.Volume-0.9)<0.001 and not game.Lighting.GlobalShadows]]
+		[[return math.abs(game.SoundService.Music.Volume-0.18)<0.001 and math.abs(game.SoundService.Effects.Volume-0.9)<0.001 and not game.Lighting.GlobalShadows]]
 	)
 )
 gui(phone, [[hud:FindFirstChild("CodeBox", true).Text = "quack"]])

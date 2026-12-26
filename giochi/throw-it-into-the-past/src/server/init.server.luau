@@ -8,11 +8,17 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Tuning = require(script.Tuning)
+Tuning.start()
+
+local Analytics = require(script.Analytics)
 local Assets = require(script.Assets)
+local Badges = require(script.Badges)
 local Board = require(script.Board)
 local Codes = require(script.Codes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
+local Invites = require(script.Invites)
 local Lands = require(ReplicatedStorage.Shared.Lands)
 local Ledger = require(script.Ledger)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -44,6 +50,9 @@ type Trip = {
 -- Alla Clessidra: quando cade il prossimo giro, quando compare o svanisce il granello d'oro, quando finisce la frenesia.
 type Training = { flipAt: number, grainAt: number, grainTill: number?, rushTill: number, flips: number }
 type Session = {
+	analytics: Analytics.Session,
+	invites: Invites.Session,
+	badges: () -> (),
 	trip: Trip?,
 	training: Training?,
 	save: Rules.Save,
@@ -62,7 +71,8 @@ type Session = {
 	passes: number, -- quante volte la lancetta della Tredicesima Ora è già passata di qui
 }
 
-local store = ProfileStore.New("PlayerData", Rules.newSave() :: any)
+ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Config.autosave) -- 6 scritture al minuto a testa: Roblox ne concede 20
+local store = ProfileStore.New(`PlayerData{Config.saves}`, Rules.newSave() :: any)
 local profiles: { [Player]: any } = {}
 local sessions: { [Player]: Session } = {}
 Assets.load()
@@ -87,6 +97,7 @@ local function showPen(session: Session)
 		end
 	end
 	World.setPen(session.plot, keys)
+	session.plot.model:SetAttribute("Star", Rules.star(session.save, flying))
 end
 
 local function sync(player: Player, session: Session, offline: number?)
@@ -99,8 +110,12 @@ local function sync(player: Player, session: Session, offline: number?)
 	if free + premium > 0 then
 		Net.Notice:FireClient(player, `SEASON: {free + premium} new prize{if free + premium > 1 then "s" else ""}!`)
 	end
+	Rules.graduate(session.save) -- il premio lo annuncia la festa del tutorial
 	Rules.fill(session.save, roll) -- un posto appena comprato ha già il suo oggetto
 	showPen(session)
+	session.analytics.progress()
+	session.badges()
+	session.invites.check()
 	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
 	local income = Rules.income(session.save, session.friends)
@@ -353,6 +368,12 @@ end)
 
 -- Gli acquisti ripetibili e i regali (Shop.luau). Un regalo arriva anche a chi è uscito o in un altro server.
 local shop = {
+	guest = function(player: Player, message: any)
+		local session = sessions[player]
+		if session and session.invites.receive(message) then
+			sync(player, session)
+		end
+	end,
 	profileOf = function(player: Player): any
 		return if sessions[player] then profiles[player] else nil
 	end,
@@ -435,6 +456,9 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 
+	local fresh = profile.SessionLoadCount == 1 and save.lastSeen == 0 and save.step == 0 and save.lifetime.throws == 0
+	local analytics = Analytics.new(player, save, fresh)
+	task.spawn(Tuning.join, player)
 	local offline = Rules.settleOffline(save, os.time())
 	local gift = Rules.startDay(save, os.time())
 
@@ -443,6 +467,9 @@ local function onPlayerAdded(player: Player)
 	local leaderstats = Instance.new("Folder")
 	leaderstats.Name = "leaderstats"
 	local session: Session = {
+		analytics = analytics,
+		invites = Invites.new(player, save, fresh, shop.send),
+		badges = Badges.watch(player, save),
 		save = save,
 		plot = plot,
 		friends = 0,
@@ -504,6 +531,7 @@ local function onPlayerRemoving(player: Player)
 	if session then
 		land(player, session)
 		Rules.settle(session.save, os.time(), session.friends)
+		session.analytics.flush(session.save.cash)
 		sessions[player] = nil
 		task.spawn(Board.global.write, player.UserId, Rules.score(session.save))
 		if session.save.week.week == Rules.week(os.time()) then
@@ -574,6 +602,7 @@ local function train(player: Player, session: Session)
 		if now >= training.flipAt then
 			local gained = Rules.flip(save, rush)
 			training.flips += 1
+			session.analytics.progress()
 			training.flipAt = math.max(training.flipAt + (if rush then rules.rush.flip else rules.flip), now)
 			showFlip(player, session)
 			news = {
@@ -744,7 +773,7 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 	Net.Orb:FireClient(player, { size = size, mark = mark, rarity = Rules.rarity(size, mark) })
 end)
 
-local function onBuy(remote: RemoteEvent, buy: (Rules.Save, unknown) -> boolean)
+local function onBuy(remote: RemoteEvent, sku: string, buy: (Rules.Save, unknown) -> boolean)
 	remote.OnServerEvent:Connect(function(player: Player, argument: unknown)
 		local session = sessions[player]
 		if not session or os.clock() - session.lastBuy < 0.1 then
@@ -752,16 +781,19 @@ local function onBuy(remote: RemoteEvent, buy: (Rules.Save, unknown) -> boolean)
 		end
 		session.lastBuy = os.clock()
 		Rules.settle(session.save, os.time(), session.friends)
-		buy(session.save, argument)
+		local before = session.save.cash
+		if buy(session.save, argument) and session.save.cash < before then
+			session.analytics.flush(before, sku)
+		end
 		showFlip(player, session) -- la clessidra appena comprata arriva in mano subito, non al giro dopo
 		sync(player, session)
 	end)
 end
-onBuy(Net.BuyHourglass, Rules.buyHourglass)
-onBuy(Net.BuyTrail, Rules.buyTrail)
-onBuy(Net.BuyBag, Rules.buyBag)
-onBuy(Net.BuyHand, Rules.buyHand)
-onBuy(Net.Tree, Rules.grow)
+onBuy(Net.BuyHourglass, "hourglass", Rules.buyHourglass)
+onBuy(Net.BuyTrail, "trail", Rules.buyTrail)
+onBuy(Net.BuyBag, "bag", Rules.buyBag)
+onBuy(Net.BuyHand, "hand", Rules.buyHand)
+onBuy(Net.Tree, "tree", Rules.grow)
 
 -- Officina e capsula: le regole stanno in Rules, qui si controlla solo che il momento sia giusto.
 Net.Workshop.OnServerEvent:Connect(function(player: Player, action: unknown, key: unknown, mark: unknown)
@@ -796,17 +828,28 @@ local function action(player: Player, remote: RemoteEvent): Session?
 	return session
 end
 
+Net.Loaded.OnServerEvent:Connect(function(player: Player, seconds: unknown)
+	local session = sessions[player]
+	if session and session.analytics.loaded(seconds) then
+		session.invites.loaded()
+	end
+end)
+
 Net.Pen.OnServerEvent:Connect(function(player: Player, what: unknown, key: unknown)
 	local session = action(player, Net.Pen)
 	if not session or session.trip or Trade.isTrading(player) then
 		return
 	end
 	local save = session.save
+	local before = save.cash
 	if
 		what == "equip" and Rules.equip(save, key)
 		or what == "best" and Rules.equipBest(save)
 		or what == "slot" and Rules.buySlot(save)
 	then
+		if what == "slot" then
+			session.analytics.flush(before, "slot")
+		end
 		sync(player, session)
 	elseif what == "sell" then
 		local cash = Rules.sell(save, key)
@@ -1098,6 +1141,7 @@ task.spawn(function()
 			then
 				sync(player, session)
 			end
+			session.invites.check()
 			watchHand(now, player, session)
 			if session.nextAward and os.time() >= session.nextAward then
 				Rules.settle(session.save, os.time(), session.friends)

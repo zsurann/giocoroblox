@@ -112,7 +112,7 @@ end
 
 local function open(screen: Instance)
 	local kind = screen:GetAttribute("Kind") :: string
-	local head = HEADS[kind]
+	local head = HEADS[kind] or { title = "", color = Ui.GOLD }
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Ranking"
 	gui.Face = Enum.NormalId.Back
@@ -126,6 +126,38 @@ local function open(screen: Instance)
 	local top = fill(gui, 0.025, 0.16, head.color)
 	local title = text(top, 0.03, 0.94, 0.1, 0.8)
 	title.Text, title.TextColor3 = head.title, Color3.fromHex("231C52")
+	if kind == "updates" then
+		gui.Name = "Updates"
+		gui.Enabled = false
+		local card = fill(gui, 0.23, 0.45, Ui.PURPLE)
+		local name = text(card, 0.04, 0.92, 0.06, 0.88)
+		name.TextWrapped = true
+		local timer = text(gui, 0.04, 0.92, 0.72, 0.22)
+		timer.TextColor3 = Ui.GOLD
+		gui.Parent = screen
+		task.spawn(function()
+			local current, counting
+			while screen.Parent do
+				local camera = workspace.CurrentCamera
+				if camera and (camera.CFrame.Position - (screen :: BasePart).Position).Magnitude <= gui.MaxDistance then
+					local update, left = Rules.update(math.floor(workspace:GetServerTimeNow()))
+					if current ~= update or counting ~= (left ~= nil) then
+						current, counting = update, left ~= nil
+						gui.Enabled = update ~= nil
+						title.Text = if left then "NEXT UPDATE" else "WHAT'S NEW"
+						name.Text = if update then update.name else ""
+						card.Size = UDim2.fromScale(0.94, if left then 0.45 else 0.72)
+						timer.Visible = left ~= nil
+					end
+					if left then
+						timer.Text = string.format("%02d:%02d:%02d", left // 3600, left // 60 % 60, left % 60)
+					end
+				end
+				task.wait(1)
+			end
+		end)
+		return
+	end
 	local rows: { Row } = {}
 	for index = 1, ROWS + 1 do -- l'ultima è per chi guarda, se non è tra i primi
 		local frame = fill(gui, 0.2 + (index - 1) * 0.0875, 0.078, WHITE)
@@ -224,6 +256,11 @@ for _, player in Players:GetPlayers() do
 	follow(player)
 end
 rarest()
+
+CollectionService:GetInstanceAddedSignal("Updates"):Connect(open)
+for _, screen in CollectionService:GetTagged("Updates") do
+	open(screen)
+end
 
 CollectionService:GetInstanceAddedSignal("Ranking"):Connect(open)
 for _, screen in CollectionService:GetTagged("Ranking") do

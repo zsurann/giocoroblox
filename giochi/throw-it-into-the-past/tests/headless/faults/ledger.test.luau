@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
 Config.eventTiming.seconds = 0
-local data, trades = DataStoreService:GetDataStore("PlayerData"), DataStoreService:GetDataStore("Trades")
+local data, trades = DataStoreService:GetDataStore(`PlayerData{Config.saves}`), DataStoreService:GetDataStore("Trades")
 local faults = headless.datastore
 
 local ids, names = {}, {}

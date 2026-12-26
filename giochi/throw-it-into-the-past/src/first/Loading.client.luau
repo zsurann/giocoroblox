@@ -1,6 +1,7 @@
 --!strict
 -- La schermata di caricamento: un orologio che va all'indietro in un tunnel del tempo, con i tesori che ci cadono dentro.
--- Se ne va solo quando è arrivato tutto: mondo, modelli, suoni e partita. La percentuale conta i pezzi davvero caricati.
+-- Se ne va quando è arrivato tutto ciò che serve per cominciare: mondo, piazza, primi lanci, suoni e partita. Le altre epoche
+-- arrivano mentre si gioca. La percentuale conta i pezzi davvero caricati.
 -- Parte per prima, da sola: non può contare sugli altri moduli finché non arrivano.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -14,6 +15,17 @@ local TweenService = game:GetService("TweenService")
 
 local WORLD, MODELS, SOUNDS = 0.12, 0.93, 0.97 -- a che punto della barra finisce ogni fase
 local CHUNK, WORKERS = 12, 16 -- pezzi chiesti insieme, e quante richieste in parallelo
+local QUIET = 3 -- le richieste in parallelo dopo l'ingresso: la rete serve anche al gioco
+-- Ciò che nei primi minuti non serve: tutto quel che viene dalle epoche dopo la prima ("lotus_ice_3"), e gli eventi rari.
+local LATER: { [string]: boolean } = {}
+for name in
+	string.gmatch(
+		"pirate castle pharaoh ice dino lava space viking samurai atlantis neon robot mars end guardian sky voyage",
+		"%a+"
+	)
+do
+	LATER[name] = true
+end
 local STUCK = 30 -- secondi senza un solo pezzo nuovo: la rete non ce la fa, si lascia entrare lo stesso chi vuole
 local MARKS, STARS, RINGS, TREASURES = 60, 34, 7, 10
 local NIGHT, GOLD, WHITE = Color3.fromHex("0D0628"), Color3.fromHex("FFC61A"), Color3.new(1, 1, 1)
@@ -304,6 +316,7 @@ end
 -- 1. Il mondo: quanti modelli sono arrivati dal server, su quanti sono
 step(0.01, "BUILDING THE WORLD")
 local meshes: Instance
+local soon: { Instance }, rest: { Instance } = {}, {}
 hold(function()
 	local found = ReplicatedStorage:FindFirstChild("Meshes")
 	if not found then
@@ -320,13 +333,15 @@ hold(function()
 end)
 
 -- Carica davvero ogni pezzo: chi fallisce si riprova una volta. `from` e `to` sono il tratto di barra.
+local entered = false
 local function load(items: { Instance }, from: number, to: number, message: string)
 	local again: { Instance } = {}
+	local workers = if entered then QUIET else WORKERS
 	local function pass(list: { Instance }, count: (number) -> ())
-		local nextOne, busy = 1, WORKERS
-		for _ = 1, WORKERS do
+		local nextOne, busy = 1, workers
+		for _ = 1, workers do
 			task.spawn(function()
-				while nextOne <= #list and not skipped do
+				while nextOne <= #list and (entered or not skipped) do
 					local chunk = table.move(list, nextOne, math.min(nextOne + CHUNK - 1, #list), 1, {})
 					nextOne += CHUNK
 					local failed = false
@@ -382,7 +397,11 @@ if meshes then
 			task.wait()
 		end
 	end)
-	load(meshes:GetChildren(), WORLD, MODELS, "LOADING TREASURES")
+	for _, piece in meshes:GetChildren() do
+		local family, kind = string.match(piece.Name, "^(%a+)_(%w+)")
+		table.insert(if LATER[family or ""] or LATER[kind or ""] then rest else soon, piece)
+	end
+	load(soon, WORLD, MODELS, "LOADING TREASURES")
 end
 
 -- 2. I suoni e la partita: il museo, i soldi e i comandi sono pronti
@@ -414,3 +433,5 @@ away:Play()
 away.Completed:Wait()
 drawing:Disconnect()
 gui:Destroy()
+entered = true
+load(rest, 1, 1, "") -- il resto arriva mentre si gioca

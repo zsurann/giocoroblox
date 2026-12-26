@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+require(script.Session)
 local Aim = require(script.Aim)
 local Alive = require(script.Alive)
 local Cinematic = require(script.Cinematic)
@@ -26,13 +27,15 @@ local Sound = require(script.Sound)
 local Train = require(script.Train)
 local Stalls = require(script.Stalls)
 local Training = require(script.Training)
+local TradeUi = require(script.TradeUi)
 local TripHud = require(script.TripHud)
+local Tutorial = require(script.Tutorial)
 local Ui = require(script.Ui)
 local Visit = require(script.Visit)
 local Workshop = require(script.Workshop)
+require(script.Star)
 require(script.Giants)
 require(script.Pals)
-require(script.TradeUi)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
 local AUTO_REST = 1.3
@@ -214,7 +217,7 @@ local function away(on: boolean)
 	busy(on)
 end
 Visit.onBusy, Train.onBusy = away, away
-Moments.onBusy = busy
+Moments.onBusy, Tutorial.onBusy = busy, busy
 local afterTraining: (() -> ())? -- la scena guadagnata allenandosi: il Portale del Futuro che si sveglia
 Training.onBusy = function(on)
 	away(on)
@@ -264,6 +267,13 @@ if not player:GetAttribute("Loaded") then
 	player:GetAttributeChangedSignal("Loaded"):Once(function()
 		Sound.play("zoom", 0.8, 0.7)
 		busy(false)
+		if Tutorial.wanted() then -- la prima volta: la storia in basso, e dietro la camera che scende sul museo
+			task.spawn(Tutorial.play)
+			Moments.opening(function()
+				return Tutorial.telling
+			end)
+			return
+		end
 		Moments.opening(function() -- finché il giocatore non fa altro
 			return not revealing and not Hud.aiming and not Ui.isPanelOpen()
 		end)
@@ -295,6 +305,8 @@ Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offl
 	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
 	Training.setSave(save)
 	Stalls.update(save)
+	Tutorial.update(save)
+	TradeUi.setSave(save)
 	if (revealing and not Training.on) or waiting then
 		pending = { save, friends }
 	else

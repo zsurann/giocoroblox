@@ -595,6 +595,7 @@ local function openScene(folder: Folder, spot: CFrame, voyage: Rules.Voyage, che
 	ship.finish()
 end
 
+local prompted = false
 Net.Voyage.OnClientEvent:Connect(function(what: string, voyage: Rules.Voyage, chest: Rules.Chest?)
 	shutPanel()
 	Workshop.perform(function(folder, home)
@@ -605,6 +606,15 @@ Net.Voyage.OnClientEvent:Connect(function(what: string, voyage: Rules.Voyage, ch
 			goScene(folder, spot, voyage)
 		end
 	end)
+	if what == "go" and Config.notify.voyage ~= "" and not prompted then
+		prompted = true
+		pcall(function()
+			local service = game:GetService("ExperienceNotificationService")
+			if service:CanPromptOptInAsync() then
+				service:PromptOptIn()
+			end
+		end)
+	end
 end)
 
 -- Nel cortile: ci si avvicina al molo. Sopra, quanto manca al primo ritorno.

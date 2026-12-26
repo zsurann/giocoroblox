@@ -361,6 +361,8 @@ local function dropGrain()
 		grain = nil
 	end
 end
+Training.turns = 0 -- giri fatti in questo allenamento
+Training.next = throwButton
 function Training.grab()
 	if not grain then
 		return
@@ -508,6 +510,7 @@ Net.Train.OnClientEvent:Connect(function(news: Net.Sand)
 	end
 	rushTill = news.rush
 	if news.gained > 0 then
+		Training.turns += 1
 		last = { gained = news.gained, force = news.force }
 	end
 	if news.grain then
@@ -580,7 +583,7 @@ function Training.start()
 	if Training.on or not character or not body or not camera or not current then
 		return
 	end
-	Training.on = true
+	Training.on, Training.turns = true, 0
 	if Training.onBusy then
 		Training.onBusy(true)
 	end

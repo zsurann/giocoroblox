@@ -26,7 +26,7 @@ headless.client(
 	plot,
 	floor
 )
-task.wait(5)
+task.wait(7) -- fermi 4 secondi, poi saltano giù dal piedistallo
 local MEASURE = [[
 	local root = game.Players.LocalPlayer
 	local plot

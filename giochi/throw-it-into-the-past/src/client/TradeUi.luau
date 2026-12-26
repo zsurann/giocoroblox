@@ -209,6 +209,46 @@ local function openHistory()
 	end
 end
 
+local guests = 0
+local counter: TextLabel?
+-- La chiama init: un secondo ascoltatore di State si prenderebbe il primo salvataggio, e il gioco non partirebbe.
+local function setSave(save: Rules.Save)
+	guests = 0
+	for _ in save.guests do
+		guests += 1
+	end
+	if counter then
+		counter.Text = `{guests}/{Config.invite.most}`
+	end
+end
+
+local function invite(panel: Frame)
+	local ok, allowed = pcall(function()
+		return game:GetService("SocialService"):CanSendGameInviteAsync(player)
+	end)
+	if not ok or not allowed or not panel.Parent then
+		return
+	end
+	local button = Ui.button(panel, "Invite", UDim2.fromScale(0.03, 0.77), UDim2.fromScale(0.94, 0.2), Ui.GREEN)
+	Ui.text(button, 0.03, 0.07, 0.76, 0.46).Text = "INVITE A FRIEND"
+	Ui.text(button, 0.03, 0.55, 0.76, 0.35).Text = "You both get golden throws!"
+	local count = Ui.text(button, 0.8, 0.2, 0.17, 0.6)
+	counter = count
+	count.Text = `{guests}/{Config.invite.most}`
+	button.Destroying:Once(function()
+		if counter == count then
+			counter = nil
+		end
+	end)
+	button.Activated:Connect(function()
+		if not pcall(function()
+			game:GetService("SocialService"):PromptGameInvite(player)
+		end) then
+			button.Visible = false
+		end
+	end)
+end
+
 local function openPlayers()
 	local panel = Ui.panel("PlayersPanel", "TRADING", Ui.PURPLE, "icon_trade", "🤝")
 	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.GOLD)
@@ -216,17 +256,18 @@ local function openPlayers()
 	past.SelectionOrder = 1
 	Ui.text(past, 0.06, 0.15, 0.88, 0.7).Text = "HISTORY"
 	past.Activated:Connect(openHistory)
+	task.spawn(invite, panel)
 	if player:GetAttribute("CanTrade") ~= true then
 		Ui.text(panel, 0.1, 0.4, 0.8, 0.14).Text = "Trading isn't available on this account"
 		return
 	end
-	local list = scroller(panel, 0.17, 0.79, Enum.FillDirection.Vertical)
+	local list = scroller(panel, 0.17, 0.56, Enum.FillDirection.Vertical)
 	local count = 0
 	for _, other in Players:GetPlayers() do
 		if other ~= player and other:GetAttribute("CanTrade") == true then
 			count += 1
 			local row: Frame = Ui.make("Frame", {
-				Size = UDim2.fromScale(0.98, 0.22),
+				Size = UDim2.fromScale(0.98, 0.36),
 				BackgroundColor3 = Ui.SLATE,
 			}, list)
 			Ui.round(row, 0.2, 2.5)
@@ -394,4 +435,4 @@ Net.Trade.OnClientEvent:Connect(function(view: Net.TradeView?)
 	end
 end)
 
-return {}
+return { setSave = setSave }

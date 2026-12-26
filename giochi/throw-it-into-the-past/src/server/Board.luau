@@ -23,7 +23,7 @@ export type Board = {
 local names: { [number]: string } = {} -- un nome chiesto una volta non si richiede
 
 local function open(name: string): OrderedDataStore
-	return DataStoreService:GetOrderedDataStore(name)
+	return DataStoreService:GetOrderedDataStore(name .. Config.saves)
 end
 
 -- I nomi servono solo per le righe che si vedono.

@@ -7,6 +7,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Analytics = require(script.Parent.Analytics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -19,6 +20,7 @@ type Profile = {
 	MessageHandler: (self: any, fn: (message: any, processed: () -> ()) -> ()) -> (),
 }
 type Deps = {
+	guest: (Player, any) -> (),
 	profileOf: (Player) -> Profile?,
 	send: (userId: number, message: any) -> boolean, -- arriva anche se l'altro è uscito
 	deliver: (Player, Config.Product, string) -> boolean, -- accredita, aggiorna il giocatore; falso se già fatto
@@ -167,10 +169,12 @@ function Shop.start(shop: Deps)
 				end
 				if not table.find(save.receipts, receipt) then
 					Rules.noteReceipt(save, receipt)
+					Analytics.purchase(player, info.ProductId)
 					save.intents[product.id] = nil
 					Net.Notice:FireClient(player, `GIFT SENT: {product.name}! You are awesome!`)
 				end
 			elseif shop.deliver(player, product, receipt) then
+				Analytics.purchase(player, info.ProductId)
 				Net.Notice:FireClient(player, `{product.name} IS YOURS! Thank you!`)
 			end
 		end
@@ -190,6 +194,11 @@ function Shop.listen(shop: Deps, player: Player, profile: Profile)
 	profile:MessageHandler(function(message: any, processed: () -> ())
 		if not shop.profileOf(player) then
 			return -- sta uscendo: il regalo resta in attesa per la prossima visita
+		end
+		if type(message) == "table" and message.kind == "guest" then
+			shop.guest(player, message)
+			processed()
+			return
 		end
 		local product = if type(message) == "table" then Config.productById[message.gift] else nil
 		if product and type(message.receipt) == "string" and shop.deliver(player, product, message.receipt) then

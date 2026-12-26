@@ -12,7 +12,9 @@ local Ui = require(script.Parent.Ui)
 
 local scale = UDim2.fromScale
 local format = EconomyMath.formatNumber
-local Profile = {}
+local Profile = {
+	onGuide = nil :: (() -> ())?, -- rivedere la storia del tutorial
+}
 local settings: Rules.Settings?
 local refresh: ((Rules.Save) -> ())?
 local active: Frame?
@@ -159,6 +161,16 @@ local function controls(page: Frame, options: Rules.Settings)
 			draw()
 		end)
 	end
+	local guide = Ui.button(page, "HowToPlay", scale(0.025, 0.02), scale(0.954, 0.285), Ui.PURPLE, 0.3)
+	Ui.title(guide, 0.1, 0.16, 0.8, 0.66).Text = "HOW TO PLAY"
+	guide.Activated:Connect(function()
+		if Ui.back then
+			Ui.back()
+		end
+		if Profile.onGuide then
+			Profile.onGuide()
+		end
+	end)
 	volume(0.345, "music")
 	volume(0.675, "effects")
 	toggle(0.345, "light", "LIGHT GRAPHICS")

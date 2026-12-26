@@ -1441,3 +1441,75 @@ do
 	assert(Rules.paidLuck(Config.productById[id]) == paid, `{id}: fortuna a pagamento?`)
 end
 print("stagione ok")
+
+-- I primi minuti: un tasto alla volta, il tutorial, la prima schiusa almeno Crystal
+do
+	local save = Rules.newSave()
+	Rules.repair(save)
+	assert(not Rules.open(save, "pen") and Rules.lesson(save) == 1 and Rules.step(save) == 2, "un giocatore nuovo")
+	for try = 0, 40 do
+		local fresh = Rules.newSave()
+		Rules.repair(fresh)
+		local first = Rules.release(fresh, 1, 1 + try, 1, function()
+			return try / 40.001
+		end)[1]
+		assert(first.mark >= Config.firstMark, `prima schiusa {first.mark}`)
+		assert(Rules.rollMark(5 + try * 2, first.units[2]) >= first.mark, "una sfera la peggiora")
+	end
+	Rules.advance(save, 0, 1, 3)
+	assert(Rules.open(save, "pen") and not Rules.open(save, "bag") and Rules.lesson(save) == 2, "dopo un lancio")
+	save.lifetime.flips = Config.lessons.flips
+	assert(Rules.lesson(save) == 3 and Rules.step(save) == 4, "dopo la clessidra")
+	Rules.advance(save, 0, 1, 1)
+	assert(Rules.lesson(save) == 4 and not Rules.graduate(save), "manca l'acquisto")
+	save.hourglass = 2
+	local golden = save.golden
+	assert(Rules.graduate(save) and save.golden == golden + Config.lessons.golden, "premio del tutorial")
+	assert(not Rules.graduate(save) and Rules.lesson(save) == nil, "il premio si prende due volte")
+	Rules.repair(save)
+	assert(save.taught and Rules.lesson(save) == nil, "il tutorial torna")
+	local old = Rules.newSave()
+	old.lifetime.throws, old.guests, old.inviter = 50, 3 :: any, "x" :: any
+	Rules.repair(old)
+	assert(old.taught and next(old.guests) == nil and old.inviter == 0, "chi giocava già vede il tutorial")
+	old.rebirths = 1
+	assert(Rules.open(old, "auto") and Rules.step(old) == #Config.steps and #Config.steps == 10, "dopo una rinascita")
+end
+-- Inviti, creatura in vetrina, aggiornamenti, numeri a distanza
+do
+	local save = Rules.newSave()
+	Rules.repair(save)
+	for _, id in { -1, 0, 1.5, math.huge, 0 / 0, 2 ^ 53, "5" } do
+		assert(not Rules.welcomeGuest(save, id), "invito con id falso")
+		save.inviter = id :: any
+		Rules.repair(save)
+		assert(save.inviter == 0)
+	end
+	assert(not Rules.friendId(5, 5) and Rules.friendId(5, 6))
+	assert(Rules.welcomeGuest(save, 5) and not Rules.welcomeGuest(save, 5) and not Rules.welcomeGuest(save, "5"))
+	for id = 6, 100 do
+		Rules.welcomeGuest(save, id)
+	end
+	assert(save.golden == Config.invite.golden * Config.invite.most, "troppi premi per gli inviti")
+	assert(Rules.star(save, {}) == nil)
+	Rules.record(save, "lotus_grandpa", 1, 4, 1)
+	Rules.record(save, "lotus_ice", 1, 2, 1)
+	Rules.record(save, "lotus_dino", 1, 2, 1)
+	assert(Rules.star(save, {}) == "lotus_grandpa" and Rules.star(save, { lotus_grandpa = true }) == "lotus_dino")
+	local real, first = Config.updates, { at = 1000, name = "FIRST" }
+	assert(Rules.update(0) == nil or #real > 0, "aggiornamento inventato")
+	Config.updates = { first }
+	local soon, left = Rules.update(first.at - 60)
+	assert(soon == first and left == 60, "conto alla rovescia")
+	for index = 2, #real do
+		assert(real[index].at > real[index - 1].at, "aggiornamenti non in ordine di data")
+	end
+	assert(select(2, Rules.update(math.huge)) == nil)
+	Config.updates = real
+	local flip, price = Config.training.flip, Config.hourglasses[2].price
+	Rules.tune({ ["training.flip"] = flip / 2, ["hourglasses.2.price"] = price * 11, ["no.such"] = 3, maxPlayers = "6" })
+	assert(Config.training.flip == flip / 2 and Config.hourglasses[2].price == price, "numero a distanza")
+	Rules.tune({})
+	assert(Config.training.flip == flip, "il numero non torna com'era")
+end
+print("inizio ok")

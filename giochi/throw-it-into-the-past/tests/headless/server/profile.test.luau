@@ -71,6 +71,16 @@ send("Title", id)
 assert(state().golden == before + 2 * Config.achievementReward and state().claimed.throws_1)
 assert(state().title == id and a:GetAttribute("Title") == id)
 local userId, name = a.UserId, a.Name
+-- Se il server cade adesso, su disco c'è già tutto quello fatto finora: nessuno è uscito.
+task.wait(Config.autosave * 1.5)
+local options = Instance.new("DataStoreGetOptions")
+options.UseCache = false
+local disk =
+	game:GetService("DataStoreService"):GetDataStore(`PlayerData{Config.saves}`):GetAsync(`User_{userId}`, options)
+assert(
+	disk.Data.title == id and disk.Data.claimed.throws_1 and disk.Data.golden == state().golden,
+	"progressi non ancora salvati"
+)
 headless.leave(a)
 task.wait(2)
 a = headless.join(userId, name)

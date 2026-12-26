@@ -1,6 +1,7 @@
 --!strict
 -- I remote del gioco: li crea il server, il client li aspetta.
 -- Dal client:
+--   Loaded(secondi): finito il caricamento
 --   Throw(istante del tocco, lancio d'oro?, verso il futuro?, freno: l'epoca da non superare?)
 --   BuyBag(), BuyHourglass(), BuyTrail(id), Rebirth(), Tree(ramo), Code(testo)
 --   Train(azione): "start", "stop", "grain" quando si tocca il granello d'oro
@@ -91,6 +92,7 @@ end
 
 return {
 	TRADED = "Trade complete!", -- la Notice di uno scambio riuscito
+	Loaded = remote("Loaded"),
 	Throw = remote("Throw"),
 	BuyHourglass = remote("BuyHourglass"),
 	BuyTrail = remote("BuyTrail"),

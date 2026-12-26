@@ -14,6 +14,20 @@
 
 **Primi 60 secondi:** nessun menu. Un tocco su THROW apre la mira, il secondo lancia, il primo lancio è sempre una scoperta.
 
+## I primi minuti
+
+- Appena si apre il gioco una storia di sette secondi, in basso (`src/client/Tutorial.luau`): il tesoro vola nel Portale, torna antico, si schiude, la creatura fa soldi. Si salta quando si vuole. Si rivede da MENU → impostazioni → HOW TO PLAY.
+- Poi una mano mostra dove toccare, un passo alla volta (`Rules.lesson`): lancia, allenati, rilancia, compra la prima clessidra seguendo le frecce per terra. Alla fine 3 lanci d'oro. In mira la mano preme proprio quando la gemma è in cima: il tempo si impara guardandola.
+- All'inizio ci sono solo THROW e TRAIN: gli altri tasti arrivano uno alla volta con le scoperte (`Config.unlocks`), e chi arriva si fa notare.
+- La prima schiusa di tutte è almeno Crystal (`Config.firstMark`).
+
+## Inviti e novità
+
+- Da TRADE si invita un amico. Alla prima visita riceve 3 lanci d'oro. Alla terza scoperta ne arrivano 5 a chi l'ha invitato, anche se è fuori dal gioco. Una volta per amico, fino a 20 amici.
+- All'ingresso del museo gira su un piedistallo la creatura più rara già atterrata. In piazza, davanti all'orologio, il tabellone conta i secondi fino al prossimo aggiornamento di `Config.updates`. Se non ce n'è uno in programma mostra l'ultimo uscito. Finché il gioco non è pubblico l'elenco è vuoto e il tabellone non c'è (scelta dell'utente, 26/12).
+- Il server misura i primi passi, il caricamento, le epoche, le rinascite e gli acquisti. Raggruppa gli incassi fino alla prossima spesa o all'uscita. ConfigService regola i numeri con `tuning` e prova tutti i tasti da subito con `all_buttons`.
+- Distintivi spenti finché gli id sono a zero. Alla partenza di una spedizione Roblox può proporre le notifiche una volta per partita, solo con `Config.notify.voyage` compilato.
+
 ## Regole
 
 - Epoche: Grandpa 10-200 anni, Pirate 200-400, Samurai 400-700, Castle 700-1.000, Viking 1.000-1.500, Pharaoh 1.500-10.000, Lost Atlantis 10.000-20.000, Ice 20.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Oltre l'ottava il viaggio non si allunga: si corre di più.
@@ -150,7 +164,7 @@
 - Contano prima i Paradossi, poi le rinascite, poi le scoperte del museo di adesso. A pari merito resta davanti chi c'era.
 - Sta nella mappa, non sullo schermo: tre tabelloni grandi a due facce in piazza, tra un sentiero e l'altro, più quello piccolo accanto alla pedana di ogni museo. I primi 8 con foto, Paradossi, rinascite e scoperte; sotto, la propria riga se si è più giù.
 - In tempo reale: chi cambia posto ci scorre e, se sale, brilla d'oro. Con i movimenti ridotti le righe cambiano e basta.
-- `src/server/Board.luau`: OrderedDataStore `Museums`, chiave `User_<userId>`, valore `paradossi * 1000000 + rinascite * 1000 + scoperte`. Chi sale si vede entro un secondo nel suo server e, se entra tra le righe mostrate, un messaggio (MessagingService) lo dice subito agli altri server. Ogni 15 secondi si scrivono i punteggi cambiati e si rileggono i primi 100. Se Roblox non risponde resta l'ultima lettura.
+- `src/server/Board.luau`: OrderedDataStore `Museums` (tutti i nomi finiscono con `Config.saves`: cambiandolo si riparte da zero, i dati vecchi restano come copia), chiave `User_<userId>`, valore `paradossi * 1000000 + rinascite * 1000 + scoperte`. Chi sale si vede entro un secondo nel suo server e, se entra tra le righe mostrate, un messaggio (MessagingService) lo dice subito agli altri server. Ogni 15 secondi si scrivono i punteggi cambiati e si rileggono i primi 100. Se Roblox non risponde resta l'ultima lettura.
 - Per le richieste di cancellazione dati va indicata anche questa chiave, oltre a `PlayerData`.
 
 ## Traguardi e profilo
@@ -272,7 +286,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - AUTO: mira e lancia da solo in un istante a caso, quindi senza cercare il PERFECT. Il server lo tratta come ogni altro lancio.
 - COLOSSAL o 1 su 1.000: raggi arcobaleno, coriandoli a raffica, colonna di luce sul reperto.
 - I reperti saltellano e mostrano quanto rendono. I tasti si gonfiano, si schiacciano e suonano; comprare, rinascere e non avere soldi hanno ognuno la sua risposta.
-- Suoni: composti per il gioco, tutti in do maggiore così stanno bene insieme (id in `src/client/Sound.luau`). La musica è una sola per tutto il gioco.
+- Suoni: composti per il gioco, tutti in do maggiore così stanno bene insieme (`lavoro/suoni`, id in `src/client/Sound.luau`). La musica è una sola per tutto il gioco.
 - Chi attiva "riduci movimento" in Roblox non ha scosse né cambi di campo visivo.
 - Colori accesi ovunque: `Vivid.luau` satura ogni pezzo costruito, il mondo ha saturazione +0,4 e nessuna scena spegne i colori. Acceso non vuol dire abbagliante: niente neon in più e niente lampi bianchi.
 
@@ -312,7 +326,7 @@ Ogni scena passa da `Cinematic.shoot(frame, fov, focus)`, e lì dall'obiettivo (
 
 ### Schermata di caricamento
 
-`src/first/Loading.client.luau`, in ReplicatedFirst: un orologio che corre all'indietro in un tunnel del tempo, con i tesori che ci cadono dentro e le epoche che passano mentre la barra sale. La percentuale conta i pezzi davvero arrivati: modelli replicati dal server, ogni mesh e ogni suono scaricati (chi fallisce si riprova una volta), partita pronta. Se ne va solo al 100%; il gioco sotto resta fermo e coperto. Se per 30 secondi non arriva più nemmeno un pezzo compare PLAY NOW, così una rete rotta non chiude fuori nessuno.
+`src/first/Loading.client.luau`, in ReplicatedFirst: un orologio che corre all'indietro in un tunnel del tempo, con i tesori che ci cadono dentro e le epoche che passano mentre la barra sale. La percentuale conta i pezzi davvero arrivati: modelli replicati dal server, ogni mesh che serve per cominciare e ogni suono scaricati (chi fallisce si riprova una volta), partita pronta. Gli oggetti delle epoche dopo la prima arrivano mentre si gioca, poche richieste alla volta. Se ne va solo al 100%; il gioco sotto resta fermo e coperto. Se per 30 secondi non arriva più nemmeno un pezzo compare PLAY NOW, così una rete rotta non chiude fuori nessuno.
 
 ## Modelli 3D
 

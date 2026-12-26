@@ -108,7 +108,7 @@ local function ranking(parent: Instance, frame: CFrame, scale: number, kind: str
 			local screen = part(board, "Screen", SCREEN.size * scale, at, NIGHT)
 			decorative(screen)
 			screen:SetAttribute("Kind", if index == 1 then kind else behind)
-			CollectionService:AddTag(screen, "Ranking")
+			CollectionService:AddTag(screen, if kind == "updates" then "Updates" else "Ranking")
 		end
 		board:SetAttribute("Pieces", #board:GetChildren())
 	end
@@ -564,6 +564,9 @@ local function buildSquare(map: Instance)
 		local path = CFrame.Angles(0, (index - 1) * 2 * math.pi / spots, 0)
 		local between = CFrame.Angles(0, (index - 0.5) * 2 * math.pi / spots, 0)
 		local star = SQUARE[(index - 1) % #SQUARE + 1]
+		if star.name == "clocktower" and #Config.updates > 0 then -- senza aggiornamenti in elenco, niente tabellone
+			ranking(map, between * CFrame.new(0, 0, 77) * inward, 1.5, "updates")
+		end
 		if star.name == "board" then
 			ranking(map, between * CFrame.new(0, 0, 96) * inward, star.scale, "global", "week")
 		else
@@ -693,6 +696,7 @@ function World.setRoyal(plot: Plot, on: boolean)
 end
 
 function World.clear(plot: Plot)
+	plot.model:SetAttribute("Star", nil)
 	World.setPen(plot, {})
 	for key in plot.finds:GetAttributes() do
 		plot.finds:SetAttribute(key, nil)

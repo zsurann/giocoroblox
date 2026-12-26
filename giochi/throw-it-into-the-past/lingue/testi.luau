@@ -1,5 +1,12 @@
+--!strict
 -- Le frasi scritte nel codice (non nella configurazione), una per riga.
 return [==[
+NEXT UPDATE
+WHAT'S NEW
+WELCOME GIFT
+YOUR FRIEND {1} JOINED! +{2} GOLDEN THROWS
+INVITE A FRIEND
+You both get golden throws!
 TIME BAG
 THROW\nAT ONCE
 {1} joins at bag level {2}
@@ -524,4 +531,21 @@ SEASON: 1 new prize!
 SEASON: {1} new prizes!
 🍀 {1} gave everyone x{2} LUCK! Say thanks!
 The {1} trail now, then {2} golden throws, {3}h of cash, {4} boosts and {5} at the end. Prizes you already passed come right away!
+THROW IT!
+BACK IN TIME!
+HATCH A PET!
+EARN CASH!
+LET'S GO!
+TAP AT THE VERY TOP!
+TOP = BIGGER PETS!
+THROW YOUR TREASURE!
+TRAIN TO THROW FURTHER!
+EVERY FLIP MAKES YOU STRONGER!
+NOW THROW AGAIN!
+YOU ARE STRONGER: THROW AGAIN!
+YOUR PETS EARN CASH!
+FOLLOW THE ARROWS!
+YOU'RE READY!
++{1} GOLDEN THROWS
+HOW TO PLAY
 ]==]

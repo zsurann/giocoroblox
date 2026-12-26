@@ -86,7 +86,8 @@ hit(Key.ButtonA)
 task.wait(3)
 assert(a.leaderstats.Finds.Value == 1, "A non lancia")
 
--- Un salvataggio avanzato: tutti i tasti in vista.
+-- Un salvataggio avanzato: tutti i tasti in vista, anche quando torna quello vero (chi è all'inizio non ha ancora il menu).
+a:SetAttribute("AllButtons", true)
 local save = Rules.newSave()
 save.force = Config.eras[9].force
 save.bag = Rules.bagLevel(6)

@@ -21,7 +21,7 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - 9 La Tredicesima Ora (al posto della pioggia di meteore, che c'è nel gioco di riferimento): la torre batte 13 colpi, cielo d'ambra, una lancetta gigante passa sui recinti e le creature toccate cambiano finitura.
    - 4 Paradosso: seconda rinascita, per ultima.
    - **Non approvate**: 2 creature che crescono, 8 gara di lancio.
-   - Le sei schiuse in MP4 piacciono tutte all'utente (26/12): non si toccano.
+   - Le sei schiuse in MP4 piacciono tutte all'utente (26/12): le animazioni non si toccano; uovo, palco e cristalli nuovi di Codex messi col suo sì.
    - **Rev. 24 (26/12, chiesta e approvata dall'utente)**: centro dello schermo libero (riga dell'evento e avvisi piccoli in alto, striscia dell'epoca sopra THROW con elenco di lato, faccia del visitatore accanto alla sacca); click di fortuna a probabilità (NORMAL, LUCKY, SUPER, JACKPOT; 10 NORMAL di fila e il prossimo è LUCKY); due bancarelle accanto al recinto (clessidre e scie) che si aprono passandoci; colori più accesi (`Vivid.luau`); gioco tradotto in 45 lingue (sezione Lingue di DESIGN.md).
    - Da proporre: testo della descrizione della pagina, immagini per la Home, spiegare come far entrare un amico.
    - **Piano "restare e comprare", approvato il 26/12 ("fai tutto quello che hai detto tranne la 9")**, **tutto fatto nella rev. 25** (dettagli in DESIGN.md; prodotti con `asset = 0`, il negozio scrive SOON):
@@ -29,6 +29,9 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
      B) Potenziamenti da 15 minuti (soldi x2 39 Robux, fortuna x2 59), pacchi di soldi (30 minuti, 2 ore, 8 ore del proprio guadagno: 49, 129, 399), regalo a un amico, offerta al momento giusto (una alla volta, si chiude con un tocco).
      C) Stagione mensile di 10 livelli gratis con creatura esclusiva + Premium 399; fortuna x2 per tutto il server 199, con il nome di chi la regala.
      **Bocciata**: VIP in prova gratis. Niente finti conti alla rovescia, finestre a raffica o probabilità nascoste; fortuna a pagamento con probabilità in vista e tolta dove la legge lo chiede. Prodotti veri solo quando il gioco è pubblico e con un sì a parte.
+   - **Dieci miglioramenti da professionista + tutorial + suoni, approvati il 26/12** ("fai tutto quello che mi hai detto tranne il lancio insieme agli amici"), rev. 26: misure e numeri a distanza (`Analytics`, `Tuning`), inizio semplice (`Config.unlocks`), prima schiusa Crystal, caricamento corto, inviti (`Invites`), vetrina (`Star`), tabellone del sabato (`Config.updates`, vuoto e invisibile: niente aggiornamenti del sabato finché il gioco non esce, scelta dell'utente), distintivi (creati il 26/12, gratis), azzeramento chiesto dall'utente (`Config.saves`, dati vecchi da cancellare solo dopo la pubblicazione della 26), salvataggio ogni 10 secondi (`Config.autosave`) e avvisi (id a zero finché non c'è), tutorial (`Tutorial`). Suoni fatti in casa (`lavoro/suoni`) già online dalla rev. 25: all'utente piacciono; musica del giorno sempre, quella della notte solo nella Notte al museo.
+     Mancano: immagini dei distintivi (mostrarle e aspettare il sì), descrizione della pagina (serve un permesso in più sulla chiave, o la incolla l'utente), contenuto dei sabati (proporre: prossimo 2 gennaio 2027).
+     **Bocciati**: lancio insieme agli amici, rubare creature.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
@@ -49,3 +52,6 @@ Il simulatore disegna scatole al posto delle mesh. `strumenti/foto/`: `dump.luau
 ## Se la macchina è nuova
 
 `$S` è la cartella temporanea della sessione: gli script qui dentro ne presuppongono il percorso, da adattare in `strumenti/env.sh`. Riparti con `scripts/setup.sh`, poi chiedi all'utente di rifare l'accesso a Codex dal telefono (`codex login --device-auth`). Codex lavora solo in una copia, senza rete.
+
+## Cose dell'Owner (chieste il 26/12, le fa Codex)
+Targhetta [OWNER] sulla testa e in chat, avviso d'ingresso solo in quel server, statua col suo avatar in piazza, aura e aureola uniche, pannello con tutti i poteri (soldi, reperti, eventi, volo, espulsioni...). Owner = `game.CreatorId`, lo decide il server; mai in classifica. Compiti: `codex/m_owner.txt` (modelli, copia cx2) e `codex/code_owner.txt` (codice, copia cxc). Va nella revisione dopo la 26.

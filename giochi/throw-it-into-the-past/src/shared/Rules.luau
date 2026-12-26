@@ -81,6 +81,10 @@ export type Save = {
 	receipts: { string }, -- gli ultimi acquisti già consegnati: Roblox può ripetere la stessa ricevuta
 	intents: { [string]: number }, -- per chi si sta comprando un prodotto: l'id di un altro giocatore
 	gifts: { [string]: boolean }, -- i regali dei pass già consegnati: una volta per sempre
+	taught: boolean, -- il tutorial è finito
+	step: number, -- l'ultimo dei primi passi già contato (Config.steps)
+	inviter: number, -- chi ha invitato questo giocatore; 0 nessuno, o già premiato
+	guests: { [string]: boolean }, -- gli amici arrivati con il proprio invito
 }
 export type Side = { userId: number, save: Save, offer: { string } }
 -- `open`: nella rivelazione, quando compare il reperto; `born`: quando la creatura che ne esce prende colore
@@ -171,6 +175,10 @@ function Rules.newSave(): Save
 		history = {},
 		owned = {},
 		gifts = {},
+		taught = false,
+		step = 0,
+		inviter = 0,
+		guests = {},
 		given = {},
 		boosts = {},
 		season = { id = 0, base = {}, free = 0, premium = false, paid = 0 },
@@ -695,6 +703,10 @@ local function repairVoyages(save: Save)
 	end
 end
 
+function Rules.friendId(userId: number, id: unknown): boolean
+	return type(id) == "number" and id > 0 and id < 2 ^ 53 and id % 1 == 0 and id ~= userId
+end
+
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
 function Rules.repair(save: Save)
 	local owned, gifts, powers = save.owned, save.gifts, save.powers
@@ -705,6 +717,15 @@ function Rules.repair(save: Save)
 	for _, pass in Config.passes do
 		save.owned[pass.id] = if type(owned) == "table" and owned[pass.id] == true then true else nil
 		save.gifts[pass.id] = if type(gifts) == "table" and gifts[pass.id] == true then true else nil
+	end
+	local thrown = if type(save.lifetime) == "table" then EconomyMath.sanitizeAmount(save.lifetime.throws) else 0
+	save.step = EconomyMath.sanitizeLevel(save.step, #Config.steps)
+	save.taught = save.taught == true or save.step == 0 and thrown >= Config.lessons.last -- chi giocava già non lo vede
+	save.inviter = if Rules.friendId(0, save.inviter) then save.inviter else 0
+	local guests = save.guests
+	save.guests = {}
+	for id, came in if type(guests) == "table" then guests else {} do
+		save.guests[tostring(id)] = if came == true then true else nil
 	end
 	local given, boosts, receipts, intents = save.given, save.boosts, save.receipts, save.intents
 	save.given, save.boosts, save.receipts, save.intents = {}, {}, {}, {}
@@ -1422,6 +1443,15 @@ function Rules.rollMark(luck: number, unit: number): number
 	return roll(Rules.markOutcomes(luck), unit)
 end
 
+-- Sposta un numero del sorteggio dove il segno è almeno `least`: fra quelli rimasti le proporzioni non cambiano.
+function Rules.sureUnit(luck: number, unit: number, least: number): number
+	local odds, below = EconomyMath.oddsPercent(Rules.markOutcomes(luck)), 0
+	for index = 1, least - 1 do
+		below += odds[Config.marks[index].id] / 100
+	end
+	return below + (1 - below) * (unit * 0.999 + 0.0005) -- mai proprio sul confine
+end
+
 -- "1 su quanti" escono questa taglia e questo segno insieme, senza fortuna: la rarità della cosa, uguale per tutti.
 function Rules.rarity(size: number, mark: number): number
 	local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
@@ -1483,6 +1513,124 @@ function Rules.powerText(id: string): string
 		Config.powerTexts[power.kind],
 		if power.amount < 1 then math.round(power.amount * 100) else power.amount
 	)
+end
+
+-- Un tasto è già comparso? Nei primi minuti ne arriva uno per volta (Config.unlocks).
+function Rules.open(save: Save, name: string): boolean
+	return save.rebirths + save.paradoxes > 0 or save.lifetime.throws >= Config.unlocks[name]
+end
+
+-- A che punto è il tutorial: 1 lancia, 2 allenati, 3 rilancia, 4 compra la clessidra, 5 finito; nil se non serve.
+function Rules.lesson(save: Save): number?
+	if save.taught or save.rebirths + save.paradoxes > 0 then
+		return nil
+	end
+	local done, rules = save.lifetime, Config.lessons
+	return if save.hourglass > 1 or done.throws >= rules.last
+		then 5
+		elseif done.throws == 0 then 1
+		elseif done.flips < rules.flips then 2
+		elseif done.throws == 1 then 3
+		else 4
+end
+
+-- Il premio di chi finisce il tutorial, una volta sola.
+function Rules.graduate(save: Save): boolean
+	if Rules.lesson(save) ~= 5 then
+		return false
+	end
+	save.taught = true
+	save.golden += Config.lessons.golden
+	return true
+end
+
+-- Quanti dei primi passi (Config.steps) sono fatti; i primi due li conta il server.
+function Rules.step(save: Save): number
+	local done = save.lifetime
+	local passed = {
+		done.throws >= 1,
+		done.flips >= Config.lessons.flips,
+		done.throws >= 2,
+		save.hourglass > 1,
+		done.throws >= 5,
+		done.discoveries >= 5,
+		done.discoveries >= 10,
+	}
+	if save.rebirths + save.paradoxes > 0 then
+		return #Config.steps
+	end
+	for index = #passed, 1, -1 do -- chi salta un passo lo ha comunque superato
+		if passed[index] then
+			return index + 2
+		end
+	end
+	return 2
+end
+
+-- Un amico arrivato con l'invito di questo giocatore: una volta per amico, fino a Config.invite.most.
+function Rules.welcomeGuest(save: Save, guest: unknown): boolean
+	if not Rules.friendId(0, guest) then
+		return false
+	end
+	local id, count = tostring(guest), 0
+	for _ in save.guests do
+		count += 1
+	end
+	if save.guests[id] or count >= Config.invite.most then
+		return false
+	end
+	save.guests[id] = true
+	save.golden += Config.invite.golden
+	return true
+end
+
+-- La creatura più rara che si ha: a parità, quella che rende di più. `skip`: quelle ancora in volo.
+function Rules.star(save: Save, skip: { [string]: any }): string?
+	local best: string?, top, worth = nil, 0, 0
+	for key, find in save.finds do
+		if not skip[key] then
+			local rarity, value = Rules.rarity(find.size, find.mark), Rules.worth(save, key)
+			if rarity > top or rarity == top and (value > worth or value == worth and key < (best or "")) then
+				best, top, worth = key, rarity, value
+			end
+		end
+	end
+	return best
+end
+
+-- Il prossimo aggiornamento e fra quanti secondi arriva; senza uno in programma l'ultimo arrivato, e nil.
+function Rules.update(now: number): (typeof(Config.updates[1])?, number?)
+	local last
+	for _, update in Config.updates do -- in ordine di data
+		if update.at > now then
+			return update, update.at - now
+		end
+		last = update
+	end
+	return last, nil
+end
+
+-- I numeri regolabili a distanza: { ["training.flip"] = 1.5 } cambia Config.training.flip. Valgono solo numeri che esistono già,
+-- da un decimo a dieci volte quello di partenza; ciò che non c'è più nell'elenco torna com'era.
+-- shortcut: i numeri copiati all'avvio in una variabile di modulo non cambiano, se servono si leggono da Config quando si usano.
+local tuned: { [string]: { home: any, name: any, value: number } } = {}
+function Rules.tune(values: { [string]: any })
+	for _, old in tuned do
+		old.home[old.name] = old.value
+	end
+	table.clear(tuned)
+	for path, value in values do
+		local home: any, name: any = nil, nil
+		local at: any = Config
+		for word in string.gmatch(path, "[^%.]+") do
+			home, name = at, tonumber(word) or word
+			at = if type(at) == "table" then at[name] else nil
+		end
+		if type(at) == "number" and type(value) == "number" and at > 0 and value >= at / 10 and value <= at * 10 then
+			tuned[path] = { home = home, name = name, value = at }
+			home[name] = value
+		end
+	end
 end
 
 function Rules.discoveries(save: Save): number
@@ -2071,6 +2219,9 @@ function Rules.release(save: Save, era: number, luck: number, copies: number, ro
 	Rules.fill(save, roll)
 	for index, object in { save.next, table.unpack(save.more) } do
 		local units = { roll(), roll() }
+		if index == 1 and save.lifetime.throws == 0 and save.rebirths + save.paradoxes == 0 then
+			units[2] = Rules.sureUnit(luck, units[2], Config.firstMark)
+		end
 		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
 		local key, rarity = Rules.key(object, Config.eras[era].id), Rules.rarity(size, mark)
 		save.mastery[object] = (save.mastery[object] or 0) + 1

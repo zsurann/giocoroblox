@@ -49,6 +49,7 @@ Hud.onBack = nil :: (() -> ())?
 Hud.onTrain = nil :: (() -> ())? -- alla Clessidra
 Hud.onMoment = nil :: ((name: string, text: string, era: string?) -> ())? -- una scena da film: "rebirth", "future" o "power"
 Hud.aiming = false
+Hud.coached = false -- c'è il tutorial: la guida normale tace
 Hud.golden = false -- il prossimo lancio è d'oro
 Hud.forward = false -- si lancia dal Portale del Futuro
 Hud.brake = nil :: number? -- l'epoca da non superare
@@ -702,9 +703,40 @@ local function bagGrown(old: Rules.Save, new: Rules.Save)
 	end
 end
 
+-- I tasti compaiono uno alla volta (Config.unlocks), e chi arriva si fa notare. "AllButtons": la versione di confronto, tutti subito.
+function Hud.shows(current: Rules.Save, name: string): boolean
+	return player:GetAttribute("AllButtons") == true or Rules.open(current, name)
+end
+local drawOpen: (Rules.Save) -> ()
+do
+	local met: { [string]: boolean }?
+	drawOpen = function(current)
+		local spots: { [string]: GuiObject } = {
+			event = eventPill,
+			bag = belt,
+			book = book.button,
+			shop = shop.button,
+			menu = menu.button,
+		}
+		local before, open: { [string]: boolean } = met, {}
+		for name, spot in spots do
+			open[name] = Hud.shows(current, name)
+			spot.Visible = open[name]
+			if before and open[name] and not before[name] then
+				Sound.play("era", 1, 0.8)
+				task.delay(0.7, function() -- dopo che i gruppi sono rientrati dai bordi
+					Ui.pop(if name == "bag" then bagButton else spot, 0.3, 0.6)
+					Ui.sparks(if name == "bag" then bagButton else spot, GOLD)
+				end)
+			end
+		end
+		met = open
+	end
+end
+
 local function drawGolden(current: Rules.Save)
 	Hud.golden = Hud.golden and current.golden >= 1
-	golden.button.Visible = current.golden >= 1 and Rules.discoveries(current) >= 1
+	golden.button.Visible = current.golden >= 1 and Hud.shows(current, "golden")
 	golden.button.BackgroundColor3 = if Hud.golden then Ui.PINK else PURPLE
 	golden.caption.Text = if Hud.golden then "ON!" else "GOLDEN"
 	setGoldenCount(tostring(current.golden))
@@ -827,7 +859,8 @@ end
 
 -- Officina e piani arrivano quando servono: nei primi minuti sarebbero solo confusione.
 local function drawBadges(current: Rules.Save)
-	penButton.button.Visible = Rules.discoveries(current) >= 1
+	drawOpen(current)
+	penButton.button.Visible = Rules.discoveries(current) >= 1 and Hud.shows(current, "pen")
 	local row = 0
 	for _, item in { book, penButton, shop, menu } do -- finché non ci sono creature il loro tasto non lascia un buco
 		if item.button.Visible then
@@ -873,7 +906,7 @@ local function drawWay(current: Rules.Save)
 		Hud.brake = nil
 	end
 	drawGoal(power, Hud.forward, Hud.brake)
-	goalSpot.Visible = Rules.discoveries(current) >= 1
+	goalSpot.Visible = Rules.discoveries(current) >= 1 and Hud.shows(current, "goal")
 	brakeButton.Visible = farthest > Rules.before(Hud.forward) + 1
 	brakeMark.Visible = brakeButton.Visible
 	brakeMark.Text = if Hud.brake then "🛑" else "▲"
@@ -957,7 +990,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	Offers.update(newSave)
 	SeasonPanel.update(newSave)
 	Tree.update(newSave)
-	auto.button.Visible = Rules.discoveries(newSave) >= 1
+	auto.button.Visible = Rules.discoveries(newSave) >= 1 and Hud.shows(newSave, "auto")
 	local company = math.round(friends * Config.friendBonus * 100)
 	change(
 		incomeLabel,
@@ -1569,9 +1602,11 @@ local function slowDraw(current: Rules.Save, cash: number)
 	if target and target:IsDescendantOf(drawer) and not drawer.Visible then
 		target = menu.button -- il tasto giusto è nel cassetto: prima si apre
 	end
-	hintTarget = if target and target.Visible then target else nil
+	hintTarget = if target and target.Visible and not Hud.coached and Ui.seen(target) then target else nil
 	-- un messaggio alla volta, e solo per un po': dopo basta la freccia
-	hintLabel.Visible = not toastPill.Visible and (now < hintTill or Rules.discoveries(current) == 0)
+	hintLabel.Visible = not Hud.coached
+		and not toastPill.Visible
+		and (now < hintTill or Rules.discoveries(current) == 0)
 	if visit and visit.state == "walk" then
 		local left = math.max(visit.till - now, 0)
 		guestClock.Text = string.format("%d:%02d", left // 60, left % 60)

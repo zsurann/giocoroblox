@@ -1,3 +1,4 @@
+--!strict
 -- Tutte le frasi che si leggono nel gioco, una per riga: `lune run lingue/frasi`. {1}, {2}... sono i pezzi che cambiano
 -- (numeri, nomi): Roblox li riconosce da solo, e se il pezzo è a sua volta in elenco lo traduce.
 -- Chi scrive una frase nuova nel gioco la aggiunge qui, poi lancia `python3 lingue/traduci.py`.
@@ -20,6 +21,9 @@ local function both(words: string) -- si legge anche tutta maiuscola
 end
 
 -- I nomi e le spiegazioni della configurazione.
+for _, update in Config.updates do
+	add(update.name)
+end
 for _, era in Config.eras do
 	both(era.name)
 	add(`{era.name} \{1\}`, `{string.upper(era.name)} \{1\}`)
