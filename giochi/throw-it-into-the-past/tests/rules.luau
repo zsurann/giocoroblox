@@ -899,7 +899,7 @@ do
 	print("tredicesima ora ok")
 end
 
--- Il Guardiano del Tempo: ogni due ore, annunciato cinque minuti prima, mai insieme a eventi o notte, premio una volta.
+-- Il Guardiano del Tempo: ogni due ore, annunciato cinque minuti prima, mai insieme a eventi, premio una volta.
 do
 	local config = Config.guardian
 	local at = 7200 * 1000 + config.from
@@ -909,10 +909,8 @@ do
 	assert(Rules.guardianAt(at - 301) == nil)
 	for time = at - config.warn, at + config.stay - 1 do
 		assert(not select(2, Rules.eventAt(time)), "il Guardiano si scontra con un evento")
-		assert(Rules.night(time) == 0, "il Guardiano arriva di notte")
 		assert(Rules.happening(time) == Config.guardianEvent)
 	end
-	assert(Rules.night(at + 900 + 100) == 1, "la notte non torna più")
 	assert(Rules.guardianShare(config.perPlayer, 1, 6) == 1 and Rules.guardianShare(config.perPlayer, 2, 2) == 0.5)
 	local save = Rules.newSave()
 	save.finds.lotus_grandpa = { size = 1, mark = 1, copies = 1 }
@@ -934,16 +932,6 @@ local pay = Rules.crackReward(mender, 0)
 assert(pay == math.floor(Rules.income(mender, 0) * Config.crack.seconds) and mender.cash == pay)
 assert(mender.golden == Config.crack.golden and mender.lifetime.cracks == 1)
 print("crepa ok")
-
--- La notte: una per periodo, mai durante un evento, e cala prima di finire.
-local dusk, falling = Rules.night(900 + Config.night.from + 1)
-assert(dusk > 0 and dusk < 1 and falling and Rules.night(900 + Config.night.from) == 0)
-assert(Rules.night(900 + Config.night.from + Config.night.seconds / 2) == 1)
-assert(not select(2, Rules.night(Config.night.from + Config.night.seconds - 1)))
-for second = 0, Config.eventTiming.every - 1 do
-	assert(Rules.night(second) == 0 or not select(2, Rules.eventAt(second)), "notte durante un evento")
-end
-print("notte ok")
 
 -- Gli stili: ogni traguardo richiesto esiste, quelli chiusi non si indossano, un salvataggio rovinato torna ai primi.
 local plain = Rules.newSave()
@@ -1287,3 +1275,169 @@ do
 	assert(#save.voyages == 1 and save.voyages[1].era == #Config.eras and save.voyages[1].at == 0)
 end
 print("spedizioni ok")
+
+-- Le versioni: una casella per finitura, la pagina completa paga una volta, e restano dopo la rinascita e la riparazione.
+do
+	assert(#Config.pages == #Config.marks and #Config.objects * #Config.eras * #Config.marks == 1440)
+	local save = Rules.newSave()
+	local before = Rules.multiplier(save, 0)
+	for index, object in Config.objects do
+		local key = Rules.key(object.id, "ice")
+		Rules.record(save, key, 1, 3, 1)
+		Rules.record(save, key, 1, 3, 1) -- la stessa versione non conta due volte
+		assert(
+			save.lifetime.versions == index and Rules.hasVersion(save, key, 3) and not Rules.hasVersion(save, key, 2)
+		)
+	end
+	assert(save.lifetime.pages == 1 and save.pageCash == Config.pages[3].cash and save.golden == Config.pages[3].golden)
+	assert(Rules.multiplier(save, 0) > before)
+	Rules.repair(save)
+	assert(
+		save.lifetime.versions == #Config.objects and save.lifetime.pages == 1 and save.golden == Config.pages[3].golden,
+		"riparare ripaga"
+	)
+	save.versions = nil :: any -- un salvataggio di prima: la finitura di adesso, e per ciò che non c'è più la più semplice
+	save.finds["lotus_ice"] = nil
+	save.golden = 0
+	Rules.repair(save)
+	assert(
+		save.lifetime.versions == #Config.objects
+			and Rules.hasVersion(save, "lotus_ice", 1)
+			and not Rules.hasVersion(save, "lotus_ice", 3)
+	)
+	save.finds["crown_ice"].copies = 1e6
+	assert(Rules.fuse(save, "crown_ice") and Rules.hasVersion(save, "crown_ice", 4), "la Fucina non segna la versione")
+	save.versions = { lotus_ice = 1e9, nope = 3, crown_ice = 0 / 0 } :: any
+	Rules.repair(save)
+	assert(save.versions.lotus_ice == 63 and save.versions.nope == nil)
+end
+
+-- La settimana: comincia di lunedì, le sfide contano solo ciò che si fa da allora, la gara si premia una volta.
+do
+	local monday = os.time({ year = 2026, month = 12, day = 28, hour = 12 }) // 86400 * 86400
+	assert(
+		Rules.week(monday) == Rules.week(monday - 1) + 1 and Rules.week(monday + 7 * 86400 - 1) == Rules.week(monday)
+	)
+	assert(Rules.weekLeft(monday) == 7 * 86400 and Rules.weekLeft(monday - 1) == 1)
+	for week = 0, 30 do
+		local list, known = Rules.challenges(week), {}
+		for _, challenge in list do
+			assert(not known[challenge.id] and Rules.newSave().lifetime[challenge.id] == 0, challenge.id)
+			known[challenge.id] = true
+		end
+		assert(#list == Config.week.count)
+	end
+	local save = Rules.newSave()
+	for stat in save.lifetime do
+		save.lifetime[stat] = 5000
+	end
+	assert(Rules.startWeek(save, monday) and not Rules.startWeek(save, monday + 60) and not save.contest)
+	assert(
+		#Rules.payWeek(save) == 0 and Rules.weekCount(save, "perfect") == 0,
+		"conta anche ciò che si era fatto prima"
+	)
+	for stat in save.lifetime do
+		save.lifetime[stat] += 400
+	end
+	assert(#Rules.payWeek(save) == 3 and #Rules.payWeek(save) == 0 and save.golden == 3 * Config.week.golden)
+	assert(Rules.startWeek(save, monday + 7 * 86400) and save.contest and save.contest.score == 400)
+	Rules.repair(save)
+	assert(save.contest and save.contest.week == Rules.week(monday) and save.week.base.throws == 5400)
+	local golden = save.golden
+	assert(
+		Rules.payContest(save, 2) == 30
+			and save.golden == golden + 30
+			and not save.contest
+			and save.lifetime.podiums == 5401
+	)
+	save.contest = { week = 1, score = 1 }
+	assert(Rules.payContest(save, nil) == 0 and not save.contest and save.lifetime.podiums == 5401)
+	save.week, save.contest = 5, "x" :: any
+	Rules.repair(save)
+	assert(save.week.week == 0 and not save.contest)
+end
+print("versioni e settimana ok")
+
+do -- potenziamenti, pacchi e regali
+	local save = Rules.newSave()
+	Rules.record(save, Rules.key(Config.objects[1].id, "ice"), 1, 1, 1)
+	local income = Rules.income(save, 0)
+	assert(Rules.deliver(save, Config.productById.boost_cash, "a"), "il potenziamento non arriva")
+	assert(not Rules.deliver(save, Config.productById.boost_cash, "a"), "la stessa ricevuta vale due volte")
+	assert(math.abs(Rules.income(save, 0) - income * 2) < 1e-6, "i soldi non raddoppiano")
+	assert(
+		Rules.packCash(save, 3600) == math.max(Config.boost.least, math.floor(income * 3600)),
+		"il pacco conta il potenziamento"
+	)
+	local settled = 0
+	assert(not Rules.tickBoosts(save, 899, function()
+		settled += 1
+	end))
+	assert(Rules.tickBoosts(save, 2, function()
+		settled += 1
+	end) and settled == 1 and Rules.boost(save, "cash") == 1, "il potenziamento non finisce")
+	Rules.deliver(save, Config.productById.boost_luck, "b")
+	assert(Rules.boost(save, "luck") == 2, "la fortuna non raddoppia")
+	Rules.deliver(save, Config.productById.gift_starter, "c")
+	assert(Rules.owns(save, "starter") and save.gifts.starter, "il pass regalato non vale")
+	Rules.setPass(save, "starter", false, false)
+	assert(Rules.owns(save, "starter"), "il regalo si perde se il pass non è comprato")
+	save.receipts, save.boosts = { 5, "x" } :: any, { cash = 0 / 0, altro = 9 } :: any
+	Rules.repair(save)
+	assert(#save.receipts == 1 and save.boosts.cash == 0 and save.boosts.altro == nil, "acquisti rotti non riparati")
+end
+print("potenziamenti ok")
+
+do -- la stagione
+	local jan = os.time({ year = 2027, month = 1, day = 15, hour = 12 })
+	local save = Rules.newSave()
+	save.lifetime.throws = 5000
+	Rules.startSeason(save, jan)
+	assert(Rules.seasonPoints(save) == 0 and select("#", Rules.paySeason(save)) == 2, "i lanci di prima contano")
+	local _, month, left = Rules.month(jan)
+	assert(month.id == "jan" and left == 16 * 86400 + 12 * 3600, `gennaio finisce tra {left}`)
+	local _, december, year = Rules.month(os.time({ year = 2026, month = 12, day = 31, hour = 23 }))
+	assert(december.id == "dec" and year == 3600, "dicembre non finisce a Capodanno")
+	save.lifetime.throws += 200
+	local free, paid = Rules.paySeason(save)
+	assert(free == 2 and paid == 0 and save.golden == 3, "le prime due tappe non pagano")
+	assert(select(1, Rules.paySeason(save)) == 0, "le tappe pagano due volte")
+	Rules.deliver(save, Config.productById.season, "s")
+	free, paid = Rules.paySeason(save)
+	assert(free == 0 and paid == 2 and save.golden == 13, "la Premium non dà le tappe già passate")
+	assert(save.style.trail == "jan", "la scia della stagione non si indossa")
+	save.lifetime.throws += 1e4
+	Rules.startSeason(save, jan + 30 * 86400) -- a febbraio, senza aver visto gli ultimi premi
+	assert(save.souvenirs.pal_jan and save.souvenirs.pal_janroyal, "gli ultimi premi si perdono a fine mese")
+	assert(save.season.free == 0 and not save.season.premium and Rules.seasonPoints(save) == 0, "febbraio non riparte")
+	assert(
+		save.pal == "janroyal" and Rules.palBonus(save, "cash") == Config.season.bonus.premium.base,
+		"la creatura non rende"
+	)
+	Rules.repair(save)
+	assert(
+		save.pal == "janroyal" and save.style.trail == "jan" and save.season.id > 0,
+		"la riparazione toglie i ricordi"
+	)
+	save.souvenirs, save.season = { pal_jan = 5 } :: any, 7 :: any
+	Rules.repair(save)
+	assert(next(save.souvenirs) == nil and save.pal == "" and save.season.id == 0, "stagione rotta non riparata")
+	assert(
+		Rules.serverLuck(10, 9) == 2 and Rules.serverLuck(10, 10) == 1 and Rules.serverLuck(nil, 1) == 1,
+		"fortuna per tutti"
+	)
+end
+for id, paid in
+	{
+		season = true,
+		server_luck = true,
+		boost_luck = true,
+		gift_hand4 = true,
+		boost_cash = false,
+		cash_30 = false,
+		gift_vip = false,
+	}
+do
+	assert(Rules.paidLuck(Config.productById[id]) == paid, `{id}: fortuna a pagamento?`)
+end
+print("stagione ok")

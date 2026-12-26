@@ -790,8 +790,7 @@ watch(map, function(thing)
 	end
 end)
 
--- Di notte i reperti vicini saltano giù e fanno il giro del proprio piedistallo, tutti allo stesso passo: così non si scontrano mai.
-Effects.walking = false
+-- I reperti vicini sono sempre svegli: saltano giù e fanno il giro del proprio piedistallo, tutti allo stesso passo: così non si scontrano mai.
 local function stroll(hopper: Hopper, now: number)
 	local side = now / LAP * 4 % 4
 	local along = (side % 1 * 2 - 1) * STROLL
@@ -812,7 +811,7 @@ local function stroll(hopper: Hopper, now: number)
 end
 
 local function hop(now: number, delta: number)
-	local reach = if not Effects.walking then 0 elseif Alive.light then 32 elseif TOUCH then 46 else 80
+	local reach = if Alive.light then 32 elseif TOUCH then 46 else 80
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	for _, hopper in hoppers do

@@ -22,7 +22,7 @@
 --   Code(riuscito, messaggio): la risposta a un codice
 --   Workshop(azione, chiave, taglia, segno): fatto; il reperto com'è adesso
 --   Voyage(azione, Rules.Voyage, Rules.Chest?): "go" partita, "open" il forziere aperto e cosa c'era
---   Board({ Rules.Rank }): i primi della classifica globale, all'ingresso e appena cambia
+--   Board(kind, { Rules.Rank }): i primi della classifica "global" o "week", all'ingresso e appena cambia
 --   Notice(testo): un avviso da mostrare
 --   History({ Rules.PastTrade }): gli ultimi scambi, all'ingresso e dopo ogni scambio
 --   TradeAsk(userId): qualcuno vuole scambiare
@@ -110,6 +110,7 @@ return {
 	Board = remote("Board"),
 	Pen = remote("Pen"),
 	Workshop = remote("Workshop"),
+	Buy = remote("Buy"),
 	Voyage = remote("Voyage"),
 	State = remote("State"),
 	Threw = remote("Threw"),

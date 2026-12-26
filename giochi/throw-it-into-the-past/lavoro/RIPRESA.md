@@ -6,7 +6,7 @@ Online: vedi `git log` (ultima revisione nel messaggio di `publish.sh`).
 
 ## Fatto
 
-Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E4 Il Futuro (Neon City, Robot Age, Mars Colony, End of Time, col secondo Portale; rev. 15), G3 Compagni, G5 Crepa nel tempo, G6 Stili, G7 Albero del Tempo, W2 Epoche a piedi, W3 Treno, W4 Notte al museo, W5 Giganti, controller e console. Rev. 16: arredo della piazza di Codex (`art/plaza.mjs`). Rev. 17: architettura del museo di Codex (`art/hall.mjs`). Rev. 18: Portale del Passato di Codex (`art/gate.mjs`), luci abbassate ovunque (`Glow.luau`, sezione Luci di DESIGN.md), schermata di caricamento (`src/first`). Rev. 20: animazioni rifatte allo standard del video dell'utente (sezione Regia di DESIGN.md: qualità di quel video per ogni cosa animata, senza copiarne la scena). Rev. 21: ciclo nuovo, prima metà (Clessidra e Forza, scie che contano, lancio al buio con FROZEN SECOND, tappe, ritorno, freno).
+Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E4 Il Futuro (Neon City, Robot Age, Mars Colony, End of Time, col secondo Portale; rev. 15), G3 Compagni, G5 Crepa nel tempo, G6 Stili, G7 Albero del Tempo, W2 Epoche a piedi, W3 Treno, W4 Reperti sempre svegli (la notte è stata tolta il 26/12, su richiesta: sempre giorno e una sola musica), W5 Giganti, controller e console. Rev. 16: arredo della piazza di Codex (`art/plaza.mjs`). Rev. 17: architettura del museo di Codex (`art/hall.mjs`). Rev. 18: Portale del Passato di Codex (`art/gate.mjs`), luci abbassate ovunque (`Glow.luau`, sezione Luci di DESIGN.md), schermata di caricamento (`src/first`). Rev. 20: animazioni rifatte allo standard del video dell'utente (sezione Regia di DESIGN.md: qualità di quel video per ogni cosa animata, senza copiarne la scena). Rev. 21: ciclo nuovo, prima metà (Clessidra e Forza, scie che contano, lancio al buio con FROZEN SECOND, tappe, ritorno, freno).
 
 ## Da fare
 
@@ -20,11 +20,11 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - 7 Guardiano del Tempo: ogni 2 ore, alla stessa ora in tutti i server, avviso in alto al centro 5 minuti prima; tutto il server lo respinge, premio per tutti.
    - 9 La Tredicesima Ora (al posto della pioggia di meteore, che c'è nel gioco di riferimento): la torre batte 13 colpi, cielo d'ambra, una lancetta gigante passa sui recinti e le creature toccate cambiano finitura.
    - 4 Paradosso: seconda rinascita, per ultima.
-   - **Non approvate**: 2 creature che crescono, 8 gara di lancio, 11 fortuna x2 per il server.
+   - **Non approvate**: 2 creature che crescono, 8 gara di lancio.
    - Le sei schiuse in MP4 piacciono tutte all'utente (26/12): non si toccano.
    - **Rev. 24 (26/12, chiesta e approvata dall'utente)**: centro dello schermo libero (riga dell'evento e avvisi piccoli in alto, striscia dell'epoca sopra THROW con elenco di lato, faccia del visitatore accanto alla sacca); click di fortuna a probabilità (NORMAL, LUCKY, SUPER, JACKPOT; 10 NORMAL di fila e il prossimo è LUCKY); due bancarelle accanto al recinto (clessidre e scie) che si aprono passandoci; colori più accesi (`Vivid.luau`); gioco tradotto in 45 lingue (sezione Lingue di DESIGN.md).
    - Da proporre: testo della descrizione della pagina, immagini per la Home, spiegare come far entrare un amico.
-   - **Piano "restare e comprare", approvato il 26/12 ("fai tutto quello che hai detto tranne la 9")**, dopo la rev. 24 e in quest'ordine:
+   - **Piano "restare e comprare", approvato il 26/12 ("fai tutto quello che hai detto tranne la 9")**, **tutto fatto nella rev. 25** (dettagli in DESIGN.md; prodotti con `asset = 0`, il negozio scrive SOON):
      A) Libro delle versioni (ogni reperto nelle 6 finiture: 1.440 caselle, premi per pagina) + sfide e classifica della settimana (ripartono il lunedì).
      B) Potenziamenti da 15 minuti (soldi x2 39 Robux, fortuna x2 59), pacchi di soldi (30 minuti, 2 ore, 8 ore del proprio guadagno: 49, 129, 399), regalo a un amico, offerta al momento giusto (una alla volta, si chiude con un tocco).
      C) Stagione mensile di 10 livelli gratis con creatura esclusiva + Premium 399; fortuna x2 per tutto il server 199, con il nome di chi la regala.

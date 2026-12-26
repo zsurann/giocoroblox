@@ -60,6 +60,11 @@
 - Tutti pass, una volta sola e per sempre (`Config.passes`). **`asset` è 0 finché il gioco non è pubblico: il negozio scrive SOON e non si può comprare niente.** I prodotti veri si creano dopo il sì dell'utente.
 - **VIP 299**: soldi x1,5 (anche da fuori), +3 posti nel recinto, clessidra più svelta (+25% sabbia a giro), 30 minuti di guadagno in regalo ogni giorno, corona, nome d'oro, scia e sacca reali, pedana d'oro. Mai fortuna.
 - **x2 CASH 149**: soldi doppi per sempre. **STARTER PACK 79**: 20 minuti di guadagno (almeno 5.000), scia SPARK, un posto nel recinto.
+- Quattro schede: FOREVER (pass), BOOSTS, CASH, SEASON. **Potenziamenti** da 15 minuti di gioco: soldi x2 (39) e fortuna x2 (59); a gioco spento si fermano, comprarne altri allunga. La fortuna si vende solo dove è permesso, con ODDS prima dell'acquisto. **Pacchi di soldi** (49, 129, 399): 30 minuti, 2 ore, 8 ore del proprio guadagno, senza contare i potenziamenti accesi.
+- **Fortuna x2 per tutto il server** (199): 15 minuti, si somma a quella già accesa, dice a tutti chi l'ha offerta (`ServerLuck` e `ServerLuckBy` su workspace). Si vende solo dove è permesso, con ODDS.
+- **Regali**: il tasto FOR ME passa agli altri giocatori del server e tutto ciò che si tocca va a loro, pass compresi (prodotti `gift_<pass>`). Il server controlla che non l'abbiano già e che il prezzo regionale di chi paga non sia più basso (`GetUsersPriceLevelsAsync`). Il regalo arriva anche a chi è uscito.
+- **Consegna** (`src/server/Shop.luau`): la ricevuta si conferma solo quando è nel salvataggio di chi ha pagato; il numero della ricevuta impedisce doppie consegne, anche del regalo.
+- **Offerta al momento giusto** (`src/client/Offers.luau`): il posto in più quando il recinto è pieno, il pacco più piccolo che basta quando mancano soldi. Una alla volta, almeno 10 minuti tra due, 3 al massimo per partita, mai la stessa due volte; via con un tocco o da sola dopo 15 secondi. Finché i prodotti non esistono non compare.
 - I lanci in più a pagamento sono oggetti casuali comprati: si vendono solo dove la legge lo permette (`CanBuyThrows`), con il tasto ODDS prima dell'acquisto.
 
 ## Ogni giorno (UTC)
@@ -67,6 +72,20 @@
 - 3 lanci d'oro al primo ingresso. Si accendono con GOLDEN (tasto G) prima di lanciare; solo guadagnati giocando, mai venduti.
 - 3 missioni uguali per tutti, a rotazione su 5; ognuna dà 2 lanci d'oro, da sola. La più vicina alla fine è sempre in vista.
 - Niente "serie di giorni" da perdere: chi salta un giorno non viene punito.
+
+## Ogni settimana (da lunedì, UTC)
+
+- 3 sfide uguali per tutti, a rotazione su 8 (`Config.week`): 8 lanci d'oro ciascuna, da sole. Contano solo ciò che si fa in quella settimana.
+- Gara dei PERFECT: classifica della settimana sull'altra faccia dei tabelloni in piazza e in QUESTS → Weekly. Premi in lanci d'oro: 50 al primo, 30 fino al 3°, 20 fino al 10°, 8 fino al 100°. Chi torna dopo li trova ad aspettarlo; traguardo WEEK HERO.
+- Il premio si paga 180 secondi dopo il cambio di settimana, a classifica ferma, una volta sola (`contest` nel salvataggio). OrderedDataStore `Week_<numero>`: anche questa chiave va indicata per la cancellazione dei dati.
+
+## Stagione del mese (UTC)
+
+- Un tema per ogni mese dell'anno (`Config.season.months`). 10 tappe da 50 a 5.500 punti; i punti si fanno giocando come sempre (lancio 1, PERFECT 2, visitatore 10, spedizione 25, Guardiano 40). Chi gioca un'oretta al giorno arriva in fondo in circa tre settimane.
+- Fila per tutti: lanci d'oro, soldi (in minuti del proprio guadagno), un potenziamento e, alla decima, **la creatura del mese** come compagno. Si trova solo in quel mese e torna dopo un anno.
+- **Season Premium 399**, ogni mese: altri 10 premi, comprese le tappe già passate: la scia del mese subito, la versione reale della creatura alla fine. Contiene lanci d'oro, quindi vale come fortuna a pagamento: tasto ODDS accanto al prezzo e niente vendita dove è vietata. Mostra sempre quanto manca davvero alla fine.
+- I premi arrivano da soli, e chi non è entrato a fine mese trova quelli raggiunti la volta dopo (`Rules.startSeason`). Creature e scie restano per sempre in `souvenirs`.
+- Le creature usano il corpo di un compagno e una materia che gli altri compagni non hanno; quando Codex riparte si possono fare modelli apposta.
 
 ## Rinascita
 
@@ -101,6 +120,13 @@
 
 - Completare un'epoca (16 reperti su 16) accende il suo potere per sempre, anche dopo la rinascita (`Config.powers`): soldi, sabbia, fortuna, posti nel recinto, ore di riposo, regali dei visitatori, un lancio d'oro al giorno. Si legge in fondo alla pagina dell'epoca, prima ancora di averlo.
 - La scena: i reperti dell'epoca escono da terra uno a uno, girano come le ore di un orologio e si fondono nel potere (`Moments.power`).
+
+## Libro delle versioni
+
+- Ogni reperto si colleziona in tutti e 6 i marchi: 16 oggetti x 15 epoche x 6 = **1.440 caselle**, dal tasto VERSIONS del Libro. La casella presa una volta resta per sempre, anche dopo rinascite, paradossi e scambi.
+- Una "pagina" è una riga: tutti i 16 oggetti di un'epoca in un marchio. Completa dà lanci d'oro (2, 4, 6, 10, 20, 40) e soldi per sempre (+1, 2, 3, 5, 8, 12%): `Config.pages`.
+- Nel salvataggio `versions` è una maschera di bit per reperto; `pageCash` è la somma già fatta, perché il guadagno si calcola spesso. I salvataggi vecchi partono dal marchio che hanno.
+- Traguardi: TIME COLLECTOR (100, 500, 1.440 versioni) e PAGE KEEPER (1, 10, 60 pagine).
 
 ## Museo che si evolve
 
@@ -156,9 +182,9 @@ Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il c
 
 22 stili solo estetici in SETTINGS > STYLES: 8 portali, 8 scie, 6 feste. Il primo di ogni tipo è di tutti, gli altri si aprono da soli appena raggiunto un traguardo già in gioco (`need` in `Config.styles`): niente Robux e niente caso. Il portale cambia colore solo per chi lo sceglie; la scia la vedono tutti (attributo `Trail` del giocatore); la festa scoppia sulle proprie rivelazioni, sugli atterraggi e sugli acquisti. Il server controlla ogni scelta (`Rules.wear`).
 
-## Notte al museo (W4)
+## Reperti sempre svegli (W4)
 
-In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti, uguale per tutti (`Rules.night`). Il sole tramonta in 12 secondi, escono le lucciole e nelle sale sotto terra i reperti vicini saltano giù dai piedistalli e fanno il giro del posto a saltelli. Vanno tutti allo stesso passo, quindi non si scontrano; all'alba tornano su. Raggio: 80 stud su PC e console, 46 col tocco, 32 con la grafica leggera. Durante i viaggi resta giorno. Solo bellezza: guadagni e premi non cambiano. Sta in `src/client/Night.luau` e `Effects.walking`.
+Nel gioco è sempre giorno e i reperti sono sempre svegli (scelta dell'utente, 26/12/2026). Nelle sale sotto terra i reperti vicini saltano giù dai piedistalli e fanno il giro del posto a saltelli, tutti allo stesso passo, quindi non si scontrano; quelli lontani stanno al loro posto. Raggio: 80 stud su PC e console, 46 col tocco, 32 con la grafica leggera. Solo bellezza: guadagni e premi non cambiano. Sta in `src/client/Effects.luau`.
 
 ## Epoche a piedi (W2)
 
@@ -246,7 +272,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - AUTO: mira e lancia da solo in un istante a caso, quindi senza cercare il PERFECT. Il server lo tratta come ogni altro lancio.
 - COLOSSAL o 1 su 1.000: raggi arcobaleno, coriandoli a raffica, colonna di luce sul reperto.
 - I reperti saltellano e mostrano quanto rendono. I tasti si gonfiano, si schiacciano e suonano; comprare, rinascere e non avere soldi hanno ognuno la sua risposta.
-- Suoni: solo audio ufficiale Roblox (`src/client/Sound.luau`).
+- Suoni: composti per il gioco, tutti in do maggiore così stanno bene insieme (id in `src/client/Sound.luau`). La musica è una sola per tutto il gioco.
 - Chi attiva "riduci movimento" in Roblox non ha scosse né cambi di campo visivo.
 - Colori accesi ovunque: `Vivid.luau` satura ogni pezzo costruito, il mondo ha saturazione +0,4 e nessuna scena spegne i colori. Acceso non vuol dire abbagliante: niente neon in più e niente lampi bianchi.
 
@@ -269,7 +295,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 
 - Il pubblico gioca dal telefono: quello che conta (reperto, scritte, oggetto in volo) si deve vedere sempre. Sole, esposizione e bagliore stanno in `default.project.json`: un bianco pieno al sole non deve mai arrivare a coprire i pezzi vicini.
 - Ogni pezzo Neon passa da `src/shared/Glow.luau`, che smorza i colori chiari. I lampi a tutto schermo (`Overlay.flash`) non coprono mai più del 38% della scena.
-- Pavimenti in marmo in penombra, non bianchi. Di notte l'esposizione sale, così si vede dove si va.
+- Pavimenti in marmo in penombra, non bianchi.
 
 ### Regia
 
@@ -332,8 +358,9 @@ Privato, creato il 24/12/2026: universo `10793933079`, place `130249087637231`. 
 ## Questionario sui contenuti (prima di rendere pubblico il gioco)
 
 Lo compila il proprietario in Creator Hub → Publish settings → Content ratings, a gioco finito (deciso il 25/12/2026). Le console lo richiedono.
-Risposte per la versione attuale, da rivedere con ciò che si aggiunge (acquisti in Robux, server privati, Notte al museo):
+Risposte per la versione attuale, da rivedere con ciò che si aggiunge (acquisti in Robux, server privati):
 
 - Tipo: Game.
 - Sì: *scary elements*, "not often" (teschi, kraken e draghi da cartone, eclissi); i giocatori comunicano (chat di Roblox); si può bloccare, segnalare, e la chat è moderata (funzioni di Roblox).
+- Quando esistono i prodotti in Robux diventano sì: acquisti digitali; oggetti casuali a pagamento (lanci in più, fortuna x2, VIP con peso alla fortuna; probabilità sempre in vista e niente vendita dove è vietato).
 - No: violenza, sangue, gore, *horrifying elements*, sesso, azzardo, parolacce, alcol e droghe, umorismo volgare, acquisti digitali, oggetti casuali a pagamento, premi in denaro o NFT, limite ai soli amici, posizione reale, simboli e crimini, social hangout, creazione libera, temi delicati, contenuti da altri giochi, IA generativa nel gioco, condivisione di contenuti, feed continuo.

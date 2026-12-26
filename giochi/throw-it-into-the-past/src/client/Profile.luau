@@ -232,6 +232,11 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		lists[kind] = table.clone(Config.styles[kind])
 		if kind == "trail" then
 			table.move(Config.passTrails, 1, #Config.passTrails, #lists[kind] + 1, lists[kind])
+			for _, item in Config.seasonTrails do -- quelle delle stagioni solo se si hanno
+				if Rules.styleOpen(save, item) then
+					table.insert(lists[kind], item)
+				end
+			end
 		end
 		tall += HEAD + math.ceil(#lists[kind] / COLUMNS) * CELL
 	end
@@ -305,15 +310,23 @@ end
 -- I compagni: chi è già arrivato si tocca per farsi seguire, gli altri dicono dove cercarli.
 local GIFTS = { cash = "+%.0f%% cash", luck = "+%.0f%% luck", gift = "+%.0f%% visitor gifts" }
 local function pals(page: Frame, save: Rules.Save): (Rules.Save) -> ()
-	local rows = math.ceil(#Config.pals / 4)
+	local list: { Config.Pal } = {} -- prima quelli delle stagioni che si hanno, poi quelli delle epoche
+	for _, pal in Config.seasonPals do
+		if Rules.hasPal(save, pal) then
+			table.insert(list, pal)
+		end
+	end
+	table.move(Config.pals, 1, #Config.pals, #list + 1, list)
+	local rows = math.ceil(#list / 4)
 	local shelf = Ui.shelf(page, scale(0.012, 0), scale(0.976, 1), rows / 2)
 	local draws: { (Rules.Save) -> () } = {}
-	for index, pal in Config.pals do
+	for index, pal in list do
+		local look = `pal_{pal.look or pal.id}`
 		local owned = Rules.hasPal(save, pal)
 		local x, y = 0.014 + (index - 1) % 4 * 0.2435, ((index - 1) // 4 + 0.02) / rows
 		local cell = Ui.button(shelf, `Pal_{pal.id}`, scale(x, y), scale(0.23, 0.93 / rows), Ui.SLATE, 0.08)
-		if Meshes.models[`pal_{pal.id}`] then
-			Ui.icon(cell, `pal_{pal.id}`, 1, 0.52, not owned)
+		if Meshes.models[look] then
+			Ui.icon(cell, look, pal.mark or 1, 0.52, not owned)
 		end
 		local name = Ui.title(cell, 0.04, 0.48, 0.92, 0.17)
 		name.Text, name.TextColor3 = if owned then pal.name else "???", if owned then Ui.WHITE else Ui.GREY

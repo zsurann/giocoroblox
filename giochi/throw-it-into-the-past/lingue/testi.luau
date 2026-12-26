@@ -162,7 +162,6 @@ THE FUTURE IS OPEN!
 PARADOX!
 PARADOX
 YOU FOUND
-NIGHT AT THE MUSEUM! Downstairs your finds are waking up...
 LEVEL {1}!
 LEVEL {1}
 MAX LEVEL
@@ -476,4 +475,53 @@ Trades
 1 creature
 {1} creatures
 {1} broke time! PARADOX {2}: x{3} cash forever
+VERSIONS
+Versions
+Daily
+Weekly
+Achievements
+Fill a row: cash forever
+✔ +{1}% cash forever
+🎯 MOST PERFECTS THIS WEEK
++{1} GOLDEN
+New weekly quests in {1}d {2}h
+LAST WEEK YOU FINISHED #{1}! +{2} GOLDEN THROWS
+WEEKLY QUEST DONE: {1}! +{2} GOLDEN THROWS
+VERSION PAGE COMPLETE! +{1}% cash forever
+{1}/{2} VERSIONS! See them in the BOOK
+Most PERFECTs this week: you have {1}. #1 wins {2} golden throws, top {3} win too!
+Most PERFECTs this week: you have {1} (#{2}). #1 wins {3} golden throws, top {4} win too!
+FOREVER
+BOOSTS
+CASH
+GIFT  {1}
+🎁 FOR ME
+🎁 FOR {1}
+{1} left
++${1}  •  {2}
+Luck boost
+Your pen is full!
+Need more cash?
++{1} pen slot
+{1} already has it!
+{1} can't receive this gift
+Try again in a moment
+Gifts to {1} are not available
+GIFT SENT: {1}! You are awesome!
+🎁 {1} gave you {2}!
+Luck boosts
+SEASON
+FREE
+PREMIUM
+Ends in {1}d {2}h
+ALL PRIZES WON!
+{1} min
+x2 cash
+TRAIL
+PET
+ALL x{1}  {2}
+SEASON: 1 new prize!
+SEASON: {1} new prizes!
+🍀 {1} gave everyone x{2} LUCK! Say thanks!
+The {1} trail now, then {2} golden throws, {3}h of cash, {4} boosts and {5} at the end. Prizes you already passed come right away!
 ]==]

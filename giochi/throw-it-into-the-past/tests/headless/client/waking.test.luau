@@ -1,4 +1,4 @@
--- Notte al museo: il sole cala, i reperti vicini scendono a passeggiare senza scontrarsi, e all'alba tornano al loro posto.
+-- I reperti vicini passeggiano sempre, senza scontrarsi, e chi è lontano sta al suo posto. Ed è sempre giorno.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local a = Players:GetPlayers()[1]
@@ -15,19 +15,6 @@ end
 for index = 1, 8 do
 	plot.Finds:SetAttribute(`{Config.objects[index].id}_{Config.eras[4].id}`, `2,{index % 3 + 1},1`)
 end
--- lo stesso istante per tutta la prova: prima giorno, poi notte piena, poi di nuovo giorno
-local function set(night)
-	headless.client(
-		a,
-		[[
-		local Config = require(game.ReplicatedStorage.Shared.Config)
-		require(game.ReplicatedStorage.Shared.Rules).guardianAt = function() end -- quando c'è lui la notte non cala
-		Config.night.dusk = 3
-		Config.night.from = workspace:GetServerTimeNow() % Config.eventTiming.every + ]]
-			.. (if night then "0" else "-600")
-	)
-end
-set(false)
 -- i reperti stanno sotto terra: ci si va
 local Hall = require(rs.Shared.Hall)
 local floor = Hall.floorOf(4)
@@ -54,7 +41,7 @@ local MEASURE = [[
 		count += 1
 		table.insert(spots, { x = at.X, y = at.Y, z = at.Z, away = away })
 	end
-	return { spots = spots, clock = game.Lighting.ClockTime, walking = require(root.PlayerScripts.Client.Effects).walking }
+	return { spots = spots, clock = game.Lighting.ClockTime }
 ]]
 local function closest(spots)
 	local best = math.huge
@@ -80,31 +67,30 @@ headless.client(
 	end)
 ]]
 )
-local day = headless.client(a, MEASURE)
-assert(#day.spots == 8 and not day.walking and day.clock > 12, `non è giorno: {day.clock}`)
-for _, spot in day.spots do
-	assert(spot.away < 0.1, "di giorno un reperto è a spasso")
-end
-set(true)
-task.wait(6)
 for turn = 1, 4 do
-	local night = headless.client(a, MEASURE)
-	assert(night.walking and math.min(night.clock, 24 - night.clock) < 0.01, `non è notte: {night.clock}`)
-	assert(closest(night.spots) > 13, `due reperti si scontrano: {closest(night.spots)}`)
-	for _, spot in night.spots do
+	local now = headless.client(a, MEASURE)
+	assert(#now.spots == 8 and now.clock > 8 and now.clock < 18, `non è giorno: {now.clock}`)
+	assert(closest(now.spots) > 13, `due reperti si scontrano: {closest(now.spots)}`)
+	for _, spot in now.spots do
 		assert(spot.away > 6 and spot.away < 9.2, `passo fuori dal corridoio: {spot.away}`)
 		assert(spot.y - under > 0.9 and spot.y - under < 2.6, `non cammina per terra: {spot.y - under}`)
 	end
 	if turn == 1 then
-		headless.screenshot(a, { Path = "42-notte", Scale = 1 })
+		headless.screenshot(a, { Path = "42-risveglio", Scale = 1 })
 	end
 	task.wait(2.3)
 end
-set(false)
+headless.client(
+	a,
+	[[
+	game:GetService("RunService"):UnbindFromRenderStep("spia")
+	game:GetService("RunService"):BindToRenderStep("lontano", 9999, function()
+		workspace.CurrentCamera.CFrame = CFrame.new(0, 400, 0)
+	end)
+]]
+)
 task.wait(3)
-local dawn = headless.client(a, MEASURE)
-assert(not dawn.walking and math.abs(dawn.clock - day.clock) < 0.01, "il giorno non torna")
-for _, spot in dawn.spots do
-	assert(spot.away < 0.1, "all'alba un reperto non è al suo posto")
+for _, spot in headless.client(a, MEASURE).spots do
+	assert(spot.away < 0.1, "chi è lontano non torna al suo posto")
 end
-print("notte ok")
+print("risveglio ok")

@@ -340,7 +340,7 @@ local function read(pen: Pen)
 				new.joy = os.clock() + 1.2
 				Flair.sands(place(pen, new).Position, true, new.radius)
 				if mine then
-					Sound.play("copy", 1.3, 0.6)
+					Sound.play("pop", 1.2, 0.7)
 				end
 			end
 		end

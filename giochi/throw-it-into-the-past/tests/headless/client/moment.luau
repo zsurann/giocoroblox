@@ -29,8 +29,7 @@ return function(name, view, era, more) -- `more`: i secondi in più di una scena
 	calm("dopo l'ingresso")
 	headless.viewport = view
 	task.wait(0.3)
-	local Rules = require(game.ReplicatedStorage.Shared.Rules)
-	local clock, night = client("return game.Lighting.ClockTime"), Rules.night(workspace:GetServerTimeNow())
+	local clock = client("return game.Lighting.ClockTime")
 	client(
 		[[
 		local name, era = ...
@@ -50,6 +49,5 @@ return function(name, view, era, more) -- `more`: i secondi in più di una scena
 	task.wait(2.4 + (more or 0))
 	calm(name)
 	local now = client("return game.Lighting.ClockTime")
-	local same = Rules.night(workspace:GetServerTimeNow()) == night -- se intanto cala la notte l'ora cambia
-	assert(not same or math.abs(now - clock) < 0.01, `{name}: l'ora non è tornata: {clock} → {now}`)
+	assert(math.abs(now - clock) < 0.01, `{name}: l'ora non è tornata: {clock} → {now}`)
 end

@@ -23,7 +23,7 @@ headless.client(
 	_G.copy = function()
 		screen:ClearAllChildren()
 		for _, part in game:GetService("CollectionService"):GetTagged("Ranking") do
-			if part.Size.X > 30 then
+			if part.Size.X > 30 and part:GetAttribute("Kind") == "global" then
 				local back = Instance.new("Frame")
 				back.Size, back.BackgroundColor3, back.ClipsDescendants = UDim2.fromOffset(845, 566), part.Color, true
 				back.Parent = screen
@@ -35,7 +35,7 @@ headless.client(
 	_G.names = function()
 		local rows = {}
 		for _, part in game:GetService("CollectionService"):GetTagged("Ranking") do
-			if part.Size.X > 30 then
+			if part.Size.X > 30 and part:GetAttribute("Kind") == "global" then
 				for _, frame in part.Ranking:GetChildren() do
 					local label = frame:IsA("Frame") and frame.Visible and frame:FindFirstChildWhichIsA("ImageLabel") and frame:GetChildren()
 					for _, item in label or {} do
@@ -64,7 +64,7 @@ local function send(scores)
 	table.sort(ranks, function(x, y)
 		return x.score > y.score
 	end)
-	Board:FireClient(a, ranks)
+	Board:FireClient(a, "global", ranks)
 end
 send({ 2012118, 1004097 })
 task.wait(2)

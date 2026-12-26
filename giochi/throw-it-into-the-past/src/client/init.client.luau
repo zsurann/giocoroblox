@@ -11,7 +11,6 @@ local Cinematic = require(script.Cinematic)
 require(script.Crack)
 require(script.Guardian)
 require(script.Thirteen)
-local Night = require(script.Night)
 require(script.Facade)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
@@ -206,7 +205,6 @@ local function busy(on: boolean)
 	if on then
 		Hud.setMode("show")
 	else
-		Night.refresh()
 		goHome()
 	end
 end

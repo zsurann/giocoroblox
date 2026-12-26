@@ -151,4 +151,5 @@ def main():
     print(out, os.path.getsize(out) // 1024, "KB")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -18,6 +18,7 @@ local Ledger = require(script.Ledger)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Shop = require(script.Shop)
 local Trade = require(script.Trade)
 local World = require(script.World)
 
@@ -89,6 +90,15 @@ local function showPen(session: Session)
 end
 
 local function sync(player: Player, session: Session, offline: number?)
+	Rules.startWeek(session.save, os.time())
+	for _, challenge in Rules.payWeek(session.save) do
+		Net.Notice:FireClient(player, `WEEKLY QUEST DONE: {challenge.text}! +{Config.week.golden} GOLDEN THROWS`)
+	end
+	Rules.startSeason(session.save, os.time())
+	local free, premium = Rules.paySeason(session.save)
+	if free + premium > 0 then
+		Net.Notice:FireClient(player, `SEASON: {free + premium} new prize{if free + premium > 1 then "s" else ""}!`)
+	end
 	Rules.fill(session.save, roll) -- un posto appena comprato ha già il suo oggetto
 	showPen(session)
 	session.finds.Value = Rules.discoveries(session.save)
@@ -341,6 +351,36 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 	end
 end)
 
+-- Gli acquisti ripetibili e i regali (Shop.luau). Un regalo arriva anche a chi è uscito o in un altro server.
+local shop = {
+	profileOf = function(player: Player): any
+		return if sessions[player] then profiles[player] else nil
+	end,
+	send = function(userId: number, message: any): boolean
+		return store:MessageAsync(`User_{userId}`, message)
+	end,
+	deliver = function(player: Player, product: Config.Product, receipt: string): boolean
+		local session = sessions[player]
+		if not session then
+			return false
+		end
+		Rules.settle(session.save, os.time(), session.friends)
+		local new = Rules.deliver(session.save, product, receipt)
+		if new and product.everyone then -- si somma a quella già accesa
+			local now = math.floor(workspace:GetServerTimeNow())
+			local till = math.max(now, tonumber(workspace:GetAttribute("ServerLuck")) or 0) + Config.boost.seconds
+			workspace:SetAttribute("ServerLuck", till)
+			workspace:SetAttribute("ServerLuckBy", player.DisplayName)
+			Net.Notice:FireAllClients(
+				`🍀 {player.DisplayName} gave everyone x{Config.boost.factor} LUCK! Say thanks!`
+			)
+		end
+		sync(player, session)
+		return new
+	end,
+}
+Shop.start(shop)
+
 local function leaderstat(className: "IntValue" | "StringValue", name: string, parent: Instance): any
 	local value = Instance.new(className :: any)
 	value.Name = name
@@ -432,8 +472,10 @@ local function onPlayerAdded(player: Player)
 			Net.Notice:FireClient(player, `DAILY GIFT: {Rules.dailyGift(save)} GOLDEN THROWS{more}!`)
 		end)
 	end
+	Shop.listen(shop, player, profile)
 	Net.History:FireClient(player, save.history)
-	Board.send(player)
+	Board.global.send(player)
+	Board.week.send(player)
 
 	player.RespawnLocation = plot.spawn
 	player.CharacterAdded:Connect(function(character)
@@ -463,7 +505,10 @@ local function onPlayerRemoving(player: Player)
 		land(player, session)
 		Rules.settle(session.save, os.time(), session.friends)
 		sessions[player] = nil
-		task.spawn(Board.write, player.UserId, Rules.score(session.save))
+		task.spawn(Board.global.write, player.UserId, Rules.score(session.save))
+		if session.save.week.week == Rules.week(os.time()) then
+			task.spawn(Board.week.write, player.UserId, Rules.weekCount(session.save, "perfect"))
+		end
 	end
 	for _, plot in plots do
 		if plot.owner == player then
@@ -581,7 +626,7 @@ Net.Throw.OnServerEvent:Connect(
 		Rules.settle(save, now, session.friends)
 		local limit = if type(brake) == "number" and Config.eras[brake] then brake else nil
 		local aim = Rules.aim(Rules.power(save), Rules.cursor(at), save.forward, limit)
-		local luck, streak = Rules.throwLuck(save, aim, at, golden)
+		local luck, streak = Rules.throwLuck(save, aim, at, golden, workspace:GetAttribute("ServerLuck"))
 		save.streak = streak
 		Rules.stepPal(save, aim.perfect)
 		save.golden -= if golden then 1 else 0
@@ -999,21 +1044,60 @@ Trade.start({
 	commit = commitTrade,
 })
 
-Board.start(function()
-	local ranks: { [number]: Rules.Rank } = {}
-	for player, session in sessions do
-		ranks[player.UserId] = { userId = player.UserId, score = Rules.score(session.save), name = player.DisplayName }
+-- Chi è nel server adesso, con il punteggio di una classifica.
+local function present(score: (Rules.Save) -> number): () -> { [number]: Rules.Rank }
+	return function()
+		local ranks: { [number]: Rules.Rank } = {}
+		for player, session in sessions do
+			local points = score(session.save)
+			if points > 0 then
+				ranks[player.UserId] = { userId = player.UserId, score = points, name = player.DisplayName }
+			end
+		end
+		return ranks
 	end
-	return ranks
+end
+Board.global.start(present(Rules.score))
+Board.week.start(present(function(save)
+	return if save.week.week == Rules.week(os.time()) then Rules.weekCount(save, "perfect") else 0
+end))
+
+-- La gara della settimana passata: il premio arriva quando la classifica è ferma, a chi c'è o alla prossima visita.
+task.spawn(function()
+	while true do
+		local settled = 7 * 86400 - Rules.weekLeft(os.time()) >= Config.week.wait
+		for player, session in if settled then table.clone(sessions) else {} do
+			local contest = session.save.contest
+			local ok, place = false, nil :: number?
+			if contest then
+				ok, place = pcall(Board.final, contest.week, player.UserId)
+			end
+			if ok and sessions[player] == session and session.save.contest == contest then
+				local prize = Rules.payContest(session.save, place)
+				if prize > 0 then
+					Net.Notice:FireClient(player, `LAST WEEK YOU FINISHED #{place}! +{prize} GOLDEN THROWS`)
+				end
+				sync(player, session)
+			end
+		end
+		task.wait(Config.board.every)
+	end
 end)
 
 -- I visitatori: uno alla volta per museo, dalla prima scoperta in poi.
 task.spawn(function()
 	while true do
-		task.wait(1)
+		local passed = task.wait(1)
 		local now = workspace:GetServerTimeNow()
 		watchFeats(now)
 		for player, session in table.clone(sessions) do
+			if
+				Rules.tickBoosts(session.save, passed, function()
+					Rules.settle(session.save, os.time(), session.friends)
+				end)
+			then
+				sync(player, session)
+			end
 			watchHand(now, player, session)
 			if session.nextAward and os.time() >= session.nextAward then
 				Rules.settle(session.save, os.time(), session.friends)

@@ -935,7 +935,7 @@ function Births.twist(stage: Kit.Stage, cast: Cast, birth: Birth): Step
 	local first = dust(stage, decoy)
 	local after: Step?
 	cast.cue(T.born, function()
-		Sound.play("copy")
+		Sound.play("pop")
 		Effects.stars((stage.origin * CFrame.new(0, decoy.tall, 0)).Position, SAND, 0.8)
 		cast.say("card")
 	end)

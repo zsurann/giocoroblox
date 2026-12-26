@@ -520,6 +520,9 @@ for _, mark in Config.marks do
 		`{string.upper(mark.id)} SCOUT`
 	)
 end
+ladder("versions", "Different versions", "🎨", { 100, 500, 1440 }, "TIME COLLECTOR")
+ladder("pages", "Version pages complete", "📚", { 1, 10, 60 }, "PAGE KEEPER")
+ladder("podiums", "Weeks in the top 10", "🏅", { 1, 5 }, "WEEK HERO")
 ladder("fused", "Copies fused", "⚒️", { 10, 100 }, "RELIC SMITH")
 ladder("capsules", "Capsules opened", "🎁", { 1, 10 }, "TIME DIGGER")
 ladder("voyages", "Expeditions back home", "🎈", { 1, 20 }, "EXPLORER")
@@ -542,6 +545,7 @@ export type Style = {
 	price: number?,
 	sand: number?,
 	pass: string?,
+	season: boolean?, -- solo dalla Season Premium di quel mese
 	colors: { string },
 }
 Config.styleKinds = { "portal", "trail", "party" }
@@ -614,10 +618,180 @@ Config.codes = { maxLength = 30, every = 1 }
 -- Classifica globale: posti letti, righe sui tabelloni, secondi tra una lettura e l'altra. Chi sale si vede subito (Board).
 Config.board = { size = 100, world = 8, every = 15 }
 
+-- Le versioni: ogni reperto si colleziona in tutte le finiture. Le 16 di un'epoca nella stessa finitura sono una pagina:
+-- completa dà `golden` lanci d'oro subito e `cash` di guadagno in più per sempre, tanto più quanto è rara la finitura.
+Config.pages = {
+	{ golden = 2, cash = 0.01 },
+	{ golden = 4, cash = 0.02 },
+	{ golden = 6, cash = 0.03 },
+	{ golden = 10, cash = 0.05 },
+	{ golden = 20, cash = 0.08 },
+	{ golden = 40, cash = 0.12 },
+}
+
+-- La settimana, da lunedì a lunedì (UTC): `count` sfide a rotazione, contate sui numeri di sempre (`lifetime`), e la gara a chi fa
+-- più PERFECT: conta la mano, non i soldi, così chi arriva oggi può vincere. `prizes`: lanci d'oro fino a quel posto.
+Config.week = {
+	count = 3,
+	golden = 8,
+	wait = 180, -- secondi dopo il lunedì: tutti i server hanno scritto l'ultimo punteggio
+	podium = 10,
+	prizes = {
+		{ place = 1, golden = 50 },
+		{ place = 3, golden = 30 },
+		{ place = 10, golden = 20 },
+		{ place = 100, golden = 8 },
+	},
+	challenges = {
+		{ id = "throws", text = "Throw 300 times", goal = 300 },
+		{ id = "perfect", text = "Hit PERFECT 100 times", goal = 100 },
+		{ id = "orbs", text = "Catch 200 time orbs", goal = 200 },
+		{ id = "flips", text = "Flip the hourglass 400 times", goal = 400 },
+		{ id = "visitors", text = "Make 10 visitors happy", goal = 10 },
+		{ id = "fused", text = "Fuse 60 copies", goal = 60 },
+		{ id = "voyages", text = "Bring back 4 expeditions", goal = 4 },
+		{ id = "guardians", text = "Beat the Time Guardian 2 times", goal = 2 },
+	} :: { Mission },
+}
+
+-- La Stagione dura un mese (UTC): dieci premi per tutti, e altri dieci con la Season Premium. I punti si contano dai numeri di sempre
+-- (`lifetime`), i premi arrivano da soli. Un tema per mese: la creatura e la scia finali si trovano solo allora, e tornano dopo un anno.
+export type Prize = { golden: number?, cash: number?, boost: boolean?, pal: boolean?, trail: boolean? } -- `cash` in secondi di guadagno
+Config.season = {
+	points = {
+		{ id = "throws", points = 1, text = "Throw" },
+		{ id = "perfect", points = 2, text = "PERFECT" },
+		{ id = "visitors", points = 10, text = "Visitor" },
+		{ id = "voyages", points = 25, text = "Expedition" },
+		{ id = "guardians", points = 40, text = "Guardian" },
+	},
+	tiers = {
+		{ need = 50, free = { golden = 3 }, premium = { trail = true } },
+		{ need = 200, free = { cash = 10 * 60 }, premium = { golden = 10 } },
+		{ need = 450, free = { golden = 5 }, premium = { cash = 60 * 60 } },
+		{ need = 800, free = { cash = 20 * 60 }, premium = { boost = true } },
+		{ need = 1300, free = { golden = 8 }, premium = { golden = 20 } },
+		{ need = 1900, free = { boost = true }, premium = { cash = 2 * 3600 } },
+		{ need = 2600, free = { golden = 12 }, premium = { boost = true } },
+		{ need = 3400, free = { cash = 60 * 60 }, premium = { golden = 30 } },
+		{ need = 4300, free = { golden = 20 }, premium = { cash = 4 * 3600 } },
+		{ need = 5500, free = { pal = true }, premium = { pal = true } },
+	} :: { { need: number, free: Prize, premium: Prize } },
+	months = {
+		{
+			id = "jan",
+			name = "FROZEN TIME",
+			look = "mammoth",
+			pal = "FROSTY",
+			royal = "FROST KING",
+			color = "2F9BFF",
+			colors = { "FFFFFF", "7FE3FF", "2F6BFF" },
+		},
+		{
+			id = "feb",
+			name = "SWEET TIME",
+			look = "kitsune",
+			pal = "CUPID",
+			royal = "QUEEN OF HEARTS",
+			color = "FF4D8D",
+			colors = { "FFE3F0", "FF6FB0", "FF1F5A" },
+		},
+		{
+			id = "mar",
+			name = "LUCKY CLOVER",
+			look = "dragonet",
+			pal = "CLOVER",
+			royal = "LORD CLOVER",
+			color = "23B14D",
+			colors = { "E6FF8A", "3BE36B", "0F9B4A" },
+		},
+		{
+			id = "apr",
+			name = "SPRING BLOOM",
+			look = "parrot",
+			pal = "BLOSSOM",
+			royal = "LADY BLOSSOM",
+			color = "FF7ACB",
+			colors = { "FFF27A", "FF8AD0", "5CE07A" },
+		},
+		{
+			id = "may",
+			name = "THUNDER MONTH",
+			look = "raptor",
+			pal = "THUNDER",
+			royal = "KING THUNDER",
+			color = "FFB400",
+			colors = { "FFF27A", "FFC21F", "7A35E8" },
+		},
+		{
+			id = "jun",
+			name = "DEEP SEA",
+			look = "seahorse",
+			pal = "BUBBLES",
+			royal = "OCEAN QUEEN",
+			color = "12B5C9",
+			colors = { "B8FFF4", "19C3E6", "1B4BFF" },
+		},
+		{
+			id = "jul",
+			name = "SUMMER SUN",
+			look = "scarab",
+			pal = "SUNNY",
+			royal = "SUN KING",
+			color = "FF8A1F",
+			colors = { "FFF27A", "FF9F1C", "FF4D4D" },
+		},
+		{
+			id = "aug",
+			name = "LAVA BEACH",
+			look = "salamander",
+			pal = "COCO",
+			royal = "LAVA KING",
+			color = "F0432B",
+			colors = { "FFE45A", "FF7A3D", "E0203A" },
+		},
+		{
+			id = "sep",
+			name = "STAR SCHOOL",
+			look = "nebula",
+			pal = "COMET",
+			royal = "STAR QUEEN",
+			color = "5B6CFF",
+			colors = { "FFFFFF", "9C8CFF", "3A3FE0" },
+		},
+		{
+			id = "oct",
+			name = "SPOOKY TIME",
+			look = "raven",
+			pal = "PUMPKIN",
+			royal = "PUMPKIN KING",
+			color = "FF7A00",
+			colors = { "FFB52E", "FF6A00", "7A35E8" },
+		},
+		{
+			id = "nov",
+			name = "ROBOT MONTH",
+			look = "boltpup",
+			pal = "SPROCKET",
+			royal = "KING SPROCKET",
+			color = "8A4DFF",
+			colors = { "5FF2FF", "B45CFF", "FF4DE1" },
+		},
+		{
+			id = "dec",
+			name = "WINTER GIFTS",
+			look = "ticktock",
+			pal = "JINGLE",
+			royal = "KING JINGLE",
+			color = "E0203A",
+			colors = { "FFFFFF", "FF3D4D", "1FBF5B" },
+		},
+	},
+	bonus = { free = { base = 0.2, step = 0.025, mark = 5 }, premium = { base = 0.3, step = 0.03, mark = 6 } },
+}
+
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
--- La notte cade in ogni periodo, lontana dagli eventi: comincia dopo `from` secondi, dura `seconds`, e il sole ci mette `dusk` a calare.
-Config.night = { from = 330, seconds = 180, dusk = 12 }
 Config.events = {
 	{ id = "storm", name = "TIME STORM", text = "Luck x4", color = "FF5DA2", luck = 4, copies = 1, sweep = 1 },
 	{
@@ -692,6 +866,8 @@ export type Pal = {
 	species: string, -- la creatura che nasce dai lanci in questa epoca
 	gait: string, -- come si muove nel recinto (Pen)
 	seat: { number }, -- dove porta l'oggetto: altezza, avanti, larghezza rispetto a lei
+	look: string?, -- compagno di stagione: il modello (`pal_<look>`) e la materia di cui è fatto
+	mark: number?,
 }
 -- I Compagni del tempo: uno alla volta segue il giocatore. Crescono a ogni lancio fatto insieme.
 Config.pals = {
@@ -861,6 +1037,26 @@ Config.pals = {
 		seat = { 2.75, 0.75, 0.32 },
 	},
 } :: { Pal }
+-- I compagni delle stagioni, due per mese: per tutti e della Premium. Il corpo è di un compagno, la materia no.
+Config.seasonPals = {} :: { Pal }
+Config.seasonTrails = {} :: { Style }
+for _, month in Config.season.months do
+	for _, pal in Config.pals do
+		if pal.id == month.look then
+			for _, row in { "free", "premium" } do
+				local bonus = (Config.season.bonus :: any)[row]
+				local own = table.clone(pal)
+				own.id = if row == "free" then month.id else `{month.id}royal`
+				own.name = if row == "free" then month.pal else month.royal
+				own.kind, own.base, own.step = "cash", bonus.base, bonus.step
+				own.look, own.mark = pal.id, bonus.mark
+				table.insert(Config.seasonPals, own)
+			end
+		end
+	end
+	table.insert(Config.seasonTrails, { id = month.id, name = month.name, season = true, colors = month.colors })
+end
+
 -- Il recinto: i posti per le creature che rendono. `free` si hanno subito, gli altri si comprano: ognuno costa `growth` volte
 -- il precedente. `boost`: quanto ognuna alza i soldi di tutto il recinto, per segno del tempo. `sell`: secondi di guadagno per copia venduta.
 -- La Sacca del Tempo decide quale oggetto si lancia. Tra un oggetto e il successivo ci sono `steps` livelli; `start` è il prezzo
@@ -940,6 +1136,113 @@ Config.passes = {
 } :: { Pass }
 -- `cash` moltiplica i soldi, sempre; `sand` la sabbia della Clessidra; `gift` i secondi di guadagno regalati ogni giorno.
 -- `lucky`: quanto pesano di più i livelli di fortuna sopra NORMAL
+-- Ciò che si può ricomprare. `asset` come nei pass. I soldi sono secondi del proprio guadagno: crescono con chi compra.
+-- I potenziamenti durano `seconds` di gioco: a gioco spento si fermano. I `pass` sono i regali: gli stessi pass, per un altro.
+export type Product = {
+	id: string,
+	name: string,
+	price: number,
+	asset: number,
+	icon: string,
+	emoji: string,
+	text: string,
+	boost: string?,
+	income: number?,
+	pass: string?,
+	season: boolean?,
+	everyone: boolean?,
+}
+-- `season`: la Season Premium del mese in corso. `everyone`: fortuna x2 per tutto il server, con il nome di chi la offre.
+Config.boost = { seconds = 15 * 60, factor = 2, least = 2000 } -- `least`: il pacco di soldi più piccolo, per chi è appena arrivato
+Config.products = {
+	{
+		id = "boost_cash",
+		name = "x2 CASH, 15 MIN",
+		price = 39,
+		asset = 0,
+		icon = "icon_cash",
+		emoji = "💵",
+		text = "Stops while you are away",
+		boost = "cash",
+	},
+	{
+		id = "boost_luck",
+		name = "x2 LUCK, 15 MIN",
+		price = 59,
+		asset = 0,
+		icon = "icon_luck",
+		emoji = "🍀",
+		text = "Stops while you are away",
+		boost = "luck",
+	},
+	{
+		id = "cash_30",
+		name = "BAG OF CASH",
+		price = 49,
+		asset = 0,
+		icon = "bag_1",
+		emoji = "💵",
+		text = "30 minutes of cash",
+		income = 30 * 60,
+	},
+	{
+		id = "cash_120",
+		name = "CHEST OF CASH",
+		price = 129,
+		asset = 0,
+		icon = "bag_3",
+		emoji = "💰",
+		text = "2 hours of cash",
+		income = 2 * 3600,
+	},
+	{
+		id = "cash_480",
+		name = "VAULT OF CASH",
+		price = 399,
+		asset = 0,
+		icon = "bag_5",
+		emoji = "🏦",
+		text = "8 hours of cash",
+		income = 8 * 3600,
+	},
+	{
+		id = "server_luck",
+		name = "x2 LUCK FOR ALL",
+		price = 199,
+		asset = 0,
+		icon = "icon_luck",
+		emoji = "🍀",
+		text = "15 minutes, everyone here",
+		everyone = true,
+	},
+	{
+		id = "season",
+		name = "SEASON PREMIUM",
+		price = 399,
+		asset = 0,
+		icon = "crown",
+		emoji = "👑",
+		text = "10 more prizes this month",
+		season = true,
+	},
+} :: { Product }
+for _, pass in Config.passes do
+	table.insert(Config.products, {
+		id = `gift_{pass.id}`,
+		name = pass.name,
+		price = pass.price,
+		asset = 0,
+		icon = pass.icon,
+		emoji = pass.emoji,
+		text = pass.text,
+		pass = pass.id,
+	})
+end
+Config.productById = {} :: { [string]: Product }
+for _, product in Config.products do
+	Config.productById[product.id] = product
+end
+
 Config.vip = { cash = 1.5, sand = 1.25, slots = 3, gift = 30 * 60, lucky = 1.5 }
 Config.starter = { slots = 1, cash = 5000, income = 20 * 60 } -- il regalo: `income` secondi di guadagno, almeno `cash`
 -- La Maestria: lanci di un oggetto per ogni stella, e quanto rendono in più le sue creature. Resta per sempre.

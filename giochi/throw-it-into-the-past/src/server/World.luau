@@ -97,17 +97,17 @@ local function prop(parent: Instance, name: string, frame: CFrame, scale: number
 end
 
 -- Un tabellone: la cornice la mette il server, le righe le scrive ogni client (Boards).
-local function ranking(parent: Instance, frame: CFrame, scale: number, kind: string, twoSides: boolean?)
+local function ranking(parent: Instance, frame: CFrame, scale: number, kind: string, behind: string?)
 	local board = prop(parent, "board", frame, scale)
 	if board then
 		local faces = { frame * CFrame.new(SCREEN.at * scale) }
-		if twoSides then -- la lastra è spessa 0.8 verso il retro
+		if behind then -- la lastra è spessa 0.8 verso il retro
 			faces[2] = frame * CFrame.new(0, SCREEN.at.Y * scale, -0.85 * scale) * CFrame.Angles(0, math.pi, 0)
 		end
-		for _, at in faces do
+		for index, at in faces do
 			local screen = part(board, "Screen", SCREEN.size * scale, at, NIGHT)
 			decorative(screen)
-			screen:SetAttribute("Kind", kind)
+			screen:SetAttribute("Kind", if index == 1 then kind else behind)
 			CollectionService:AddTag(screen, "Ranking")
 		end
 		board:SetAttribute("Pieces", #board:GetChildren())
@@ -565,7 +565,7 @@ local function buildSquare(map: Instance)
 		local between = CFrame.Angles(0, (index - 0.5) * 2 * math.pi / spots, 0)
 		local star = SQUARE[(index - 1) % #SQUARE + 1]
 		if star.name == "board" then
-			ranking(map, between * CFrame.new(0, 0, 96) * inward, star.scale, "global", true)
+			ranking(map, between * CFrame.new(0, 0, 96) * inward, star.scale, "global", "week")
 		else
 			prop(map, star.name, between * CFrame.new(0, 0, 96) * inward, star.scale, color)
 		end

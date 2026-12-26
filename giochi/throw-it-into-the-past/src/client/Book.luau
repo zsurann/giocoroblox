@@ -14,8 +14,8 @@ local Ui = require(script.Parent.Ui)
 
 local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 local format = EconomyMath.formatNumber
-local STRIP = 0.862 -- larghezza della striscia delle epoche
-local TABS = 7.5 -- epoche in vista: la mezza che spunta dice che si scorre
+local STRIP = 0.76 -- larghezza della striscia delle epoche
+local TABS = 6.6 -- epoche in vista: la mezza che spunta dice che si scorre
 local TOTAL = #Config.objects * #Config.eras
 local COLUMNS, ROWS = 4, 2 -- caselle in vista
 
@@ -23,6 +23,8 @@ local Book = {}
 
 -- I reperti arrivati da quando il libro è stato aperto l'ultima volta: bollino sul tasto e NEW sulla casella.
 Book.unseen = {} :: { [string]: boolean }
+-- Quante versioni nuove da allora: il numero sta sul tasto VERSIONS.
+Book.fresh = 0
 
 function Book.countUnseen(): number
 	local count = 0
@@ -95,6 +97,9 @@ local function drawOdds(page: Frame, save: Rules.Save)
 		{ "Companion", 1 + bestPal(), Color3.fromHex("5B6CFF") },
 		{ "Book powers", 1 + bookLuck(), Ui.RED },
 	}
+	if Players.LocalPlayer:GetAttribute("CanBuyThrows") == true then
+		table.insert(parts, { "Luck boosts", Config.boost.factor ^ 2, Ui.LIME })
+	end
 	local best, step = 1, 0.84 / #parts
 	for index, part in parts do
 		local words, luck, color = part[1] :: string, part[2] :: number, part[3] :: Color3
@@ -165,11 +170,53 @@ local function drawOdds(page: Frame, save: Rules.Save)
 		`Each throw rolls a luck level, a size and a mark. Golden throw, or {Config.orb.pity} NORMAL in a row: LUCKY at least. A click off time is worth half; quick repeats have none.`
 end
 
-function Book.open(save: Rules.Save, multiplier: number)
+-- Le versioni di un'epoca, tutte in vista: un reperto per colonna, una finitura per riga. In fondo alla riga il premio.
+local function drawVersions(page: Frame, save: Rules.Save, era: number)
+	local id = Config.eras[era].id
+	local left, step, top, high = 0.125, 0.0395, 0.17, 0.138
+	for column, object in Config.objects do
+		local key = Rules.key(object.id, id)
+		local slot: Frame = make("Frame", {
+			Position = UDim2.fromScale(left + (column - 1) * step, 0),
+			Size = UDim2.fromScale(step, top),
+			BackgroundTransparency = 1,
+		}, page)
+		Ui.icon(slot, key, nil, nil, save.versions[key] == nil)
+	end
+	for mark, info in Config.marks do
+		local color, y = Color3.fromHex(info.color), top + (mark - 1) * high
+		local count = Rules.pageCount(save, era, mark)
+		local name = text(page, 0, y + high * 0.14, left - 0.01, high * 0.66)
+		name.Text, name.TextColor3 = info.id, color
+		for column, object in Config.objects do
+			local owned = Rules.hasVersion(save, Rules.key(object.id, id), mark)
+			local cell: Frame = make("Frame", {
+				Position = UDim2.fromScale(left + (column - 0.96) * step, y + high * 0.06),
+				Size = UDim2.fromScale(step * 0.92, high * 0.86),
+				BackgroundColor3 = if owned then color:Lerp(Ui.DARK, 0.1) else color:Lerp(Ui.DARK, 0.82),
+			}, page)
+			round(cell, 0.22, 1.5)
+			if owned then
+				Ui.gloss(cell, 0.22)
+				text(cell, 0.1, 0.14, 0.8, 0.72).Text = "✔"
+			end
+		end
+		local prize, done = Config.pages[mark], count == #Config.objects
+		Ui.bar(page, 0.765, y + high * 0.06, 0.235, high * 0.86, if done then Ui.GREEN else color:Lerp(Ui.DARK, 0.35))(
+			count / #Config.objects,
+			if done
+				then `✔ +{prize.cash * 100}% cash forever`
+				else `{count}/{#Config.objects}: +{prize.cash * 100}% cash, ⭐ {prize.golden}`
+		)
+	end
+	text(page, 0.765, 0.01, 0.235, 0.14).Text = "Fill a row: cash forever"
+end
+
+function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	local found = Rules.discoveries(save)
 	local panel = Ui.panel("BookPanel", "TIME BOOK", Ui.BLUE, "icon_book", "📖")
 	local setTotal = Ui.bar(panel, 0.655, 0.03, 0.26, 0.085, Ui.GREEN)
-	setTotal(found / TOTAL, `{found}/{TOTAL}`)
+	local versions = false -- si guardano i reperti o le loro versioni?
 
 	local page: Frame = make("Frame", {
 		BackgroundTransparency = 1,
@@ -185,6 +232,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 	local turn: (() -> ())?
 
 	local shown = 1
+	local swap: TextButton
 	local function center(seconds: number) -- l'epoca scelta sta al centro della striscia
 		local window = strip.AbsoluteWindowSize.X
 		local canvas = window * math.max(1, #Config.eras / TABS)
@@ -196,6 +244,13 @@ function Book.open(save: Rules.Save, multiplier: number)
 	task.delay(0.4, center, 0.1) -- finita l'animazione di apertura: prima le misure sono più piccole
 	local function show(tab: number)
 		shown = tab
+		versions = versions and tab <= #Config.eras
+		local all = TOTAL * #Config.marks
+		setTotal(
+			if versions then save.lifetime.versions / all else found / TOTAL,
+			if versions then `{save.lifetime.versions}/{all}` else `{found}/{TOTAL}`
+		);
+		(swap:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if versions then Ui.WHITE else Ui.DARK
 		page:ClearAllChildren()
 		turn = nil
 		for index, button in tabs do
@@ -209,6 +264,10 @@ function Book.open(save: Rules.Save, multiplier: number)
 		local info = Config.eras[tab]
 		if not info then
 			drawOdds(page, save)
+			return
+		end
+		if versions then
+			drawVersions(page, save, tab)
 			return
 		end
 		local plain = Color3.fromHex(info.color)
@@ -347,6 +406,16 @@ function Book.open(save: Rules.Save, multiplier: number)
 	end
 
 	local start = Rules.farthest(save)
+	swap = Ui.button(panel, "Versions", UDim2.fromScale(0.779, 0.17), UDim2.fromScale(0.1, 0.155), Ui.TEAL)
+	swap.ZIndex = 2 -- il bollino passa sopra al tasto accanto
+	text(swap, 0.06, 0.08, 0.88, 0.42).Text = "🎨"
+	text(swap, 0.05, 0.5, 0.9, 0.36).Text = "VERSIONS"
+	Ui.badge(swap)(if Book.fresh > 0 then tostring(Book.fresh) else "")
+	Book.fresh = 0
+	swap.Activated:Connect(function()
+		versions = not versions
+		show(if shown <= #Config.eras then shown else start)
+	end)
 	for tab = 1, #Config.eras + 1 do
 		local info = Config.eras[tab]
 		local known = info ~= nil and Rules.reached(save, tab)
@@ -382,7 +451,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 	Ui.pager(tabs, function(step)
 		show((shown - 1 + step) % #tabs + 1)
 	end)
-	show(start)
+	show(if odds then #tabs else start)
 	table.clear(Book.unseen)
 
 	local spinning = RunService.RenderStepped:Connect(function()

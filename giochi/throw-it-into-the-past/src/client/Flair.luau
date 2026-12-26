@@ -294,7 +294,7 @@ function Flair.coins()
 			1 - home
 	end)
 	for ring = 1, 4 do
-		task.delay(0.4 + ring * 0.12, Sound.play, "buy", 1.1 + ring * 0.14, 0.4)
+		task.delay(0.4 + ring * 0.12, Sound.play, "coin", 0.9 + ring * 0.1, 0.8)
 	end
 end
 

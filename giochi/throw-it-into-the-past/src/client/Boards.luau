@@ -1,6 +1,6 @@
 --!strict
 -- I tabelloni nel mondo: la classifica globale e i reperti più rari di chi è nel server. Li disegna ogni client per sé.
--- La classifica arriva da Hud, che la riceve già dal server: Boards.show(ranks, place, me).
+-- Le classifiche arrivano da Hud, che le riceve già dal server: Boards.show(kind, ranks, place, me).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -18,6 +18,7 @@ local WHITE = Color3.new(1, 1, 1)
 local PODIUM = { Color3.fromHex("E8A317"), Color3.fromHex("8E9BB8"), Color3.fromHex("B8683A") } -- oro, argento, bronzo
 local HEADS = {
 	global = { title = "🏆 WORLD TOP · LIVE", color = Color3.fromHex("FFC629") },
+	week = { title = "🎯 MOST PERFECTS THIS WEEK", color = Color3.fromHex("2FE0C0") },
 	rarest = { title = "💎 RAREST FINDS", color = Color3.fromHex("FF6AD0") },
 }
 
@@ -34,7 +35,7 @@ type Row = {
 
 local Boards = {}
 
-local lines: { [string]: { Line } } = { global = {}, rarest = {} }
+local lines: { [string]: { Line } } = { global = {}, week = {}, rarest = {} }
 local boards: { [Instance]: { kind: string, rows: { Row }, was: { [number]: number } } } = {} -- `was`: chi era a che riga
 
 local function text(parent: Instance, x: number, width: number, y: number, height: number): TextLabel
@@ -162,28 +163,30 @@ local function open(screen: Instance)
 	draw(kind)
 end
 
-local function worldLine(place: string, rank: Rules.Rank, mine: boolean): Line
+local function worldLine(kind: string, place: string, rank: Rules.Rank, mine: boolean): Line
 	local rebirths, found, paradoxes = Rules.parseScore(rank.score)
 	return {
 		userId = rank.userId,
 		place = place,
 		name = if mine then "YOU" else rank.name,
-		value = `{if paradoxes > 0 then `♾️{paradoxes} ` else ""}🌀{rebirths} 🏺{found}`,
+		value = if kind == "week"
+			then `🎯 {rank.score}`
+			else `{if paradoxes > 0 then `♾️{paradoxes} ` else ""}🌀{rebirths} 🏺{found}`,
 		color = WHITE,
 		mine = mine,
 	}
 end
 
-function Boards.show(ranks: { Rules.Rank }, place: number?, me: Rules.Rank)
+function Boards.show(kind: string, ranks: { Rules.Rank }, place: number?, me: Rules.Rank)
 	local new: { Line } = {}
 	for index = 1, math.min(ROWS, #ranks) do
-		new[index] = worldLine(MEDALS[index] or tostring(index), ranks[index], index == place)
+		new[index] = worldLine(kind, MEDALS[index] or tostring(index), ranks[index], index == place)
 	end
 	if not place or place > ROWS then
-		table.insert(new, worldLine(if place then `#{place}` else `{Config.board.size}+`, me, true))
+		table.insert(new, worldLine(kind, if place then `#{place}` else `{Config.board.size}+`, me, true))
 	end
-	lines.global = new
-	draw("global")
+	lines[kind] = new
+	draw(kind)
 end
 
 local function rarest()

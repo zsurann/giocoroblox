@@ -33,6 +33,10 @@ export type Save = {
 	style: { [string]: string }, -- lo stile scelto per ogni tipo di Config.styleKinds
 	claimed: { [string]: boolean },
 	seen: { [string]: boolean },
+	versions: { [string]: number }, -- le finiture avute di ogni reperto, per sempre: un bit ciascuna
+	pageCash: number, -- quanto rendono in più le pagine di versioni complete
+	week: { week: number, base: { [string]: number }, paid: { [string]: boolean } }, -- `base`: i numeri di sempre al lunedì
+	contest: { week: number, score: number }?, -- la gara di una settimana finita, da premiare
 	bestKey: string,
 	lifetime: { [string]: number },
 	cash: number,
@@ -70,6 +74,12 @@ export type Save = {
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 	owned: { [string]: boolean }, -- i pass (Config.passes) come li ha detti Roblox l'ultima volta
 	powers: { [string]: boolean }, -- le epoche completate almeno una volta: il loro potere non se ne va più
+	given: { [string]: boolean }, -- i pass ricevuti in regalo: per sempre
+	boosts: { [string]: number }, -- secondi di gioco che restano ai potenziamenti
+	season: { id: number, base: { [string]: number }, free: number, premium: boolean, paid: number }, -- premi già dati delle due file
+	souvenirs: { [string]: boolean }, -- creature e scie delle stagioni: per sempre
+	receipts: { string }, -- gli ultimi acquisti già consegnati: Roblox può ripetere la stessa ricevuta
+	intents: { [string]: number }, -- per chi si sta comprando un prodotto: l'id di un altro giocatore
 	gifts: { [string]: boolean }, -- i regali dei pass già consegnati: una volta per sempre
 }
 export type Side = { userId: number, save: Save, offer: { string } }
@@ -100,6 +110,9 @@ function Rules.newSave(): Save
 		style = { portal = "classic", trail = "auto", party = "confetti" },
 		claimed = {},
 		seen = {},
+		versions = {},
+		pageCash = 0,
+		week = { week = 0, base = {}, paid = {} },
 		bestKey = "",
 		lifetime = {
 			throws = 0,
@@ -110,6 +123,9 @@ function Rules.newSave(): Save
 			orbs = 0,
 			discoveries = 0,
 			ages = 0,
+			versions = 0,
+			pages = 0,
+			podiums = 0,
 			fused = 0,
 			capsules = 0,
 			voyages = 0,
@@ -155,6 +171,12 @@ function Rules.newSave(): Save
 		history = {},
 		owned = {},
 		gifts = {},
+		given = {},
+		boosts = {},
+		season = { id = 0, base = {}, free = 0, premium = false, paid = 0 },
+		souvenirs = {},
+		receipts = {},
+		intents = {},
 		powers = {},
 		voyages = {},
 	}
@@ -217,6 +239,8 @@ local function repairFinds(saved: { [string]: Find }): { [string]: Find }
 	return finds
 end
 
+local ALL_VERSIONS = 2 ^ #Config.marks - 1
+
 local function volume(value: unknown): number?
 	if type(value) == "number" and value >= 0 and value <= 100 and value % 10 == 0 then
 		return value
@@ -275,7 +299,13 @@ function Rules.ownsTitle(save: Save, id: unknown): boolean
 end
 
 function Rules.style(kind: string, id: unknown): Config.Style?
-	for _, list in { Config.styles[kind] or {}, if kind == "trail" then Config.passTrails else {} } do
+	for _, list in
+		{
+			Config.styles[kind] or {},
+			if kind == "trail" then Config.passTrails else {},
+			if kind == "trail" then Config.seasonTrails else {},
+		}
+	do
 		for _, item in list do
 			if item.id == id then
 				return item
@@ -286,12 +316,14 @@ function Rules.style(kind: string, id: unknown): Config.Style?
 end
 
 function Rules.owns(save: Save, pass: string): boolean
-	return save.owned[pass] == true
+	return save.owned[pass] == true or save.given[pass] == true
 end
 
 -- Le scie si comprano; gli altri stili si aprono appena raggiunto il traguardo, anche prima di ritirarne il premio.
 function Rules.styleOpen(save: Save, item: Config.Style): boolean
-	if item.pass then
+	if item.season then
+		return save.souvenirs[Rules.souvenir(item)] == true
+	elseif item.pass then
 		return Rules.owns(save, item.pass)
 	elseif item.price then
 		return item.price == 0 or save.trails[item.id] == true
@@ -307,6 +339,105 @@ function Rules.wear(save: Save, kind: unknown, id: unknown): boolean
 	end
 	save.style[kind :: string] = item.id
 	return true
+end
+
+-- Il numero della settimana: cominciano di lunedì a mezzanotte UTC (il giorno 0 era un giovedì).
+function Rules.week(unixTime: number): number
+	return (unixTime // 86400 + 3) // 7
+end
+
+function Rules.weekLeft(unixTime: number): number
+	return 7 * 86400 - (unixTime + 3 * 86400) % (7 * 86400)
+end
+
+function Rules.challenges(week: number): { Config.Mission }
+	local pool, list = Config.week.challenges, {}
+	for index = 0, Config.week.count - 1 do
+		table.insert(list, pool[(week * Config.week.count + index) % #pool + 1])
+	end
+	return list
+end
+
+-- Quanto si è fatto da lunedì.
+function Rules.weekCount(save: Save, stat: string): number
+	return math.max(0, (save.lifetime[stat] or 0) - (save.week.base[stat] or 0))
+end
+
+-- Lunedì: si riparte da zero, e la gara appena finita aspetta il suo premio.
+function Rules.startWeek(save: Save, now: number): boolean
+	local week = Rules.week(now)
+	if save.week.week == week then
+		return false
+	end
+	local score = Rules.weekCount(save, "perfect")
+	if save.week.week > 0 and score > 0 then
+		save.contest = { week = save.week.week, score = score }
+	end
+	local base = {}
+	for _, challenge in Config.week.challenges do
+		base[challenge.id] = save.lifetime[challenge.id]
+	end
+	save.week = { week = week, base = base, paid = {} }
+	return true
+end
+
+-- Paga e restituisce le sfide appena finite.
+function Rules.payWeek(save: Save): { Config.Mission }
+	local finished = {}
+	for _, challenge in Rules.challenges(save.week.week) do
+		if not save.week.paid[challenge.id] and Rules.weekCount(save, challenge.id) >= challenge.goal then
+			save.week.paid[challenge.id] = true
+			save.golden += Config.week.golden
+			table.insert(finished, challenge)
+		end
+	end
+	return finished
+end
+
+-- Il premio della gara finita: `place` è nil fuori dalla classifica. Si chiude in ogni caso, così si paga una volta sola.
+function Rules.payContest(save: Save, place: number?): number
+	save.contest = nil
+	if not place then
+		return 0
+	end
+	if place <= Config.week.podium then
+		save.lifetime.podiums += 1
+	end
+	for _, prize in Config.week.prizes do
+		if place <= prize.place then
+			save.golden += prize.golden
+			return prize.golden
+		end
+	end
+	return 0
+end
+
+function Rules.hasVersion(save: Save, key: string, mark: number): boolean
+	return bit32.btest(save.versions[key] or 0, bit32.lshift(1, mark - 1))
+end
+
+-- Quante delle versioni di un'epoca in una finitura: con tutte la pagina è completa.
+function Rules.pageCount(save: Save, era: number, mark: number): number
+	local count = 0
+	for _, object in Config.objects do
+		count += if Rules.hasVersion(save, Rules.key(object.id, Config.eras[era].id), mark) then 1 else 0
+	end
+	return count
+end
+
+-- Segna una versione avuta. La pagina che si completa paga subito.
+local function stamp(save: Save, key: string, mark: number)
+	local _, era = Rules.parse(key)
+	if not era or Rules.hasVersion(save, key, mark) then
+		return
+	end
+	save.versions[key] = (save.versions[key] or 0) + bit32.lshift(1, mark - 1)
+	save.lifetime.versions += 1
+	if Rules.pageCount(save, era, mark) == #Config.objects then
+		save.lifetime.pages += 1
+		save.pageCash += Config.pages[mark].cash
+		save.golden += Config.pages[mark].golden
+	end
 end
 
 local function discover(save: Save, key: string)
@@ -364,23 +495,32 @@ local function repairRecords(save: Save, first: boolean)
 	stats.rebirths = math.max(stats.rebirths, save.rebirths)
 	stats.income = math.max(stats.income, Rules.income(save, 0))
 	stats.trades = math.max(stats.trades, #save.history)
-	stats.ages, stats.discoveries, stats.shards = 0, 0, 0
+	stats.ages, stats.discoveries, stats.shards, stats.versions, stats.pages = 0, 0, 0, 0, 0
 	for era in Config.eras do
 		stats.shards += Rules.shards(save, era)
 	end
 	save.lifetime = stats
-	local seen = save.seen
-	save.seen = {}
+	local golden = save.golden -- le pagine già complete hanno già pagato
+	local seen, versions = save.seen, save.versions
+	save.seen, save.versions, save.pageCash = {}, {}, 0
 	for _, object in Config.objects do
 		for _, era in Config.eras do
 			local key = Rules.key(object.id, era.id)
 			if type(seen) == "table" and seen[key] == true then
 				discover(save, key)
 			end
+			local bits = if type(versions) == "table" then EconomyMath.sanitizeLevel(versions[key], ALL_VERSIONS) else 0
+			for mark = 1, #Config.marks do
+				if bit32.btest(bits, bit32.lshift(1, mark - 1)) then
+					stamp(save, key, mark)
+				end
+			end
 		end
 	end
+	save.golden = golden
 	local function remember(key: string, mark: number)
 		discover(save, key)
+		stamp(save, key, mark) -- prima delle versioni si sapeva solo questa
 		stats[Config.marks[mark].id] = 1
 	end
 	for key, find in save.finds do
@@ -396,6 +536,24 @@ local function repairRecords(save: Save, first: boolean)
 		for key, find in trade.got do
 			remember(key, find.mark)
 		end
+	end
+	for key in save.seen do -- di chi non c'è più non si sa la finitura: almeno la più semplice
+		if not save.versions[key] then
+			stamp(save, key, 1)
+		end
+	end
+	local week, contest = save.week, save.contest
+	save.week, save.contest = { week = 0, base = {}, paid = {} }, nil
+	if type(week) == "table" and type(week.base) == "table" and type(week.paid) == "table" then
+		save.week.week = EconomyMath.sanitizeAmount(week.week)
+		for _, challenge in Config.week.challenges do
+			save.week.base[challenge.id] = EconomyMath.sanitizeAmount(week.base[challenge.id])
+			save.week.paid[challenge.id] = if week.paid[challenge.id] == true then true else nil
+		end
+	end
+	if type(contest) == "table" then
+		save.contest =
+			{ week = EconomyMath.sanitizeAmount(contest.week), score = EconomyMath.sanitizeAmount(contest.score) }
 	end
 	if not Rules.parse(save.bestKey) then
 		save.bestKey = ""
@@ -548,6 +706,42 @@ function Rules.repair(save: Save)
 		save.owned[pass.id] = if type(owned) == "table" and owned[pass.id] == true then true else nil
 		save.gifts[pass.id] = if type(gifts) == "table" and gifts[pass.id] == true then true else nil
 	end
+	local given, boosts, receipts, intents = save.given, save.boosts, save.receipts, save.intents
+	save.given, save.boosts, save.receipts, save.intents = {}, {}, {}, {}
+	for _, pass in Config.passes do
+		save.given[pass.id] = if type(given) == "table" and given[pass.id] == true then true else nil
+	end
+	for _, product in Config.products do
+		if product.boost and type(boosts) == "table" then
+			save.boosts[product.boost] = EconomyMath.sanitizeAmount(boosts[product.boost])
+		end
+		if type(intents) == "table" and type(intents[product.id]) == "number" then
+			save.intents[product.id] = intents[product.id]
+		end
+	end
+	local season, souvenirs = save.season :: any, save.souvenirs
+	save.season = { id = 0, base = {}, free = 0, premium = false, paid = 0 }
+	if type(season) == "table" and type(season.base) == "table" then
+		save.season.id = EconomyMath.sanitizeAmount(season.id)
+		save.season.free = EconomyMath.sanitizeLevel(season.free, #Config.season.tiers)
+		save.season.paid = EconomyMath.sanitizeLevel(season.paid, #Config.season.tiers)
+		save.season.premium = season.premium == true
+		for _, source in Config.season.points do
+			save.season.base[source.id] = EconomyMath.sanitizeAmount(season.base[source.id])
+		end
+	end
+	save.souvenirs = {}
+	for _, list in { Config.seasonPals :: any, Config.seasonTrails :: any } do
+		for _, item in list do
+			local id = Rules.souvenir(item)
+			save.souvenirs[id] = if type(souvenirs) == "table" and souvenirs[id] == true then true else nil
+		end
+	end
+	for _, id in if type(receipts) == "table" then receipts else {} do
+		if type(id) == "string" then
+			table.insert(save.receipts, id)
+		end
+	end
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
 	save.nextVisit = EconomyMath.sanitizeAmount(save.nextVisit)
@@ -569,7 +763,7 @@ function Rules.repair(save: Save)
 	end
 	local pals = save.pals
 	save.pals = {}
-	for _, pal in Config.pals do
+	for _, pal in table.move(Config.seasonPals, 1, #Config.seasonPals, #Config.pals + 1, table.clone(Config.pals)) do
 		local steps = if type(pals) == "table" then EconomyMath.sanitizeAmount(pals[pal.id]) else 0
 		save.pals[pal.id] = if steps > 0 and Rules.hasPal(save, pal) then steps else nil
 	end
@@ -973,17 +1167,6 @@ function Rules.eventAt(unixTime: number): (Config.Event, boolean, number)
 	return event, active, if active then untilEnd else untilEnd - timing.seconds
 end
 
--- Quanto è notte, da 0 a 1, e se sta calando (non se sta tornando giorno).
-function Rules.night(unixTime: number): (number, boolean)
-	local night = Config.night
-	if Rules.guardianAt(unixTime - unixTime % Config.eventTiming.every + Config.guardian.from) == "here" then
-		return 0, false -- il Guardiano si combatte alla luce del sole
-	end
-	local since = unixTime % Config.eventTiming.every - night.from
-	local left = night.seconds - since
-	return math.clamp(math.min(since, left) / night.dusk, 0, 1), since < left
-end
-
 -- La Tredicesima Ora: da quanti secondi è cominciata, o nil.
 function Rules.thirteenth(unixTime: number): number?
 	local event, active, left = Rules.eventAt(unixTime)
@@ -1118,9 +1301,11 @@ function Rules.takeShard(save: Save, era: number, index: number, friends: number
 end
 
 function Rules.pal(id: unknown): Config.Pal?
-	for _, pal in Config.pals do
-		if pal.id == id then
-			return pal
+	for _, list in { Config.pals, Config.seasonPals } do
+		for _, pal in list do
+			if pal.id == id then
+				return pal
+			end
 		end
 	end
 	return nil
@@ -1128,6 +1313,9 @@ end
 
 -- Un compagno arriva con tutte le schegge della sua epoca, e resta per sempre.
 function Rules.hasPal(save: Save, pal: Config.Pal): boolean
+	if pal.look then
+		return save.souvenirs[Rules.souvenir(pal)] == true
+	end
 	return save.shards[pal.era] == 31
 end
 
@@ -1184,16 +1372,16 @@ function Rules.luck(streak: number, hot: boolean, event: number, golden: boolean
 end
 
 -- La fortuna di un lancio e i PERFECT di fila dopo averlo fatto.
-function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean): (number, number)
+function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean, everyone: unknown?): (number, number)
 	local event, active = Rules.eventAt(unixTime)
 	local streak = if aim.perfect then math.min(save.streak + 1, Config.maxStreak) else 0
 	local hot = Rules.hotEra(unixTime) == aim.era
 	return Rules.luck(streak, hot, if active then event.luck else 1, golden) * Rules.stageLuck(aim) * (if aim.frame
 		then Config.bar.luck
-		else 1) * (1 + Rules.branch(save, "luck")) * (1 + Rules.palBonus(save, "luck")) * (1 + Rules.bookPower(
+		else 1) * Rules.boost(save, "luck") * Rules.serverLuck(everyone, unixTime) * (1 + Rules.branch(save, "luck")) * (1 + Rules.palBonus(
 		save,
 		"luck"
-	)),
+	)) * (1 + Rules.bookPower(save, "luck")),
 		streak
 end
 
@@ -1262,6 +1450,7 @@ end
 -- Il reperto tiene la taglia migliore e il segno migliore, anche se arrivano da lanci diversi.
 function Rules.record(save: Save, key: string, size: number, mark: number, copies: number): boolean
 	discover(save, key)
+	stamp(save, key, mark)
 	save.lifetime[Config.marks[mark].id] = 1
 	local find = save.finds[key]
 	if not find then
@@ -1362,16 +1551,171 @@ function Rules.board(read: { Rank }, fresh: { [number]: Rank }): { Rank }
 end
 
 -- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.
+-- Come si chiama nel salvataggio un ricordo di stagione: "pal_jan" la creatura, "trail_jan" la scia.
+function Rules.souvenir(item: any): string
+	return `{if item.look then "pal" else "trail"}_{item.id}`
+end
+
+-- La fortuna offerta a tutto il server dura fino a `till`.
+function Rules.serverLuck(till: unknown, now: number): number
+	return if type(till) == "number" and now < till then Config.boost.factor else 1
+end
+
+-- Il mese in corso: numero progressivo, tema, secondi alla fine.
+function Rules.month(unixTime: number): (number, typeof(Config.season.months[1]), number)
+	local date = os.date("!*t", unixTime)
+	local last = date.month == 12
+	local after = os.time({
+		year = date.year + (if last then 1 else 0),
+		month = if last then 1 else date.month + 1,
+		day = 1,
+		hour = 0,
+	})
+	return date.year * 12 + date.month, Config.season.months[date.month], after - unixTime
+end
+
+-- I punti della stagione: ciò che si è fatto da quando è cominciata.
+function Rules.seasonPoints(save: Save): number
+	local sum = 0
+	for _, source in Config.season.points do
+		sum += source.points * math.max(0, (save.lifetime[source.id] or 0) - (save.season.base[source.id] or 0))
+	end
+	return sum
+end
+
+-- Quanti premi si sono raggiunti.
+function Rules.seasonTier(save: Save): number
+	local points, tier = Rules.seasonPoints(save), 0
+	while tier < #Config.season.tiers and points >= Config.season.tiers[tier + 1].need do
+		tier += 1
+	end
+	return tier
+end
+
+local function givePrize(save: Save, prize: Config.Prize, month: string, royal: boolean)
+	save.golden += prize.golden or 0
+	if prize.cash then
+		Rules.earn(save, Rules.packCash(save, prize.cash))
+	end
+	if prize.boost then
+		save.boosts.cash = (save.boosts.cash or 0) + Config.boost.seconds
+	end
+	if prize.pal then
+		local id = if royal then `{month}royal` else month
+		save.souvenirs[`pal_{id}`] = true
+		save.pal = id -- segue subito
+	end
+	if prize.trail then
+		save.souvenirs[`trail_{month}`] = true
+		Rules.wear(save, "trail", month)
+	end
+end
+
+-- Dà i premi raggiunti e non ancora dati. Restituisce quanti per tutti e quanti della Premium.
+function Rules.paySeason(save: Save): (number, number)
+	local season = save.season
+	if season.id == 0 then
+		return 0, 0
+	end
+	local month = Config.season.months[(season.id - 1) % 12 + 1].id
+	local tier, free, paid = Rules.seasonTier(save), season.free, season.paid
+	while season.free < tier do
+		season.free += 1
+		givePrize(save, Config.season.tiers[season.free].free, month, false)
+	end
+	while season.premium and season.paid < tier do
+		season.paid += 1
+		givePrize(save, Config.season.tiers[season.paid].premium, month, true)
+	end
+	return season.free - free, season.paid - paid
+end
+
+-- Comincia la stagione del mese, se è nuova; quella vecchia prima finisce di pagare.
+function Rules.startSeason(save: Save, now: number)
+	local id = Rules.month(now)
+	if save.season.id == id then
+		return
+	end
+	Rules.paySeason(save)
+	local base = {}
+	for _, source in Config.season.points do
+		base[source.id] = save.lifetime[source.id]
+	end
+	save.season = { id = id, base = base, free = 0, premium = false, paid = 0 }
+end
+
+-- Quanto moltiplica adesso un potenziamento comprato.
+function Rules.boost(save: Save, kind: string): number
+	return if (save.boosts[kind] or 0) > 0 then Config.boost.factor else 1
+end
+
+-- Il tempo passa solo giocando. Vero se un potenziamento è appena finito: prima si accreditano i soldi fatti fin lì.
+function Rules.tickBoosts(save: Save, seconds: number, settle: () -> ()): boolean
+	local ended = false
+	for kind, left in table.clone(save.boosts) do
+		if left > 0 and left <= seconds then
+			settle()
+			ended = true
+		end
+		save.boosts[kind] = math.max(0, left - seconds)
+	end
+	return ended
+end
+
+-- I soldi di un pacco, senza contare il potenziamento acceso: il prezzo vale lo stesso in ogni momento.
+function Rules.packCash(save: Save, seconds: number): number
+	return math.max(Config.boost.least, math.floor(Rules.income(save, 0) / Rules.boost(save, "cash") * seconds))
+end
+
+-- Consegna un acquisto, suo o ricevuto in regalo. Falso se quella ricevuta è già stata consegnata.
+function Rules.deliver(save: Save, product: Config.Product, receipt: string): boolean
+	if table.find(save.receipts, receipt) then
+		return false
+	end
+	Rules.noteReceipt(save, receipt)
+	if product.boost then
+		save.boosts[product.boost] = (save.boosts[product.boost] or 0) + Config.boost.seconds
+	elseif product.income then
+		Rules.earn(save, Rules.packCash(save, product.income))
+	elseif product.season then
+		save.season.premium = true
+	elseif product.pass then
+		local had = Rules.owns(save, product.pass)
+		save.given[product.pass] = true
+		if not had then
+			Rules.welcomePass(save, product.pass)
+		end
+	end
+	return true
+end
+
+-- Fortuna, lanci in più e lanci d'oro (nella Premium): probabilità a pagamento. Dove la legge le limita non si vendono né si regalano.
+function Rules.paidLuck(product: Config.Product): boolean
+	return product.boost == "luck"
+		or product.everyone == true
+		or product.season == true
+		or product.pass ~= nil and string.sub(product.pass, 1, 4) == "hand"
+end
+
+function Rules.noteReceipt(save: Save, receipt: string)
+	table.insert(save.receipts, receipt)
+	while #save.receipts > 100 do
+		table.remove(save.receipts, 1)
+	end
+end
+
 function Rules.multiplier(save: Save, friends: number): number
 	return (1 + Config.discoveryBonus * Rules.discoveries(save))
 		* (1 + Rules.palBonus(save, "cash"))
 		* (1 + Rules.bookPower(save, "cash"))
+		* (1 + save.pageCash)
 		* (1 + Config.friendBonus * friends)
 		* (1 + Config.rebirth.cashBonus * save.rebirths)
 		* (1 + Config.paradox.cashBonus * save.paradoxes)
 		* (1 + Config.bag.cash * (save.bag - 1))
 		* (if Rules.owns(save, "vip") then Config.vip.cash else 1)
 		* (if Rules.owns(save, "cash2") then 2 else 1)
+		* Rules.boost(save, "cash")
 end
 
 -- Le stelle di Maestria di un oggetto, e quanti lanci mancano alla prossima (nil con tutte).
@@ -1590,7 +1934,7 @@ function Rules.settleOffline(save: Save, now: number): number
 		local offline, roots = Config.offline, Rules.branch(save, "roots")
 		earned = EconomyMath.offlineIncome(
 			now - save.lastSeen,
-			Rules.income(save, 0),
+			Rules.income(save, 0) / Rules.boost(save, "cash"),
 			offline.maxHours + offline.rootHours * roots + Rules.bookPower(save, "hours"),
 			offline.efficiency + offline.rootEfficiency * roots
 		)
@@ -1774,26 +2118,44 @@ end
 -- Roblox ha detto se un pass è attivo adesso. Chi lo riceve indossa subito la sua scia; chi lo perde torna com'era.
 -- `forever` è falso nelle prove gratuite: lì niente regali che restano. Vero se è cambiato qualcosa.
 function Rules.setPass(save: Save, id: string, active: boolean, forever: boolean): boolean
-	local changed = Rules.owns(save, id) ~= active
+	local had = Rules.owns(save, id)
 	save.owned[id] = if active then true else nil
-	if changed then
+	local has = Rules.owns(save, id) -- chi l'ha avuto in regalo non lo perde
+	local changed = had ~= has
+	if changed and has then
+		Rules.welcomePass(save, id)
+	elseif changed then
 		for _, trail in Config.passTrails do
-			if trail.pass == id then
-				if active then
-					Rules.wear(save, "trail", trail.id)
-				elseif save.style.trail == trail.id then
-					save.style.trail = "auto"
-				end
+			if trail.pass == id and save.style.trail == trail.id then
+				save.style.trail = "auto"
 			end
 		end
 		Rules.tidyPen(save)
 	end
-	if id == "starter" and active and forever and not save.gifts.starter then
-		save.gifts.starter = true
-		Rules.earn(save, math.max(Config.starter.cash, math.floor(Rules.income(save, 0) * Config.starter.income)))
-		changed = true
+	return if active and forever then Rules.starterGift(save, id) or changed else changed
+end
+
+-- Un pass appena arrivato: si indossa subito la sua scia, e il recinto usa i posti nuovi.
+function Rules.welcomePass(save: Save, id: string)
+	for _, trail in Config.passTrails do
+		if trail.pass == id then
+			Rules.wear(save, "trail", trail.id)
+		end
 	end
-	return changed
+	Rules.tidyPen(save)
+	if save.given[id] then
+		Rules.starterGift(save, id)
+	end
+end
+
+-- I soldi del pacchetto iniziale: una volta sola, comprato o regalato.
+function Rules.starterGift(save: Save, id: string): boolean
+	if id ~= "starter" or save.gifts.starter then
+		return false
+	end
+	save.gifts.starter = true
+	Rules.earn(save, math.max(Config.starter.cash, math.floor(Rules.income(save, 0) * Config.starter.income)))
+	return true
 end
 
 -- Un codice regalo scritto a mano: maiuscole e spazi non contano. Vale una volta sola per giocatore, per sempre.
@@ -1934,6 +2296,7 @@ function Rules.fuse(save: Save, key: unknown, seen: unknown?): boolean
 	save.lifetime[Config.marks[find.mark + 1].id] = 1
 	find.copies -= cost
 	find.mark += 1
+	stamp(save, key :: string, find.mark)
 	return true
 end
 

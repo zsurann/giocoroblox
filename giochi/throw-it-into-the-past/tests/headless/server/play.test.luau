@@ -105,9 +105,9 @@ send(a, "Code", "QUACK")
 assert(headless.client(a, "return _G.save.golden") - before == Codes.BIGBANG, "la raffica di codici passa")
 
 -- Classifica globale: ci finisce chi ha scoperto qualcosa, con il nome.
-headless.client(a, [[game.ReplicatedStorage.Board.OnClientEvent:Connect(function(list) _G.board = list end)]])
+headless.client(a, [[game.ReplicatedStorage.Board.OnClientEvent:Connect(function(kind, list) _G[kind] = list end)]])
 task.wait(Config.board.every + 2)
-local board = headless.client(a, "return _G.board")
+local board = headless.client(a, "return _G.global")
 assert(#board == 1 and board[1].userId == a.UserId, "in classifica deve esserci solo chi ha scoperto qualcosa")
 assert(board[1].score == finds(a), `punteggio sbagliato: {board[1].score}`)
 

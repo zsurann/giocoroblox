@@ -9,6 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 local Aim = require(script.Parent.Aim)
 local Boards = require(script.Parent.Boards)
 local BagPanel = require(script.Parent.BagPanel)
+local Offers = require(script.Parent.Offers)
+local SeasonPanel = require(script.Parent.SeasonPanel)
 local ShopPanel = require(script.Parent.ShopPanel)
 local Book = require(script.Parent.Book)
 local Brake = require(script.Parent.Brake)
@@ -286,6 +288,7 @@ local book = side(1, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
 local penButton = side(2, "PenButton", GREEN, "pal_ticktock", "🐾", "PETS")
 local shop = side(3, "PassShop", PURPLE, "crown", "👑", "SHOP")
 local menu = side(4, "Menu", Ui.ORANGE, "", "", "MENU")
+Offers.start(column)
 for line = 0, 2 do
 	round(
 		make("Frame", {
@@ -355,7 +358,8 @@ local missions = inside("Missions", Ui.ORANGE, "icon_missions", "🎯", "QUESTS"
 local floors = inside("Floors", Color3.fromHex("5B6CFF"), "icon_lift", "🛗", "FLOORS")
 local workshop = inside("Workshop", Color3.fromHex("E07A1F"), "icon_forge", "⚒️", "FORGE")
 local voyage = inside("Voyage", Color3.fromHex("12B5A6"), "icon_voyage", "🎈", "EXPLORE")
-for _, later in { penButton, missions, floors, workshop, voyage } do
+local season = inside("Season", Ui.RED, "crown", "🏆", "SEASON")
+for _, later in { penButton, missions, floors, workshop, voyage, season } do
 	later.button.Visible = false
 end
 Hud.tradeButton = trade.button
@@ -370,6 +374,7 @@ local function alert(item: Square): (string) -> ()
 	end
 end
 local setMissionBadge, setRebirthBadge = alert(missions), alert(rebirth)
+local setSeasonBadge = alert(season)
 local setForgeBadge, setVoyageBadge = alert(workshop), alert(voyage)
 local setRebirthBar = Ui.bar(rebirth.button, 0.08, 0.95, 0.84, 0.12, GREEN)
 
@@ -538,6 +543,9 @@ end
 local function refuse(target: GuiObject, price: number)
 	Sound.play("nope")
 	Hud.toast(`You need ${format(price)}`)
+	if save then
+		Offers.shortOf(save, price - shownCash)
+	end
 	target.Rotation = 5
 	Ui.tween(target, 0.5, Enum.EasingStyle.Elastic, { Rotation = 0 })
 end
@@ -745,12 +753,22 @@ end
 
 -- La classifica globale vive sui tabelloni della mappa (Boards): qui si sa solo a che posto sono, per dirlo quando salgo.
 local ranks: { Rules.Rank }?
+local weekRanks: { Rules.Rank } = {}
 local announced: number? -- l'ultimo posto annunciato
 
+-- La gara della settimana: a che posto sono, nil fuori dalla classifica.
+local function drawWeek(current: Rules.Save): number?
+	local me = { userId = player.UserId, score = Rules.weekCount(current, "perfect"), name = player.DisplayName }
+	local list, place = Rules.ranking(weekRanks, me)
+	Boards.show("week", list, place, me)
+	return place
+end
+
 local function drawRank(current: Rules.Save): number?
+	drawWeek(current)
 	local me = { userId = player.UserId, score = Rules.score(current), name = player.DisplayName }
 	local list, place = Rules.ranking(ranks or {}, me)
-	Boards.show(list, place, me)
+	Boards.show("global", list, place, me)
 	if not ranks then
 		return nil
 	end
@@ -762,8 +780,12 @@ local function drawRank(current: Rules.Save): number?
 	return place
 end
 
-Net.Board.OnClientEvent:Connect(function(newRanks: { Rules.Rank })
-	ranks = newRanks
+Net.Board.OnClientEvent:Connect(function(kind: string, newRanks: { Rules.Rank })
+	if kind == "week" then
+		weekRanks = newRanks
+	else
+		ranks = newRanks
+	end
 	if save then
 		Profile.update(save, drawRank(save))
 	end
@@ -785,6 +807,11 @@ local function drawMissions(current: Rules.Save)
 		end
 	end
 	missions.button.Visible = current.lifetime.discoveries >= 1 or ready > 0 or current.rebirths > 0
+	season.button.Visible = missions.button.Visible
+	local prizes = current.season.free + current.season.paid
+	local seen = math.min(SeasonPanel.seen or prizes, prizes)
+	SeasonPanel.seen = seen
+	setSeasonBadge(if prizes > seen then tostring(prizes - seen) else "")
 	local done = missionsDone(current)
 	if missionDay ~= current.daily.day then
 		missionDay, seenMissions = current.daily.day, if missionDay == 0 then done else 0
@@ -916,6 +943,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 					and not table.find(newSave.pen, key)
 				then
 					Hud.toast(`PEN FULL! {Rules.creatureName(key)} waits in the PEN window`)
+					Offers.penFull(newSave)
 				end
 			end
 		end
@@ -926,6 +954,8 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	drawBadges(newSave)
 	PenPanel.update(newSave, newFriends)
 	ShopPanel.update(newSave)
+	Offers.update(newSave)
+	SeasonPanel.update(newSave)
 	Tree.update(newSave)
 	auto.button.Visible = Rules.discoveries(newSave) >= 1
 	local company = math.round(friends * Config.friendBonus * 100)
@@ -970,6 +1000,18 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		Hud.toast(`You now throw {Rules.hands(newSave)} objects at once!`)
 	elseif newSave.bag > old.bag then
 		bagGrown(old, newSave)
+	end
+	local fresh = newSave.lifetime.versions - old.lifetime.versions
+	if fresh > 0 then
+		Book.fresh += fresh
+		local all = #Config.objects * #Config.eras * #Config.marks
+		if newSave.lifetime.pages > old.lifetime.pages then
+			Hud.toast(`VERSION PAGE COMPLETE! +{math.round((newSave.pageCash - old.pageCash) * 100)}% cash forever`)
+			Sound.play("jackpot", 1.2)
+			Flair.collected(GOLD)
+		elseif newSave.lifetime.versions // 25 > old.lifetime.versions // 25 then -- ogni tanto: a ogni lancio stancherebbe
+			Hud.toast(`{newSave.lifetime.versions}/{all} VERSIONS! See them in the BOOK`)
+		end
 	end
 	for _, object in Config.objects do
 		local stars = Rules.stars(newSave, object.id)
@@ -1145,42 +1187,61 @@ local MISSION_ICONS: { [string]: string } = {
 	big = "icon_museum",
 	streak = "icon_luck",
 	marks = "icon_golden",
+	orbs = "icon_luck",
+	flips = "icon_reach",
+	visitors = "icon_museum",
+	fused = "icon_forge",
+	voyages = "icon_voyage",
+	guardians = "icon_golden",
 }
+local function questRow(panel: Instance, index: number, quest: Config.Mission, count: number, prize: number)
+	local done = count >= quest.goal
+	local row = make("Frame", {
+		Position = UDim2.fromScale(0.025, 0.14 + (index - 1) * 0.25),
+		Size = UDim2.fromScale(0.95, 0.225),
+		BackgroundColor3 = Ui.SLATE,
+	}, panel)
+	round(row, 0.18, 2.5)
+	Ui.ramp(row)
+	Ui.sticker(row, MISSION_ICONS[quest.id] or "icon_missions", "🎯", 0.05, 0.5, 0.95)
+	left(text(row, 0.11, 0.08, 0.56, 0.42)).Text = quest.text
+	Ui.bar(row, 0.11, 0.56, 0.56, 0.32, if done then GREEN else Ui.PINK)(
+		count / quest.goal,
+		if done then "DONE!" else `{count}/{quest.goal}`
+	)
+	local reward = title(row, 0.7, 0.18, 0.27, 0.64)
+	reward.Text = if done then "✔" else `+{prize} GOLDEN`
+	reward.TextColor3 = if done then Ui.LIME else GOLD
+end
+
 missions.button.Activated:Connect(function()
 	if not save then
 		return
 	end
 	local current = save
 	local window = Ui.panel("MissionsPanel", "QUESTS", Ui.ORANGE, "icon_missions", "🎯")
-	local pages = Profile.tabs(window, { "Daily", "Achievements" }, Ui.ORANGE)
+	local pages = Profile.tabs(window, { "Daily", "Weekly", "Achievements" }, Ui.ORANGE)
 	local panel = pages[1]
-	Profile.achievements(pages[2], current)
+	Profile.achievements(pages[3], current)
 	seenMissions = missionsDone(current)
 	drawMissions(current)
 	local remaining = 86400 - workspace:GetServerTimeNow() % 86400
 	left(text(panel, 0.03, 0.01, 0.94, 0.105)).Text =
 		`New quests and {Rules.dailyGift(current)} golden throws in {remaining // 3600}h {remaining % 3600 // 60}m`
 	for index, mission in Rules.missions(current.daily.day) do
-		local count = current.daily.counts[mission.id] or 0
-		local done = count >= mission.goal
-		local row = make("Frame", {
-			Position = UDim2.fromScale(0.025, 0.14 + (index - 1) * 0.25),
-			Size = UDim2.fromScale(0.95, 0.225),
-			BackgroundColor3 = Ui.SLATE,
-		}, panel)
-		round(row, 0.18, 2.5)
-		Ui.ramp(row)
-		Ui.sticker(row, MISSION_ICONS[mission.id] or "icon_missions", "🎯", 0.05, 0.5, 0.95)
-		left(text(row, 0.11, 0.08, 0.56, 0.42)).Text = mission.text
-		Ui.bar(row, 0.11, 0.56, 0.56, 0.32, if done then GREEN else Ui.PINK)(
-			count / mission.goal,
-			if done then "DONE!" else `{count}/{mission.goal}`
-		)
-		local prize = title(row, 0.7, 0.18, 0.27, 0.64)
-		prize.Text = if done then "✔" else `+{Config.daily.reward} GOLDEN`
-		prize.TextColor3 = if done then Ui.LIME else GOLD
+		questRow(panel, index, mission, current.daily.counts[mission.id] or 0, Config.daily.reward)
 	end
 	text(panel, 0.03, 0.885, 0.94, 0.095).Text = `A GOLDEN THROW makes your luck x{Config.goldenLuck}`
+	local weekly, time = pages[2], Rules.weekLeft(workspace:GetServerTimeNow())
+	left(text(weekly, 0.03, 0.01, 0.94, 0.105)).Text = `New weekly quests in {time // 86400}d {time % 86400 // 3600}h`
+	for index, quest in Rules.challenges(current.week.week) do
+		questRow(weekly, index, quest, math.min(Rules.weekCount(current, quest.id), quest.goal), Config.week.golden)
+	end
+	local place, prizes = drawWeek(current), Config.week.prizes
+	text(weekly, 0.03, 0.885, 0.94, 0.095).Text = `Most PERFECTs this week: you have {Rules.weekCount(
+		current,
+		"perfect"
+	)}{if place then ` (#{place})` else ""}. #1 wins {prizes[1].golden} golden throws, top {prizes[#prizes].place} win too!`
 end)
 
 -- Codici regalo: si scrive, il server risponde
@@ -1277,6 +1338,13 @@ penButton.button.Activated:Connect(function()
 	end
 end)
 
+season.button.Activated:Connect(function()
+	if save then
+		SeasonPanel.seen = save.season.free + save.season.paid
+		SeasonPanel.open(save)
+		drawBadges(save)
+	end
+end)
 workshop.button.Activated:Connect(function()
 	Workshop.open()
 end)
@@ -1415,7 +1483,7 @@ local function aimLuck(current: Rules.Save, fraction: number, now: number): (num
 	return Rules.luck(streak, false, if active then event.luck else 1, Hud.golden) * (if fraction
 			>= Config.bar.frame
 		then Config.bar.luck
-		else 1),
+		else 1) * Rules.boost(current, "luck") * Rules.serverLuck(workspace:GetAttribute("ServerLuck"), now),
 		streak
 end
 

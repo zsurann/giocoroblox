@@ -72,6 +72,7 @@ for _, group in
 		Config.passTrails,
 		Config.orb.levels,
 		Config.passes,
+		Config.products,
 		Config.events,
 		{ Config.guardianEvent },
 	} :: { { any } }
@@ -88,6 +89,17 @@ for _, level in Config.orb.levels do
 end
 for _, mission in Config.missions do
 	add(mission.text)
+end
+for _, month in Config.season.months do
+	add(month.name, month.pal, month.royal)
+end
+local ways = {}
+for _, source in Config.season.points do
+	table.insert(ways, `{source.text} +{source.points}`)
+end
+add(table.concat(ways, "   "))
+for _, challenge in Config.week.challenges do
+	add(challenge.text)
 end
 for _, branch in Config.tree do
 	local index = 0

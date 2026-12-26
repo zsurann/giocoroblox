@@ -64,10 +64,10 @@ local function read(player: Player)
 	end
 	drop(player)
 	local pal = Rules.pal(id)
-	if not pal or not Meshes.models[`pal_{pal.id}`] then
+	if not pal or not Meshes.models[`pal_{pal.look or pal.id}`] then
 		return
 	end
-	local model = build(`pal_{pal.id}`, CFrame.identity, 1)
+	local model = build(`pal_{pal.look or pal.id}`, CFrame.identity, 1, pal.mark)
 	for _, piece in model:GetChildren() :: { any } do
 		piece.CastShadow = false
 	end
