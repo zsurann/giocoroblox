@@ -15,7 +15,7 @@ for index = 1, Config.maxPlayers do
 end
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 local save = Rules.newSave()
-save.reach, save.cash = Config.reach.maxLevel, 1e15
+save.force, save.cash = 1e13, 1e15
 for index, object in Config.objects do
 	save.objects[object.id] = true
 	for era, info in Config.eras do

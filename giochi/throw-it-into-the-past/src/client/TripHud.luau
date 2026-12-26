@@ -131,13 +131,22 @@ local praise = title(trip, 0.3, 0.175, 0.4, 0.13)
 praise.Rotation = -4
 
 -- Le sfere in vista
-type Orb = { index: number, button: TextButton, closing: UIScale, turn: () -> (), at: number }
+type Orb = {
+	index: number,
+	worth: number,
+	color: Color3,
+	button: TextButton,
+	closing: UIScale,
+	turn: () -> (),
+	at: number,
+}
 local orbs: { Orb } = {}
-local times: { number } = {} -- quando compaiono quelle che mancano
+local times: { Rules.Orb } = {} -- quelle del viaggio: quando compaiono e quanto valgono
+local flown: Net.Throw? -- il lancio in viaggio
 local nextOrb = 1
 local caught = 0
 local baseLuck = 1
-local shownEra = 0
+local shownEra, shownStage = 0, 0
 
 local function showLuck()
 	luckLabel.Text = `x{math.round(baseLuck * Rules.orbLuck(caught) * 100) / 100}`
@@ -180,9 +189,9 @@ local function catch(orb: Orb)
 		return
 	end
 	Net.Orb:FireServer(orb.index)
-	sparks(orb.button.Position, Color3.fromHex(Config.eras[orb.index].color))
+	sparks(orb.button.Position, orb.color)
 	remove(orb)
-	caught += 1
+	caught += orb.worth
 	showLuck()
 	Ui.pop(luckCard, 1.35, 0.5)
 	praise.Text = PRAISE[math.min(caught, #PRAISE)]
@@ -197,6 +206,9 @@ local function catch(orb: Orb)
 end
 
 local function spawn(index: number, time: number)
+	local worth = times[index].worth
+	local far = Rules.before(flown and Rules.isAhead(flown.era)) + index
+	local color = if worth > 1 then GOLD else Color3.fromHex(Config.eras[math.min(far, #Config.eras)].color) -- d'oro al ritorno
 	local side = if index % 2 == 0 then 0.25 else 0.75
 	local spot = UDim2.fromScale(side + math.random(-5, 5) / 100, 0.5 + math.random(-10, 10) / 100)
 	local button: TextButton = make("TextButton", {
@@ -206,10 +218,10 @@ local function spawn(index: number, time: number)
 		Selectable = false, -- con il controller si prende con A o R2
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = spot,
-		Size = UDim2.fromScale(0.27, 0.27),
+		Size = UDim2.fromScale(if worth > 1 then 0.31 else 0.27, if worth > 1 then 0.31 else 0.27),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex(Config.eras[index].color),
-		BackgroundTransparency = 0.45,
+		BackgroundColor3 = color,
+		BackgroundTransparency = if worth > 1 then 0.25 else 0.45,
 		ZIndex = 5,
 	}, trip)
 	round(button, 0.5, 4)
@@ -228,16 +240,17 @@ local function spawn(index: number, time: number)
 	make("UIStroke", { Thickness = 3, Color = WHITE }, closing)
 	local scale: UIScale = make("UIScale", { Scale = 1.9 }, closing)
 	local tag = title(button, -0.1, 0.72, 1.2, 0.34)
-	tag.Text = `+{Config.orb.luck * 100}%`
+	tag.Text = `+{Config.orb.luck * 100 * worth}%`
 	tag.TextColor3 = GOLD
 	Ui.keycap(button, 0.92, 0.1, 0.36, Enum.KeyCode.ButtonA, "E")
 	Ui.pop(button, 0.1, 0.3)
-	local orb: Orb = { index = index, button = button, closing = scale, turn = turn, at = time }
+	local orb: Orb =
+		{ index = index, worth = worth, color = color, button = button, closing = scale, turn = turn, at = time }
 	table.insert(orbs, orb)
 	button.MouseButton1Down:Connect(function() -- al tocco, non al rilascio: conta il riflesso
 		catch(orb)
 	end)
-	Sound.play("tick", 1.5, 1.4)
+	Sound.play("tick", if worth > 1 then 2 else 1.5, 1.4)
 end
 
 -- Il tasto di tastiera e controller: prende la sfera che sta per sparire.
@@ -251,8 +264,9 @@ function TripHud.start(throw: Net.Throw)
 	for _, orb in table.clone(orbs) do
 		remove(orb)
 	end
-	times = if throw.full then Rules.orbs(throw.era, Rules.show(throw.era, true).tunnel) else {}
-	nextOrb, caught, baseLuck, shownEra = 1, 0, throw.luck, 0
+	flown = throw
+	times = if throw.full then Rules.orbs(throw.era, Rules.show(throw.era, true)) else {}
+	nextOrb, caught, baseLuck, shownEra, shownStage = 1, 0, throw.luck, 0, 0
 	showLuck()
 	luckCard.Visible = throw.full
 	praise.Visible = false
@@ -265,10 +279,21 @@ end
 function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number)
 	trip.Visible = true
 	yearsLabel.Text = TripHud.yearsText(math.floor(years), era)
+	-- la tappa: sale con il viaggio, ma nell'ultima epoca non va oltre quella del lancio
+	local stage = math.clamp(math.floor(fraction * Config.stages) + 1, 1, Config.stages)
+	if flown and flown.era == era then
+		stage = math.min(stage, flown.stage)
+	end
+	local info = Config.eras[era]
+	if stage ~= shownStage and era == shownEra and not changed then
+		eraLabel.Text = string.upper(Rules.stageName(era, stage))
+		Ui.pop(eraLabel, 1.2, 0.25)
+		Sound.play("tick", 1 + stage * 0.2, 0.8)
+	end
+	shownStage = stage
 	if changed or era ~= shownEra then
 		shownEra = era
-		local info = Config.eras[era]
-		eraLabel.Text = string.upper(info.name)
+		eraLabel.Text = string.upper(Rules.stageName(era, stage))
 		eraLabel.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.3)
 		Ui.letters(eraLabel, "unfold")
 		for index, fill in fills do
@@ -281,7 +306,7 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 	for index, tick in ticks do
 		tick.Position = UDim2.fromScale(((index - 1 - run) / RULER_TICKS) % 1, 0)
 	end
-	if times[nextOrb] and time >= times[nextOrb] then
+	if times[nextOrb] and time >= times[nextOrb].at then
 		spawn(nextOrb, time)
 		nextOrb += 1
 	end
@@ -299,6 +324,15 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		turnLuck()
 	end
 	luckIcon.Rotation = math.sin(time * 5) * 10
+end
+
+-- Il punto più lontano: il tempo si riavvolge e si torna a casa, con le sfere d'oro.
+function TripHud.rewind()
+	praise.Text, praise.TextColor3, praise.Visible = "⏪ REWIND!", GOLD, true
+	Ui.pop(praise, 1.9, 0.35)
+	task.delay(1.1, function()
+		praise.Visible = praise.Visible and praise.Text ~= "⏪ REWIND!"
+	end)
 end
 
 function TripHud.yearsText(years: number, era: number): string
@@ -425,7 +459,9 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 	nameLabel.TextColor3 = color:Lerp(WHITE, 0.25)
 	write(
 		oddsBelow,
-		if rare == "" then Config.eras[throw.era].name else `{rare}  1 IN {TripHud.commas(math.round(throw.rarity))}`,
+		if rare == ""
+			then Rules.stageName(throw.era, throw.stage)
+			else `{rare}  1 IN {TripHud.commas(math.round(throw.rarity))}`,
 		color
 	)
 	local gain = if old

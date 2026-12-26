@@ -257,16 +257,28 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 			local name, sub = Ui.title(cell, 0.04, 0.44, 0.92, 0.27), Ui.text(cell, 0.04, 0.72, 0.92, 0.2)
 			name.Text = item.name
 			local need = if item.need then Config.byId[item.need] else nil
+			local owned: boolean?
 			cell.Activated:Connect(function()
-				Net.Style:FireServer(kind, item.id)
+				if owned or not item.price then
+					Net.Style:FireServer(kind, item.id)
+				else
+					Net.BuyTrail:FireServer(item.id) -- se i soldi non bastano il server non fa nulla
+				end
 			end)
 			table.insert(draws, function(current)
 				local open, worn = Rules.styleOpen(current, item), current.style[kind] == item.id
+				if open and owned == false then
+					Sound.play("found")
+					Ui.sparks(cell, Color3.fromHex(item.colors[1]))
+				end
+				owned = open
 				cell.BackgroundColor3 = if worn then Ui.GREEN elseif open then Ui.PURPLE else Ui.SLATE
 				swatch.BackgroundTransparency = if open then 0 else 0.55
 				name.TextColor3 = if open then Ui.WHITE else Ui.GREY
 				sub.Text = if worn
 					then "✔ Equipped"
+					elseif item.price and not open then `${format(item.price)}: x{item.sand} sand`
+					elseif item.sand and item.sand > 1 then `Equip (x{item.sand} sand)`
 					elseif open or not need then "Equip"
 					else `🔒 {need.name}: {format(math.min(Rules.progress(current, need), need.goal))}/{format(
 						need.goal

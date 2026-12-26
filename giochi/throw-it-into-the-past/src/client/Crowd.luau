@@ -124,7 +124,7 @@ local function addRibbon(player: Player, root: BasePart)
 	local rebirths = stats and stats:WaitForChild("Rebirths", 60) :: IntValue?
 	local function paint()
 		local chosen = Rules.style("trail", player:GetAttribute("Trail"))
-		local colors: { string } = if chosen and chosen.need
+		local colors: { string } = if chosen and chosen.id ~= "auto"
 			then chosen.colors
 			else RIBBONS[math.min(if rebirths then rebirths.Value else 0, #RIBBONS - 1) + 1]
 		local keys = {}

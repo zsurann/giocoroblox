@@ -6,11 +6,9 @@ local Players = game:GetService("Players")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 local Config, Rules, Meshes = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Meshes)
 local save = Rules.newSave()
-while Rules.reachCost(save.reach) do
-	save.reach += 1
-end
-while Rules.reachCost(save.leap, true) do
-	save.leap += 1
+save.force, save.hourglass = 1e13, #Config.hourglasses - 1
+for _, trail in Config.styles.trail do
+	save.trails[trail.id] = trail.price ~= nil or nil
 end
 save.tree = { luck = 5, roots = 3, fruit = 1, shade = 2 }
 for index, object in Config.objects do
@@ -47,7 +45,9 @@ local throw = {
 	object = Config.objects[objectIndex].id,
 	era = era,
 	years = 1e9,
+	stage = 3,
 	perfect = true,
+	frame = true,
 	size = 4,
 	mark = 5,
 	isNew = true,
@@ -136,14 +136,36 @@ return function(size: Vector2)
 	headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 	require("./ready")
 	task.wait(0.3)
-	rs.State:FireClient(a, save, 2)
-	task.wait(6.5) -- le rinascite in più fanno partire la loro scena
+	local function rich()
+		rs.State:FireClient(a, save, 2)
+		task.wait(6.5) -- le rinascite in più fanno partire la loro scena
+		hud("Hud.setMode('home')")
+		task.wait(0.5)
+	end
+	rich()
 	rs.History:FireClient(a, { past, past, past })
 	task.wait(0.1)
-	hud("Hud.setMode('home')")
-	task.wait(0.5)
 	shot("casa")
 	check(`casa {size.X}`)
+	press("Train")
+	task.wait(1.6)
+	shot("clessidra")
+	check(`clessidra {size.X}`)
+	press("Stop")
+	task.wait(0.4)
+	rich() -- allenarsi ha fatto arrivare il salvataggio vero, che è vuoto
+	press("Top") -- con la classifica aperta il traguardo e il freno lasciano il posto
+	shot("classifica")
+	check(`classifica {size.X}`)
+	press("Top")
+	press("Brake")
+	shot("freno")
+	check(`freno {size.X}`)
+	press("Era2")
+	assert(hud("return Hud.brake") == 2, "il freno non si mette")
+	press("Brake")
+	press("NoBrake")
+	assert(hud("return Hud.brake") == nil, "il freno non si toglie")
 	hud("Hud.setMode('aim')")
 	task.wait(0.9)
 	shot("mira")

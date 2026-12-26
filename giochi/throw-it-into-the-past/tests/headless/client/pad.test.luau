@@ -85,11 +85,7 @@ assert(a.leaderstats.Finds.Value == 1, "A non lancia")
 
 -- Un salvataggio avanzato: tutti i tasti in vista.
 local save = Rules.newSave()
-for _ = 1, 40 do
-	if Rules.reachCost(save.reach) then
-		save.reach += 1
-	end
-end
+save.force = Config.eras[9].force
 for index, object in Config.objects do
 	save.objects[object.id] = index <= 6
 	save.finds[Rules.key(object.id, "ice")] = { size = 2, mark = 2, copies = 9 }
@@ -100,7 +96,7 @@ save.lifetime.throws = 900
 Net.State:FireClient(a, save, 1)
 task.wait(6.5) -- due rinascite in più: prima passa la loro scena
 
-for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Reach", [Key.DPadUp] = "Missions" } do
+for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Train", [Key.DPadUp] = "Missions" } do
 	hit(key)
 	expect(chosen(), first, "la freccia porta dalla sua parte")
 	hit(Key.ButtonB)

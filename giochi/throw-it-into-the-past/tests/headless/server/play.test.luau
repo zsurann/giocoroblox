@@ -27,7 +27,7 @@ end
 local Rules = require(rs.Shared.Rules)
 -- Lancia quando il cursore passa da quel punto della barra, come farebbe una persona.
 local function throwAt(player, object, fraction, golden)
-	while math.abs(Rules.cursor(workspace:GetServerTimeNow(), 0) - fraction) > 0.03 do
+	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - fraction) > 0.03 do
 		task.wait()
 	end
 	send(player, "Throw", object, workspace:GetServerTimeNow(), golden)
@@ -48,7 +48,12 @@ send(a, "Throw", "lotus", 0 / 0)
 send(a, "Throw", "lotus", "x", { 1 })
 send(a, "BuyObject", "world")
 send(a, "BuyObject", 5)
-send(a, "BuyReach")
+send(a, "BuyHourglass")
+send(a, "BuyTrail", "berry")
+send(a, "BuyTrail", 0 / 0)
+send(a, "Train", { "start" })
+send(a, "Train", "grain")
+assert(a:GetAttribute("Flip") == nil, "una richiesta truccata fa partire la Clessidra")
 send(a, "Rebirth")
 assert(finds(a) == 0 and a.leaderstats.Rebirths.Value == 0, "una richiesta truccata ha prodotto un reperto")
 
@@ -69,9 +74,10 @@ local golden = headless.client(a, "return _G.save.golden")
 assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)
 assert(string.find(a.leaderstats.Rarest.Value, "1 in"), "il record di rarità non c'è")
 throwAt(a, "lotus", 0.9, true)
-assert(finds(a) == 2 and finds(b) == 0)
+assert(finds(a) == 1 and finds(b) == 0)
 assert(headless.client(a, "return _G.save.golden") == golden - 1, "il lancio d'oro non si paga")
 task.wait(Rules.show(2, true, "midnight").total)
+assert(headless.client(a, "return _G.save.finds.lotus_grandpa.copies") >= 2, "la copia non conta")
 assert(headless.client(a, "return _G.save.daily.counts.throws or 2") == 2, "la missione dei lanci non conta")
 
 -- Codici: valgono una volta, quelli finti o storti non fanno nulla, la raffica viene fermata.
@@ -112,11 +118,52 @@ send(a, "Board", true)
 -- Con il tempo i soldi arrivano e gli acquisti funzionano.
 task.wait(40)
 local state
-send(a, "BuyReach")
 state = headless.client(a, "return _G.save")
-assert(state.reach == 1, "la gittata non è stata comprata")
+local cash = state.cash
+Config.hourglasses[2].price = 1
+send(a, "BuyHourglass")
+state = headless.client(a, "return _G.save")
+assert(state.hourglass == 2, "la Clessidra non è stata comprata")
+
+-- La Clessidra: un giro ogni due secondi, il granello d'oro accende la frenesia una volta sola.
+headless.client(
+	a,
+	[[
+	_G.grains, _G.flips, _G.rush = 0, 0, 0
+	game.ReplicatedStorage.Train.OnClientEvent:Connect(function(news)
+		_G.flips += if news.gained > 0 then 1 else 0
+		_G.grains += if news.grain then 1 else 0
+		_G.rush = news.rush
+	end)
+]]
+)
+local force = state.force
+send(a, "Train", "start")
+send(a, "Train", "start") -- due volte non raddoppia
+send(a, "Train", "grain") -- non c'è ancora
+task.wait(Config.training.flip * 2 + 0.6)
+assert(a:GetAttribute("Flip") == "2,2,0", `Flip: {a:GetAttribute("Flip")}`)
+send(a, "Train", "stop")
+state = headless.client(a, "return _G.save")
+assert(state.force == force + 2 * Rules.sand(state), `forza: {state.force}`)
+assert(a:GetAttribute("Flip") == nil and headless.client(a, "return _G.flips") == 2, "i giri non tornano")
+send(a, "Train", "start")
+task.wait(Config.training.grain.first + 0.3)
+assert(headless.client(a, "return _G.grains") == 1, "il granello d'oro non compare")
+send(a, "Train", "grain")
+send(a, "Train", "grain")
+task.wait(0.5)
+assert(string.sub(a:GetAttribute("Flip"), -2) == ",1", "la frenesia non parte")
+task.wait(Config.training.rush.seconds + 1)
+assert(string.sub(a:GetAttribute("Flip"), -2) == ",0", "la frenesia non finisce")
+throwAt(a, "lotus", 0.3) -- lanciare ferma l'allenamento
+assert(a:GetAttribute("Flip") == nil, "si lancia allenandosi")
+state = headless.client(a, "return _G.save")
 local perSecond = Rules.income(state, 0)
-assert(state.cash >= 0 and state.cash < perSecond * 180, `saldo strano: {state.cash} con {perSecond}/s`)
+assert(
+	state.cash >= 0 and state.cash < perSecond * (180 + Config.visitor.gift),
+	`saldo strano: {state.cash} con {perSecond}/s`
+)
 
 -- Morire fa rinascere nel proprio museo.
 a.Character.Humanoid.Health = 0
@@ -135,7 +182,7 @@ assert(
 task.wait(120)
 local again = headless.join(id, name)
 task.wait(5)
-assert(finds(again) == 2, "scoperte perse al rientro")
+assert(finds(again) == 1, "scoperte perse al rientro")
 headless.client(again, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 send(again, "BuyObject", "nope")
 assert(headless.client(again, "return _G.save.board") == true, "la classifica aperta non resta aperta al rientro")
@@ -143,7 +190,7 @@ local shown = 0
 for _ in plotOf(again).Finds:GetAttributes() do
 	shown += 1
 end
-assert(shown == 2, "reperti non rimessi al rientro")
+assert(shown == 1, "reperti non rimessi al rientro")
 
 -- Ogni reperto si costruisce, sta nel suo posto e non è enorme.
 local build = require(rs.Shared.ModelBuilder).build
@@ -163,13 +210,14 @@ for _, junk in { "nope", 5, 0 / 0, { "lotus_grandpa" }, "" } do
 end
 send(again, "Workshop", "dig")
 send(again, "Workshop", "fuse", "lotus_grandpa") -- una copia sola non basta
-assert(finds(again) == 2 and not headless.client(again, "return _G.save.capsule"), "l'officina accetta di tutto")
+assert(finds(again) == 1 and not headless.client(again, "return _G.save.capsule"), "l'officina accetta di tutto")
 send(again, "Workshop", "bury", "lotus_grandpa")
 local buried = headless.client(again, "return _G.save.capsule")
-assert(buried and buried.key == "lotus_grandpa" and finds(again) == 1, "il reperto non è stato sepolto")
+assert(buried and buried.key == "lotus_grandpa" and finds(again) == 0, "il reperto non è stato sepolto")
 assert(plotOf(again).Finds:GetAttribute("lotus_grandpa") == nil, "il reperto sepolto è ancora in mostra")
 send(again, "Workshop", "dig")
-assert(finds(again) == 1, "si scava prima del tempo")
+assert(finds(again) == 0, "si scava prima del tempo")
+throwAt(again, "lotus", 0.3) -- in un museo vuoto non viene nessuno
 
 -- I visitatori: arriva, gira, se ne va lasciando la mancia; poi il museo torna libero.
 local function visit()

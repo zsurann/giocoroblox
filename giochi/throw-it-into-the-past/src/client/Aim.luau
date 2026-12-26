@@ -12,10 +12,10 @@ local Effects = require(script.Parent.Effects)
 local Flair = require(script.Parent.Flair)
 local Lens = require(script.Parent.Lens)
 local Overlay = require(script.Parent.Overlay)
-local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local glow = require(game:GetService("ReplicatedStorage").Shared.Glow)
 
+local WHITE = Color3.new(1, 1, 1)
 local DOTS = 14
 local FOV = 62
 
@@ -40,7 +40,8 @@ local hands = Vector3.zero -- dove sta l'oggetto, sopra la testa
 local aimedAt = Vector3.zero -- il Portale scelto
 local chargedAt: number? -- quando è iniziato il caricamento
 local struckPerfect = false
-local shownEra, shownPerfect = 0, false
+local tint = WHITE -- il colore della forza sotto il cursore
+local shownPerfect = false
 
 -- Muove braccia e busto sopra l'animazione del personaggio. `angles` dà braccia e schiena, in gradi, o nil per finire.
 local posing: RBXScriptConnection?
@@ -102,7 +103,7 @@ function Aim.enter(objectId: string, future: boolean)
 	body.CFrame = facing
 	root = body
 	back = CFrame.lookAt((facing * CFrame.new(0, 5, 14)).Position, position + Vector3.new(0, 1.5, 0))
-	chargedAt, shownEra, shownPerfect = nil, 0, false
+	chargedAt, tint, shownPerfect = nil, WHITE, false
 	GuiService.TouchControlsEnabled = false
 
 	local object = Effects.object(objectId, 1, 0.95)
@@ -179,22 +180,15 @@ function Aim.enter(objectId: string, future: boolean)
 	end)
 end
 
--- L'epoca sotto il cursore colora traiettoria e squarcio.
-function Aim.show(era: number, perfect: boolean)
-	if era ~= shownEra then
-		shownEra = era
-		local color = Color3.fromHex(Config.eras[era].color)
+-- La forza sotto il cursore colora la traiettoria. Dove si arriva non lo dice nulla.
+function Aim.show(color: Color3, perfect: boolean)
+	if color ~= tint then
+		tint = color
 		for _, dot in dots do
 			dot.Color = glow(color)
 		end
-		Effects.tintRift(color, nil, Rules.isAhead(era))
 	end
-	if perfect ~= shownPerfect then
-		shownPerfect = perfect
-		if perfect then
-			Sound.play("click", 1.6)
-		end
-	end
+	shownPerfect = perfect
 end
 
 -- Subito al tocco: tutto si raccoglie nell'oggetto. Copre anche l'attesa della risposta del server.
@@ -203,16 +197,11 @@ function Aim.charge(perfect: boolean)
 	Sound.play("click", if perfect then 1.9 else 1.2)
 	Sound.play("riser", 2.6 / Config.show.windup / 2, 0.7)
 	Sound.buzz("tap")
-	local color = Color3.fromHex(Config.eras[math.max(shownEra, 1)].color)
+	local color = tint
 	Lens.look("dusk", color, 0.25) -- il mondo si spegne attorno a lui
 	Overlay.bars(true, true)
 	if root then
-		Flair.gather(
-			root.Position - Vector3.new(0, 2.4, 0),
-			hands,
-			if perfect then Color3.fromHex("FFC629") else color,
-			Config.show.windup
-		)
+		Flair.gather(root.Position - Vector3.new(0, 2.4, 0), hands, color, Config.show.windup)
 	end
 	if perfect then
 		Sound.play("sparkle", 1.2)
@@ -257,16 +246,11 @@ function Aim.release(thrown: boolean): CFrame?
 			return (198 - 168 * snap) * (1 - rest), (16 - 40 * snap) * (1 - rest)
 		end)
 		local gold = Color3.fromHex("FFC629")
-		local color = if struckPerfect then gold else Color3.new(1, 1, 1)
+		local color = if struckPerfect then gold else WHITE
 		local aimed = CFrame.lookAt(hands, aimedAt)
 		local flat = aimed * CFrame.Angles(math.pi / 2, 0, 0)
 		Effects.shockwave(flat, color, 6, 0.35)
-		Effects.shockwave(
-			flat * CFrame.new(0, -3, 0),
-			Color3.fromHex(Config.eras[math.max(shownEra, 1)].color),
-			10,
-			0.55
-		)
+		Effects.shockwave(flat * CFrame.new(0, -3, 0), tint, 10, 0.55)
 		Effects.shockwave(CFrame.new(root.Position - Vector3.new(0, 2.6, 0)), Color3.new(1, 1, 1), 11, 0.5)
 		Effects.puff(root.Position - Vector3.new(0, 2.4, 0))
 		Effects.stars(hands, color, if struckPerfect then 3 else 2)

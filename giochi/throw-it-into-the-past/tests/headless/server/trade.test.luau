@@ -28,12 +28,16 @@ local function send(player, remote, ...)
 	task.wait(0.15)
 end
 local function throwAt(player, object, era)
-	local reach = Rules.reach(get(player, "save").reach)
-	local target = (era - 0.5) / reach
-	while math.abs(Rules.cursor(workspace:GetServerTimeNow(), 0) - target) > 0.25 / reach do
-		task.wait()
+	local power = Rules.power(get(player, "save"))
+	local function lands(at)
+		return Rules.aim(power, Rules.cursor(at), false, era).era == era
 	end
-	send(player, "Throw", object, workspace:GetServerTimeNow())
+	local now
+	repeat
+		task.wait()
+		now = workspace:GetServerTimeNow()
+	until lands(now - 0.04) and lands(now) and lands(now + 0.06)
+	send(player, "Throw", object, workspace:GetServerTimeNow(), false, false, era) -- il freno tiene il lancio in quell'epoca
 end
 local function artifacts(player)
 	for _, plot in workspace.Map:GetChildren() do
@@ -55,9 +59,13 @@ for _, player in { a, b } do
 	send(player, "Throw", "lotus", workspace:GetServerTimeNow())
 	task.wait(1.5)
 end
-for _ = 1, 27 do -- a arriva fino alla quarta epoca, b resta all'inizio
-	send(a, "BuyReach")
-end
+task.wait(14) -- il lancio di prima deve atterrare: in volo non ci si allena
+Config.hourglasses[1].sand = 15000 -- con un giro di clessidra a arriva fino alla quarta epoca, b resta all'inizio
+send(a, "Train", "start")
+task.wait(Config.training.flip + 0.5)
+send(a, "Train", "stop")
+Config.hourglasses[1].sand = 1
+assert(get(a, "save").force == 15000, "la Clessidra non dà forza")
 for _, object in Config.objects do
 	send(a, "BuyObject", object.id)
 end
@@ -153,7 +161,7 @@ assert(not get(a, "view") and get(a, "save").finds.hourglass_grandpa, "l'uscita 
 b = headless.join(id, name)
 task.wait(3)
 listen(b)
-send(b, "BuyReach")
+send(b, "Pal", "") -- fa arrivare lo stato aggiornato
 assert(get(b, "save").finds.lotus_grandpa.copies == kept, "scambio non salvato")
 
 -- Rinascita: serve il museo richiesto, poi riparte da zero con il bonus.
@@ -170,7 +178,13 @@ assert(a.leaderstats.Finds.Value >= Config.rebirth.firstFinds, `reperti: {a.lead
 send(a, "Rebirth")
 local reborn = get(a, "save")
 assert(a.leaderstats.Rebirths.Value == 1 and reborn.rebirths == 1 and a.leaderstats.Finds.Value == 0)
-assert(reborn.cash == 0 and reborn.reach == 0 and not reborn.objects.hourglass and next(reborn.finds) == nil)
+assert(
+	reborn.cash == 0
+		and reborn.force == 0
+		and reborn.hourglass == 1
+		and not reborn.objects.hourglass
+		and next(reborn.finds) == nil
+)
 task.wait(2) -- i lanci ancora in volo non devono riportare reperti
 assert(next(artifacts(a)) == nil, "il museo non si è svuotato")
 print("scambi e rinascita ok")

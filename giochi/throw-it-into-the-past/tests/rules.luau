@@ -17,79 +17,118 @@ for _, object in Config.objects do
 	end
 end
 
--- Mira: estremi, epoca giusta, anni dentro l'epoca, per ogni livello.
-for level = 0, Config.reach.maxLevel do
-	local reach = Rules.reach(level)
-	for step = 0, 1000 do
-		local aim = Rules.aim(level, step / 1000)
-		local era = Config.eras[aim.era]
-		assert(aim.years >= era.from and aim.years <= era.to, `anni fuori epoca al livello {level}`)
+-- La forza porta lontano: sempre di più, un'epoca alla volta, e forceAt è il contrario di depth.
+for _, ahead in { false, true } do
+	local before, count = Rules.before(ahead), if ahead then #Config.eras - Config.past else Config.past
+	for place = 1, count do
+		local era = Config.eras[before + place]
+		assert(math.abs(Rules.depth(era.force, ahead) - (place - 1)) < 1e-9, `{era.id}: soglia sbagliata`)
+		assert(place == 1 or era.force > Config.eras[before + place - 1].force, `{era.id} costa meno di prima`)
 	end
-	for era = 1, math.ceil(reach - 1e-9) do
-		local visible = math.min(1, reach - (era - 1))
-		local aim = Rules.aim(level, (era - 1 + visible / 2) / reach)
-		assert(aim.era == era and aim.perfect, `il centro dell'epoca {era} deve essere PERFECT`)
+	for step = 0, count * 20 do
+		local depth = step / 20
+		assert(math.abs(Rules.depth(Rules.forceAt(depth, ahead), ahead) - depth) < 1e-6, `andata e ritorno {depth}`)
+		local power = Rules.forceAt(depth, ahead)
+		local goal, era, stage, share = Rules.nextStage(power, ahead)
+		if goal then
+			assert(goal > power and share >= 0 and share < 1 + 1e-9)
+			local aim = Rules.aim(goal, 0.9, ahead)
+			assert(aim.era == era and aim.stage == stage, `la prossima tappa di {depth} non è {era} {stage}`)
+		else
+			assert(depth >= count - 1 / Config.stages - 1e-6 and era == before + count)
+		end
 	end
+	assert(Rules.depth(1e300, ahead) == count and Rules.depth(0, ahead) == 0)
 end
-assert(Rules.aim(0, 0).years == 10)
-assert(Rules.aim(Config.reach.maxLevel, 1).era == Config.past)
+-- Mira: anni dentro l'epoca, più forte più lontano, il PERFECT arriva in fondo e il FROZEN SECOND ancora più in là.
+for exponent = 1.2, 13, 0.1 do
+	local power, last = 10 ^ exponent, 0
+	for step = 0, 1000 do
+		local aim = Rules.aim(power, step / 1000)
+		local era = Config.eras[aim.era]
+		assert(aim.years >= era.from and aim.years <= era.to and aim.stage >= 1 and aim.stage <= Config.stages)
+		assert(aim.years >= last, "più forte ma meno lontano")
+		assert(aim.perfect == (step / 1000 >= Config.bar.perfect) and (aim.perfect or not aim.frame))
+		last = aim.years
+	end
+	local braked = Rules.aim(power, 1, false, 1)
+	assert(braked.era == 1 and Rules.aim(power, 1, false, 99).era == Rules.aim(power, 1).era, "freno")
+	assert(Rules.aim(power, 1, false, Config.past + 1).era == Rules.aim(power, 1).era, "freno dall'altra parte")
+end
+assert(Rules.aim(Config.force.start, 1).era == 1, "il primo lancio resta dai nonni")
+assert(Rules.aim(1e300, 1).era == Config.past and Rules.aim(1e300, 1, true).era == #Config.eras)
+assert(Rules.aim(Config.eras[2].force / 1.1, 0.9).era == 1 and Rules.aim(Config.eras[2].force / 1.1, 1).era == 2)
+assert(Rules.aim(100, 5).era == Rules.aim(100, 1).era and Rules.aim(100, -5).years == Rules.aim(100, 0).years)
 
 -- Il Portale del Futuro: chiuso prima della rinascita, si apre comprandolo, ha la sua gittata e solo le sue epoche.
 for era, info in Config.eras do
 	assert((info.ahead == true) == (era > Config.past), `{info.id} sta dalla parte sbagliata`)
 	assert(info.from < info.to and (era == 1 or era == Config.past + 1 or info.from == Config.eras[era - 1].to))
 end
-for level = 1, Config.leap.maxLevel do
-	local reach = Rules.reach(level, true)
-	for place = 1, math.ceil(reach - 1e-9) do
-		local visible = math.min(1, reach - (place - 1))
-		local aim = Rules.aim(level, (place - 1 + visible / 2) / reach, true)
-		assert(aim.era == Config.past + place and aim.perfect, `futuro {level}: centro sbagliato`)
-		assert(aim.years >= Config.eras[aim.era].from and aim.years <= Config.eras[aim.era].to)
-	end
-	local cost = Rules.reachCost(level, true)
-	assert(if level == Config.leap.maxLevel then cost == nil else cost > Rules.reachCost(level - 1, true))
-end
-assert(Rules.aim(Config.leap.maxLevel, 1, true).era == #Config.eras)
 do
 	local save = Rules.newSave()
-	save.cash = 1e300
+	save.force = 1e300
 	local new = Config.past + 1
 	save.objects.crown = true
-	assert(not Rules.buyReach(save, true) and not Rules.face(save, true) and save.leap == 0, "aperto senza rinascita")
-	save.rebirths = Config.leap.rebirths
-	assert(not Rules.face(save, true) and not Rules.reached(save, new), "aperto senza comprarlo")
+	assert(not Rules.awake(save) and not Rules.face(save, true) and Rules.farthest(save) == Config.past)
+	save.force, save.rebirths = 0, Config.leap.rebirths
+	assert(not Rules.face(save, true) and not Rules.reached(save, new), "sveglio senza forza")
 	assert(not Rules.canReceive(save, Rules.key("crown", Config.eras[new].id)), "un regalo salta il Portale")
-	assert(Rules.buyReach(save, true) and save.leap == 1 and save.reach == 0)
-	assert(Rules.reached(save, new) and not Rules.reached(save, new + 1))
+	save.force = Config.eras[new].force
+	assert(Rules.reached(save, new) and not Rules.reached(save, new + 1) and Rules.farthest(save, true) == new)
 	assert(Rules.canReceive(save, Rules.key("crown", Config.eras[new].id)))
-	assert(
-		not Rules.face(save, "sì") and not Rules.face(save, 1) and Rules.face(save, true) and Rules.level(save) == 1
-	)
+	assert(not Rules.face(save, "sì") and not Rules.face(save, 1) and Rules.face(save, true))
 	Rules.repair(save)
-	assert(save.forward and save.leap == 1, "riparare chiude il Portale")
-	assert(Rules.buyReach(save, "sì") and save.reach == 1 and save.leap == 1, "un argomento strano compra il futuro")
-	assert(Rules.face(save, false) and Rules.level(save) == save.reach)
-	while Rules.buyReach(save, true) do
-	end
-	assert(save.leap == Config.leap.maxLevel)
+	assert(save.forward and save.force == Config.eras[new].force, "riparare chiude il Portale")
 	for index = 1, 60 do
 		save.finds[Rules.key(Config.objects[index % 16 + 1].id, Config.eras[index // 16 + 1].id)] =
 			{ size = 1, mark = 1, copies = 1 }
 	end
-	save.forward = true
-	assert(Rules.rebirth(save) and save.leap == 0 and not save.forward, "la rinascita richiude il Portale")
-	save.leap, save.forward, save.rebirths = 0 / 0, 7 :: any, 3
+	assert(Rules.rebirth(save) and save.force == 0 and not save.forward, "la rinascita riaddormenta il Portale")
+	save.forward, save.rebirths = 7 :: any, 3
 	Rules.repair(save)
-	assert(save.leap == 0 and save.forward == false)
-	save.leap, save.forward, save.rebirths = 5, true, 0
+	assert(save.forward == false)
+	save.force, save.forward, save.rebirths = 1e300, true, 0
 	Rules.repair(save)
-	assert(save.leap == 0 and not save.forward, "futuro senza rinascite")
+	assert(not save.forward, "futuro senza rinascite")
 end
-for level = 1, Config.reach.maxLevel - 1 do
-	assert(Rules.reachCost(level) > Rules.reachCost(level - 1), "la gittata deve costare sempre di più")
+
+-- La Clessidra: ogni giro dà forza; clessidre, scie, rinascite, ramo e frenesia si moltiplicano.
+do
+	local save = Rules.newSave()
+	assert(
+		Rules.sand(save) == 1 and Rules.flip(save, false) == 1 and Rules.flip(save, true) == Config.training.rush.sand
+	)
+	assert(save.force == 3 and save.lifetime.flips == 2 and Rules.power(save) == Config.force.start + 3)
+	assert(not Rules.buyHourglass(save) and not Rules.buyTrail(save, "berry") and save.hourglass == 1)
+	save.cash = math.huge
+	for _, id in { "auto", "nope", 3, {} } :: { any } do
+		assert(not Rules.buyTrail(save, id), "scia inventata")
+	end
+	for index = 2, #Config.hourglasses do
+		local old, new = Config.hourglasses[index - 1], Config.hourglasses[index]
+		assert(new.price > old.price and new.sand > old.sand and new.shape >= old.shape)
+		assert(Rules.buyHourglass(save) and save.hourglass == index and Rules.sand(save) == new.sand)
+	end
+	assert(not Rules.buyHourglass(save), "una clessidra che non c'è")
+	save.hourglass = 1
+	for index = 2, #Config.styles.trail do
+		local old, new = Config.styles.trail[index - 1], Config.styles.trail[index]
+		assert((new.price :: number) > (old.price :: number) and (new.sand :: number) > (old.sand :: number))
+		assert(Rules.buyTrail(save, new.id) and save.style.trail == new.id and not Rules.buyTrail(save, new.id))
+		assert(Rules.sand(save) == new.sand)
+	end
+	assert(Rules.wear(save, "trail", "auto") and Rules.bestTrail(save) == #Config.styles.trail, "conta la più forte")
+	save.style.trail = "comet"
+	Rules.repair(save)
+	assert(save.style.trail == "comet" and Rules.bestTrail(save) == #Config.styles.trail, "le scie si perdono")
+	local before = Rules.sand(save)
+	save.rebirths, save.tree = 2, { sprout = 1 }
+	assert(math.abs(Rules.sand(save) / before - 2 * 1.2) < 1e-9)
+	save.hourglass, save.force, save.trails = 99, 0 / 0, { berry = true, hack = true }
+	Rules.repair(save)
+	assert(save.hourglass == #Config.hourglasses and save.force == 0 and save.trails.berry and not save.trails.hack)
 end
-assert(Rules.aim(0, 5).era == Rules.aim(0, 1).era and Rules.aim(0, -5).years == 10)
 
 -- Probabilità: sommano a 100 e la fortuna aumenta i reperti grandi.
 for _, luck in { 1, 2, 60, 720 } do
@@ -150,20 +189,15 @@ assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * 1.
 
 -- Acquisti: niente saldo negativo, niente doppioni, niente id inventati.
 local buyer = Rules.newSave()
-assert(not Rules.buyReach(buyer) and not Rules.buyObject(buyer, "hourglass"))
+assert(not Rules.buyObject(buyer, "hourglass"))
 buyer.cash = Config.objects[2].price
 assert(Rules.buyObject(buyer, "hourglass") and buyer.cash == 0)
 buyer.cash = 1e15
 assert(not Rules.buyObject(buyer, "hourglass") and not Rules.buyObject(buyer, "nope") and not Rules.buyObject(buyer, 5))
-buyer.cash = math.huge
-while Rules.buyReach(buyer) do
-end
-assert(buyer.reach == Config.reach.maxLevel and Rules.reach(buyer.reach) == Config.past)
-
 -- Salvataggi rovinati si riparano.
 local broken = Rules.newSave()
 broken.cash = 0 / 0
-broken.reach = 9999
+(broken :: any).reach = 9999
 broken.rebirths = -2
 broken.objects = { hourglass = true, hack = true }
 broken.finds = { lotus_dino = { size = 99, copies = -3 }, fake = { size = 1, copies = 1 } }
@@ -177,26 +211,46 @@ local old = Rules.newSave()
 old.finds = { coin_ice = { size = 2, mark = 3, copies = 4 } } :: any
 old.objects = { bone = true } :: any
 Rules.repair(old)
--- Le epoche aggiunte dopo: chi arrivava a un'epoca ci arriva ancora, e una volta sola.
+-- Prima della Clessidra c'era la gittata: chi arrivava a un'epoca ci arriva ancora, e una volta sola.
 local FIRST = { "grandpa", "pirate", "castle", "pharaoh", "ice", "dino", "lava", "space" }
+local NAMES = {}
+for index, era in Config.eras do
+	NAMES[index] = era.id
+end
 for level = 0, 67 do
 	local before = Rules.newSave()
-	before.reach = level
+	local past = before :: any
+	past.reach = level
 	local last = math.min(math.ceil(1.3 + 0.1 * level - 1e-9), #FIRST)
 	Rules.repair(before)
-	local after = before.reach
-	local far = math.ceil(Rules.reach(after) - 1e-9)
-	assert(after >= level and Config.eras[far].id == FIRST[last], `gittata {level}: era {FIRST[last]}, ora {far}`)
+	local after = before.force
+	local era = Config.eras[Rules.farthest(before)].id
+	-- chi era arrivato proprio in fondo a un'epoca può trovarsi già sulla soglia di quella dopo
+	assert(era == FIRST[last] or level % 10 == 7 and Rules.reached(before, table.find(NAMES, FIRST[last]) :: number))
+	assert(past.reach == nil, `gittata {level}`)
 	Rules.repair(before)
-	assert(before.reach == after, "la gittata cresce a ogni rientro")
+	assert(before.force == after, "la forza cresce a ogni rientro")
 end
-local odd = Rules.newSave()
-odd.reach, odd.timeline = 5, 12 :: any
-Rules.repair(odd)
-assert(odd.reach == 5, "un elenco di epoche rovinato cambia la gittata")
+do
+	local modern = Rules.newSave()
+	local past = modern :: any
+	past.reach, past.leap, modern.rebirths, modern.lifetime.perfect = 5, 38, 1, 100
+	modern.timeline = table.concat(NAMES, ",")
+	Rules.repair(modern)
+	assert(Rules.farthest(modern, true) == #Config.eras and modern.trails.berry and not modern.trails.ocean)
+	local odd = Rules.newSave()
+	local weird = odd :: any
+	weird.reach, odd.timeline = 5, 12 :: any
+	Rules.repair(odd)
+	assert(Rules.farthest(odd) == 2, "un elenco di epoche rovinato cambia la distanza")
+	local new = Rules.newSave()
+	new.lifetime.perfect = 100
+	Rules.repair(new)
+	assert(new.force == 0 and not new.trails.berry, "chi è nuovo riceve scie in regalo")
+end
 assert(old.finds.hourglass_ice.copies == 4 and old.objects.crown, "i salvataggi della prima versione si perdono")
 assert(broken.finds.lotus_dino.mark == 1, "un reperto di prima dei segni non si ripara")
-assert(broken.rebirths == 0 and broken.cash == 0 and broken.reach == Config.reach.maxLevel)
+assert(broken.rebirths == 0 and broken.cash == 0 and Rules.farthest(broken) == #FIRST + 3)
 assert(broken.objects.lotus and broken.objects.hourglass and not broken.objects.hack)
 assert(broken.finds.lotus_dino.size == 4 and broken.finds.lotus_dino.copies == 1 and not broken.finds.fake)
 
@@ -231,7 +285,7 @@ end
 local function speed(from: number): number
 	local total = 0
 	for step = 0, 999 do
-		local a, b = Rules.cursor(from + step / 100, 0), Rules.cursor(from + (step + 1) / 100, 0)
+		local a, b = Rules.cursor(from + step / 100), Rules.cursor(from + (step + 1) / 100)
 		assert(a >= 0 and a <= 1)
 		total += math.abs(b - a)
 	end
@@ -241,11 +295,8 @@ local slowStart = 1.8e9 + timing.every * 3 -- ora realistica, multipla del giro 
 while Rules.eventAt(slowStart).id ~= "slow" do
 	slowStart += timing.every
 end
--- con tutte le epoche il PERFECT dura quanto con sei
-local full = Config.reach.maxLevel
 local calmTime = slowStart + timing.every - timing.seconds - 60
-assert(math.abs(Rules.cursor(calmTime + 0.01, 0) - Rules.cursor(calmTime, 0)) * 6 < 0.0334 * 1.01)
-assert(math.abs(Rules.cursor(calmTime + 0.01, full) - Rules.cursor(calmTime, full)) * Config.past < 0.0334 * 1.01)
+assert(math.abs(math.abs(Rules.cursor(calmTime + 0.01) - Rules.cursor(calmTime)) - 0.01 / Config.bar.sweep) < 1e-4)
 assert(math.abs(speed(slowStart) / speed(slowStart + timing.every - timing.seconds + 1) - 2) < 0.05)
 
 -- Rinascita: solo con abbastanza scoperte; azzera tutto tranne il bonus.
@@ -258,9 +309,11 @@ for _, object in Config.objects do
 		end
 	end
 end
-reborn.cash, reborn.reach, reborn.objects.hourglass, reborn.lastSeen = 5e9, 20, true, 77
+reborn.cash, reborn.force, reborn.objects.hourglass, reborn.lastSeen = 5e9, 20, true, 77
+reborn.hourglass, reborn.trails.berry = 5, true
 assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
-assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.reach == 0 and reborn.lastSeen == 77)
+assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.force == 0 and reborn.lastSeen == 77)
+assert(reborn.hourglass == 1 and reborn.trails.berry, "la rinascita porta via le scie")
 assert(reborn.objects.lotus and not reborn.objects.hourglass and next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
 assert(Rules.rebirthFinds(1) == Config.rebirth.firstFinds + Config.rebirth.moreFinds)
@@ -269,7 +322,7 @@ assert(Rules.rebirthFinds(99) == #Config.objects * #Config.eras)
 -- Scambi: tutto o niente, nessuna copia creata o persa.
 local function trader(keys: { [string]: { number } }): Rules.Save
 	local new = Rules.newSave()
-	new.reach = 20 -- fino alla quarta epoca
+	new.force = Config.eras[4].force -- fino alla quarta epoca
 	new.objects.hourglass = true
 	for key, find in keys do
 		Rules.record(new, key, find[1], find[3] or 1, find[2])
@@ -349,7 +402,7 @@ assert(#c.history == Config.trade.historySize, "lo storico cresce senza limite")
 for era = 1, #Config.eras do
 	local new, copy = Rules.show(era, true), Rules.show(era, false)
 	assert(
-		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 17,
+		copy.total < 2.6 and copy.total < new.total and new.landAt < new.total and new.total < 20,
 		"durata dello spettacolo sbagliata"
 	)
 	assert(
@@ -369,18 +422,20 @@ for mark in Config.marks do
 		local reveal = Rules.reveal(key, 1, mark, true)
 		seen[reveal] = true
 		local show = Rules.show(#Config.eras, true, reveal)
-		assert(show.open < show.reveal and show.total < 21, `durata di {reveal}`)
+		assert(show.open < show.reveal and show.total < 24, `durata di {reveal}`)
 		assert(mark == 1 or show.total > Rules.show(#Config.eras, true).total)
 	end
 end
 -- Le sfere del tempo: una per epoca, tutte dentro il viaggio; più fortuna con gli stessi numeri non peggiora mai.
 for era = 1, #Config.eras do
-	local tunnel = Rules.show(era, true).tunnel
-	local orbs = Rules.orbs(era, tunnel)
-	assert(
-		#orbs == Rules.far(era) and orbs[1] > 0 and orbs[#orbs] + Config.orb.seconds < tunnel - 0.3,
-		`sfere fuori dal viaggio {era}`
-	)
+	local show = Rules.show(era, true)
+	local orbs, far = Rules.orbs(era, show), Rules.far(era)
+	assert(#orbs > far and orbs[1].at > 0 and orbs[far].at + Config.orb.seconds < show.tunnel - 0.3)
+	for index, orb in orbs do
+		assert(orb.worth == (if index > far then Config.orb.golden else 1), `sfera {index} di {era}`)
+		assert(index <= far or orb.at >= show.tunnel + show.breach, "una sfera d'oro prima dell'anello")
+		assert(orb.at + Config.orb.seconds < show.tunnel + show.breach + show.back + 1e-6, `fuori dal viaggio {era}`)
+	end
 end
 assert(Rules.orbLuck(0) == 1 and Rules.orbLuck(8) == 3)
 for _ = 1, 3000 do
@@ -412,18 +467,22 @@ end
 local streaker = Rules.newSave()
 local calm = 1.8e9 - 1.8e9 % 900 + 10 -- fuori dagli eventi
 local cold = Rules.hotEra(calm) % #Config.eras + 1 -- un'epoca non fortunata
-local hit, miss = { era = cold, years = 1, perfect = true }, { era = cold, years = 1, perfect = false }
+local hit = { era = cold, stage = 1, years = 1, perfect = true, frame = false }
+local miss = { era = cold, stage = 1, years = 1, perfect = false, frame = false }
+local deep = Rules.stageLuck(hit)
+assert(Rules.stageLuck({ era = 1, stage = 1, years = 1, perfect = false, frame = false }) == 1)
+assert(Rules.stageLuck(Rules.aim(1e300, 1)) > Rules.stageLuck(Rules.aim(1e5, 1)))
 for turn = 1, Config.maxStreak + 2 do
 	local luck, streak = Rules.throwLuck(streaker, hit, calm, false)
-	assert(streak == math.min(turn, Config.maxStreak) and luck == 1 + streak)
+	assert(streak == math.min(turn, Config.maxStreak) and math.abs(luck - (1 + streak) * deep) < 1e-9)
 	streaker.streak = streak
 end
 local luckyGold, afterMiss = Rules.throwLuck(streaker, miss, calm, true)
-assert(luckyGold == Config.goldenLuck and afterMiss == 0)
-assert(
-	Rules.throwLuck(streaker, { era = Rules.hotEra(calm), years = 1, perfect = false }, calm, false)
-		== Config.hotEraLuck
-)
+assert(math.abs(luckyGold - Config.goldenLuck * deep) < 1e-9 and afterMiss == 0)
+hit.frame = true
+assert(math.abs(Rules.throwLuck(streaker, hit, calm, false) / ((1 + Config.maxStreak) * deep) - Config.bar.luck) < 1e-9)
+miss.era = Rules.hotEra(calm)
+assert(math.abs(Rules.throwLuck(streaker, miss, calm, false) - Config.hotEraLuck * Rules.stageLuck(miss)) < 1e-9)
 
 -- Giornata: un regalo al giorno, missioni pagate una volta sola, tutte raggiungibili.
 local daily = Rules.newSave()
@@ -497,13 +556,6 @@ shown.board = true
 Rules.repair(shown)
 assert(shown.board == true)
 
--- La gittata dice quanto manca all'epoca nuova.
-for level = 0, Config.reach.maxLevel do
-	local more = Rules.toNextAge(level)
-	local ages = math.ceil(Rules.reach(level) - 1e-9)
-	assert(if more then math.ceil(Rules.reach(level + more) - 1e-9) == ages + 1 else ages == Config.past)
-end
-
 -- Officina: consuma le copie, sale di un segno, si ferma prima di Paradox e rende sempre più di prima.
 local smith = Rules.newSave()
 Rules.record(smith, "lotus_grandpa", 2, 1, 1)
@@ -545,7 +597,7 @@ assert(dug.size == 3 and dug.mark == 3 and dug.copies == 10)
 local far = Rules.newSave()
 far.capsule = { key = "crown_space", at = 0, size = 4, mark = 4, copies = 3 }
 assert(not Rules.digUp(far, 1e9) and far.capsule)
-far.objects.crown, far.reach = true, Config.reach.maxLevel
+far.objects.crown, far.force = true, 1e300
 assert(Rules.digUp(far, 1e9) == "crown_space" and far.finds.crown_space.mark == 5)
 far.capsule = { key = "hack", at = 0 / 0 } :: any
 Rules.repair(far)
@@ -557,12 +609,12 @@ assert(not Rules.fuse(busy, "lotus_grandpa") and not Rules.bury(busy, "lotus_gra
 
 -- Visitatori: chiedono solo cose possibili, si capiscono, e il messaggio arriva intero.
 local host = Rules.newSave()
-host.objects.crown, host.reach = true, 12
+host.objects.crown, host.force = true, 1000
 for which = 0, 1, 0.05 do
 	for what = 0, 1, 0.05 do
 		local wish = Rules.wish(host, which, what)
 		if wish.kind == "era" then
-			assert(wish.value >= 1 and wish.value <= math.ceil(Rules.reach(12)))
+			assert(wish.value >= 1 and wish.value <= Rules.farthest(host))
 		elseif wish.kind == "object" then
 			assert(host.objects[Config.objects[wish.value].id])
 		end
@@ -595,7 +647,7 @@ rich.lastSeen = 55
 assert(Rules.trackIncome(rich, 1e10) == 65)
 Rules.earn(rich, 1e11)
 assert(Rules.trackIncome(rich, 0) == nil and rich.lifetime.income == 1e10)
-assert(Rules.buyReach(rich) and rich.lifetime.cash == 1e11)
+assert(Rules.buyHourglass(rich) and rich.lifetime.cash == 1e11)
 local collection = Rules.newSave()
 for _, object in Config.objects do
 	Rules.record(collection, Rules.key(object.id, "ice"), 1, 1, 1)
@@ -656,7 +708,7 @@ gardener.rebirths = 3
 assert(Rules.grow(gardener, "luck") and Rules.grow(gardener, "sprout") and not Rules.grow(gardener, "nope"))
 assert(not Rules.grow(gardener, 0 / 0) and Rules.seeds(gardener) == 1)
 assert(Rules.grow(gardener, "fruit") and not Rules.grow(gardener, "fruit"), "si pianta più di quanto si ha")
-local calm = Rules.aim(0, 0.05)
+local calm = Rules.aim(15, 0.05)
 assert(
 	math.abs(Rules.throwLuck(gardener, calm, 300, false) / Rules.throwLuck(Rules.newSave(), calm, 300, false) - 1.1)
 		< 1e-9
@@ -668,7 +720,7 @@ for _, object in Config.objects do
 		gardener.finds[Rules.key(object.id, era.id)] = { size = 1, mark = 1, copies = 1 }
 	end
 end
-assert(Rules.rebirth(gardener) and gardener.reach == 2 and Rules.seeds(gardener) == 1)
+assert(Rules.rebirth(gardener) and gardener.force == 0 and Rules.seeds(gardener) == 1)
 gardener.tree = { luck = 99, roots = 0 / 0, hack = 3 }
 Rules.repair(gardener)
 assert(
@@ -712,7 +764,7 @@ for _, kind in Config.styleKinds do
 		"il primo stile è di tutti"
 	)
 	for index, item in Config.styles[kind] do
-		assert(index == 1 or Config.byId[item.need :: string], `traguardo sbagliato: {item.need}`)
+		assert(index == 1 or item.price or Config.byId[item.need :: string], `traguardo sbagliato: {item.need}`)
 		assert(Rules.wear(plain, kind, item.id) == (index == 1), item.id)
 	end
 end

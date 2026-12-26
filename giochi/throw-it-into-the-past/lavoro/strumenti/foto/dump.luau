@@ -14,7 +14,5 @@ local function dump(who, root)
 		table.insert(_G.lines, table.concat(buffer, "|"))
 		return #_G.lines
 	]])
-	for i = 1, count do
-		print("PARTS" .. headless.client(who, `return _G.lines[{i}]`))
-	end
+	for i = 1, count do print("PARTS" .. headless.client(who, `return _G.lines[{i}]`)) end
 end

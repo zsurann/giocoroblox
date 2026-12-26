@@ -2,7 +2,16 @@
 -- Tutti i numeri del gioco. Niente tipi Roblox, così Lune lo può caricare.
 
 export type Object = { id: string, name: string, price: number, income: number }
-export type Era = { id: string, name: string, from: number, to: number, income: number, color: string, ahead: boolean? }
+export type Era = {
+	id: string,
+	name: string,
+	from: number,
+	to: number,
+	income: number,
+	color: string,
+	force: number,
+	ahead: boolean?,
+}
 export type Event = {
 	id: string,
 	name: string,
@@ -37,25 +46,69 @@ Config.objects = {
 	{ id = "dragon", name = "Baby Dragon", price = 60000000000000000, income = 2400 },
 } :: { Object }
 
--- In ordine: dalla più recente alla più antica. from/to in anni fa. Se ne può aggiungere una in ogni punto: la gittata dei
--- salvataggi vecchi si adatta da sola (Rules.repair). Da rifare: `reach.maxLevel` e il conto dei tempi (tests/pacing.luau).
+-- In ordine: dalla più recente alla più antica. from/to in anni fa. Se ne può aggiungere una in ogni punto: chi arrivava più in là
+-- ci arriva ancora. `force` è la forza che serve per entrarci. Da rifare: `force` e il conto dei tempi (tests/pacing.luau).
 Config.eras = {
-	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F4A259" },
-	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5, color = "2EC4B6" },
-	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 22, color = "FF6F91" },
-	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 100, color = "7B6CF6" },
-	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 450, color = "D6455A" },
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F2C14E" },
-	{ id = "atlantis", name = "Lost Atlantis", from = 10000, to = 20000, income = 10000, color = "2F9BFF" },
-	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 50000, color = "8FD8FF" },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "6BBF59" },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF5A36" },
-	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E85DFF" },
+	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F4A259", force = 5 },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5, color = "2EC4B6", force = 60 },
+	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 22, color = "FF6F91", force = 450 },
+	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 100, color = "7B6CF6", force = 3500 },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 450, color = "D6455A", force = 30000 },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F2C14E", force = 300000 },
+	{
+		id = "atlantis",
+		name = "Lost Atlantis",
+		from = 10000,
+		to = 20000,
+		income = 10000,
+		color = "2F9BFF",
+		force = 3e6,
+	},
+	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 50000, color = "8FD8FF", force = 4e7 },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "6BBF59", force = 6e8 },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF5A36", force = 9e9 },
+	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E85DFF", force = 1.5e11 },
 	-- il Futuro: si lancia dal Portale di sopra, dopo la prima rinascita. Gli anni sono quelli che mancano.
-	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 4000, color = "FF2FB3", ahead = true },
-	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 80000, color = "FF9A3D", ahead = true },
-	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 1.6e6, color = "D9573F", ahead = true },
-	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 3.2e7, color = "FFE9B8", ahead = true },
+	{
+		id = "neon",
+		name = "Neon City",
+		from = 50,
+		to = 200,
+		income = 4000,
+		color = "FF2FB3",
+		force = 1e6,
+		ahead = true,
+	},
+	{
+		id = "robot",
+		name = "Robot Age",
+		from = 200,
+		to = 2000,
+		income = 80000,
+		color = "FF9A3D",
+		force = 1e8,
+		ahead = true,
+	},
+	{
+		id = "mars",
+		name = "Mars Colony",
+		from = 2000,
+		to = 1e6,
+		income = 1.6e6,
+		color = "D9573F",
+		force = 2e10,
+		ahead = true,
+	},
+	{
+		id = "end",
+		name = "End of Time",
+		from = 1e6,
+		to = 1e12,
+		income = 3.2e7,
+		color = "FFE9B8",
+		force = 4e11,
+		ahead = true,
+	},
 } :: { Era }
 Config.past = 11 -- le prime sono il passato, le altre il futuro
 
@@ -76,15 +129,155 @@ Config.marks = {
 	{ id = "Eclipse", weight = 0.03, income = 100, color = "FFD98A" },
 } :: { Mark }
 
--- Gittata in "epoche": 1.3 = tutta la prima e il 30% della seconda.
--- Da `lateFrom` in poi il prezzo cresce meno: ogni epoca in fondo rende solo 5 volte la precedente.
-Config.reach =
-	{ start = 1.3, step = 0.1, maxLevel = 97, baseCost = 15, costGrowth = 2.1, lateFrom = 32, lateGrowth = 1.25 }
+-- Quanta Forza del Tempo serve per finire l'ultima epoca del passato e l'ultima del futuro. `start` è quella di chi non si è mai allenato.
+Config.force = { start = 15, past = 2.5e12, ahead = 6e12 }
+Config.stages = 3 -- ogni epoca ha tre tappe: più si va a fondo, più il lancio è fortunato
+Config.stageLuck = 0.04 -- in più per ogni tappa superata
+Config.leap = { rebirths = 1 } -- il Portale del Futuro si sveglia dopo una rinascita, quando la forza basta per la sua prima epoca
 
--- Il Portale del Futuro: un'altra gittata, a livelli. Al livello 0 è chiuso; il primo lo apre.
-Config.leap = { rebirths = 1, start = 0.2, step = 0.1, maxLevel = 38, baseCost = 8e9, costGrowth = 2.4 }
+-- La barra del lancio, dal basso in alto: si vede solo quanto è forte, mai dove cadrà. `weak` è la parte di strada di un lancio nullo,
+-- `perfect` e `frame` da dove cominciano le due zone in cima. Il FROZEN SECOND dà forza e fortuna in più.
+Config.bar = { sweep = 1, weak = 0.55, perfect = 0.87, frame = 0.965, power = 1.2, luck = 2 }
 
-Config.perfectZone = 0.3 -- parte centrale dell'epoca che vale PERFECT
+-- La Clessidra: ogni giro versa sabbia, e la sabbia è Forza del Tempo. Ogni tanto un granello d'oro: chi lo prende ha la frenesia.
+export type Hourglass = {
+	id: string,
+	name: string,
+	price: number,
+	sand: number,
+	shape: number,
+	frame: string,
+	trim: string,
+	grains: string,
+}
+Config.hourglasses = {
+	{
+		id = "wood",
+		name = "WOODEN",
+		price = 0,
+		sand = 1,
+		shape = 1,
+		frame = "9A5B2C",
+		trim = "D9A45B",
+		grains = "F2C879",
+	},
+	{
+		id = "copper",
+		name = "COPPER",
+		price = 50,
+		sand = 3,
+		shape = 1,
+		frame = "C8693A",
+		trim = "FFC08A",
+		grains = "FFD9A0",
+	},
+	{
+		id = "bronze",
+		name = "BRONZE",
+		price = 1000,
+		sand = 8,
+		shape = 1,
+		frame = "A9782F",
+		trim = "FFDB82",
+		grains = "FFE9A8",
+	},
+	{
+		id = "silver",
+		name = "SILVER",
+		price = 25000,
+		sand = 24,
+		shape = 2,
+		frame = "AEBBD0",
+		trim = "F4F8FF",
+		grains = "8FE3FF",
+	},
+	{
+		id = "gold",
+		name = "GOLDEN",
+		price = 700000,
+		sand = 80,
+		shape = 2,
+		frame = "F0AE1C",
+		trim = "FFF1A8",
+		grains = "FF7AB8",
+	},
+	{
+		id = "jade",
+		name = "JADE",
+		price = 2.5e7,
+		sand = 300,
+		shape = 2,
+		frame = "1FA37A",
+		trim = "B9FFD9",
+		grains = "D8FF6B",
+	},
+	{
+		id = "crystal",
+		name = "CRYSTAL",
+		price = 1e9,
+		sand = 1200,
+		shape = 3,
+		frame = "4FB8FF",
+		trim = "E6FAFF",
+		grains = "FFFFFF",
+	},
+	{
+		id = "lava",
+		name = "LAVA",
+		price = 5e10,
+		sand = 5000,
+		shape = 3,
+		frame = "3B1A24",
+		trim = "FF6A2B",
+		grains = "FFB52E",
+	},
+	{
+		id = "storm",
+		name = "STORM",
+		price = 2.5e12,
+		sand = 22000,
+		shape = 3,
+		frame = "3C3F8F",
+		trim = "8FF3FF",
+		grains = "FFF27A",
+	},
+	{
+		id = "galaxy",
+		name = "GALAXY",
+		price = 1.2e14,
+		sand = 100000,
+		shape = 4,
+		frame = "2A1766",
+		trim = "C77DFF",
+		grains = "FF9BF0",
+	},
+	{
+		id = "sun",
+		name = "SOLAR",
+		price = 6e15,
+		sand = 500000,
+		shape = 4,
+		frame = "FF9F1C",
+		trim = "FFF6C9",
+		grains = "FFE45A",
+	},
+	{
+		id = "infinity",
+		name = "INFINITY",
+		price = 4e17,
+		sand = 2.5e6,
+		shape = 4,
+		frame = "17122E",
+		trim = "FFD98A",
+		grains = "7DF0FF",
+	},
+} :: { Hourglass }
+Config.training = {
+	flip = 2, -- secondi tra un giro e l'altro
+	grain = { first = 7, every = { 9, 17 }, stay = 4 }, -- quando compare il granello d'oro e quanto resta
+	rush = { seconds = 6, flip = 1, sand = 2 }, -- la frenesia: giri più veloci e più sabbia
+}
+
 -- La fortuna aumenta i pesi delle cose rare, tanto più quanto sono rare (Rules.sizeOutcomes). Queste si moltiplicano tra loro.
 Config.maxStreak = 5 -- PERFECT di fila: il primo vale x2, il quinto x6
 Config.hotEraLuck = 3
@@ -94,8 +287,8 @@ Config.discoveryBonus = 0.1
 Config.set = { every = 4, bonus = 2 } -- ogni 4 reperti diversi della stessa epoca, i suoi soldi raddoppiano
 Config.friendBonus = 0.1
 
--- Rinascita: azzera soldi, gittata, oggetti e museo; aggiunge +100% soldi per sempre.
-Config.rebirth = { firstFinds = 36, moreFinds = 12, cashBonus = 1 }
+-- Rinascita: azzera soldi, forza, clessidre, oggetti e museo; aggiunge +100% soldi e +50% sabbia per sempre.
+Config.rebirth = { firstFinds = 36, moreFinds = 12, cashBonus = 1, sandBonus = 0.5 }
 
 -- Albero del Tempo: ogni rinascita dà un seme, ogni seme fa crescere un ramo per sempre. `step` è l'effetto di un livello.
 Config.treeLevels = 5
@@ -130,9 +323,9 @@ Config.tree = {
 	{
 		id = "sprout",
 		name = "QUICK SPROUT",
-		text = "Start every rebirth with +%d reach",
-		each = { 2 },
-		step = 2,
+		text = "+%d%% sand from every hourglass flip",
+		each = { 20 },
+		step = 0.2,
 		icon = "icon_reach",
 		emoji = "🚀",
 	},
@@ -211,6 +404,7 @@ local function ladder(stat: string, name: string, icon: string, goals: { number 
 end
 
 ladder("throws", "Throws", "🚀", { 1, 100, 1000 }, "PORTAL PRO")
+ladder("flips", "Hourglass flips", "⏳", { 100, 1000, 10000 }, "SAND MASTER")
 ladder("perfect", "PERFECT throws", "🎯", { 100, 500 }, "SHARPSHOOTER")
 ladder("streak", "PERFECT in a row", "🔥", { 12, 25 }, "UNSTOPPABLE")
 ladder("orbs", "Time orbs caught", "🔮", { 200, 1000 }, "ORB CHASER")
@@ -231,7 +425,7 @@ ladder("cash", "Lifetime cash", "💵", { 1e11, 1e15 }, "MUSEUM TYCOON")
 
 -- Gli stili: solo bellezza, si sbloccano giocando. `need` è il traguardo da raggiungere; il primo di ogni tipo è di tutti.
 -- Il portale colora lo squarcio per chi lo sceglie, la scia si vede dietro di lui da tutti, la festa scoppia sui suoi reperti nuovi.
-export type Style = { id: string, name: string, need: string?, colors: { string } }
+export type Style = { id: string, name: string, need: string?, price: number?, sand: number?, colors: { string } }
 Config.styleKinds = { "portal", "trail", "party" }
 Config.styles = {
 	portal = {
@@ -244,19 +438,36 @@ Config.styles = {
 		{ id = "royal", name = "ROYAL GOLD", need = "rebirths_5", colors = { "FFC629", "FFF7D6", "FF8A1F" } },
 		{ id = "void", name = "VOID", need = "best_100000", colors = { "6A2CFF", "FF4DE1", "FFFFFF" } },
 	},
+	-- la scia moltiplica anche la sabbia della Clessidra: si compra, e conta sempre la più forte che si ha
 	trail = {
-		{ id = "auto", name = "REBIRTH COLORS", colors = { "5FF2FF", "FFD04A", "FF4D8D" } },
-		{ id = "berry", name = "BERRY", need = "perfect_100", colors = { "FF8AD0", "FF2E74" } },
-		{ id = "ocean", name = "OCEAN", need = "orbs_200", colors = { "B8FFF4", "19C3E6", "1B4BFF" } },
-		{ id = "magma", name = "MAGMA", need = "fused_10", colors = { "FFF1A8", "FF8A1F", "D31C2B" } },
-		{ id = "frost", name = "FROST", need = "capsules_1", colors = { "FFFFFF", "A8E6FF", "7FA6FF" } },
-		{ id = "galaxy", name = "GALAXY", need = "discoveries_80", colors = { "FFE9FF", "B45CFF", "3A1FA8" } },
-		{ id = "bullion", name = "BULLION", need = "cash_100000000000", colors = { "FFFBE0", "FFD23F", "FF9F1C" } },
+		{ id = "auto", name = "REBIRTH COLORS", price = 0, sand = 1, colors = { "5FF2FF", "FFD04A", "FF4D8D" } },
+		{ id = "berry", name = "BERRY", price = 400, sand = 1.5, colors = { "FF8AD0", "FF2E74" } },
+		{ id = "ocean", name = "OCEAN", price = 9000, sand = 2, colors = { "B8FFF4", "19C3E6", "1B4BFF" } },
+		{ id = "magma", name = "MAGMA", price = 250000, sand = 3, colors = { "FFF1A8", "FF8A1F", "D31C2B" } },
+		{ id = "frost", name = "FROST", price = 8e6, sand = 4.5, colors = { "FFFFFF", "A8E6FF", "7FA6FF" } },
+		{ id = "galaxy", name = "GALAXY", price = 3e8, sand = 7, colors = { "FFE9FF", "B45CFF", "3A1FA8" } },
+		{ id = "bullion", name = "BULLION", price = 1.2e10, sand = 11, colors = { "FFFBE0", "FFD23F", "FF9F1C" } },
 		{
 			id = "rainbow",
 			name = "RAINBOW",
-			need = "streak_25",
+			price = 6e11,
+			sand = 18,
 			colors = { "FF4D8D", "FFD23F", "7CFF6B", "39E6FF", "B45CFF" },
+		},
+		{ id = "comet", name = "COMET", price = 4e13, sand = 30, colors = { "FFFFFF", "7DF0FF", "2F6BFF", "17123F" } },
+		{
+			id = "sunrise",
+			name = "SUNRISE",
+			price = 2e15,
+			sand = 50,
+			colors = { "FFF6C9", "FF9F5A", "FF4D8D", "6A2CFF" },
+		},
+		{
+			id = "eternity",
+			name = "ETERNITY",
+			price = 1.5e17,
+			sand = 90,
+			colors = { "FFD98A", "FFFFFF", "C77DFF", "5CF4FF" },
 		},
 	},
 	party = {
@@ -355,8 +566,6 @@ Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60
 
 Config.offline = { maxHours = 8, efficiency = 0.5, rootHours = 2, rootEfficiency = 0.1 } -- `root`: per livello di DEEP ROOTS
 
-Config.sweepSeconds = 1.8 -- tempo del cursore da un capo all'altro
-Config.sweepEras = 6 -- oltre queste epoche il cursore rallenta in proporzione: il PERFECT non diventa impossibile
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
 -- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), caduta nel museo.
 -- In mezzo c'è la rivelazione, che cambia con la rarità (Config.reveals).
@@ -366,8 +575,8 @@ Config.show = {
 	rare = 100,
 	longest = 8, -- da questa epoca in poi il viaggio non si allunga: si corre di più
 	-- `breach`: il rallentatore in più davanti all'anello, dopo l'ultima sfera
-	new = { flight = 1.4, tunnel = 1.4, perEra = 1.1, breach = 0.6, land = 1.3 },
-	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, breach = 0, land = 0.1 },
+	new = { flight = 1.4, tunnel = 1.4, perEra = 1.1, breach = 0.6, back = 1.7, backPerEra = 0.15, land = 1.3 },
+	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, breach = 0, back = 0, backPerEra = 0, land = 0.1 },
 }
 -- Le rivelazioni, una coppia per segno del tempo (Rules.reveal). `open` è l'istante del colpo di scena, `hold` quanto resta dopo.
 Config.reveals = {
@@ -397,7 +606,7 @@ Config.revealsByMark = {
 }
 -- Le sfere del tempo: una per epoca attraversata, si prendono al volo. Ognuna aggiunge `luck` alla fortuna del lancio (x1.25, x1.5...).
 -- Compaiono finché il viaggio non rallenta (`before`, in frazione) e restano `seconds`; `early` e `lag` sono gli scarti di rete accettati.
-Config.orb = { luck = 0.25, seconds = 1.3, before = 0.86, early = 0.4, lag = 1 }
+Config.orb = { luck = 0.25, golden = 2, seconds = 1.3, before = 0.86, early = 0.4, lag = 1 }
 Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6

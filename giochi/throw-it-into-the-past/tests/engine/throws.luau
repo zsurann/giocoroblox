@@ -4,7 +4,7 @@ local save = Rules.newSave()
 for _, o in Config.objects do
 	save.objects[o.id] = true
 end
-save.reach, save.board = 60, true
+save.force, save.board = 1e12, true
 fire("State", save, 0)
 World.setOwner(plots[1], player, 3)
 local folder = plots[1].model
@@ -27,7 +27,9 @@ while os.clock() - t0 < 50 do
 		object = Config.objects[o].id,
 		era = e,
 		years = Config.eras[e].from * 1.4,
+		stage = 2,
 		perfect = true,
+		frame = false,
 		size = size,
 		mark = mark,
 		isNew = full,

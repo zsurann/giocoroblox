@@ -34,11 +34,14 @@ type Trip = {
 	full: boolean,
 	luck: number,
 	units: { number }, -- i numeri del sorteggio
-	orbs: { [number]: number }, -- le sfere ancora da prendere, e quando compaiono
+	orbs: { [number]: Rules.Orb }, -- le sfere ancora da prendere
 	caught: number,
 }
+-- Alla Clessidra: quando cade il prossimo giro, quando compare o svanisce il granello d'oro, quando finisce la frenesia.
+type Training = { flipAt: number, grainAt: number, grainTill: number?, rushTill: number, flips: number }
 type Session = {
 	trip: Trip?,
+	training: Training?,
 	save: Rules.Save,
 	plot: World.Plot,
 	friends: number,
@@ -342,8 +345,79 @@ local function onPlayerRemoving(player: Player)
 	updateFriends()
 end
 
+-- La Clessidra: il server versa un giro alla volta. Chi guarda vede l'attributo "Flip": "clessidra,giro,frenesia".
+local function stopTraining(player: Player, session: Session)
+	if session.training then
+		session.training = nil
+		player:SetAttribute("Flip", nil)
+	end
+end
+
+local function showFlip(player: Player, session: Session)
+	local training = session.training
+	if training then
+		local rush = workspace:GetServerTimeNow() < training.rushTill
+		player:SetAttribute("Flip", `{session.save.hourglass},{training.flips},{if rush then 1 else 0}`)
+	end
+end
+
+local function nextGrain(): number
+	local every = Config.training.grain.every
+	return random:NextNumber(every[1], every[2])
+end
+
+local function train(player: Player, session: Session)
+	local now = workspace:GetServerTimeNow()
+	local rules = Config.training
+	local training: Training = {
+		flipAt = now + rules.flip,
+		grainAt = now + rules.grain.first,
+		rushTill = 0,
+		flips = 0,
+	}
+	session.training = training
+	local save = session.save
+	showFlip(player, session)
+	while sessions[player] == session and session.training == training do
+		now = workspace:GetServerTimeNow()
+		local rush = now < training.rushTill
+		local news: Net.Sand?
+		if training.grainTill then
+			if now > training.grainTill + Config.maxThrowLag then
+				training.grainTill, training.grainAt = nil, now + nextGrain()
+			end
+		elseif now >= training.grainAt and not rush then
+			training.grainTill = now + rules.grain.stay
+			news = { gained = 0, force = save.force, rush = training.rushTill, grain = training.grainTill }
+		end
+		if now >= training.flipAt then
+			local gained = Rules.flip(save, rush)
+			training.flips += 1
+			training.flipAt = math.max(training.flipAt + (if rush then rules.rush.flip else rules.flip), now)
+			showFlip(player, session)
+			news = {
+				gained = gained,
+				force = save.force,
+				rush = training.rushTill,
+				grain = if news then news.grain else nil,
+			}
+		end
+		if news then
+			Net.Train:FireClient(player, news)
+		end
+		task.wait(0.1)
+	end
+end
+
 Net.Throw.OnServerEvent:Connect(
-	function(player: Player, objectId: unknown, pressedAt: unknown, wantsGolden: unknown, forward: unknown)
+	function(
+		player: Player,
+		objectId: unknown,
+		pressedAt: unknown,
+		wantsGolden: unknown,
+		forward: unknown,
+		brake: unknown
+	)
 		local session = sessions[player]
 		local object = Rules.objectById(objectId)
 		if not session or not object or not session.save.objects[object.id] or Trade.isTrading(player) then
@@ -359,6 +433,7 @@ Net.Throw.OnServerEvent:Connect(
 		if not Rules.face(session.save, forward == true) then
 			return -- il Portale del Futuro è ancora chiuso
 		end
+		stopTraining(player, session)
 
 		-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
 		-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
@@ -371,8 +446,8 @@ Net.Throw.OnServerEvent:Connect(
 		Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
 		local golden = wantsGolden == true and save.golden >= 1
 		Rules.settle(save, now, session.friends)
-		local level = Rules.level(save)
-		local aim = Rules.aim(level, Rules.cursor(at, level, save.forward), save.forward)
+		local limit = if type(brake) == "number" and Config.eras[brake] then brake else nil
+		local aim = Rules.aim(Rules.power(save), Rules.cursor(at), save.forward, limit)
 		local luck, streak = Rules.throwLuck(save, aim, at, golden)
 		local units = { random:NextNumber(), random:NextNumber() }
 		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
@@ -398,7 +473,7 @@ Net.Throw.OnServerEvent:Connect(
 			full = full,
 			luck = luck,
 			units = units,
-			orbs = if full then Rules.orbs(aim.era, show.tunnel) else {},
+			orbs = if full then Rules.orbs(aim.era, show) else {},
 			caught = 0,
 		}
 		watchCrack(serverTime)
@@ -413,8 +488,10 @@ Net.Throw.OnServerEvent:Connect(
 			userId = player.UserId,
 			object = object.id,
 			era = aim.era,
+			stage = aim.stage,
 			years = aim.years,
 			perfect = aim.perfect,
+			frame = aim.frame,
 			size = size,
 			mark = mark,
 			isNew = isNew,
@@ -440,23 +517,23 @@ Net.Throw.OnServerEvent:Connect(
 )
 
 -- Una sfera presa al volo rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare.
--- shortcut: un bot le prende tutte; il guadagno ha un tetto (una per epoca), basta finché non si vendono i reperti.
+-- shortcut: un bot le prende tutte; il guadagno ha un tetto (una per epoca, più quelle del ritorno), basta finché non si vendono i reperti.
 Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown)
 	local session = sessions[player]
 	local trip = session and session.trip
 	if not session or not trip or type(index) ~= "number" then
 		return
 	end
-	local appears = trip.orbs[index]
-	if not appears then
+	local orb = trip.orbs[index]
+	if not orb then
 		return
 	end
-	local since = os.clock() - trip.startedAt - Config.show.windup - trip.show.flight - appears
+	local since = os.clock() - trip.startedAt - Config.show.windup - trip.show.flight - orb.at
 	if since < -Config.orb.early or since > Config.orb.seconds + Config.orb.lag then
 		return
 	end
 	trip.orbs[index] = nil
-	trip.caught += 1
+	trip.caught += orb.worth
 	session.save.lifetime.orbs += 1
 	local save = session.save
 	if not save.finds[trip.key] then -- scambiato o perso con una rinascita durante il viaggio
@@ -484,10 +561,12 @@ local function onBuy(remote: RemoteEvent, buy: (Rules.Save, unknown) -> boolean)
 		session.lastBuy = os.clock()
 		Rules.settle(session.save, os.time(), session.friends)
 		buy(session.save, argument)
+		showFlip(player, session) -- la clessidra appena comprata arriva in mano subito, non al giro dopo
 		sync(player, session)
 	end)
 end
-onBuy(Net.BuyReach, Rules.buyReach)
+onBuy(Net.BuyHourglass, Rules.buyHourglass)
+onBuy(Net.BuyTrail, Rules.buyTrail)
 onBuy(Net.BuyObject, Rules.buyObject)
 onBuy(Net.Tree, Rules.grow)
 
@@ -523,6 +602,26 @@ local function action(player: Player, remote: RemoteEvent): Session?
 	Rules.settle(session.save, os.time(), session.friends)
 	return session
 end
+
+Net.Train.OnServerEvent:Connect(function(player: Player, what: unknown)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	local training, now = session.training, workspace:GetServerTimeNow()
+	if what == "start" and not training and not session.trip and not Trade.isTrading(player) then
+		task.spawn(train, player, session)
+	elseif what == "stop" and training then
+		stopTraining(player, session)
+		Rules.settle(session.save, os.time(), session.friends)
+		sync(player, session)
+	elseif what == "grain" and training and training.grainTill then -- il primo tocco vale, gli altri no
+		training.grainTill = nil
+		training.rushTill = now + Config.training.rush.seconds
+		training.flipAt = math.min(training.flipAt, now + 0.25)
+		training.grainAt = training.rushTill + nextGrain()
+	end
+end)
 
 Net.Settings.OnServerEvent:Connect(
 	function(player: Player, music: unknown, effects: unknown, light: unknown, trades: unknown)
@@ -607,6 +706,7 @@ Net.Rebirth.OnServerEvent:Connect(function(player: Player)
 	if not session or Trade.isTrading(player) or not Rules.rebirth(session.save) then
 		return
 	end
+	stopTraining(player, session)
 	session.save.lastSeen = os.time()
 	World.clear(session.plot)
 	World.setOwner(session.plot, player, session.save.rebirths)

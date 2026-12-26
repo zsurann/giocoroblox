@@ -4,9 +4,9 @@ local Players = game:GetService("Players")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
--- qui si può aprire subito e gratis
-local free = "Config.leap.rebirths, Config.leap.baseCost = 0, 0"
-Config.leap.rebirths, Config.leap.baseCost = 0, 0
+-- qui basta un giro di Clessidra per svegliarlo, senza rinascere
+local free = "Config.leap.rebirths, Config.hourglasses[1].sand = 0, 2e6"
+Config.leap.rebirths, Config.hourglasses[1].sand = 0, 2e6
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 require("./ready")
 task.wait(2)
@@ -41,16 +41,17 @@ task.wait(0.5)
 assert(client("return gui:FindFirstChild('Way', true).Visible"), "il tasto PAST non compare")
 local core = client("local c = Effects.target(#Config.eras).Color return c.R + c.G * 2")
 press("Way")
-assert(client("return Hud.forward"), "PAST non gira")
+assert(not client("return Hud.forward"), "si gira verso un Portale che dorme")
 shot("60-futuro-chiuso")
-press("Throw")
-assert(client("return Hud.atHome()"), "si mira a un Portale chiuso")
-press("Reach")
-assert(client("return _G.save.leap") == 1, "il Portale non si apre")
+press("Train")
+task.wait(Config.training.flip + 1)
+press("Stop")
 task.wait(1.2)
 assert(client("local c = Effects.target(#Config.eras).Color return c.R + c.G * 2") ~= core, "il Portale resta spento")
 shot("60-futuro-aperto")
 task.wait(5.5) -- la scena del Portale che si costruisce
+press("Way")
+assert(client("return Hud.forward"), "PAST non gira")
 press("Throw")
 task.wait(0.8)
 assert(client("return Hud.aiming"), "non si mira al futuro")

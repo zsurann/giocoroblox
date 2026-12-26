@@ -9,19 +9,21 @@ local UserInputService = game:GetService("UserInputService")
 local Aim = require(script.Parent.Aim)
 local Boards = require(script.Parent.Boards)
 local Book = require(script.Parent.Book)
+local Brake = require(script.Parent.Brake)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Parent.Effects)
 local Flair = require(script.Parent.Flair)
+local Goal = require(script.Parent.Goal)
 local Lift = require(script.Parent.Lift)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
 local News = require(script.Parent.News)
 local Overlay = require(script.Parent.Overlay)
+local PowerBar = require(script.Parent.PowerBar)
 local Profile = require(script.Parent.Profile)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
-local TimeBar = require(script.Parent.TimeBar)
 local Tree = require(script.Parent.Tree)
 local Ui = require(script.Parent.Ui)
 local Visitors = require(script.Parent.Visitors)
@@ -37,10 +39,12 @@ local Hud = {}
 
 Hud.onThrow = nil :: (() -> ())?
 Hud.onBack = nil :: (() -> ())?
+Hud.onTrain = nil :: (() -> ())? -- alla Clessidra
 Hud.onMoment = nil :: ((name: string, text: string) -> ())? -- una scena da film: "rebirth" o "future"
 Hud.aiming = false
 Hud.golden = false -- il prossimo lancio è d'oro
 Hud.forward = false -- si lancia dal Portale del Futuro
+Hud.brake = nil :: number? -- l'epoca da non superare
 Hud.auto = false -- si lancia da solo: il ritmo lo dà init.client
 
 local mode = "home"
@@ -113,7 +117,7 @@ local toastLabel = text(toastPill, 0.04, 0.12, 0.92, 0.76)
 toastLabel.TextColor3 = GOLD
 local toastSweep = Ui.sweep(toastPill, 0.4)
 
--- La mira, solo dopo THROW: anni, barra del tempo e un tocco ovunque per lanciare
+-- La mira, solo dopo THROW: la colonna della potenza a destra, le scritte a sinistra, e un tocco ovunque per lanciare
 local aimPanel: Frame =
 	make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, gui)
 Ui.screen(aimPanel)
@@ -127,21 +131,22 @@ local launchArea: TextButton = make("TextButton", {
 	Selectable = false, -- con il controller si lancia con R2 o A, senza sceglierla
 	ZIndex = 0,
 }, aimPanel)
-local yearsLabel = title(aimPanel, 0.15, 0, 0.7, 0.11)
-local luckLabel = title(aimPanel, 0.2, 0.11, 0.6, 0.09)
+local powerLabel = title(aimPanel, 0.11, 0.01, 0.39, 0.13)
+powerLabel.Name = "Power"
+local luckLabel = title(aimPanel, 0.11, 0.14, 0.39, 0.09)
 luckLabel.Name = "Luck"
-local tipLabel = text(aimPanel, 0.25, 0.205, 0.5, 0.06)
-tipLabel.Text = "Hit the bright center for bigger finds!"
-local strikeLabel = title(aimPanel, 0.15, 0.41, 0.7, 0.18)
+local tipLabel = text(aimPanel, 0.11, 0.235, 0.39, 0.065)
+tipLabel.Text = "Stop near the top for bigger finds!"
+local strikeLabel = title(aimPanel, 0.06, 0.4, 0.6, 0.2)
 strikeLabel.ZIndex = 3
-local launchLabel = title(aimPanel, 0.2, 0.875, 0.6, 0.12)
+local launchLabel = title(aimPanel, 0.12, 0.875, 0.56, 0.12)
 launchLabel.TextColor3 = GOLD
 local backButton = button(aimPanel, "Back", UDim2.fromScale(0.008, 0.02), UDim2.fromScale(0.09, 0.16), Ui.RED)
 make("UIAspectRatioConstraint", {}, backButton)
 title(backButton, 0.2, 0.15, 0.6, 0.68).Text = "X"
-TimeBar.mount(aimPanel)
+PowerBar.mount(aimPanel)
 
--- In basso al centro il lancio: gittata, THROW con l'oggetto scelto che sporge, AUTO, lancio d'oro.
+-- In basso al centro il lancio: la Clessidra, THROW con l'oggetto scelto che sporge, AUTO, lancio d'oro.
 -- Tutte le misure sono in proporzione al gruppo: uguale su telefono, tablet e PC.
 local dock = group(
 	"Dock",
@@ -187,17 +192,15 @@ local function square(
 	label.ZIndex = 4
 	return { button = instance, icon = holder, caption = label }
 end
-local reach = square(dock, "Reach", 0, 0, 0.133, 0.97, GREEN, "icon_reach", "💪", "+REACH")
+local train = square(dock, "Train", 0, 0, 0.133, 0.97, GREEN, "hourglass", "⏳", "TRAIN")
 local auto = square(dock, "Auto", 0.722, 0, 0.133, 0.97, Ui.RED, "icon_auto", "🔄", "AUTO")
 local golden = square(dock, "Golden", 0.867, 0, 0.133, 0.97, PURPLE, "icon_golden", "⭐", "GOLDEN")
 -- Da che parte si lancia: compare quando il Portale del Futuro si può aprire, e THROW gli fa posto
 local way = square(dock, "Way", 0.147, 0, 0.133, 0.97, Ui.TEAL, "icon_way", "⏪", "PAST")
 way.button.Visible = false
-local reachPrice = text(reach.button, 0.02, -0.17, 0.96, 0.27)
-reachPrice.ZIndex = 4
 golden.button.Visible = false
 auto.button.Visible = false
-local setGoldenCount = Ui.badge(golden.button)
+local setGoldenCount, setTrainBadge = Ui.badge(golden.button), Ui.badge(train.button)
 -- Durante la mira e lo spettacolo AUTO resta a destra, sotto la fortuna del viaggio, per spegnerlo quando si vuole
 local autoStop: TextButton = button(gui, "AutoStop", UDim2.fromScale(0.902, 0.23), UDim2.fromScale(0.09, 0.16), Ui.RED)
 make("UIAspectRatioConstraint", {}, autoStop)
@@ -228,7 +231,7 @@ Ui.keycap(backButton, 1, 0.98, 0.5, Enum.KeyCode.ButtonB)
 Ui.keycap(autoStop, 0.02, 0.98, 0.5, Enum.KeyCode.ButtonB)
 Ui.keycap(auto.button, 0.04, 0.04, 0.42, Enum.KeyCode.ButtonL2)
 Ui.keycap(golden.button, 0.04, 0.04, 0.42, Enum.KeyCode.ButtonY, "G")
-Ui.keycap(reach.button, 0.02, 0.5, 0.36, Enum.KeyCode.DPadDown)
+Ui.keycap(train.button, 0.04, 0.04, 0.42, Enum.KeyCode.DPadDown, "R")
 Ui.keycap(way.button, 0.04, 0.04, 0.42, Enum.KeyCode.ButtonL3, "T")
 
 -- Oggetti da lanciare: a destra, sopra il tasto di salto dei telefoni. Due colonne che scorrono, otto oggetti in vista
@@ -286,11 +289,27 @@ local setBookBadge, setMissionBadge, setRebirthBadge, setForgeBadge =
 	Ui.badge(book.button), Ui.badge(missions.button), Ui.badge(rebirth.button), Ui.badge(workshop.button)
 local setRebirthBar = Ui.bar(rebirth.button, 0.08, 0.95, 0.84, 0.12, GREEN)
 
--- Sotto l'evento il visitatore del proprio museo: chi è, cosa vorrebbe, quanto resta
+-- Sotto l'evento il traguardo: fin dove arriva un PERFECT, e accanto il freno
+local goalSpot = group(
+	"Goal",
+	Vector2.new(0.5, 0),
+	UDim2.fromScale(0.48, 0.18),
+	UDim2.fromScale(0.4, 0.13),
+	UDim2.fromScale(0, -0.5),
+	5.6
+)
+local goal = Goal.card(goalSpot, 0.77)
+local brakeButton = button(goalSpot, "Brake", UDim2.fromScale(1.02, -0.05), UDim2.fromScale(0.2, 1.1), Ui.SLATE, 0.3)
+local brakeTitle = title(brakeButton, 0.06, 0.1, 0.88, 0.36)
+brakeTitle.Text = "BRAKE"
+local brakeName = text(brakeButton, 0.05, 0.5, 0.9, 0.36)
+goalSpot.Visible, brakeButton.Visible = false, false
+
+-- Più sotto il visitatore del proprio museo: chi è, cosa vorrebbe, quanto resta
 local guest = group(
 	"Guest",
 	Vector2.new(0.5, 0),
-	UDim2.fromScale(0.5, 0.185),
+	UDim2.fromScale(0.5, 0.33),
 	UDim2.fromScale(0.4, 0.115),
 	UDim2.fromScale(0, -0.5),
 	5.6
@@ -336,7 +355,7 @@ end
 local cashLabel = stat(0, 0.27, "icon_cash", "💵", GOLD)
 local incomeLabel = left(text(stats, 0.2, 0.27, 0.95, 0.17))
 incomeLabel.TextColor3 = Ui.LIME
-local reachLabel = stat(0.46, 0.17, "icon_reach", "💪", Color3.fromHex("FFB25C"))
+local forceLabel = stat(0.46, 0.17, "icon_reach", "💪", Color3.fromHex("FFB25C"))
 local luckStat = stat(0.645, 0.17, "icon_luck", "🍀", Color3.fromHex("8DFF9E"))
 local friendsLabel = stat(0.83, 0.17, "icon_friends", "👥", Color3.fromHex("7FD6FF"))
 -- Una cifra che cambia salta
@@ -444,14 +463,16 @@ local function refuse(target: GuiObject, price: number)
 	Ui.tween(target, 0.5, Enum.EasingStyle.Elastic, { Rotation = 0 })
 end
 
-function Hud.yearsText(years: number, era: number): string
-	return `{format(years)} YEAR{if years == 1 then "" else "S"} {Rules.side(era)}`
+-- La prossima clessidra o la prossima scia, se bastano i soldi.
+local function upgrade(current: Rules.Save, cash: number): string?
+	local glass = Config.hourglasses[current.hourglass + 1]
+	if glass and cash >= glass.price then
+		return `You can buy the {glass.name} HOURGLASS!`
+	end
+	local trail = Config.styles.trail[Rules.bestTrail(current) + 1]
+	return if trail and cash >= (trail.price or math.huge) then `You can buy the {trail.name} TRAIL!` else nil
 end
-
--- La gittata dalla parte scelta
-local function far(current: Rules.Save): number
-	return if Hud.forward then current.leap else current.reach
-end
+local trainedForce, trainedThrows = 0, 0 -- la forza e i lanci all'ultimo allenamento
 
 -- Il prossimo passo e il tasto che lo fa, se è in vista.
 local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
@@ -468,18 +489,12 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	if workshop.button.Visible and Workshop.canDig(current) then
 		return "Your time capsule is ready: dig it up!", workshop.button
 	end
-	local opening = Rules.canLeap(current) and current.leap == 0
-	if opening and not Hud.forward and cash >= (Rules.reachCost(0, true) :: number) then
-		return "You can open the FUTURE PORTAL!", way.button
+	if found == 1 and current.force == 0 then
+		return "TRAIN with the hourglass to throw further!", train.button
 	end
-	local level = far(current)
-	local cost = Rules.reachCost(level, Hud.forward)
-	if cost and cash >= cost then
-		if opening and Hud.forward then
-			return "Open the FUTURE PORTAL!", reach.button
-		end
-		local more = Rules.toNextAge(level, Hud.forward)
-		return if more == 1 then "One more +REACH opens a new age!" else "Press +REACH to throw further!", reach.button
+	local better = upgrade(current, cash)
+	if better then
+		return better, train.button
 	end
 	for _, object in Config.objects do
 		if not current.objects[object.id] then
@@ -489,11 +504,13 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 			break
 		end
 	end
-	if opening and Hud.forward then
-		return "The FUTURE PORTAL is still asleep", way.button
+	if current.lifetime.throws - trainedThrows >= 4 then
+		local goalForce, era, stage = Rules.nextStage(Rules.power(current), Hud.forward)
+		if goalForce then
+			return `TRAIN to reach {Rules.stageName(era, stage)}!`, train.button
+		end
 	end
-	local before = Rules.before(Hud.forward)
-	for era = before + math.ceil(Rules.reach(level, Hud.forward) - 1e-9), before + 1, -1 do
+	for era = Hud.brake or Rules.farthest(current, Hud.forward), Rules.before(Hud.forward) + 1, -1 do
 		for _, object in Config.objects do
 			if current.objects[object.id] and not current.finds[Rules.key(object.id, Config.eras[era].id)] then
 				local last = Rules.eraFinds(current, era) % Config.set.every == Config.set.every - 1
@@ -503,7 +520,7 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 			end
 		end
 	end
-	return "Stop on the white zone of an age for bigger finds!", nil
+	return "Stop at the very top for bigger finds!", nil
 end
 
 local shownIcon = ""
@@ -597,6 +614,7 @@ local function drawBoard(current: Rules.Save): number?
 	Boards.show(list, place, me) -- i tabelloni nel mondo
 	ranking.button.Visible = Rules.discoveries(current) >= 1 or current.rebirths >= 1
 	board.Visible = ranking.button.Visible and boardShown == true
+	goalSpot.Visible = Rules.discoveries(current) >= 1 and not board.Visible -- stanno nello stesso posto
 	local rank = if place then `#{place}` else `{Config.board.size}+`
 	ranking.caption.Text = `TOP {rank}`
 	for index = 1, Config.board.rows do
@@ -689,8 +707,8 @@ end
 
 -- Il tasto PAST / FUTURE, e ciò che cambia con lui
 local function drawWay(current: Rules.Save)
-	local open, asleep = Rules.canLeap(current), current.leap == 0
-	if not open then
+	local open, awake = Rules.canLeap(current), Rules.awake(current)
+	if not awake then
 		Hud.forward = false
 	end
 	way.button.Visible = open
@@ -700,32 +718,49 @@ local function drawWay(current: Rules.Save)
 	way.caption.Text = if Hud.forward then "FUTURE" else "PAST"
 	way.button.BackgroundColor3 = if Hud.forward then Ui.PINK else Ui.TEAL
 	way.icon.Rotation = if Hud.forward then 180 else 0
-	reach.caption.Text = if Hud.forward and asleep then "OPEN" else "+REACH"
-	throwButton.BackgroundColor3 = if Hud.forward and asleep then GREY else GOLD
-	local farthest = Rules.aim(far(current), 1, Hud.forward)
-	change(reachLabel, if Hud.forward and asleep then "asleep" else `{format(farthest.years)} years`)
-	Effects.wake(open and not asleep)
+	Effects.wake(awake)
+	-- il traguardo e il freno: compaiono quando i primi reperti hanno spiegato a cosa servono
+	local power, farthest = Rules.power(current), Rules.farthest(current, Hud.forward)
+	if Hud.brake and (Hud.brake >= farthest or Hud.brake <= Rules.before(Hud.forward)) then
+		Hud.brake = nil
+	end
+	goal.draw(power, Hud.forward, Hud.brake)
+	goalSpot.Visible = Rules.discoveries(current) >= 1 and not board.Visible
+	brakeButton.Visible = farthest > Rules.before(Hud.forward) + 1
+	brakeButton.BackgroundColor3 = if Hud.brake then Ui.ORANGE else Ui.SLATE
+	brakeName.Text = if Hud.brake then (string.gsub(Config.eras[Hud.brake].name, " %a+$", "")) else "OFF"
+	change(forceLabel, `{format(power)} force`)
 end
+
+brakeButton.Activated:Connect(function()
+	if save then
+		Brake.open(save, Hud.forward, Hud.brake, function(era)
+			Hud.brake = era
+			if save then
+				drawWay(save)
+			end
+			Ui.pop(brakeButton, 1.3, 0.35)
+			Ui.sparks(brakeButton, if era then Color3.fromHex(Config.eras[era].color) else GREEN)
+		end)
+	end
+end)
 
 function Hud.turnWay()
 	if save and mode == "home" and not Ui.isPanelOpen() and Rules.canLeap(save) then
+		if not Rules.awake(save) then
+			Sound.play("nope")
+			Ui.pop(way.button, 0.85, 0.35)
+			Hud.toast(`The FUTURE PORTAL wakes up at {format(Config.eras[Config.past + 1].force)} force: TRAIN!`)
+			return
+		end
 		Hud.forward = not Hud.forward
+		Hud.brake = nil
 		Sound.play("click", if Hud.forward then 1.5 else 0.9)
 		Ui.pop(way.button, 1.25, 0.35)
 		drawWay(save)
 	end
 end
 way.button.Activated:Connect(Hud.turnWay)
-
--- Vero se dal Portale scelto si può lanciare; altrimenti mostra cosa manca.
-function Hud.ready(): boolean
-	if save and Hud.forward and save.leap == 0 then
-		Hud.setAuto(false)
-		refuse(reach.button, Rules.reachCost(0, true) :: number)
-		return false
-	end
-	return true
-end
 
 local function moment(name: string, text: string)
 	if Hud.onMoment then
@@ -762,6 +797,9 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 			end
 		end
 	end
+	if newSave.force ~= trainedForce or not old then
+		trainedForce, trainedThrows = newSave.force, newSave.lifetime.throws
+	end
 	drawBadges(newSave)
 	Tree.update(newSave)
 	auto.button.Visible = Rules.discoveries(newSave) >= 1
@@ -779,14 +817,12 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	if newSave.rebirths > old.rebirths then
 		moment("rebirth", `x{1 + Config.rebirth.cashBonus * newSave.rebirths} CASH FOREVER`)
 		Hud.toast("You earned a TIME SEED! Plant it in REBIRTH > TIME TREE")
-	elseif newSave.leap == 1 and old.leap == 0 then
+	elseif Rules.awake(newSave) and not Rules.awake(old) then
 		moment("future", "THROW FORWARD IN TIME")
 		Hud.toast("THE FUTURE PORTAL IS OPEN! Throw forward in time")
-	elseif newSave.reach > old.reach or newSave.leap > old.leap then
-		Sound.play("buy")
-		Flair.stronger(GREEN)
-		Ui.pop(reach.button, 1.3)
-		Ui.sparks(reach.button, GREEN)
+	elseif newSave.force > old.force and mode == "home" then
+		Sound.play("sparkle", 1.2)
+		Ui.sparks(goalSpot, GOLD)
 	elseif newSave.objects[selected] and not old.objects[selected] then
 		Sound.play("found")
 		Flair.bought(selected, GOLD)
@@ -798,7 +834,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	end
 	for _, kind in Config.styleKinds do
 		for _, item in Config.styles[kind] do
-			if Rules.styleOpen(newSave, item) and not Rules.styleOpen(old, item) then
+			if not item.price and Rules.styleOpen(newSave, item) and not Rules.styleOpen(old, item) then
 				Hud.toast(`NEW {string.upper(kind)}: {item.name}! Wear it in SETTINGS > STYLES`)
 			end
 		end
@@ -877,21 +913,19 @@ Hud.places = {
 	left = book.button,
 	up = missions.button,
 	right = belt,
-	down = reach.button,
+	down = train.button,
 	center = throwButton,
 } :: { [string]: GuiObject }
 function Hud.atHome(): boolean
 	return mode == "home"
 end
 
-reach.button.Activated:Connect(function()
-	local cost = save and Rules.reachCost(far(save), Hud.forward)
-	if cost and Hud.cash() < cost then
-		refuse(reach.button, cost)
-	else
-		Net.BuyReach:FireServer(Hud.forward)
+function Hud.train()
+	if save and mode == "home" and not Ui.isPanelOpen() and Hud.onTrain then
+		Hud.onTrain()
 	end
-end)
+end
+train.button.Activated:Connect(Hud.train)
 
 local function pressThrow()
 	if Hud.onThrow then
@@ -922,7 +956,7 @@ rebirth.button.Activated:Connect(function()
 	local forever = text(panel, 0.2, 0.46, 0.6, 0.09)
 	forever.Text, forever.TextColor3 = "CASH FOREVER", Ui.LIME
 	text(panel, 0.05, 0.57, 0.9, 0.08).Text =
-		"You start over: cash, reach, objects and finds go away. You get 1 🌱 for the TIME TREE"
+		`You start over: cash, force, hourglass, objects and finds go away. Your trails stay! Sand x{1 + Config.rebirth.sandBonus * (current.rebirths + 1)} and 1 🌱`
 	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
 	local seeds = Rules.seeds(current)
 	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.43, 0.165), Ui.TEAL)
@@ -1158,34 +1192,48 @@ function Hud.setMode(new: "home" | "aim" | "show")
 	if new == "home" then
 		Ui.pop(throwButton, 0.7)
 	elseif new == "aim" and save then
-		TimeBar.open(save, selected, Hud.forward)
+		PowerBar.open()
 		strikeLabel.Visible = false
 		launchLabel.Visible, backButton.Visible = true, true
 		tipLabel.Visible = Rules.discoveries(save) < 4 -- dopo i primi lanci si sa già
-		Ui.pop(yearsLabel, 0.4)
+		Ui.pop(powerLabel, 0.4)
 		Ui.pop(launchLabel, 0.4, 0.6)
 	end
 end
 
+-- La fortuna che si vede mirando: quella della forza. Epoca e tappa la cambiano ancora, ma si scopre in volo.
+local function aimLuck(current: Rules.Save, fraction: number, now: number): (number, number)
+	local event, active = Rules.eventAt(now)
+	local streak = if fraction >= Config.bar.perfect then math.min(current.streak + 1, Config.maxStreak) else 0
+	return Rules.luck(streak, false, if active then event.luck else 1, Hud.golden) * (if fraction
+			>= Config.bar.frame
+		then Config.bar.luck
+		else 1),
+		streak
+end
+
 -- Il tocco del lancio: la mira si ferma dov'è e mostra il verdetto, finché non parte il volo.
 function Hud.strike(pressedAt: number): boolean
-	local level = if save then far(save) else 0
-	local aim = Rules.aim(level, Rules.cursor(pressedAt, level, Hud.forward), Hud.forward)
+	local fraction = Rules.cursor(pressedAt)
+	local perfect, frame = fraction >= Config.bar.perfect, fraction >= Config.bar.frame
 	Hud.aiming = false
-	TimeBar.strike(aim.perfect)
+	PowerBar.strike(fraction)
 	launchLabel.Visible, backButton.Visible, tipLabel.Visible = false, false, false
-	yearsLabel.Text = Hud.yearsText(aim.years, aim.era)
-	Ui.pop(yearsLabel, 1.5, 0.35)
-	local streak = if save then select(2, Rules.throwLuck(save, aim, pressedAt, false)) else 0
-	strikeLabel.Text = if streak > 1
-		then `PERFECT x{streak}!`
-		elseif aim.perfect then "PERFECT!"
-		else `{Config.eras[aim.era].name}!`
-	strikeLabel.TextColor3 = if aim.perfect then GOLD else Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.4)
+	powerLabel.Text = `POWER {math.floor(fraction * 100 + 0.5)}%`
+	Ui.pop(powerLabel, 1.5, 0.35)
+	local streak = if save then select(2, aimLuck(save, fraction, pressedAt)) else 0
+	strikeLabel.Text = if frame
+		then "FROZEN SECOND!"
+		elseif streak > 1 then `PERFECT x{streak}!`
+		elseif perfect then "PERFECT!"
+		elseif fraction >= 0.7 then "GREAT!"
+		elseif fraction >= 0.4 then "GOOD!"
+		else "WEAK!"
+	strikeLabel.TextColor3 = PowerBar.color(fraction):Lerp(WHITE, if perfect then 0.1 else 0.3)
 	strikeLabel.Rotation = -5
 	strikeLabel.Visible = true
 	Ui.letters(strikeLabel, "slam")
-	return aim.perfect
+	return perfect
 end
 
 -- Il reperto com'era prima del lancio in corso: lo stato nuovo arriva solo alla fine dello spettacolo.
@@ -1195,17 +1243,16 @@ end
 
 local function drawAim(current: Rules.Save, time: number)
 	local now = workspace:GetServerTimeNow()
-	local level = far(current)
-	local fraction = Rules.cursor(now, level, Hud.forward)
-	local aim = Rules.aim(level, fraction, Hud.forward)
-	Aim.show(aim.era, aim.perfect)
-	TimeBar.aim(fraction, aim, now, level)
-	yearsLabel.Text = Hud.yearsText(aim.years, aim.era)
-	local luck, streak = Rules.throwLuck(current, aim, now, Hud.golden)
+	local fraction = Rules.cursor(now)
+	local color, perfect = PowerBar.color(fraction), fraction >= Config.bar.perfect
+	Aim.show(color, perfect)
+	PowerBar.aim(fraction, now)
+	powerLabel.Text = `POWER {math.floor(fraction * 100 + 0.5)}%`
+	powerLabel.TextColor3 = color:Lerp(WHITE, 0.25)
+	local luck, streak = aimLuck(current, fraction, now)
 	luckLabel.Text =
 		`{if Hud.golden then "⭐ " else ""}LUCK x{luck}{if streak > 1 then `  🔥{streak} IN A ROW` else ""}`
 	luckLabel.TextColor3 = if luck >= 20 then Ui.PINK elseif luck > 1 then GOLD else WHITE
-	yearsLabel.TextColor3 = if aim.perfect then GOLD else Color3.fromHex(Config.eras[aim.era].color):Lerp(WHITE, 0.3)
 	launchLabel.Rotation = math.sin(time * 5) * 1.5
 end
 
@@ -1223,6 +1270,7 @@ local function slowDraw(current: Rules.Save, cash: number)
 	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.25) else WHITE
 	eventClock.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
 	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK
+	setTrainBadge(if upgrade(current, cash) then "!" else "")
 	change(luckStat, `x{Rules.luck(current.streak, false, if active then event.luck else 1, Hud.golden)} luck`)
 	local words, target = hint(current, cash)
 	hintLabel.Text = string.upper(words)
@@ -1245,7 +1293,7 @@ RunService.RenderStepped:Connect(function(step)
 	if save and Hud.aiming then
 		drawAim(save, time)
 	elseif aimPanel.Visible then
-		TimeBar.settle()
+		PowerBar.settle()
 	end
 	if not save or mode ~= "home" then
 		return
@@ -1253,13 +1301,6 @@ RunService.RenderStepped:Connect(function(step)
 	local cash, calm = Hud.cash(), Ui.calm()
 	shownCash += (cash - shownCash) * math.min(1, step * 8)
 	cashLabel.Text = `${format(if math.abs(cash - shownCash) < cash * 0.002 then cash else shownCash)}`
-	local cost = Rules.reachCost(far(save), Hud.forward)
-	local canReach = cost ~= nil and cash >= cost
-	reachPrice.Text = if cost then `${format(cost)}` else "MAX"
-	reach.button.BackgroundColor3 = if canReach then GREEN else GREY
-	reach.button.Rotation = if canReach and not calm -- si agita: c'è da comprare
-		then math.sin(time * 9) * 2.5 * math.max(0, math.sin(time * 1.5))
-		else reach.button.Rotation * 0.9
 	for _, object in Config.objects do
 		if not save.objects[object.id] then
 			slots[object.id].button.BackgroundColor3 = if cash >= object.price then GREEN else GREY
@@ -1295,6 +1336,7 @@ RunService.RenderStepped:Connect(function(step)
 	if turnThrow then
 		turnThrow()
 	end
+	train.icon.Rotation = if time % 4 < 0.7 then 180 * (time % 4 / 0.7) ^ 2 * (3 - 2 * (time % 4 / 0.7)) else 0 -- si capovolge
 	throwIcon.Rotation = math.sin(time * 2.6) * 9
 	throwIcon.Position = UDim2.fromScale(0.13, 0.4 + math.sin(time * 5.2) * 0.04)
 	throwText.Rotation = math.sin(time * 2.6 + 1) * 1.2

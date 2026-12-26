@@ -26,7 +26,7 @@ local function count()
 end
 
 orb(a, 1) -- nessun viaggio in corso
-while math.abs(Rules.cursor(workspace:GetServerTimeNow(), 0) - 0.3) > 0.03 do
+while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - 0.3) > 0.03 do
 	task.wait()
 end
 headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", "lotus", workspace:GetServerTimeNow())
@@ -37,7 +37,7 @@ assert(count() == 0, "una sfera presa fuori tempo")
 
 local throw = headless.client(a, "return _G.throw")
 local show = Rules.show(throw.era, true)
-local first = Config.show.windup + show.flight + Rules.orbs(throw.era, show.tunnel)[1]
+local first = Config.show.windup + show.flight + Rules.orbs(throw.era, show)[1].at
 task.wait(started + first + 0.3 - os.clock())
 for _, junk in { 2, 0, -1, 1.5, 0 / 0, 1 / 0, "1", { 1 } } do
 	orb(a, junk)

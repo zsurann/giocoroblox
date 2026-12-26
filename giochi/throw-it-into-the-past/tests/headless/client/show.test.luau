@@ -6,7 +6,9 @@ local throw = {
 	object = "orrery",
 	era = 6,
 	years = 50_000_000,
+	stage = 2,
 	perfect = true,
+	frame = false,
 	size = 3,
 	mark = 5,
 	isNew = true,
@@ -34,7 +36,7 @@ for name, view in { phone = Vector2.new(844, 390), pc = Vector2.new(1280, 720) }
 	headless.viewport = view
 	task.wait(0.2)
 	local Rules = require(rs.Shared.Rules)
-	local times = Rules.orbs(throw.era, Rules.show(throw.era, true).tunnel)
+	local times = Rules.orbs(throw.era, Rules.show(throw.era, true))
 	client(
 		[[
 		local throw, first, second = ...
@@ -46,8 +48,8 @@ for name, view in { phone = Vector2.new(844, 390), pc = Vector2.new(1280, 720) }
 		TripHud.travel(2, 1250, false, second + 0.5, 0.6)
 	]],
 		throw,
-		times[1],
-		times[2]
+		times[1].at,
+		times[2].at
 	)
 	task.wait(0.5)
 	headless.screenshot(a, { Path = `show-{name}-viaggio` })

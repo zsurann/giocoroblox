@@ -22,6 +22,7 @@ local Pad = require(script.Pad)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Sound)
 local Train = require(script.Train)
+local Training = require(script.Training)
 local TripHud = require(script.TripHud)
 local Ui = require(script.Ui)
 local Visit = require(script.Visit)
@@ -66,9 +67,6 @@ local function throw()
 		return
 	end
 	if not Hud.aiming then
-		if not Hud.ready() then
-			return -- il Portale del Futuro è ancora chiuso
-		end
 		aimedAt = os.clock()
 		Hud.setMode("aim")
 		Aim.enter(Hud.selected(), Hud.forward)
@@ -78,7 +76,7 @@ local function throw()
 		return
 	end
 	local pressedAt = workspace:GetServerTimeNow()
-	Net.Throw:FireServer(Hud.selected(), pressedAt, Hud.golden, Hud.forward)
+	Net.Throw:FireServer(Hud.selected(), pressedAt, Hud.golden, Hud.forward, Hud.brake)
 	Aim.charge(Hud.strike(pressedAt))
 	local sentAt = os.clock()
 	waiting = sentAt
@@ -100,7 +98,9 @@ end
 Hud.onBack = back
 
 local function press()
-	if revealing then
+	if Training.on then
+		Training.grab()
+	elseif revealing then
 		TripHud.grab()
 	else
 		throw()
@@ -113,6 +113,9 @@ function Pad.cancel()
 		return
 	elseif Train.riding then
 		Train.leave()
+		return
+	elseif Training.on then
+		Training.stop()
 		return
 	end
 	Hud.setAuto(false) -- anche durante il viaggio: è il tasto STOP
@@ -128,8 +131,18 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		Hud.toggleGolden()
 	elseif input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.ButtonL3 then
 		Hud.turnWay()
+	elseif input.KeyCode == Enum.KeyCode.R then
+		if Training.on then
+			Training.stop()
+		else
+			Hud.train()
+		end
 	elseif input.KeyCode == Enum.KeyCode.Q then
-		back()
+		if Training.on then
+			Training.stop()
+		else
+			back()
+		end
 	end
 end)
 
@@ -144,6 +157,7 @@ local function reveal(result: Net.Throw)
 	TripHud.start(result)
 	Cinematic.play(result, Aim.release(true), {
 		onTravel = TripHud.travel,
+		onRewind = TripHud.rewind,
 		onStage = function(seconds)
 			flying = nil -- il reperto è deciso
 			TripHud.arrive(result, seconds)
@@ -192,7 +206,36 @@ local function away(on: boolean)
 end
 Visit.onBusy, Train.onBusy = away, away
 Moments.onBusy = busy
+local afterTraining: (() -> ())? -- la scena guadagnata allenandosi: il Portale del Futuro che si sveglia
+Training.onBusy = function(on)
+	away(on)
+	if not on and afterTraining then
+		task.defer(afterTraining)
+		afterTraining = nil
+	end
+end
+local onOpen = Ui.onOpen
+Ui.onOpen = function() -- una finestra (uno scambio che parte) chiude l'allenamento
+	if onOpen then
+		onOpen()
+	end
+	Training.stop()
+end
+Training.onThrow = function()
+	task.defer(throw)
+end
+Hud.onTrain = function()
+	if not waiting and not revealing and not leaving then
+		Training.start()
+	end
+end
 function Hud.onMoment(name: string, text: string)
+	if Training.on then
+		afterTraining = function()
+			Moments.play(name, text)
+		end
+		return
+	end
 	task.defer(function() -- dopo che la schermata normale è tornata
 		if revealing or waiting or Hud.aiming then -- già in un'altra scena: basta una festa
 			Sound.play("jackpot")
@@ -238,7 +281,8 @@ end)
 
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)
 	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
-	if revealing or waiting then
+	Training.setSave(save)
+	if (revealing and not Training.on) or waiting then
 		pending = { save, friends }
 	else
 		Hud.setState(save, friends)

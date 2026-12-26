@@ -1,11 +1,14 @@
 --!strict
--- Un giocatore medio simulato: mira all'epoca più utile, sbaglia un po', compra appena può.
+-- Un giocatore medio simulato: si allena alla Clessidra, lancia, sbaglia un po', compra appena può.
 local Config = require("../src/shared/Config")
 local Rules = require("../src/shared/Rules")
 
-local SECONDS_TO_AIM = 3.5 -- tra uno spettacolo e il lancio dopo
+local SECONDS_TO_AIM = 3 -- tra uno spettacolo e il lancio dopo
 local ORBS_CAUGHT = 0.6
-local AIM_ERROR = 0.05 -- deviazione della mira, in frazione di barra
+local PERFECT, FRAME = 0.4, 0.08 -- quante volte ci riesce
+local GRAINS_CAUGHT = 0.7
+local BLOCK = 40 -- secondi alla Clessidra prima di tornare a lanciare
+local REPEATS = 3 -- lanci di ripetizione quando non manca più nulla
 
 local REBIRTHS = 6
 local PAST = #Config.objects * Config.past
@@ -20,6 +23,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 	local start = 1.8e9 + math.random(0, 2700) -- gli eventi arrivano a orario fisso
 	local now, lastRebirth = start, start
 	save.lastSeen = now
+	local repeats, trained = 0, 0
 	local function mark(name: string)
 		times[name] = times[name] or now - start
 	end
@@ -29,16 +33,14 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < if beyond then EVERYTHING else PAST
 		)
 	do
-		now += SECONDS_TO_AIM
-		Rules.settle(save, now, 0)
-		-- obiettivo: la ricetta mancante che rende di più, altrimenti la migliore
+		-- cosa manca nelle epoche raggiunte, dalla più ricca
 		local bestObject, bestEra, bestScore = 1, 1, -1
 		for objectIndex, object in Config.objects do
 			for era in Config.eras do
 				if save.objects[object.id] and Rules.reached(save, era) then
 					local score = object.income * Config.eras[era].income
 					if not save.finds[Rules.key(object.id, Config.eras[era].id)] then
-						score += 1e15 -- prima le ricette mancanti
+						score += 1e15
 					end
 					if score > bestScore then
 						bestObject, bestEra, bestScore = objectIndex, era, score
@@ -46,12 +48,39 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 				end
 			end
 		end
-		local ahead = Rules.isAhead(bestEra)
-		local level = if ahead then save.leap else save.reach
-		local reach, place = Rules.reach(level, ahead), bestEra - Rules.before(ahead)
-		local center = (place - 1 + math.min(1, reach - place + 1) / 2) / reach
-		local error = (math.random() + math.random() + math.random() - 1.5) * 2 * AIM_ERROR
-		local aim = Rules.aim(level, center + error, ahead)
+		if bestScore < 1e15 and repeats <= 0 then -- niente di nuovo: alla Clessidra
+			local training = Config.training
+			local start, grain, rush = now, now + training.grain.first, 0
+			while now - start < BLOCK do
+				if now >= grain then
+					grain = now + (training.grain.every[1] + training.grain.every[2]) / 2
+					rush = if math.random() < GRAINS_CAUGHT then now + training.rush.seconds else 0
+				end
+				now += if now < rush then training.rush.flip else training.flip
+				Rules.settle(save, now, 0)
+				Rules.flip(save, now < rush)
+				while Rules.buyHourglass(save) do
+					mark(`clessidra {save.hourglass}`)
+				end
+			end
+			trained += now - start
+			repeats = REPEATS
+			for era in Config.eras do
+				if Rules.reached(save, era) then
+					mark(`raggiunta {era}`)
+				end
+			end
+			continue
+		end
+		repeats -= if bestScore < 1e15 then 1 else 0
+		now += SECONDS_TO_AIM
+		Rules.settle(save, now, 0)
+		local ahead, luckyHit = Rules.isAhead(bestEra), math.random()
+		local fraction = if luckyHit < FRAME
+			then 0.98
+			elseif luckyHit < FRAME + PERFECT then 0.9
+			else 0.55 + math.random() * 0.31
+		local aim = Rules.aim(Rules.power(save), fraction, ahead, bestEra)
 		local event, active = Rules.eventAt(now)
 		Rules.startDay(save, now // 1)
 		local golden = save.golden > 0 and Rules.discoveries(save) >= 3
@@ -65,10 +94,12 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			or Rules.rarity(size, matter) >= Config.show.rare
 		if full then -- le sfere prese in viaggio
 			local caught = 0
-			for _ = 1, Rules.far(aim.era) do
-				caught += if math.random() < ORBS_CAUGHT then 1 else 0
+			for _, orb in Rules.orbs(aim.era, Rules.show(aim.era, true)) do
+				if math.random() < ORBS_CAUGHT then
+					caught += orb.worth
+					save.lifetime.orbs += 1
+				end
 			end
-			save.lifetime.orbs += caught
 			local more = luck * Rules.orbLuck(caught)
 			size, matter = Rules.rollSize(more, first), Rules.rollMark(more, second)
 			Rules.record(save, key, size, matter, 0)
@@ -88,12 +119,13 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 				mark(`oggetto {object.id}`)
 			end
 		end
-		while Rules.buyReach(save) do
-			mark("prima gittata")
-			mark(`gittata {save.reach}`)
+		while Rules.buyHourglass(save) do
+			mark(`clessidra {save.hourglass}`)
 		end
-		while Rules.buyReach(save, true) do
-			mark(`futuro {save.leap}`)
+		for index, item in Config.styles.trail do
+			if Rules.buyTrail(save, item.id) then
+				mark(`scia {index}`)
+			end
 		end
 		mark(`{Rules.discoveries(save)} scoperte`)
 		if (rebirths or beyond and save.rebirths == 0) and Rules.rebirth(save) then
@@ -107,17 +139,18 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			end
 		end
 	end
+	times.allenato = trained
 	return times
 end
 
-local RUNS = 101
+local RUNS = tonumber(require("@lune/process").args[1]) or 101
 local all: { [string]: { number } } = {}
 local base, paid = {}, {}
 for seed = 1, RUNS do
 	local times = simulate(seed, false, true)
 	local whole = simulate(seed, false, true, true)
 	for name in whole do
-		if string.find(name, "futuro") then
+		if string.find(name, "raggiunta 1[2-5]") then
 			times[name] = whole[name]
 		end
 	end
@@ -145,12 +178,18 @@ local function median(name: string): number
 end
 
 local FULL = PAST
-local names = { "prima gittata" }
+local names = { "allenato" }
+for index = 2, #Config.hourglasses do
+	table.insert(names, `clessidra {index}`)
+end
+for index = 2, #Config.styles.trail do
+	table.insert(names, `scia {index}`)
+end
 for index = 2, #Config.objects do
 	table.insert(names, `oggetto {Config.objects[index].id}`)
 end
 for index = 2, Config.past do
-	table.insert(names, `era {index}`)
+	table.insert(names, `raggiunta {index}`)
 end
 for share = 1, 8 do
 	table.insert(names, `{FULL * share // 8} scoperte`)
@@ -158,20 +197,20 @@ end
 for index = 1, REBIRTHS do
 	table.insert(names, `rinascita {index}`)
 end
-for _, level in { 1, 9, 19, 29, 38 } do
-	table.insert(names, `futuro {level}`)
+for era = Config.past + 1, #Config.eras do
+	table.insert(names, `raggiunta {era}`)
 end
 table.insert(names, "tutto")
 for _, name in names do
 	print(string.format("%-20s %7.1f min", name, median(name)))
 end
 
-assert(median("prima gittata") <= 1, "il primo acquisto deve arrivare entro un minuto")
+assert(median("clessidra 2") <= 2, "la prima clessidra deve arrivare entro 2 minuti")
 assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
-assert(median("era 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
+assert(median("raggiunta 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
 local full = median(`{FULL} scoperte`)
 assert(full >= 120 and full <= 600, "museo completo tra 2 e 10 ore")
-assert(median("futuro 1") <= 120, "il Portale del Futuro deve aprirsi in una serata")
+assert(median(`raggiunta {Config.past + 1}`) <= 120, "il Portale del Futuro deve aprirsi in una serata")
 assert(median("tutto") <= 720, "tutto il museo in meno di 12 ore")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do

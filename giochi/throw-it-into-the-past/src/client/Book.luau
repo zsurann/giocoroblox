@@ -137,7 +137,6 @@ end
 
 function Book.open(save: Rules.Save, multiplier: number)
 	local found = Rules.discoveries(save)
-	local reach = Rules.reach(save.reach)
 	local panel = Ui.panel("BookPanel", "TIME BOOK", Ui.BLUE, "icon_book", "📖")
 	local setTotal = Ui.bar(panel, 0.655, 0.03, 0.26, 0.085, Ui.GREEN)
 	setTotal(found / TOTAL, `{found}/{TOTAL}`)
@@ -249,7 +248,9 @@ function Book.open(save: Rules.Save, multiplier: number)
 				earns.Text = `+{Config.discoveryBonus * 100}% cash forever`
 				earns.TextColor3 = Ui.LIME
 				note.Text = if not Rules.reached(save, tab)
-					then if Rules.isAhead(tab) then "Reach it from the Future Portal" else "Get more REACH to go there"
+					then if Rules.isAhead(tab)
+						then "Reach it from the Future Portal"
+						else `TRAIN: it takes {format(info.force)} force`
 					elseif not save.objects[object.id] then `Get the {object.name} first`
 					else `Throw the {object.name} there!`
 			end
@@ -298,7 +299,7 @@ function Book.open(save: Rules.Save, multiplier: number)
 		end)
 	end
 
-	local start = math.min(math.ceil(reach - 1e-9), #Config.eras)
+	local start = Rules.farthest(save)
 	for tab = 1, #Config.eras + 1 do
 		local info = Config.eras[tab]
 		local known = info ~= nil and Rules.reached(save, tab)

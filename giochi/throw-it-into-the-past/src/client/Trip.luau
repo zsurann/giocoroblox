@@ -238,6 +238,9 @@ function Trip.build()
 	built = true
 end
 
+local HANG = 0.42 -- il respiro prima del ritorno
+local GOLD = Color3.fromHex("FFC629")
+
 local function backOut(x: number): number
 	return TweenService:GetValue(x, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 end
@@ -279,13 +282,16 @@ export type Move = (number, number, boolean, number, number) -> ()
 
 -- `seconds` è la corsa con le sfere, `breach` il rallentatore in più davanti all'anello.
 -- `rider`: chi viaggia al posto dell'oggetto, attraverso tutte le epoche fino a quella d'arrivo.
+-- `home`: dopo l'anello il tempo si riavvolge e il reperto, ancora in ombra, torna al presente attraverso le stesse epoche.
+export type Home = { seconds: number, key: string, begin: () -> () }
 function Trip.run(
 	throw: Net.Throw,
 	seconds: number,
 	breach: number,
 	shoot: (CFrame, number, Vector3?) -> (),
 	onMove: Move,
-	rider: Model?
+	rider: Model?,
+	home: Home?
 )
 	while not built do
 		task.wait()
@@ -360,6 +366,61 @@ function Trip.run(
 	local plungeFrom = slowFrom + (total - slowFrom) * PLUNGE
 	local pace = if throw.full or rider then math.min(slowFrom / math.max(throw.era - before, 1), 1) else 0
 
+	-- corpo invisibile, scia e nastri attorno a lui
+	local function braid(place: CFrame, time: number)
+		body.CFrame = place
+		for index, ribbon in ribbons do
+			local angle = time * 11 + index * math.pi
+			local radius = if index == 3 then 0 else 3.4
+			local center = Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius, 1)
+			local half = if index == 3 then Vector3.new(0, 2.4, 0) else Vector3.new(0, 1, 0)
+			ribbon.top.Position, ribbon.low.Position = center + half, center - half
+		end
+	end
+	local function dye(eraColor: Color3)
+		for index, ribbon in ribbons do
+			ribbon.trail.Color = ColorSequence.new(
+				if index == 1 then WHITE else eraColor,
+				eraColor:Lerp(WHITE, if index == 2 then 0.5 else 0)
+			)
+		end
+		dust.Color = ColorSequence.new(WHITE, eraColor)
+		weather.Color = ColorSequence.new(eraColor:Lerp(WHITE, 0.5), eraColor)
+	end
+	-- il cielo segue la camera e sfuma nei colori dell'epoca; `hands` è l'ora sul sole
+	local function surround(depth: number, time: number, era: number, blend: number, hands: number)
+		local look = LOOKS[Config.eras[era].id]
+		top, low = top:Lerp(Color3.fromHex(look.top), blend), low:Lerp(Color3.fromHex(look.low), blend)
+		local around = TRACK * CFrame.new(0, 0, -depth)
+		for _, item in sky do
+			item.part.CFrame = around * item.offset
+			item.part.Color = glow(low:Lerp(top, item.height))
+		end
+		for index, item in sun do
+			local center = around * CFrame.new(0, 96, 14 - FAR)
+			item.part.CFrame = center * CFrame.Angles(0, 0, hands * (item.spin or 0)) * item.offset
+			item.part.Color = if index == 1 then glow(low:Lerp(WHITE, 0.55)) else top:Lerp(low, 0.25)
+		end
+		local air = weather.Parent :: BasePart
+		air.CFrame = around * CFrame.new(0, 14, -120)
+		raise(depth, time)
+	end
+	-- l'anello in pezzi: `gone` sono i secondi dall'esplosione, 0 è intero
+	local center = TRACK * CFrame.new(0, 0, -finish)
+	local function scatter(gone: number)
+		local flown = 0.13 * (1 - math.exp(-16 * gone)) + 0.4 * gone -- esplode, poi le schegge galleggiano al rallentatore
+		for _, piece in ring do
+			local away = Vector3.new(piece.home.X, piece.home.Y, 0)
+			local push = (if away.Magnitude > 0.1 then away.Unit else Vector3.yAxis) * 70 + Vector3.new(0, 0, 45)
+			local tumble = piece.spin * flown
+			piece.part.CFrame = center
+				* CFrame.new(piece.home.Position + push * flown)
+				* CFrame.Angles(tumble.X, tumble.Y, tumble.Z)
+				* piece.home.Rotation
+		end
+	end
+	local reached = finish -- dove si è arrivati, per ripartire da lì
+
 	local ok, problem = pcall(Effects.animate, total, function(progress: number, time: number)
 		local depth
 		if not throw.full then
@@ -386,14 +447,7 @@ function Trip.run(
 		-- l'oggetto: serpeggia sul fiume, rotola e si gonfia a ogni porta
 		local place = TRACK
 			* CFrame.new(math.sin(time * 2.3) * 5 * (1 - slow), math.sin(time * 3.1) * 2.2 * (1 - slow), -depth)
-		body.CFrame = place
-		for index, ribbon in ribbons do
-			local angle = time * 11 + index * math.pi
-			local radius = if index == 3 then 0 else 3.4
-			local center = Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius, 1)
-			local half = if index == 3 then Vector3.new(0, 2.4, 0) else Vector3.new(0, 1, 0)
-			ribbon.top.Position, ribbon.low.Position = center + half, center - half
-		end
+		braid(place, time)
 		shape.model:ScaleTo((if rider then 1.7 else 1) + 0.6 * since)
 		local spin =
 			CFrame.Angles(math.sin(time * 5) * 0.5 - 0.35, time * 7 * (1 - 0.8 * slow), math.cos(time * 4) * 0.4)
@@ -415,23 +469,8 @@ function Trip.run(
 		local roll = CFrame.Angles(0, 0, -turn * 0.35 + kick * since * 0.4)
 		shoot(TRACK * CFrame.lookAt(eye.Position, target) * roll, fov, if slow > 0.2 then place.Position else nil)
 
-		-- il cielo segue la camera e sfuma nei colori dell'epoca
-		local look = LOOKS[Config.eras[era].id]
-		local blend = if passed == before then 1 else 0.12
-		top, low = top:Lerp(Color3.fromHex(look.top), blend), low:Lerp(Color3.fromHex(look.low), blend)
-		local around = TRACK * CFrame.new(0, 0, -depth)
-		for _, item in sky do
-			item.part.CFrame = around * item.offset
-			item.part.Color = glow(low:Lerp(top, item.height))
-		end
-		for index, item in sun do
-			local center = around * CFrame.new(0, 96, 14 - FAR)
-			item.part.CFrame = center * CFrame.Angles(0, 0, time * (item.spin or 0)) * item.offset
-			item.part.Color = if index == 1 then glow(low:Lerp(WHITE, 0.55)) else top:Lerp(low, 0.25)
-		end
-		local air = weather.Parent :: BasePart
-		air.CFrame = around * CFrame.new(0, 14, -120)
-		raise(depth, time)
+		surround(depth, time, era, if passed == before then 1 else 0.12, time)
+		reached = depth
 
 		if era > passed then
 			passed = era
@@ -445,14 +484,7 @@ function Trip.run(
 				Effects.stars(place.Position, eraColor, 2)
 				Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), eraColor, 30, 0.5)
 			end
-			for index, ribbon in ribbons do
-				ribbon.trail.Color = ColorSequence.new(
-					if index == 1 then WHITE else eraColor,
-					eraColor:Lerp(WHITE, if index == 2 then 0.5 else 0)
-				)
-			end
-			dust.Color = ColorSequence.new(WHITE, eraColor)
-			weather.Color = ColorSequence.new(eraColor:Lerp(WHITE, 0.5), eraColor)
+			dye(eraColor)
 			Sound.play("era", 0.8 + (era - before) * 0.12)
 			Sound.buzz("tap")
 			Effects.shake = math.max(Effects.shake, 0.6)
@@ -483,23 +515,94 @@ function Trip.run(
 			Sound.play("boom")
 			Sound.buzz("boom")
 		end
-		local center = TRACK * CFrame.new(0, 0, -finish)
-		for _, piece in if throw.full then ring else {} do
-			if brokenAt then
-				local gone = time - brokenAt
-				local flown = 0.13 * (1 - math.exp(-16 * gone)) + 0.4 * gone -- esplode, poi le schegge galleggiano al rallentatore
-				local away = Vector3.new(piece.home.X, piece.home.Y, 0)
-				local push = (if away.Magnitude > 0.1 then away.Unit else Vector3.yAxis) * 70 + Vector3.new(0, 0, 45)
-				local tumble = piece.spin * flown
-				piece.part.CFrame = center
-					* CFrame.new(piece.home.Position + push * flown)
-					* CFrame.Angles(tumble.X, tumble.Y, tumble.Z)
-					* piece.home.Rotation
-			else
+		if throw.full and brokenAt then
+			scatter(time - brokenAt)
+		elseif throw.full then
+			for _, piece in ring do
 				piece.part.CFrame = center * CFrame.Angles(0, 0, time * 0.7) * piece.home
 			end
 		end
 	end)
+
+	if ok and home then
+		ok, problem = pcall(function()
+			-- il reperto c'è già, ma è solo un'ombra con le crepe di luce: lo si scopre a casa
+			local shadow = build(home.key, TRACK, 2)
+			for _, part in shadow:GetChildren() :: { any } do
+				if part.Material ~= Enum.Material.Neon then
+					part.Material, part.Reflectance = Enum.Material.SmoothPlastic, 0.12
+					part.Color = Color3.fromHex("140C2A"):Lerp(color, 0.1)
+				else
+					part.Color = glow(color)
+				end
+			end
+			table.insert(forms, { model = shadow, entry = Alive.entry(shadow) })
+			shape = form(#forms)
+			local broken = if brokenAt then total - brokenAt else 0.4
+			local finishAt = start - 40 -- appena prima della prima porta: il presente
+			local here, pulled = throw.era, false
+			local clock, before = total, 0 -- l'ora del mondo: quasi ferma, poi corre
+			home.begin()
+			Overlay.lines(0)
+			Lens.look("hush", color, 0.15)
+			Sound.play("riser", 2.2, 0.9)
+			Effects.animate(home.seconds, function(progress, time)
+				-- un respiro sospeso nel punto più lontano, poi lo strappo: sempre più veloce, e un filo più piano all'arrivo
+				local at = math.clamp((time - HANG) / (home.seconds - HANG), 0, 1)
+				local gone = if time < HANG then 0 else at ^ 2 * (2.1 - 1.1 * at)
+				local depth = reached + 6 * math.min(time / HANG, 1) * (1 - at) + (finishAt - reached) * gone
+				local era, years = when(throw, depth)
+				local rush = smooth(at * 5) * (1 - smooth((at - 0.85) / 0.15))
+				clock += (time - before) * (if pulled then 3 else 0.2)
+				before = time
+				local place = TRACK
+					* CFrame.new(math.sin(clock * 2.3) * 4 * rush, math.sin(clock * 3.1) * 2 * rush, -depth)
+				braid(place, -clock)
+				shape.model:ScaleTo(1 + 0.12 * math.sin(time * 14) * (1 - rush)) -- batte come un cuore
+				shape.model:PivotTo(
+					place * CFrame.Angles(0.35, -clock * 5, math.cos(clock * 3) * 0.3) * CFrame.new(0, -3.6, 0)
+				)
+				Alive.pose(shape.entry, clock)
+
+				-- la camera indietreggia davanti a lui: il mondo si allontana, come un film riavvolto
+				local settle = smooth(time / HANG)
+				local spin = math.sin(at * math.pi) * 0.5 * (if throw.era % 2 == 0 then 1 else -1)
+				local eye = CFrame.new(0, 0, -depth)
+					* CFrame.Angles(0, spin, 0)
+					* CFrame.new(0, 6 - 3 * rush, 20 + 8 * rush)
+				local frame = CFrame.lookAt(eye.Position, Vector3.new(0, 0.5, -depth))
+					* CFrame.Angles(0, 0, math.sin(at * math.pi) * -0.22)
+				shoot(TRACK * frame, 52 - 8 * settle + 40 * rush, place.Position)
+
+				surround(depth, clock, era, 0.2, total - time * 5)
+				scatter(math.max(broken * (1 - smooth((time - HANG * 0.55) / 0.34)), 0)) -- le schegge tornano al loro posto
+				if not pulled and time >= HANG then
+					pulled = true
+					Overlay.lines(1)
+					Overlay.streak(GOLD)
+					Overlay.flash(GOLD, 0.25, 0.4)
+					Lens.look("burst", color, 0.1)
+					Lens.pulse(7)
+					Effects.shake = 1.4
+					Effects.shockwave(center * CFrame.Angles(math.pi / 2, 0, 0), GOLD, 46, 0.5)
+					Sound.play("tunnel", 1.7)
+					Sound.play("zoom", 1.5)
+					Sound.buzz("hit")
+				end
+				if era < here then
+					here = era
+					local eraColor = Color3.fromHex(Config.eras[era].color)
+					dye(eraColor)
+					Lens.pulse(4)
+					Lens.look("travel", Color3.fromHex(LOOKS[Config.eras[era].id].low), 0.2)
+					Sound.play("era", 1.9 - (throw.era - era) * 0.09, 0.8)
+					onMove(era, years, true, total + time, 1)
+				else
+					onMove(era, years, false, total + time, math.clamp((depth - depthOf(era)) / SECTION, 0, 1))
+				end
+			end)
+		end)
+	end
 
 	weather.Rate = 0
 	body:Destroy()

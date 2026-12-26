@@ -584,6 +584,7 @@ end
 
 export type Script = {
 	onTravel: Trip.Move,
+	onRewind: () -> (), -- comincia il ritorno
 	onStage: (number) -> (), -- i secondi che mancano al colpo di scena
 	onReveal: () -> (),
 	onLand: () -> (),
@@ -602,7 +603,8 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 	local home = back or start
 	local ok, problem = pcall(function()
 		flight(throw, start)
-		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel)
+		local round = if throw.full then { seconds = trip.back, key = key, begin = on.onRewind } else nil
+		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, round)
 		-- solo adesso il reperto è deciso: le sfere prese in viaggio possono averlo migliorato
 		local reveal = Rules.reveal(key, throw.size, throw.mark, throw.full)
 		local show = Rules.show(throw.era, throw.full, reveal)

@@ -24,8 +24,9 @@ export type Save = {
 	cash: number,
 	lastSeen: number,
 	nextVisit: number, -- da quando può arrivare il prossimo visitatore: uscire e rientrare non lo affretta
-	reach: number,
-	leap: number, -- la gittata verso il futuro
+	force: number, -- la sabbia versata finora: Forza del Tempo
+	hourglass: number, -- la clessidra più grande comprata, per numero
+	trails: { [string]: boolean }, -- le scie comprate
 	forward: boolean, -- si lancia dal Portale del Futuro
 	timeline: string, -- le epoche che c'erano al momento del salvataggio, nell'ordine
 	objects: { [string]: boolean },
@@ -51,12 +52,15 @@ export type Show = {
 	flight: number,
 	tunnel: number,
 	breach: number,
+	back: number, -- il ritorno, dopo l'anello
 	open: number,
 	reveal: number,
 	landAt: number,
 	total: number,
 }
-export type Aim = { era: number, years: number, perfect: boolean }
+-- `stage` è la tappa dentro l'epoca, `frame` il FROZEN SECOND (che è anche un PERFECT).
+export type Aim = { era: number, stage: number, years: number, perfect: boolean, frame: boolean }
+export type Orb = { at: number, worth: number } -- quando compare, in secondi dall'inizio del viaggio, e per quante conta
 
 local Rules = {}
 
@@ -70,6 +74,7 @@ function Rules.newSave(): Save
 		bestKey = "",
 		lifetime = {
 			throws = 0,
+			flips = 0,
 			perfect = 0,
 			run = 0,
 			streak = 0,
@@ -88,8 +93,9 @@ function Rules.newSave(): Save
 		cash = 0,
 		lastSeen = 0,
 		nextVisit = 0,
-		reach = 0,
-		leap = 0,
+		force = 0,
+		hourglass = 1,
+		trails = {},
 		forward = false,
 		timeline = "",
 		objects = { lotus = true },
@@ -226,8 +232,11 @@ function Rules.style(kind: string, id: unknown): Config.Style?
 	return nil
 end
 
--- Gli stili si aprono appena raggiunto il traguardo, anche prima di ritirarne il premio.
+-- Le scie si comprano; gli altri stili si aprono appena raggiunto il traguardo, anche prima di ritirarne il premio.
 function Rules.styleOpen(save: Save, item: Config.Style): boolean
+	if item.price then
+		return item.price == 0 or save.trails[item.id] == true
+	end
 	local need = if item.need then Config.byId[item.need] else nil
 	return need == nil or Rules.progress(save, need) >= need.goal
 end
@@ -259,7 +268,17 @@ local function discover(save: Save, key: string)
 	save.lifetime.ages += 1
 end
 
-local function repairRecords(save: Save)
+-- Le scie che prima si sbloccavano con un traguardo: chi l'aveva raggiunto le tiene.
+local EARNED = {
+	berry = "perfect_100",
+	ocean = "orbs_200",
+	magma = "fused_10",
+	frost = "capsules_1",
+	galaxy = "discoveries_80",
+	bullion = "cash_100000000000",
+	rainbow = "streak_25",
+}
+local function repairRecords(save: Save, first: boolean)
 	local defaults = Rules.newSave()
 	local settings = save.settings
 	save.settings = defaults.settings
@@ -331,6 +350,14 @@ local function repairRecords(save: Save)
 	if not Rules.ownsTitle(save, save.title) then
 		save.title = "auto"
 	end
+	local trails = save.trails
+	save.trails = {}
+	for _, item in Config.styles.trail do
+		local need = if first and EARNED[item.id] then Config.byId[EARNED[item.id]] else nil
+		if type(trails) == "table" and trails[item.id] == true or need and Rules.progress(save, need) >= need.goal then
+			save.trails[item.id] = true
+		end
+	end
 	local style = save.style
 	save.style = defaults.style
 	if type(style) == "table" then
@@ -340,22 +367,36 @@ local function repairRecords(save: Save)
 	end
 end
 
--- Quando nasce un'epoca in mezzo alle altre, chi arrivava più in là deve arrivarci ancora: la gittata si allunga di altrettanto.
+-- Prima della Clessidra la distanza si comprava a livelli di gittata: diventa la forza che porta altrettanto lontano.
+-- Le epoche nate in mezzo alle altre non accorciano nessuno: conta l'epoca più lontana a cui si arrivava.
 local FIRST_TIMELINE = "grandpa,pirate,castle,pharaoh,ice,dino,lava,space" -- prima che il salvataggio lo scrivesse
-local function repairReach(save: Save)
+local function repairForce(save: Save): boolean
+	local legacy = save :: any
+	local reach, leap = legacy.reach, legacy.leap
+	legacy.reach, legacy.leap = nil, nil
+	save.force = EconomyMath.sanitizeAmount(save.force)
+	save.hourglass = math.max(1, EconomyMath.sanitizeLevel(save.hourglass, #Config.hourglasses))
 	local names: { string } = {}
 	for index, era in Config.eras do
 		names[index] = era.id
 	end
-	local old = string.split(if save.timeline == "" then FIRST_TIMELINE else tostring(save.timeline), ",")
-	local level = EconomyMath.sanitizeLevel(save.reach, Config.reach.maxLevel)
-	local farthest = math.min(math.ceil(Config.reach.start + Config.reach.step * level - 1e-9), #old)
-	local now = table.find(names, old[farthest])
-	if now then
-		level += math.round((now - farthest) / Config.reach.step)
+	if reach ~= nil then
+		local units = 1.3 + 0.1 * EconomyMath.sanitizeLevel(reach, 97)
+		local old = string.split(if save.timeline == "" then FIRST_TIMELINE else tostring(save.timeline), ",")
+		local farthest = math.min(math.ceil(units - 1e-9), #old)
+		local now = table.find(names, old[farthest])
+		units += if now then now - farthest else 0
+		local ahead = if save.rebirths >= Config.leap.rebirths then EconomyMath.sanitizeLevel(leap, 38) else 0
+		save.force = math.ceil(
+			math.max(
+				save.force,
+				Rules.forceAt(units) - Config.force.start,
+				if ahead > 0 then Rules.forceAt(0.2 + 0.1 * ahead, true) - Config.force.start else 0
+			)
+		)
 	end
-	save.reach = EconomyMath.sanitizeLevel(level, Config.reach.maxLevel)
 	save.timeline = table.concat(names, ",")
+	return reach ~= nil
 end
 
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
@@ -363,10 +404,9 @@ function Rules.repair(save: Save)
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
 	save.nextVisit = EconomyMath.sanitizeAmount(save.nextVisit)
-	repairReach(save)
 	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
-	save.leap = if Rules.canLeap(save) then EconomyMath.sanitizeLevel(save.leap, Config.leap.maxLevel) else 0
-	save.forward = save.forward == true and save.leap >= 1
+	local first = repairForce(save)
+	save.forward = save.forward == true and Rules.awake(save)
 	local tree = save.tree
 	save.tree = {}
 	for _, branch in Config.tree do -- mai più semi di quante sono le rinascite
@@ -429,7 +469,7 @@ function Rules.repair(save: Save)
 	for _, past in save.history do
 		past.gave, past.got = repairFinds(past.gave), repairFinds(past.got)
 	end
-	repairRecords(save)
+	repairRecords(save, first)
 end
 
 -- I semi ancora da piantare: uno per rinascita.
@@ -462,7 +502,7 @@ function Rules.grow(save: Save, id: unknown): boolean
 	return false
 end
 
--- I due Portali hanno le stesse regole: `ahead` è vero per quello del futuro, che ha la sua gittata e le sue epoche.
+-- I due Portali hanno le stesse regole e la stessa forza: `ahead` è vero per quello del futuro, che ha le sue epoche.
 -- Quante epoche vengono prima della prima di questo Portale.
 function Rules.before(ahead: boolean?): number
 	return if ahead then Config.past else 0
@@ -482,79 +522,143 @@ function Rules.side(era: number): string
 	return if Rules.isAhead(era) then "AHEAD" else "AGO"
 end
 
-function Rules.level(save: Save): number
-	return if save.forward then save.leap else save.reach
+-- La forza con cui si lancia.
+function Rules.power(save: Save): number
+	return Config.force.start + save.force
 end
 
 function Rules.canLeap(save: Save): boolean
 	return save.rebirths >= Config.leap.rebirths
 end
 
--- Passa da un Portale all'altro. Quello del futuro si apre comprando il suo primo livello.
+-- Il Portale del Futuro è sveglio: basta la forza per la sua prima epoca.
+function Rules.awake(save: Save): boolean
+	return Rules.reached(save, Config.past + 1)
+end
+
+-- Passa da un Portale all'altro.
 function Rules.face(save: Save, forward: unknown): boolean
-	if type(forward) ~= "boolean" or forward and not (Rules.canLeap(save) and save.leap >= 1) then
+	if type(forward) ~= "boolean" or forward and not Rules.awake(save) then
 		return false
 	end
 	save.forward = forward
 	return true
 end
 
--- Si può già lanciare in quest'epoca?
+-- Un PERFECT arriva già in quest'epoca?
 function Rules.reached(save: Save, era: number): boolean
-	if Rules.isAhead(era) then
-		return Rules.canLeap(save) and save.leap >= 1 and era - Config.past - 1 < Rules.reach(save.leap, true)
-	end
-	return era - 1 < Rules.reach(save.reach)
+	return (not Rules.isAhead(era) or Rules.canLeap(save)) and Rules.power(save) >= Config.eras[era].force
 end
 
--- Quante epoche copre la barra a questo livello di gittata.
-function Rules.reach(level: number, ahead: boolean?): number
-	if ahead then
-		return math.min(Config.leap.start + Config.leap.step * level, #Config.eras - Config.past)
+-- L'epoca più lontana in cui si arriva da questo Portale.
+function Rules.farthest(save: Save, ahead: boolean?): number
+	local era = Rules.before(ahead) + 1
+	while Config.eras[era + 1] and Rules.isAhead(era + 1) == (ahead == true) and Rules.reached(save, era + 1) do
+		era += 1
 	end
-	return math.min(Config.reach.start + Config.reach.step * level, Config.past)
+	return era
 end
 
-function Rules.reachCost(level: number, ahead: boolean?): number?
-	if ahead then
-		return if level >= Config.leap.maxLevel
-			then nil
-			else math.floor(Config.leap.baseCost * Config.leap.costGrowth ^ level)
-	end
-	if level >= Config.reach.maxLevel then
-		return nil
-	end
-	local early = math.min(level, Config.reach.lateFrom)
-	return math.floor(
-		Config.reach.baseCost * Config.reach.costGrowth ^ early * Config.reach.lateGrowth ^ (level - early)
-	)
+-- La forza che serve per finire un'epoca.
+local function limit(era: number): number
+	return if era == Config.past
+		then Config.force.past
+		elseif era == #Config.eras then Config.force.ahead
+		else Config.eras[era + 1].force
 end
 
--- Quanti livelli di gittata mancano per vedere un'epoca nuova.
-function Rules.toNextAge(level: number, ahead: boolean?): number?
-	local shown = math.ceil(Rules.reach(level, ahead) - 1e-9)
-	for more = 1, (if ahead then Config.leap.maxLevel else Config.reach.maxLevel) - level do
-		if math.ceil(Rules.reach(level + more, ahead) - 1e-9) > shown then
-			return more
+-- Quante epoche attraversa un lancio di questa forza: 2.5 è a metà della terza. Ogni passo costa tante volte il precedente.
+function Rules.depth(power: number, ahead: boolean?): number
+	local before = Rules.before(ahead)
+	for era = if ahead then #Config.eras else Config.past, before + 1, -1 do
+		local from = Config.eras[era].force
+		if power >= from then
+			return era - before - 1 + math.min(math.log(power / from) / math.log(limit(era) / from), 1)
 		end
 	end
-	return nil
+	return 0
 end
 
--- Dove cade un lancio fermato alla frazione `fraction` (0-1) della barra.
-function Rules.aim(level: number, fraction: number, ahead: boolean?): Aim
-	local reach = Rules.reach(level, ahead)
-	local units = math.clamp(fraction, 0, 1) * reach
-	local era = math.min(math.floor(units) + 1, math.ceil(reach - 1e-9))
-	local within = units - (era - 1)
-	local visible = math.min(1, reach - (era - 1)) -- l'ultima epoca può essere raggiunta solo in parte
-	era += Rules.before(ahead)
+-- Il contrario di depth.
+function Rules.forceAt(depth: number, ahead: boolean?): number
+	local count = if ahead then #Config.eras - Config.past else Config.past
+	local at = math.clamp(depth, 0, count)
+	local place = math.min(math.floor(at + 1e-9), count - 1)
+	local from = Config.eras[Rules.before(ahead) + place + 1].force
+	return from * (limit(Rules.before(ahead) + place + 1) / from) ^ (at - place)
+end
+
+-- La prossima tappa: la forza che serve, l'epoca, il suo numero e quanto manca (da 0 a 1). nil in fondo al tempo.
+function Rules.nextStage(power: number, ahead: boolean?): (number?, number, number, number)
+	local passed = math.floor(Rules.depth(power, ahead) * Config.stages + 1e-6)
+	local count = if ahead then #Config.eras - Config.past else Config.past
+	if passed + 1 >= count * Config.stages then
+		return nil, Rules.before(ahead) + count, Config.stages, 1
+	end
+	local from, goal = Rules.forceAt(passed / Config.stages, ahead), Rules.forceAt((passed + 1) / Config.stages, ahead)
+	return goal,
+		Rules.before(ahead) + (passed + 1) // Config.stages + 1,
+		(passed + 1) % Config.stages + 1,
+		math.clamp((power - from) / (goal - from), 0, 1)
+end
+
+-- Dove cade un lancio fermato alla frazione `fraction` (0-1) della barra. `brake` è l'epoca oltre cui non andare.
+function Rules.aim(power: number, fraction: number, ahead: boolean?, brake: number?): Aim
+	local bar, before = Config.bar, Rules.before(ahead)
+	local frame, perfect = fraction >= bar.frame, fraction >= bar.perfect
+	local units = Rules.depth(power * (if frame then bar.power else 1), ahead)
+	units *= bar.weak + (1 - bar.weak) * math.clamp(fraction / bar.perfect, 0, 1)
+	local last = if ahead then #Config.eras else Config.past
+	if brake and brake > before and brake <= last then
+		last = brake
+	end
+	units = math.clamp(units, 0, last - before - 1e-6)
+	local era = before + math.floor(units) + 1
 	local info = Config.eras[era]
 	return {
 		era = era,
-		years = math.floor(info.from * (info.to / info.from) ^ within + 0.5),
-		perfect = math.abs(within - visible / 2) <= visible * Config.perfectZone / 2,
+		stage = math.min(math.floor(units % 1 * Config.stages + 1e-6) + 1, Config.stages),
+		years = math.floor(info.from * (info.to / info.from) ^ (units % 1) + 0.5),
+		perfect = perfect,
+		frame = frame,
 	}
+end
+
+-- "Pirate Age II"
+local ROMAN = { "I", "II", "III", "IV", "V" }
+function Rules.stageName(era: number, stage: number): string
+	return `{Config.eras[era].name} {ROMAN[stage]}`
+end
+
+-- La fortuna di essere andati a fondo.
+function Rules.stageLuck(aim: Aim): number
+	return 1 + Config.stageLuck * ((Rules.far(aim.era) - 1) * Config.stages + aim.stage - 1)
+end
+
+-- La scia più forte che si ha: conta quella, qualunque sia indossata.
+function Rules.bestTrail(save: Save): number
+	for index = #Config.styles.trail, 1, -1 do
+		if Rules.styleOpen(save, Config.styles.trail[index]) then
+			return index
+		end
+	end
+	return 1
+end
+
+-- Quanta sabbia versa un giro di clessidra.
+function Rules.sand(save: Save): number
+	return Config.hourglasses[save.hourglass].sand
+		* (Config.styles.trail[Rules.bestTrail(save)].sand or 1)
+		* (1 + Config.rebirth.sandBonus * save.rebirths)
+		* (1 + Rules.branch(save, "sprout"))
+end
+
+-- Un giro di clessidra. Restituisce la forza guadagnata.
+function Rules.flip(save: Save, rush: boolean): number
+	local gained = Rules.sand(save) * (if rush then Config.training.rush.sand else 1)
+	save.force += gained
+	save.lifetime.flips += 1
+	return gained
 end
 
 -- Quale rivelazione spetta a un reperto. I segni rari ne hanno due, che si alternano; i colossi cadono dal cielo.
@@ -575,11 +679,13 @@ function Rules.show(era: number, full: boolean, reveal: string?): Show
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
 	local tunnel = timing.tunnel + timing.perEra * math.min(Rules.far(era), Config.show.longest)
-	local landAt = Config.show.windup + timing.flight + tunnel + timing.breach + scene.open + scene.hold
+	local back = timing.back + timing.backPerEra * math.min(Rules.far(era), Config.show.longest)
+	local landAt = Config.show.windup + timing.flight + tunnel + timing.breach + back + scene.open + scene.hold
 	return {
 		flight = timing.flight,
 		tunnel = tunnel,
 		breach = timing.breach,
+		back = back,
 		open = scene.open,
 		reveal = scene.open + scene.hold,
 		landAt = landAt,
@@ -587,13 +693,18 @@ function Rules.show(era: number, full: boolean, reveal: string?): Show
 	}
 end
 
--- Quando compare ogni sfera del tempo, in secondi dall'inizio del viaggio: una per epoca attraversata, due verso il futuro.
-function Rules.orbs(era: number, tunnel: number): { number }
-	local times, count = {}, Rules.far(era)
+-- Le sfere del tempo: una per epoca attraversata, due verso il futuro. Poi quelle del ritorno, d'oro, che valgono doppio.
+function Rules.orbs(era: number, show: Show): { Orb }
+	local orbs: { Orb }, count = {}, Rules.far(era)
 	for index = 1, count do
-		times[index] = tunnel * Config.orb.before * (index - 0.75) / count
+		orbs[index] = { at = show.tunnel * Config.orb.before * (index - 0.75) / count, worth = 1 }
 	end
-	return times
+	local golden = if count <= 2 then 1 elseif count <= 5 then 2 else 3
+	for index = 1, golden do
+		local wait = (show.back - Config.orb.seconds) * (index - 1) / math.max(golden - 1, 1)
+		table.insert(orbs, { at = show.tunnel + show.breach + wait, worth = Config.orb.golden })
+	end
+	return orbs
 end
 
 -- Quanto le sfere prese moltiplicano la fortuna del lancio.
@@ -730,12 +841,10 @@ function Rules.stepPal(save: Save, perfect: boolean): boolean
 	return Rules.palLevel(save.pals[pal.id]) > Rules.palLevel(before)
 end
 
--- Dove si trova il cursore, da 0 a 1. Dipende solo da ora e gittata, così server e client vedono lo stesso.
-function Rules.cursor(unixTime: number, level: number, ahead: boolean?): number
+-- Dove si trova il cursore, da 0 (in basso) a 1. Dipende solo dall'ora, così server e client vedono lo stesso.
+function Rules.cursor(unixTime: number): number
 	local event, active = Rules.eventAt(unixTime)
-	local sweep = Config.sweepSeconds
-		* (if active then event.sweep else 1)
-		* math.max(1, Rules.reach(level, ahead) / Config.sweepEras)
+	local sweep = Config.bar.sweep * (if active then event.sweep else 1)
 	return 1 - math.abs(1 - (unixTime / sweep) % 2)
 end
 
@@ -743,14 +852,14 @@ function Rules.luck(streak: number, hot: boolean, event: number, golden: boolean
 	return (1 + streak) * (if hot then Config.hotEraLuck else 1) * event * (if golden then Config.goldenLuck else 1)
 end
 
--- La fortuna di un lancio e i PERFECT di fila dopo averlo fatto. La stessa per il server e per la scritta di chi mira.
+-- La fortuna di un lancio e i PERFECT di fila dopo averlo fatto.
 function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean): (number, number)
 	local event, active = Rules.eventAt(unixTime)
 	local streak = if aim.perfect then math.min(save.streak + 1, Config.maxStreak) else 0
 	local hot = Rules.hotEra(unixTime) == aim.era
-	return Rules.luck(streak, hot, if active then event.luck else 1, golden)
-		* (1 + Rules.branch(save, "luck"))
-		* (1 + Rules.palBonus(save, "luck")),
+	return Rules.luck(streak, hot, if active then event.luck else 1, golden) * Rules.stageLuck(aim) * (if aim.frame
+		then Config.bar.luck
+		else 1) * (1 + Rules.branch(save, "luck")) * (1 + Rules.palBonus(save, "luck")),
 		streak
 end
 
@@ -973,21 +1082,24 @@ local function spend(save: Save, price: number): boolean
 	return true
 end
 
-function Rules.buyReach(save: Save, ahead: unknown): boolean
-	if ahead == true then
-		local cost = Rules.reachCost(save.leap, true)
-		if not Rules.canLeap(save) or not cost or not spend(save, cost) then
-			return false
-		end
-		save.leap += 1
-		return true
-	end
-	local cost = Rules.reachCost(save.reach)
-	if not cost or not spend(save, cost) then
+-- La prossima clessidra: si comprano in ordine.
+function Rules.buyHourglass(save: Save): boolean
+	local new = Config.hourglasses[save.hourglass + 1]
+	if not new or not spend(save, new.price) then
 		return false
 	end
-	save.reach += 1
+	save.hourglass += 1
 	return true
+end
+
+-- Una scia comprata si indossa subito.
+function Rules.buyTrail(save: Save, id: unknown): boolean
+	local item = Rules.style("trail", id)
+	if not item or Rules.styleOpen(save, item) or not spend(save, item.price or math.huge) then
+		return false
+	end
+	save.trails[item.id] = true
+	return Rules.wear(save, "trail", item.id)
 end
 
 function Rules.buyObject(save: Save, objectId: unknown): boolean
@@ -1075,8 +1187,7 @@ function Rules.rebirth(save: Save): boolean
 		return false
 	end
 	save.rebirths += 1
-	save.cash, save.reach = 0, Rules.branch(save, "sprout")
-	save.leap, save.forward = 0, false
+	save.cash, save.force, save.hourglass, save.forward = 0, 0, 1, false
 	save.objects, save.finds = { lotus = true }, {}
 	return true
 end
@@ -1153,7 +1264,7 @@ function Rules.wish(save: Save, which: number, what: number): Wish
 			table.insert(owned, index)
 		end
 	end
-	local eras = math.ceil(Rules.reach(save.reach) - 1e-9)
+	local eras = Rules.farthest(save)
 	local wishes: { Wish } = {
 		{ kind = "era", value = math.min(math.floor(what * eras) + 1, eras) },
 		{ kind = "object", value = owned[math.min(math.floor(what * #owned) + 1, #owned)] },

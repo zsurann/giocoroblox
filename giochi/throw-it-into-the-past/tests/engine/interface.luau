@@ -7,7 +7,7 @@ for _, o in Config.objects do
 		save.finds[Rules.key(o.id, e.id)] = { size = i % 4 + 1, mark = i % 6 + 1, copies = 7 }
 	end
 end
-save.reach, save.cash, save.rebirths, save.golden, save.best, save.board = 67, 1.234e14, 12, 3, 5000000, true
+save.force, save.cash, save.rebirths, save.golden, save.best, save.board = 1e13, 1.234e14, 12, 3, 5000000, true
 fire("State", save, 2)
 task.wait(1)
 local seen = {}

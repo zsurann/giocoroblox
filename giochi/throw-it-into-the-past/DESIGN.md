@@ -2,11 +2,11 @@
 
 **Fantasia:** lancio un oggetto prezioso in un portale nel tempo e lui riemerge subito nel mio museo, invecchiato di migliaia di anni e trasformato.
 
-**Ciclo di 30 secondi:** scegli un oggetto → tocchi THROW e resta in scena solo la mira → fermi il cursore sull'epoca che vuoi → l'oggetto vola nello squarcio, attraversa le epoche mentre prendo al volo le sfere del tempo → la terra trema e il reperto sorge nel museo → produce soldi → compri più gittata o un oggetto nuovo.
+**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto sorge nel museo → produce soldi → compri una clessidra più grande, una scia più forte o un oggetto nuovo → più Forza, più lontano.
 
-**La novità:** la barra non chiede "più forte che puoi" ma "quando?". Ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo: 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 scoperte. I posti vuoti sono sempre in vista.
+**La novità:** ci si allena con il tempo stesso (la sabbia della Clessidra) e si lancia nel passato: ogni coppia oggetto + epoca è una ricetta con il suo posto nel museo, 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 scoperte. I posti vuoti sono sempre in vista.
 
-**Obiettivo di sessione:** raggiungere l'epoca successiva (il tasto +REACH dice quanti livelli mancano), chiudere una serie d'epoca, finire le 3 missioni di oggi.
+**Obiettivo di sessione:** la tappa successiva (il riquadro in alto dice dove arriva un PERFECT e quanta Forza manca), la prossima clessidra, chiudere una serie d'epoca, finire le 3 missioni di oggi.
 
 **Perché tornare domani:** il museo guadagna anche da spenti (8 ore, metà resa), la capsula del tempo ha maturato il reperto sepolto ieri, la prossima rinascita aspetta, e ogni giorno ci sono 3 lanci d'oro in regalo, 3 missioni nuove e un'epoca fortunata diversa.
 
@@ -16,18 +16,28 @@
 
 ## Regole
 
-- Epoche: Grandpa 10-200 anni, Pirate 200-400, Samurai 400-700, Castle 700-1.000, Viking 1.000-1.500, Pharaoh 1.500-10.000, Lost Atlantis 10.000-20.000, Ice 20.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Sulla barra hanno la stessa larghezza; più gittata hai, più epoche ci stanno e più serve mira. Oltre le 6 epoche il cursore rallenta in proporzione, così il PERFECT dura sempre almeno quanto a 6. Oltre l'ottava il viaggio non si allunga: si corre di più.
-- Un'epoca nuova si può inserire ovunque in `Config.eras`: il salvataggio ricorda l'elenco che conosceva (`timeline`) e `Rules.repair` allunga la gittata di chi arrivava più in là, così nessuno perde un'epoca già raggiunta. Va rifatto il conto dei guadagni con `tests/pacing.luau`.
+- Epoche: Grandpa 10-200 anni, Pirate 200-400, Samurai 400-700, Castle 700-1.000, Viking 1.000-1.500, Pharaoh 1.500-10.000, Lost Atlantis 10.000-20.000, Ice 20.000-1 milione, Dino 1-230 milioni, Lava Age 230 milioni-4,5 miliardi (nasce la Terra), Big Bang 4,5-13,8 miliardi (inizia il tempo). Oltre l'ottava il viaggio non si allunga: si corre di più.
+- Un'epoca nuova si può inserire ovunque in `Config.eras`: il salvataggio ricorda l'elenco che conosceva (`timeline`) e `Rules.repair` alza la Forza di chi arrivava più in là, così nessuno perde un'epoca già raggiunta. Va rifatto il conto dei guadagni con `tests/pacing.luau`.
 - Ogni lancio è due sorteggi: la **taglia** (Normal x1, Big x2, Huge x5, Colossal x15) e il **segno del tempo**, cioè di cosa è fatto il reperto quando riemerge (Plain x1, Amber x2, Crystal x4, Cosmic x10, Paradox x30, Eclipse x100). Si combinano: un COLOSSAL PARADOX è 1 su 333.000, un ECLIPSE da solo 1 su 33.000.
 - "1 in N" è la rarità senza fortuna, uguale per tutti. Il record personale sta in classifica ("Rarest") e resta dopo la rinascita. Da 1 su 1.000 lo sa tutto il server.
 - Fortuna, sempre scritta mentre si mira. Si moltiplicano: PERFECT di fila (x2, x3... fino a x6; un errore azzera), epoca fortunata del giorno x3, lancio d'oro x10, TIME STORM x4. Più una cosa è rara, più la fortuna la aiuta (peso × fortuna ^ posizione).
-- Sfere del tempo: nei viaggi lunghi (scoperte e rarità) ne compare una per epoca attraversata, per 1,3 secondi. Ognuna presa aggiunge x0,25 alla fortuna del lancio in corso (fino a x3 con otto). Il server rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare. Si toccano, oppure E o R2.
-- PERFECT: centro dell'epoca (30% della sua larghezza). La serie è la vera abilità del gioco.
+- Sfere del tempo: nei viaggi lunghi (scoperte e rarità) ne compare una per epoca attraversata, per 1,3 secondi. Ognuna presa aggiunge x0,25 alla fortuna del lancio in corso (fino a x3 con otto). Il server rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare. Si toccano, oppure E o R2. Al ritorno ne compaiono da 1 a 3 d'oro, che valgono doppio.
+- PERFECT: dall'87% della colonna in su. FROZEN SECOND: l'ultima striscia (dal 96,5%), potenza x1,2 e fortuna x2: può sfondare in una tappa o in un'epoca che la Forza da sola non raggiunge ancora. La serie di PERFECT è la vera abilità del gioco.
 - Le probabilità a varie fortune sono nel Time Book, calcolate dalle stesse liste usate per il sorteggio.
 - Doppioni: il reperto tiene la taglia migliore e il segno migliore, anche da lanci diversi, e guadagna +10% per copia. Nessun lancio è sprecato.
 - Serie d'epoca: ogni 4 reperti diversi della stessa epoca i suoi soldi raddoppiano (x2, x4, x8, x16).
 - Ogni scoperta: +10% soldi per sempre.
 - Numeri in `src/shared/Config.luau`, ritmo verificato da `tests/pacing.luau`.
+
+## Clessidra, Forza e lancio al buio
+
+- **Clessidra** (TRAIN, tasto R, freccia giù): la si scaglia in alto, fa mezzo giro e si riprende, un giro ogni 2 secondi da sola; STOP o THROW la fermano. Ogni giro dà Forza = sabbia della clessidra × scia × rinascite × Albero del Tempo. I conti li fa il server (`train` in `init.server.luau`), un giro alla volta; chi sta vicino vede tutto (attributo `Flip`).
+- **Granello d'oro**: ogni tanto (9-17 secondi) compare in un punto a caso per 4 secondi. Toccarlo accende SAND RUSH: 6 secondi con giri doppi in velocità e in sabbia. Chi non lo prende non perde nulla.
+- **12 clessidre** e **11 scie** si comprano con i soldi senza uscire dalla scena. Le scie già guadagnate restano; conta sempre la migliore, qualunque si indossi.
+- **Lancio al buio**: la colonna dice solo la potenza; tappa ed epoca si scoprono in volo. Ogni epoca ha 3 tappe (I, II, III), ognuna con +4% di fortuna in più.
+- **Andata e ritorno**: nel punto più lontano il tempo si ferma, i pezzi dell'anello tornano al loro posto e il reperto, ancora in ombra, ripercorre le epoche al contrario fino a casa. Doppioni: niente ritorno, si resta brevi.
+- **Freno** (accanto al traguardo): si sceglie un'epoca massima, per tornare a prendere le scoperte che mancano. Il server lo controlla.
+- Chi giocava prima non perde nulla: la vecchia gittata è diventata la Forza che serve per arrivare dove già arrivava.
 
 ## Ogni giorno (UTC)
 
@@ -37,9 +47,9 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, gittata, oggetti e museo; dà +100% soldi per sempre (x2, x3, x4...). Restano lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
-- **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT +2 gittata a ogni nuovo inizio; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
-- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi. Dal livello 32 la gittata rincara meno (x1,25 invece di x2,1), perché le ultime epoche rendono solo 5 volte la precedente.
+- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, scie, oggetti e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Restano lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
+- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
 ## Museo a piani
 
@@ -102,7 +112,7 @@ In ogni quarto d'ora, 5 minuti e mezzo dopo l'evento, cala la notte per 3 minuti
 ## Il Futuro (E4)
 
 - Sopra il Portale del Tempo ne galleggia un altro, più piccolo, ciano e magenta: gira al contrario. Finché non lo si apre dorme, grigio e lento.
-- Dalla prima rinascita compare il tasto PAST / FUTURE (T, levetta sinistra premuta, o tocco): decide da che Portale si lancia. +REACH compra la gittata di quella parte; il primo livello del futuro è l'apertura ($8B), poi x2.4 a livello, 38 livelli (`Config.leap`).
+- Dalla prima rinascita compare il tasto PAST / FUTURE (T, levetta sinistra premuta, o tocco): decide da che Portale si lancia. La Forza è una sola: il Portale del Futuro dorme finché non se ne ha abbastanza (2 milioni, dopo la prima rinascita), poi si sveglia da solo.
 - Quattro epoche: Città al neon (tra 50 anni), Era dei robot (200), Colonia su Marte (2.000), Fine del Tempo (da 1 milione a 1.000 miliardi). Le loro scene galleggiano in cielo attorno alla piazza.
 - Il viaggio corre sullo stesso binario dopo un vuoto, e ogni epoca vale doppio in durata e in sfere. L'epoca fortunata del giorno resta tra quelle del passato.
 - La rinascita richiude il Portale: riaprirlo è più veloce ogni volta. Il server decide: un lancio dal Portale chiuso o un acquisto prima della rinascita non fanno nulla.
@@ -144,7 +154,8 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 - Mondo: undici epoche giganti all'orizzonte, piazza con prato a scacchi, torri dell'orologio, fontane, bancarelle, alberi, lampioni e lucine. Dietro ogni pedana due tabelloni: classifica globale e reperti più rari del server (`src/client/Boards.luau`).
 - Sopra la testa di ognuno il titolo scelto o quello del suo record, da TIME TOURIST a ECLIPSE KEEPER, e dietro un nastro che cambia con le rinascite (`src/client/Crowd.luau`). Il reperto che atterra spacca il pavimento.
 - La mira (`src/client/Aim.luau`) si apre solo con THROW: sparisce tutto il resto, il personaggio va sulla sua pedana con l'oggetto sopra la testa, la camera gli va alle spalle, traiettoria e squarcio prendono il colore dell'epoca puntata. Si lancia toccando ovunque, la X (o Q) torna indietro.
-- La barra (`src/client/TimeBar.luau`) è un quadrante d'oro con lampadine che si rincorrono: una vetrina per epoca con il righello degli anni, al centro il bersaglio PERFECT con il reperto da scoprire ("?") o già trovato, lancetta con gemma e scia, ticchettio più acuto per le epoche lontane, lucchetto col colore della prossima epoca. Stesse proporzioni su telefono, tablet e PC. Al tocco: anello, scintille, verdetto a tutto schermo.
+- La colonna (`src/client/PowerBar.luau`) è un termometro d'oro con lampadine che si rincorrono: rosso in basso, verde in alto, fascia d'oro PERFECT e striscia iridescente FRAME in cima; il cursore è una gemma che lascia scie e ticchetta più acuto salendo. Al tocco: anello, scintille, verdetto a tutto schermo.
+- La Clessidra (`Hourglass.luau`, `Training.luau`): pioggia dal cielo la prima volta, peso sulle gambe, volo, ripresa con rimbalzo, sabbia che gira attorno a chi si allena e gli entra nel petto; camera di tre quarti con un'orbita lenta che nella frenesia scende e si avvicina.
 - Ogni lancio è una scena (`src/client/Cinematic.luau`): caricamento con luce risucchiata nell'oggetto → scatto delle braccia e onda d'urto → volo con doppia elica, rallentatore davanti allo squarcio e tuffo → viaggio nel tempo (`src/client/Trip.luau`): si corre sul fiume degli anni, ogni epoca ha il suo cielo e sorge da terra gigante al passaggio, a ogni porta l'oggetto invecchia e prende la forma di quell'epoca, sfere da prendere al volo, poi il rallentatore e l'anello d'ingranaggi che va in pezzi → palco con la rivelazione della sua rarità, mentre il conto "1 IN N" sale e cambia parole (GOOD TIMES, TIME OF YOUR LIFE, ONCE IN A CENTURY, ONCE IN A MILLENNIUM, ONCE IN ALL OF TIME) → esplosione di colore con nome e rarità, il reperto cresce un gradino per taglia con le stelline attorno → caduta dal cielo nel museo dentro una colonna di luce, con i vicini che saltano a onda. Telefoni e controller vibrano nei momenti forti. Da 8,3 a 19 secondi secondo epoca e rarità, meno di 2,6 per un doppione (intera se è 1 su 100 o più raro), così la ripetizione non annoia. I tempi stanno in `Config.show`, uguali per server e client.
 - La rivelazione cambia con la rarità (`src/client/Reveals.luau`, `Config.revealsByMark`); dove sono più d'una si alternano secondo il reperto:
 
@@ -178,6 +189,7 @@ Ogni scena passa da `Cinematic.shoot(frame, fov, focus)`, e lì dall'obiettivo (
 
 - **Lancio**: scatto, inseguimento, giro di profilo al rallentatore col Portale sullo sfondo, tuffo.
 - **Viaggio**: quattro riprese a rotazione (di lato, rasoterra, dall'alto, di profilo), corsa che accelera a ogni porta; davanti all'anello effetto vertigine, poi le schegge galleggiano (`Config.show.new.breach`).
+- **Ritorno**: un respiro sospeso nel punto più lontano con le schegge che tornano a comporre l'anello, poi lo strappo; la camera indietreggia davanti al reperto in ombra e il mondo si allontana come un film riavvolto (`Config.show.new.back`).
 - **Rivelazione**: colori spenti e quadro stretto; per i rari stacco al nero con una lama di luce; al colpo i colori si riaccendono, fermo immagine, vertigine. Attorno al reperto danzano pezzi della materia da cui è uscito (`DANCES` in `Cinematic.luau`): un giro diverso per ogni rivelazione. All'uscita il reperto schizza in alto e nella scena dopo cade sul suo piedistallo.
 - **Momenti** (`src/client/Moments.luau`): ingresso dall'alto del Portale (si interrompe appena si tocca qualcosa). Rinascita: dentro a una clessidra i cui granelli risalgono mentre il sole corre all'indietro, poi pioggia d'oro sul museo. Portale del Futuro: cala la notte e tessere di luce salgono da terra a costruirlo.
 - **Gesti** (`src/client/Flair.luau`): ogni conquista ha il suo, con un'attesa, un colpo e una coda. Braccio più forte: nastri che salgono al pugno. Oggetto nuovo: cade dal cielo, rimbalza e salta in tasca. Epoca premiata: scala di anelli e colonna di tessere. Codice: pioggia di monete. Visitatori: un giro di sabbia li porta e li riprende. Compagni: planano a spirale, crescono accucciandosi. Officina: tre colpi con tre inquadrature e scintille che rimbalzano, sabbia che riempie la capsula, luce che filtra dallo scavo. Scambio riuscito: le due carte si incrociano in volo.
@@ -202,7 +214,9 @@ PC, tablet, telefono e console alla pari: interfaccia in proporzione allo scherm
 | Azione | Tocco | Tastiera | Controller |
 | --- | --- | --- | --- |
 | Mirare, lanciare, prendere le sfere | dito | E | R2 (durante mira e viaggio anche A) |
-| Tornare indietro, chiudere, fermare AUTO | X, STOP | Q | B |
+| Clessidra | TRAIN | R | freccia giù e A |
+| Granello d'oro | dito | E | R2 o A |
+| Tornare indietro, chiudere, fermare AUTO e la Clessidra | X, STOP | Q | B |
 | Lancio d'oro | tasto | G | Y |
 | AUTO | tasto | clic | L2 |
 | Cambiare oggetto | tasto | 1-8 | L1 e R1 |
@@ -220,7 +234,7 @@ PC, tablet, telefono e console alla pari: interfaccia in proporzione allo scherm
 ## Cosa prende e cosa no da *Throw An Egg Into Space*
 
 - Presi come principi: ogni lancio è una lotteria con un "1 in N" da raccontare, la fortuna si vede, c'è sempre un traguardo vicino, un motivo quotidiano.
-- Lasciato fuori apposta: l'allenamento della forza, la parte di cui i loro giocatori si lamentano. Da noi conta la mira.
+- Preso come meccanica, su richiesta: ci si potenzia da soli con un gesto che si ripete, si lancia senza sapere dove si arriva, striscia sottilissima in cima. Da noi il gesto è la Clessidra, il viaggio è nel tempo e si torna indietro.
 
 ## Fuori da questa versione
 
