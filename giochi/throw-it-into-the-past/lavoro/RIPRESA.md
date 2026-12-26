@@ -1,4 +1,4 @@
-# Da dove ripartire (aggiornato 25/12/2026, sera)
+# Da dove ripartire (aggiornato 26/12/2026, 10:50 UTC)
 
 Autorizzazioni dell'utente (25/12/2026): ripartire da solo quando si azzera il limite di 5 ore di Claude, far ripartire Codex a ogni suo azzeramento e gestirlo senza chiedere, sempre fino al 95% settimanale e mai oltre. Pubblicare e fare il merge a ogni modifica finita e provata. Al risveglio l'utente vuole un riassunto: cosa è online e a che punto è Codex.
 
@@ -10,8 +10,8 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
 
 ## Da fare
 
-0. **Notte del 26/12/2026.** L'utente: "lavora per tutta la notte autonomamente a tutte queste cose che abbiamo deciso insieme, non fermarti mai". In ordine, una pubblicazione per ogni pezzo finito e provato:
-   - Rev. 22: Sacca del Tempo con la Maestria (al posto del catalogo a destra), schiuse e recinto, HUD semplice "a prova di bambino", colori accesi in tutto il gioco.
+0. **Notte del 26/12/2026.** L'utente: "lavora per tutta la notte autonomamente a tutte queste cose che abbiamo deciso insieme, non fermarti mai". **Rev. 22 online (26/12).** Tutto il resto è finito e unito nella copia di lavoro (`lavoro/scorta.patch.gz` sopra il gioco pubblicato): esce insieme come rev. 23 appena passano tutte le prove. Compresa la nuova richiesta: classifica globale su tabelloni in piazza, in tempo reale, e non più nel menu.
+   - Rev. 22 (fatta): Sacca del Tempo con la Maestria (al posto del catalogo a destra), schiuse e recinto, HUD semplice "a prova di bambino", colori accesi in tutto il gioco.
    - Lancio multiplo: 2° e 3° posto con i soldi del gioco, 4° (149 Robux) e 5° (249), insieme 349.
    - Negozio: VIP 299 (soldi x1,5, +3 posti nel recinto, clessidra +25%, premio in soldi al giorno, corona, nome d'oro, scia e sacca reali, pedana d'oro; mai fortuna), Soldi x2 per sempre 149, Pacchetto iniziale 79 (una volta sola: soldi, scia esclusiva, un posto nel recinto). **Solo il codice, con gli id vuoti**: i prodotti veri si creano quando il gioco va al pubblico e dopo un sì esplicito.
    - 3 Potenziamenti del Libro: un potere permanente per ogni epoca completata.
