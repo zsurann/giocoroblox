@@ -1,4 +1,4 @@
-# Da dove ripartire (aggiornato 26/12/2026, 12:25 UTC)
+# Da dove ripartire (aggiornato 26/12/2026, 14:00 UTC)
 
 Autorizzazioni dell'utente (25/12/2026): ripartire da solo quando si azzera il limite di 5 ore di Claude, far ripartire Codex a ogni suo azzeramento e gestirlo senza chiedere, sempre fino al 95% settimanale e mai oltre. Pubblicare e fare il merge a ogni modifica finita e provata. Al risveglio l'utente vuole un riassunto: cosa è online e a che punto è Codex.
 
@@ -22,6 +22,8 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - 4 Paradosso: seconda rinascita, per ultima.
    - **Non approvate**: 2 creature che crescono, 8 gara di lancio, 11 fortuna x2 per il server.
    - Le sei schiuse in MP4 piacciono tutte all'utente (26/12): non si toccano.
+   - **Rev. 24 (26/12, chiesta e approvata dall'utente; scritta e in prova, NON ancora online)**: centro dello schermo libero (riga dell'evento e avvisi piccoli in alto, striscia dell'epoca sopra THROW con elenco di lato, faccia del visitatore accanto alla sacca); click di fortuna a probabilità (NORMAL, LUCKY, SUPER, JACKPOT; 10 NORMAL di fila e il prossimo è LUCKY); due bancarelle accanto al recinto (clessidre e scie) che si aprono passandoci; colori più accesi (`Vivid.luau`); gioco tradotto in 45 lingue (sezione Lingue di DESIGN.md).
+   - Da proporre: testo della descrizione della pagina, immagini per la Home, spiegare come far entrare un amico.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
@@ -30,6 +32,10 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
 ## Foto vere
 
 Il simulatore disegna scatole al posto delle mesh. `strumenti/foto/`: `dump.luau` va in testa a una prova e stampa i pezzi (massimo 64 KB: filtra con `_G.near`, `_G.far`, `_G.least`), `photo.cjs` li fotografa con i modelli veri di `art/out`.
+
+## Icona e immagini della pagina
+
+`vetrina/`: icona 2 (trasformazione) e 4 immagini della pagina, scelte dall'utente, **caricate e approvate da Roblox** il 26/12 (icona `88509367877184`; pagina `96436819818225`, `102569517969755`, `85679982769267`, `106631681609033`). Caricare altre immagini richiede un nuovo sì. `vetrina/studio/` le rifà: copiarla in `$S/ic`, scompattare `guard.txt.gz` in `$S/viv/guard.txt`, poi `S=$S NODE_PATH=$(npm root -g) node go.cjs lancio:1920 icona1:1536` (escono in `$S/ic/out`, l'icona va ridotta a 512).
 
 ## Video delle animazioni
 

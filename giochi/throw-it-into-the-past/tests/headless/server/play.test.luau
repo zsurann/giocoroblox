@@ -4,6 +4,8 @@ local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
 local Meshes = require(rs.Shared.Meshes)
 
+-- La Tredicesima Ora, se capita durante la prova, regala un lancio d'oro a chi ha il recinto vuoto.
+require(game.ReplicatedStorage.Shared.Rules).thirteenth = function() end
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 assert(a and b, "servono 2 giocatori")
 task.wait(3)

@@ -2,6 +2,8 @@
 local players = game:GetService("Players"):GetPlayers()
 local a, b = players[1], players[2]
 local Config = require(game.ReplicatedStorage.Shared.Config)
+-- La Tredicesima Ora, se capita durante la prova, regala un lancio d'oro a chi ha il recinto vuoto.
+require(game.ReplicatedStorage.Shared.Rules).thirteenth = function() end
 task.wait(3)
 for _, player in { a, b } do
 	player:SetAttribute("CanTrade", true)
