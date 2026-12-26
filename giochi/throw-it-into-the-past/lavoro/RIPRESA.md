@@ -21,7 +21,7 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - 9 La Tredicesima Ora (al posto della pioggia di meteore, che c'è nel gioco di riferimento): la torre batte 13 colpi, cielo d'ambra, una lancetta gigante passa sui recinti e le creature toccate cambiano finitura.
    - 4 Paradosso: seconda rinascita, per ultima.
    - **Non approvate**: 2 creature che crescono, 8 gara di lancio, 11 fortuna x2 per il server.
-   - Le sei schiuse in MP4 aspettano ancora il giudizio dell'utente: si cambiano solo quelle che non piacciono.
+   - Le sei schiuse in MP4 piacciono tutte all'utente (26/12): non si toccano.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
