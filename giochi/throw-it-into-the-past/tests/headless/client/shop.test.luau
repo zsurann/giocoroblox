@@ -1,0 +1,121 @@
+-- Lancio multiplo e negozio: si compra il secondo posto dalla sacca, due oggetti partono e tornano insieme, tutti e due
+-- finiscono nel museo; il negozio dice prezzi e probabilità e finché i pass non esistono non vende nulla.
+local Players = game:GetService("Players")
+local rs = game:GetService("ReplicatedStorage")
+local Config = require(rs.Shared.Config)
+local a = Players:GetPlayers()[1]
+headless.viewport = Vector2.new(844, 390)
+headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
+require("./quick")
+a:SetAttribute("CanBuyThrows", true)
+headless.purchase = true
+local Rules = require(rs.Shared.Rules)
+
+local function find(name)
+	return headless.client(
+		a,
+		[[
+		local item = game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild(..., true)
+		return item and item.AbsolutePosition + item.AbsoluteSize / 2, item and item.AbsoluteSize
+	]],
+		name
+	)
+end
+local function tap(name)
+	local at, size = find(name)
+	assert(at, `manca il tasto {name}`)
+	assert(math.min(size.X, size.Y) >= 43, `{name} è piccolo per un dito: {size}`)
+	headless.tap(a, at)
+	task.wait(0.5)
+end
+headless.client(
+	a,
+	[[
+	_G.threw = {}
+	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)
+	game.ReplicatedStorage.Threw.OnClientEvent:Connect(function(throw) table.insert(_G.threw, throw) end)
+]]
+)
+
+-- Senza soldi non si compra
+tap("BagOpen")
+tap("Hand2")
+task.wait(0.3)
+Config.hands.prices[1] = 0 -- solo sul server: basta a comprare
+headless.screenshot(a, { Path = "sacca-telefono", Scale = 2 })
+tap("Hand2")
+task.wait(0.5)
+assert(headless.client(a, "return _G.save.hands") == 2, "il secondo posto non è arrivato")
+assert(headless.client(a, "return #_G.save.more") == 1, "il posto nuovo è vuoto")
+tap("Hand4") -- un posto dei Robux porta al negozio
+assert(find("ShopPanel"), "il negozio non si apre dalla sacca")
+headless.screenshot(a, { Path = "negozio-telefono", Scale = 2 })
+for _, name in { "Buy_vip", "Buy_cash2", "Buy_starter", "Buy_hand4", "Buy_hands", "Odds" } do
+	tap(name)
+	if name == "Odds" then
+		assert(find("BagPanel"), "le probabilità non si aprono")
+	end
+end
+assert(headless.client(a, "return next(_G.save.owned) == nil"), "un pass senza numero è stato consegnato")
+tap("Close")
+
+-- Un lancio vero: due oggetti
+local first, second = headless.client(a, "return _G.save.next, _G.save.more[1]")
+local era = Config.eras[1].id
+headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
+task.wait(0.3)
+local throw = headless.client(a, "return _G.threw[1]")
+assert(throw and throw.rest and #throw.rest == 1, "è partito un oggetto solo")
+local pair = { throw.object, throw.rest[1].object }
+assert(table.find(pair, first) and table.find(pair, second), "non sono quelli della sacca")
+local home = os.clock() + 12
+repeat
+	task.wait(0.5)
+until headless.client(
+		a,
+		"return game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild('PassShop', true).AbsolutePosition.X >= 0"
+	) or os.clock() > home
+task.wait(2)
+for _, id in pair do
+	assert(headless.client(a, "return _G.save.finds[...] ~= nil", Rules.key(id, era)), `{id} non è nel museo`)
+end
+
+-- Con un numero vero il VIP si compra dalla finestra di Roblox, e il server consegna solo ciò che Roblox conferma
+local income = Rules.income(headless.client(a, "return _G.save"), 0)
+for _, pass in Config.passes do
+	pass.asset = if pass.id == "vip" then 777001 else 0
+end
+headless.client(
+	a,
+	[[
+	for _, pass in require(game.ReplicatedStorage.Shared.Config).passes do
+		pass.asset = if pass.id == "vip" then 777001 else 0
+	end
+]]
+)
+headless.purchase = false -- chi ci ripensa non riceve nulla
+tap("PassShop")
+tap("Buy_vip")
+task.wait(0.5)
+assert(not headless.client(a, "return _G.save.owned.vip"), "il VIP è arrivato senza comprarlo")
+headless.purchase = true
+tap("Buy_vip")
+task.wait(1)
+local save = headless.client(a, "return _G.save")
+assert(save.owned.vip and a:GetAttribute("Vip") == true, "il VIP non è arrivato")
+assert(save.style.trail == "royal", "la scia reale non è addosso")
+assert(math.abs(Rules.income(save, 0) / income - Config.vip.cash) < 1e-6, "il VIP non moltiplica i soldi")
+headless.screenshot(a, { Path = "vip-negozio-telefono", Scale = 2 })
+tap("Close")
+task.wait(0.4)
+headless.screenshot(a, { Path = "vip-casa", Scale = 2 })
+for name, view in { tablet = Vector2.new(1180, 820), tv = Vector2.new(1920, 1080) } do
+	headless.viewport = view
+	task.wait(0.3)
+	tap("PassShop")
+	headless.screenshot(a, { Path = `vip-negozio-{name}` })
+	tap("Close")
+	tap("BagOpen")
+	headless.screenshot(a, { Path = `vip-sacca-{name}` })
+	tap("Close")
+end

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Aim = require(script.Parent.Aim)
+local Alive = require(script.Parent.Alive)
 local Cinematic = require(script.Parent.Cinematic)
 local Effects = require(script.Parent.Effects)
 local Flair = require(script.Parent.Flair)
@@ -13,7 +14,9 @@ local Lens = require(script.Parent.Lens)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
-local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local build = require(Shared.ModelBuilder).build
 
 local OPENING = 2.6
 local HIT, BACK, LONG = 3.2, 4.7, 5.8 -- secondi: il colpo, il mondo che torna, la fine
@@ -202,9 +205,207 @@ local function future(_: Model, _: BasePart, spot: CFrame, text: string)
 	Effects.tintRift(nil)
 end
 
-local SCENES: { [string]: (Model, BasePart, CFrame, string) -> () } = { rebirth = rebirth, future = future }
+-- Un'epoca completata: i suoi reperti salgono da terra uno a uno e girano attorno al giocatore come le ore di un orologio,
+-- poi si stringono in un punto sopra la testa e da lì nasce il potere, che piove del colore dell'epoca.
+local POWER_HIT, POWER_BACK, POWER_LONG = 2.4, 3.9, 4.8
+local function power(_: Model, root: BasePart, spot: CFrame, text: string, era: string?)
+	local info = Config.eras[1]
+	for _, each in Config.eras do
+		info = if each.id == era then each else info
+	end
+	local id = info.id
+	local color = Color3.fromHex(info.color)
+	local floor = (spot * CFrame.new(0, -2.6, 0)).Position
+	local top = floor + Vector3.new(0, 11, 0)
+	local count = if Alive.light then #Config.objects // 2 else #Config.objects
+	local finds: { { model: Model, scale: number } } = {}
+	local step = #Config.objects // count
+	for index = 1, count do
+		local key = `{Config.objects[(index - 1) * step + 1].id}_{id}`
+		finds[index] = { model = build(key, CFrame.new(floor - Vector3.new(0, 30, 0)), 0.3), scale = 0.3 }
+		finds[index].model.Parent = workspace
+	end
+	Flair.gather(floor, top, color, POWER_HIT)
+	Effects.shockwave(CFrame.new(floor), color, 24, 0.8)
+	Sound.play("riser", 0.9)
+	Lens.look("dusk", color, 0.4)
+	local struck, up = false, 0
+	local ok, problem = pcall(Effects.animate, POWER_LONG, function(_, time)
+		local close = smooth((time - 1.55) / (POWER_HIT - 1.55)) ^ 1.6
+		for index, find in finds do
+			local come = math.clamp((time - (index - 1) * 1.1 / count) / 0.45, 0, 1)
+			if come > 0 and index > up then -- ogni reperto che esce suona una nota più alta
+				up = index
+				Sound.play("tick", 0.8 + index * 0.05, 0.7)
+			end
+			local rise = 1 - (1 - come) ^ 3
+			local angle = index / count * math.pi * 2 + time * 0.9 + close * 5
+			local ring = floor + Vector3.new(math.cos(angle) * 8.5, 1 + 3.6 * rise, math.sin(angle) * 8.5)
+			if struck then
+				continue
+			end
+			find.model:PivotTo(CFrame.new(ring:Lerp(top, close)) * CFrame.Angles(0, time * 3 + index, 0))
+			local scale = 0.3 * math.max(rise * (1 + 0.35 * math.sin(come * math.pi)) * (1 - 0.8 * close), 0.05)
+			if math.abs(scale - find.scale) > 0.012 then -- ingrandire costa: solo quando si vede
+				find.scale = scale
+				find.model:ScaleTo(scale)
+			end
+		end
+		if time >= POWER_HIT and not struck then
+			struck = true
+			for _, find in finds do
+				find.model:Destroy()
+			end
+			hit(`{Config.powers[id].name}!`, text, color)
+			Effects.stars(top, color, 5)
+			Effects.shockwave(CFrame.new(top), color, 46, 1.1)
+			Effects.ripple(floor)
+			Flair.helix(function()
+				return floor
+			end, color, 1.6, 1.4)
+		end
+		local come = if Lens.calm then 1 else smooth(time / POWER_HIT)
+		local after = math.max(time - POWER_HIT, 0)
+		local open = 1 - math.exp(-3 * after)
+		local home = smooth((time - POWER_BACK) / (POWER_LONG - POWER_BACK))
+		local eye = spot
+			* CFrame.Angles(0, -1.5 * (1 - come) - 0.1 * after, 0)
+			* CFrame.new(0, 3 + 3 * come + 3 * open - 4 * home, 25 - 4 * come + 4 * open - 11 * home)
+		local gaze = root.Position:Lerp(top, 0.45 * (1 - 0.6 * home))
+		Cinematic.shoot(CFrame.lookAt(eye.Position, gaze), 60 + 10 * math.exp(-4 * after) * open, gaze)
+	end)
+	for _, find in finds do -- anche se la scena si interrompe
+		find.model:Destroy()
+	end
+	if not ok then
+		error(problem, 0)
+	end
+end
+
+-- Il Paradosso: la porta tra due vite si apre sulla pedana e ne esce l'altro sé. Si vengono incontro con le mani tese, il tempo
+-- rallenta e, appena si toccano, si rompe come uno specchio. Dietro al museo sorge un cielo nuovo (Facade), e lo si vede tutto.
+local MEET, FAR, NEAR, FULL = 0.9, 25, 3.1, 8
+local VIOLET, OTHER = Color3.fromHex("9B4DFF"), Color3.fromHex("59E8FF")
+local function shards(mirror: CFrame, color: Color3)
+	Effects.flock({
+		shape = Enum.PartType.Block,
+		size = Vector3.new(1.5, 2.1, 0.12),
+		colors = { "BFF4FF", "59E8FF", color:ToHex(), "9B4DFF" },
+		count = 84,
+		seconds = 2.6,
+	}, function(index, progress, time)
+		local angle, ring = index * 2.4, math.sqrt(index / 84)
+		local fly = 1 - math.exp(-2.6 * time)
+		local out = (3 + index * 7 % 11) * (if index % 2 == 0 then 1 else -1)
+		return mirror * CFrame.new(
+			math.cos(angle) * ring * (6 + 16 * fly),
+			math.sin(angle) * ring * (7 + 9 * fly) - 5 * time ^ 2,
+			out * fly
+		) * CFrame.Angles(index + time * 3, time * (2 + index % 3), index),
+			(0.5 + index * 5 % 7 / 7) * math.min((1 - progress) * 3, 1)
+	end)
+end
+local function paradox(character: Model, root: BasePart, spot: CFrame, text: string)
+	local clock = Lighting.ClockTime
+	local plot = Effects.plotOf(Players.LocalPlayer.UserId)
+	local growth = plot and plot:FindFirstChild("Growth")
+	local color = VIOLET
+	for index, sky in Config.paradox.skies do
+		color = if growth and growth:FindFirstChild(`sky_{index}`) then Color3.fromHex(sky.color) else color
+	end
+	local started = os.clock()
+	Aim.pose(character, function(): (number?, number?)
+		local time = os.clock() - started
+		if time > HIT + 2.6 then
+			return nil, nil
+		elseif time < HIT then
+			return 92 * smooth(time / 0.35), 0
+		end
+		return 92 + 75 * smooth((time - HIT) / 0.3) - 167 * smooth((time - HIT - 1.8) / 0.7), 0 -- braccia al cielo
+	end)
+	task.wait(0.4) -- le mani sono tese: l'altro sé nasce nella stessa posa
+	started += 0.4 - (os.clock() - started)
+	local other = Aim.double(character)
+	local tint = Instance.new("Highlight")
+	tint.FillColor, tint.FillTransparency, tint.OutlineColor = OTHER, 0.62, VIOLET
+	if other then
+		other.Name = "OtherSelf"
+		tint.Parent = other
+	end
+	local door = spot * CFrame.new(0, 2.4, -FAR - 1.5)
+	Flair.assemble(door, 6.5, VIOLET, 1.2, 2.9)
+	Sound.play("riser", 0.7)
+	local struck, held, beat = false, false, 1.4
+	local ok, problem = pcall(Effects.animate, FULL, function(_, time)
+		local come = smooth((time - MEET) / (HIT - 0.3 - MEET))
+		local gap = FAR + (NEAR - FAR) * (1 - (1 - come) ^ 1.6)
+		local dark = smooth(time / 1.2) * (1 - smooth((time - HIT) / 0.8))
+		Lighting.ClockTime = clock + (18.3 - clock) * dark
+		if time < HIT then
+			if other then
+				other.Parent = if time > 0.7 then workspace else nil
+				local step = math.sin(time * 9) * (1 - come)
+				other:PivotTo(
+					spot * CFrame.new(0, math.abs(step) * 0.3, -gap) * CFrame.Angles(0, math.pi, math.rad(3) * step)
+				)
+			end
+			if time > beat then -- il cuore dei due, sempre più lento
+				Sound.play("heart", 1.1 - 0.3 * come)
+				beat = time + 0.4 + 0.35 * come
+			end
+			Effects.shake = math.max(Effects.shake, 0.25 * come ^ 3)
+			if come == 1 and not held then
+				held, Effects.shake = true, 0
+				Lens.look("dusk", VIOLET, 0.15)
+			end
+		elseif not struck then
+			struck = true
+			if other then
+				other:Destroy()
+			end
+			local mirror = spot * CFrame.new(0, 1, -NEAR / 2)
+			shards(mirror, color)
+			hit("PARADOX!", text, color)
+			Effects.shockwave(mirror, OTHER, 46, 0.9)
+			Effects.shockwave(CFrame.new((spot * CFrame.new(0, -2.6, 0)).Position), color, 110, 1.6)
+			Effects.stars(mirror.Position, color, 4)
+			Sound.play("shatter", 0.9)
+		end
+		-- prima si gira attorno ai due fino a vederli di fianco; poi si guarda chi ha rotto il tempo, e dietro di lui sorge il cielo
+		local eye, gaze, fov
+		if time < HIT then
+			local turn = if Lens.calm then 1 else smooth(time / (HIT - 0.4))
+			local middle = spot * CFrame.new(0, 0.6, -gap / 2)
+			eye = (middle * CFrame.Angles(0, 0.45 + 0.95 * turn, 0) * CFrame.new(0, 1.2, 8 + gap * 0.62)).Position
+			gaze, fov = middle.Position, 58 - 12 * come ^ 2
+		else
+			local after = time - HIT
+			local open = if Lens.calm then 1 else 1 - math.exp(-1.5 * after)
+			local home = if Lens.calm then 0 else smooth((time - FULL + 1.7) / 1.7)
+			local turn = math.pi * (1 - home)
+			eye = (spot * CFrame.Angles(0, turn + 0.1 * (1 - home), 0) * CFrame.new(
+				0,
+				-1.4 + 2.5 * open + 4 * home,
+				11 + 17 * open - 14 * home
+			)).Position
+			gaze = spot.Position + Vector3.new(0, 2 + 11 * open * (1 - home), 0)
+			fov = 62 + 14 * open - 6 * home
+		end
+		Cinematic.shoot(CFrame.lookAt(eye, gaze), fov, root.Position)
+	end)
+	if other then
+		other:Destroy()
+	end
+	Lighting.ClockTime = clock
+	if not ok then
+		error(problem, 0)
+	end
+end
+
+local SCENES: { [string]: (Model, BasePart, CFrame, string, string?) -> () } =
+	{ rebirth = rebirth, paradox = paradox, future = future, power = power }
 local playing = false
-function Moments.play(name: string, text: string)
+function Moments.play(name: string, text: string, era: string?)
 	local character, root = body()
 	if playing or not character or not root then
 		return
@@ -220,7 +421,7 @@ function Moments.play(name: string, text: string)
 	Overlay.focus(true)
 	Lens.look("hush", Ui.PINK, 0.4)
 	local clock, air = Lighting.ClockTime, atmosphere.Color
-	local ok, problem = pcall(SCENES[name], character, root, spot, text)
+	local ok, problem = pcall(SCENES[name], character, root, spot, text, era)
 	if not ok then -- qualunque cosa succeda, il mondo torna com'era
 		warn(problem)
 		Lighting.ClockTime, atmosphere.Color = clock, air

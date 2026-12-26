@@ -59,6 +59,9 @@ local LOOKS: { [number]: (Color3, number, string) -> (Color3, string) } = {
 		end
 		return regrade(color, "050409", "1E1730", "6B4A2A"), "Metal"
 	end,
+	[7] = function(color, _, kind) -- d'oro: solo per il museo, non è un segno dei reperti
+		return regrade(color, "A8480A", "FFB21F", "FFE98F"), if kind == "Neon" then "Neon" else "Metal"
+	end,
 }
 
 local folder: Instance?

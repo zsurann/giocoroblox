@@ -99,19 +99,12 @@ assert(redeem("BIGBANG") == Codes.BIGBANG and headless.client(a, "return _G.won"
 send(a, "Code", "QUACK")
 assert(headless.client(a, "return _G.save.golden") - before == Codes.BIGBANG, "la raffica di codici passa")
 
--- Classifica globale: ci finisce chi ha scoperto qualcosa, con il nome; la preferenza accetta solo vero o falso.
+-- Classifica globale: ci finisce chi ha scoperto qualcosa, con il nome.
 headless.client(a, [[game.ReplicatedStorage.Board.OnClientEvent:Connect(function(list) _G.board = list end)]])
 task.wait(Config.board.every + 2)
 local board = headless.client(a, "return _G.board")
 assert(#board == 1 and board[1].userId == a.UserId, "in classifica deve esserci solo chi ha scoperto qualcosa")
 assert(board[1].score == finds(a), `punteggio sbagliato: {board[1].score}`)
-assert(headless.client(a, "return _G.save.board") == false, "la classifica non parte chiusa")
-for _, junk in { "true", 1, 0 / 0, { true } } do
-	send(a, "Board", junk)
-end
-send(a, "BuyTrail", "nope") -- qualunque richiesta fa rispedire lo stato
-assert(headless.client(a, "return _G.save.board") == false, "la preferenza accetta di tutto")
-send(a, "Board", true)
 
 -- Il recinto: la creatura nata dal primo lancio c'è già; si toglie, si rimette, e le richieste storte non fanno nulla.
 local function pen(player)
@@ -209,7 +202,6 @@ task.wait(5)
 assert(finds(again) == 1, "scoperte perse al rientro")
 headless.client(again, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 send(again, "BuyTrail", "nope")
-assert(headless.client(again, "return _G.save.board") == true, "la classifica aperta non resta aperta al rientro")
 local shown = 0
 for _ in plotOf(again).Finds:GetAttributes() do
 	shown += 1

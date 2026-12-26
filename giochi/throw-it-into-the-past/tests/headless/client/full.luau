@@ -18,7 +18,7 @@ for index, object in Config.objects do
 		save.finds[Rules.key(object.id, info.id)] = { size = index % 4 + 1, mark = era % 6 + 1, copies = 7 }
 	end
 end
-save.cash, save.rebirths, save.golden, save.best, save.board = 1.234e14, 12, 3, 5000000, true
+save.cash, save.rebirths, save.golden, save.best = 1.234e14, 12, 3, 5000000
 save.streak = Config.maxStreak
 for index, info in Config.eras do
 	save.shards[info.id] = if index % 3 == 0 then 21 else 31
@@ -158,12 +158,6 @@ return function(size: Vector2)
 	press("Stop")
 	task.wait(0.4)
 	rich() -- allenarsi ha fatto arrivare il salvataggio vero, che è vuoto
-	press("Menu")
-	press("Top") -- con la classifica aperta il traguardo e il freno lasciano il posto
-	shot("classifica")
-	check(`classifica {size.X}`)
-	press("Menu")
-	press("Top")
 	press("Brake")
 	shot("freno")
 	check(`freno {size.X}`)
@@ -267,6 +261,13 @@ return function(size: Vector2)
 			shot("storico")
 			check(`storico {size.X}`)
 		end
+		press("Close")
+	end
+	for _, name in { "ShopPanel", "Voyage", "Paradox" } do
+		hud(`require(game.Players.LocalPlayer.PlayerScripts.Client.{name}).open(...)`, save)
+		task.wait(0.8)
+		shot(name)
+		check(`{name} {size.X}`)
 		press("Close")
 	end
 	rs.News:FireClient(a, news(b))

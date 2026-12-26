@@ -21,6 +21,7 @@ local function set(night)
 		a,
 		[[
 		local Config = require(game.ReplicatedStorage.Shared.Config)
+		require(game.ReplicatedStorage.Shared.Rules).guardianAt = function() end -- quando c'è lui la notte non cala
 		Config.night.dusk = 3
 		Config.night.from = workspace:GetServerTimeNow() % Config.eventTiming.every + ]]
 			.. (if night then "0" else "-600")

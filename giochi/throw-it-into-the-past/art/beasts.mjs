@@ -286,3 +286,4 @@ export const mask = {
     const o = node(m, 0, .1, 0, .32, 0, -.2), s = move(o, 'spin', 'y', .09, 0); add(o, torus(1.95, .025, 48, 5), CYAN, 0, 0, 0, PI / 2); add(s, ball(.22, 12), PINK, 1.95); add(s, torus(.36, .04, 20, 5), CYAN, 1.95, 0, 0, PI / 2 + .4); add(s, ball(.17, 10), CYAN, -1.2, 0, 1.54); add(s, star(.2, .07), PINK, -.9, 0, -1.73);
   }],
 };
+export { egg, limb, join, carve, twin, sculpt, grow }; // la creta serve anche al Guardiano

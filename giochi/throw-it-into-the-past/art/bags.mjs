@@ -88,3 +88,23 @@ export const bags = {
     add(g, lathe([[1.24, .3], [1.3, .1], [1.04, -.1], [0, -.1]], 40), GOLD);
   }],
 };
+
+// La sacca dei VIP: velluto viola, un collare d'ermellino e una corona intera attorno alla bocca.
+export const regal = {
+  bag_6: ['Royal Pouch', g => {
+    const velvet = paint('6A1FC9'), deep = paint('35107A'), fur = paint('FFF6E3'), dot = paint('241042'), rose = gem('FF4D8D');
+    sack(g, velvet, deep, SUN, 12, .12); rope(g, GOLD, rose, .1);
+    around(14, a => { add(g, ball(.2, 12), fur, sin(a) * .74, 3.16, cos(a) * .74); add(g, ball(.045, 8), dot, sin(a) * .93, 3.18, cos(a) * .93); }); // l'ermellino
+    add(g, torus(.98, .12, 44, 9), GOLD, 0, 3.42, 0, half); add(g, torus(.98, .05, 44, 7), rose, 0, 3.56, 0, half);
+    around(8, (a, i) => {
+      const h = node(g, sin(a) * .98, 3.44, cos(a) * .98, 0, a), tall = i % 2 ? .58 : .92;
+      add(h, extrude(shape([[-.3, 0], [.3, 0], [.12, tall * .55], [0, tall], [-.12, tall * .55]]), .1, .03), GOLD, 0, 0, -.05, .16);
+      add(h, ball(i % 2 ? .085 : .12, 12), i % 2 ? CYAN : rose, 0, tall + .05, tall * .16); add(h, cut(.1, 8), i % 2 ? rose : CYAN, 0, .22, .1, half);
+    });
+    add(g, lathe([[1.5, .98], [1.36, .5], [1.06, .14], [.7, -.1], [0, -.14]], 44), GOLD); add(g, torus(1.5, .07, 48, 8), fur, 0, 1.0, 0, half);
+    around(12, a => add(g, cut(.12, 8), rose, sin(a) * 1.4, .62, cos(a) * 1.4, half - .35, 0, 0), PI / 12);
+    const f = face(g, 1.76, 1.5, -.17); add(f, star(1.0, .1, 16, .8), GOLD, 0, 0, -.05); clock(f, GOLD, IVORY, deep, .6);
+    around(4, a => add(f, cut(.12, 8), rose, sin(a) * .8, cos(a) * .8, .07, half), PI / 4);
+    const m = move(g, 'spin', 'y', .09, 0, 0, 2.3, 0); around(6, (a, i) => add(m, i % 2 ? octa(.15) : star(.2, .06, 5, .5), i % 2 ? rose : SUN, sin(a) * 2.05, sin(a * 2) * .35, cos(a) * 2.05, 0, a, 0));
+  }],
+};

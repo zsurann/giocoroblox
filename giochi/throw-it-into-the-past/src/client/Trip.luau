@@ -343,6 +343,11 @@ function Trip.run(
 		forms[index] = { model = model, entry = Alive.entry(model) }
 	end
 	local shape = form(1)
+	local escort: { Model } = {} -- gli altri oggetti dello stesso lancio: gli girano attorno fino all'anello
+	for index, extra in throw.rest or {} do
+		escort[index] = build(extra.object, TRACK, 1.1)
+		escort[index].Parent = world
+	end
 
 	local finish = depthOf(throw.era) + SECTION
 	local from = if throw.full or rider then origin(ahead) - 70 else finish - SECTION - 60
@@ -453,6 +458,15 @@ function Trip.run(
 			CFrame.Angles(math.sin(time * 5) * 0.5 - 0.35, time * 7 * (1 - 0.8 * slow), math.cos(time * 4) * 0.4)
 		shape.model:PivotTo(place * spin * CFrame.new(0, -3.6, 0))
 		Alive.pose(shape.entry, time)
+		for index, other in escort do
+			local turn = index / #escort * math.pi * 2 - time * 1.7
+			local radius = 8 + math.sin(time * 2 + index) * 0.8
+			other:PivotTo(
+				place
+					* CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius * 0.7, 1.5)
+					* CFrame.Angles(time * 3, time * 2 + index, 0)
+			)
+		end
 
 		-- la camera: una ripresa diversa per epoca. Davanti all'anello, effetto vertigine: lui resta grande uguale, l'anello incombe
 		local along = (depth - start) / SECTION
@@ -524,6 +538,9 @@ function Trip.run(
 		end
 	end)
 
+	for _, other in escort do -- oltre l'anello ognuno segue la sua strada: si ritrovano a casa
+		other:Destroy()
+	end
 	if ok and home then
 		ok, problem = pcall(function()
 			-- il reperto c'è già, ma è solo un'ombra con le crepe di luce: lo si scopre a casa

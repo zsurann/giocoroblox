@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Aim = require(script.Parent.Aim)
 local Alive = require(script.Parent.Alive)
 local Cinematic = require(script.Parent.Cinematic)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -496,25 +497,6 @@ RunService.Heartbeat:Connect(function(delta)
 	end
 end)
 
--- Il proprio personaggio che vola nel viaggio: una statua di sé, senza script.
-local function double(character: Model): Model?
-	character.Archivable = true
-	local copy = character:Clone() :: Model?
-	if copy then
-		for _, item in copy:GetDescendants() do
-			if item:IsA("BasePart") then
-				item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
-			elseif item:IsA("LuaSourceContainer") then
-				item:Destroy()
-			elseif item:IsA("Humanoid") then
-				item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-				item.EvaluateStateMachine = false
-			end
-		end
-	end
-	return copy
-end
-
 function Visit.go(era: number)
 	local save = Visit.save
 	local root, humanoid = body()
@@ -583,7 +565,7 @@ function Visit.go(era: number)
 		Trip.run(throw, 2 + 0.4 * Rules.far(era), 0, Cinematic.shoot, function(now, years)
 			banner.Text = `{EconomyMath.formatNumber(years)} YEAR{if years == 1 then "" else "S"} {Rules.side(era)}`
 			banner.TextColor3 = Color3.fromHex(Config.eras[now].color):Lerp(WHITE, 0.4)
-		end, double(character))
+		end, Aim.double(character))
 		while not made and coroutine.status(raising) ~= "dead" do
 			task.wait()
 		end

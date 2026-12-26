@@ -28,12 +28,13 @@ local ANVIL = 4 -- altezza dell'incudine
 local WHITE, GOLD = Color3.new(1, 1, 1), Color3.fromHex("FFD23F")
 local WORDS = { [1] = "Normal" }
 
-type Item = { key: string, find: Rules.Find, ready: boolean, share: number }
+export type Item = { key: string, find: Rules.Find, ready: boolean, share: number }
 
 local Workshop = {}
 Workshop.busy = false
 Workshop.onBusy = nil :: ((boolean) -> ())? -- una scena comincia o finisce
 Workshop.save = nil :: Rules.Save?
+Workshop.onScene = nil :: (() -> ())? -- prima di una scena: chi ha una finestra aperta la chiude
 
 local player = Players.LocalPlayer
 local close: (() -> ())?
@@ -360,7 +361,7 @@ local function ground(): CFrame?
 end
 
 -- Una creatura che si può muovere e ingrandire a piacere; vive finché dura la scena.
-type Actor = { model: Model, entry: any }
+export type Actor = { model: Model, entry: any }
 local function actor(folder: Folder, key: string, scale: number, mark: number?): Actor
 	local model = creature(key, CFrame.identity, scale, mark)
 	model.Parent = folder
@@ -574,7 +575,8 @@ local function digScene(folder: Folder, spot: CFrame, key: string, size: number,
 	triumph(spot, find, 5.5, key, size, mark, 0.2)
 end
 
-local function scene(action: string, key: string, size: number, mark: number)
+-- Una scena nel proprio cortile: chiude le finestre, ferma il gioco, disegna e rimette tutto com'era. La usano anche le Spedizioni.
+function Workshop.perform(draw: (Folder, CFrame) -> ())
 	local home = ground()
 	local camera = workspace.CurrentCamera
 	if not home or not camera or Workshop.busy then
@@ -582,6 +584,9 @@ local function scene(action: string, key: string, size: number, mark: number)
 	end
 	if close then
 		close()
+	end
+	if Workshop.onScene then
+		Workshop.onScene()
 	end
 	Workshop.busy = true
 	if Workshop.onBusy then
@@ -593,15 +598,7 @@ local function scene(action: string, key: string, size: number, mark: number)
 	folder.Parent = workspace
 	Overlay.bars(true, true)
 	Overlay.flash(WHITE, 0.3, 0.7)
-	local ok, problem = pcall(function()
-		if action == "fuse" then
-			fuseScene(folder, home * Hall.FORGE * CFrame.new(0, 0.62, 0), key, size, mark)
-		elseif action == "bury" then
-			buryScene(folder, home * Hall.CAPSULE * CFrame.new(0, 0.62, 0), key, mark)
-		else
-			digScene(folder, home * Hall.CAPSULE * CFrame.new(0, 0.62, 0), key, size, mark)
-		end
-	end)
+	local ok, problem = pcall(draw, folder, home)
 	folder:Destroy()
 	Overlay.dawn()
 	Overlay.bars(false)
@@ -615,7 +612,21 @@ local function scene(action: string, key: string, size: number, mark: number)
 		warn(problem)
 	end
 end
-Net.Workshop.OnClientEvent:Connect(scene)
+Net.Workshop.OnClientEvent:Connect(function(action: string, key: string, size: number, mark: number)
+	Workshop.perform(function(folder, home)
+		if action == "fuse" then
+			fuseScene(folder, home * Hall.FORGE * CFrame.new(0, 0.62, 0), key, size, mark)
+		elseif action == "bury" then
+			buryScene(folder, home * Hall.CAPSULE * CFrame.new(0, 0.62, 0), key, mark)
+		else
+			digScene(folder, home * Hall.CAPSULE * CFrame.new(0, 0.62, 0), key, size, mark)
+		end
+	end)
+end)
+
+-- Gli stessi ferri servono alle Spedizioni (Voyage)
+Workshop.ground, Workshop.actor, Workshop.act, Workshop.orbit = ground, actor, act, orbit
+Workshop.grid, Workshop.clock, Workshop.markName = grid, clock, markName
 
 -- Nel cortile: ci si avvicina alla fucina o alla capsula. Sopra il pozzo, quanto manca.
 local spots: { { prompt: ProximityPrompt, at: CFrame } } = {}

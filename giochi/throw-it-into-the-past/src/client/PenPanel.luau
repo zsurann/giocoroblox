@@ -97,7 +97,8 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			extras, cash = Rules.extras(save, chosen)
 		end
 		local full = #save.pen >= Rules.slots(save)
-		local sign = `{chosen}{inside}{full}{extras}{find and find.size}{find and find.mark}`
+		local far = Rules.exploring(save, chosen)
+		local sign = `{chosen}{inside}{full}{far}{extras}{find and find.size}{find and find.mark}`
 		if sign == drawnDetail then
 			return
 		end
@@ -139,10 +140,18 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			"Equip",
 			UDim2.fromScale(0.04, 0.74),
 			UDim2.fromScale(if extras > 0 then 0.5 else 0.92, 0.24),
-			if inside then Ui.RED elseif full then Ui.GREY else Ui.GREEN
+			if inside then Ui.RED elseif full or far then Ui.GREY else Ui.GREEN
 		)
-		title(equip, 0.05, 0.2, 0.9, 0.6).Text = if inside then "TAKE OUT" elseif full then "PEN FULL" else "EQUIP"
+		title(equip, 0.05, 0.2, 0.9, 0.6).Text = if inside
+			then "TAKE OUT"
+			elseif far then "EXPLORING"
+			elseif full then "PEN FULL"
+			else "EQUIP"
 		equip.Activated:Connect(function()
+			if far then
+				Sound.play("nope")
+				return
+			end
 			if not inside and full then
 				Sound.play("nope")
 				Ui.pop(slotButton, 1.15, 0.3)

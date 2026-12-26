@@ -535,13 +535,15 @@ function Ui.icon(
 	-- la camera guarda un po' dall'alto: il modello riempie la casella da ogni lato, largo o alto che sia
 	local wide = math.max(size.X, size.Z)
 	local distance = math.max(wide, size.Y * 0.95 + wide * 0.33) * 1.72 + wide * 0.4
-	local flat = string.sub(name, 1, 5) == "icon_" -- le icone hanno un davanti: dondolano, non girano
+	local sky = string.sub(name, 1, 4) == "sky_" -- un fondale: si guarda da dentro
+	local flat = sky or string.sub(name, 1, 5) == "icon_" -- le icone hanno un davanti: dondolano, non girano
 	if flat then
-		distance = math.max(size.X, size.Y) * 2.1 + size.Z * 0.5
+		distance = (math.max(size.X, size.Y) * 2.1 + size.Z * 0.5) * if sky then 0.86 else 1
 	end
 	local angle = if flat then 0.3 else 0.5
 	local function look()
-		local from = CFrame.Angles(0, angle, 0):VectorToWorldSpace(Vector3.new(0, if flat then 0.16 else 0.35, 1))
+		local from = CFrame.Angles(0, angle, 0)
+			:VectorToWorldSpace(Vector3.new(0, if flat then 0.16 else 0.35, if sky then -1 else 1))
 		camera.CFrame = CFrame.lookAt(frame.Position + from * distance, frame.Position)
 	end
 	look()

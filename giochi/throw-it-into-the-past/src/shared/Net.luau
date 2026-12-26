@@ -7,12 +7,12 @@
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
 --   Pal(id): il compagno che segue, "" per nessuno
---   Board(vero/falso): mostrare o no la classifica, per ritrovarla così al rientro
 --   Orb(numero): presa una sfera del tempo durante il viaggio
 --   Pen(azione, chiave?): "equip" mette o toglie una creatura dal recinto, "best" sceglie le migliori, "slot" compra un posto,
 --     "sell" vende le copie in più (di una, o di tutte quelle fuori dal recinto)
 --   Trade(azione, argomento): "ask" e "decline" con userId, "offer" con la chiave, "ready" con vero/falso, "cancel"
 --   Workshop(azione, chiave?): "fuse" fonde le copie, "bury" seppellisce nella capsula del tempo, "dig" la scava
+--   Voyage(azione, ...): "go" con chiave, epoca e viaggio fa partire una spedizione; "open" con numero e ora di partenza apre il forziere
 -- Dal server:
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
 --   Train(Sand): a chi si allena, a ogni giro della Clessidra; con `grain` è comparso un granello d'oro
@@ -21,7 +21,8 @@
 --   News(News): a tutti all'atterraggio di una rarità, solo al proprietario per una scoperta
 --   Code(riuscito, messaggio): la risposta a un codice
 --   Workshop(azione, chiave, taglia, segno): fatto; il reperto com'è adesso
---   Board({ Rules.Rank }): i primi della classifica globale, all'ingresso e ogni minuto
+--   Voyage(azione, Rules.Voyage, Rules.Chest?): "go" partita, "open" il forziere aperto e cosa c'era
+--   Board({ Rules.Rank }): i primi della classifica globale, all'ingresso e appena cambia
 --   Notice(testo): un avviso da mostrare
 --   History({ Rules.PastTrade }): gli ultimi scambi, all'ingresso e dopo ogni scambio
 --   TradeAsk(userId): qualcuno vuole scambiare
@@ -29,6 +30,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+-- Un oggetto lanciato insieme al protagonista.
+export type Extra = { object: string, size: number, mark: number, rarity: number, isNew: boolean }
 
 export type Throw = {
 	userId: number,
@@ -46,6 +50,7 @@ export type Throw = {
 	copies: number,
 	rarity: number, -- 1 su `rarity`
 	luck: number, -- prima delle sfere
+	rest: { Extra }?, -- gli altri oggetti dello stesso lancio
 }
 
 -- `rush` è l'ora del server in cui finisce la frenesia, `grain` quella in cui il granello d'oro svanisce.
@@ -90,7 +95,9 @@ return {
 	BuyTrail = remote("BuyTrail"),
 	Train = remote("Train"),
 	BuyBag = remote("BuyBag"),
+	BuyHand = remote("BuyHand"),
 	Rebirth = remote("Rebirth"),
+	Paradox = remote("Paradox"),
 	Tree = remote("Tree"),
 	Settings = remote("Settings"),
 	Claim = remote("Claim"),
@@ -102,6 +109,7 @@ return {
 	Board = remote("Board"),
 	Pen = remote("Pen"),
 	Workshop = remote("Workshop"),
+	Voyage = remote("Voyage"),
 	State = remote("State"),
 	Threw = remote("Threw"),
 	Orb = remote("Orb"),

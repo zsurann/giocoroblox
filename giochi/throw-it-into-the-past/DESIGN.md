@@ -48,6 +48,18 @@
 - **MY OBJECTS** (L1): 16 caselle con percentuale, stelle e quanto manca alla prossima.
 - Con la rinascita la Sacca riparte dal livello 1. Chi giocava prima parte dal livello che conteneva i suoi oggetti.
 
+## Lancio multiplo
+
+- Ogni lancio può portare più oggetti insieme, presi dalla Sacca: si comincia da uno. Il 2° e il 3° posto si comprano con i soldi del gioco (500K e 10T, `Config.hands`) e restano dopo la rinascita; il 4° e il 5° sono pass (149 e 249 Robux, insieme 349).
+- Gli oggetti volano a ventaglio attorno al primo e li vedono tutti. Il primo ha la sua schiusa, gli altri escono dopo, in fila; fortuna, missioni e visitatori contano ogni oggetto.
+
+## Negozio Robux
+
+- Tutti pass, una volta sola e per sempre (`Config.passes`). **`asset` è 0 finché il gioco non è pubblico: il negozio scrive SOON e non si può comprare niente.** I prodotti veri si creano dopo il sì dell'utente.
+- **VIP 299**: soldi x1,5 (anche da fuori), +3 posti nel recinto, clessidra più svelta (+25% sabbia a giro), 30 minuti di guadagno in regalo ogni giorno, corona, nome d'oro, scia e sacca reali, pedana d'oro. Mai fortuna.
+- **x2 CASH 149**: soldi doppi per sempre. **STARTER PACK 79**: 20 minuti di guadagno (almeno 5.000), scia SPARK, un posto nel recinto.
+- I lanci in più a pagamento sono oggetti casuali comprati: si vendono solo dove la legge lo permette (`CanBuyThrows`), con il tasto ODDS prima dell'acquisto.
+
 ## Ogni giorno (UTC)
 
 - 3 lanci d'oro al primo ingresso. Si accendono con GOLDEN (tasto G) prima di lanciare; solo guadagnati giocando, mai venduti.
@@ -60,6 +72,14 @@
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
 - Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
+## Paradosso
+
+- La seconda rinascita (`Config.paradox`), dal tasto ♾️ nella finestra REBIRTH. Serve arrivare a 10 rinascite, poi 15, 20 e così via.
+- Si perdono anche le rinascite e l'Albero del Tempo. Restano scie, stelle di Maestria, poteri del Libro, posti nel recinto, lanci multipli, traguardi e acquisti. Ciò che si apre con le rinascite (Portale del Futuro, moli delle Spedizioni) resta aperto.
+- Ogni Paradosso dà +900% soldi (x10, x19, x28...) e +200% sabbia per sempre, e un cielo nuovo che si alza dietro al museo e che vedono tutti: ENDLESS SUNSET, AURORA NIGHT, CANDY GALAXY, GOLDEN ETERNITY. Dal quarto in poi resta l'ultimo.
+- Scena (`Moments`, 8 secondi): si apre una porta, ne esce l'altro sé, ci si viene incontro con le mani tese, il tempo si rompe come uno specchio e dietro a chi l'ha rotto sorge il cielo.
+- In classifica un Paradosso vale più di qualunque numero di rinascite: `paradossi * 1000000 + rinascite * 1000 + scoperte`.
+
 ## Creature e recinto
 
 - Ogni reperto nuovo si schiude in una creatura: la specie è quella dell'epoca (`Config.pals`), addosso porta l'oggetto lanciato ("Crown Mouse"). Taglia e segno del reperto diventano i suoi.
@@ -68,6 +88,22 @@
 - **Posti**: 4 gratis, fino a 24, ognuno costa 5 volte il precedente, solo soldi del gioco. Chi giocava prima parte con un posto per ogni scoperta che aveva: i suoi guadagni non scendono.
 - **PEN** (`src/client/PenPanel.luau`): EQUIP BEST in un tocco (il bollino dice quando conviene), si mette o si toglie una creatura, +1 SLOT, SELL EXTRAS vende le copie in più di chi sta fuori (ne resta sempre una). Chi è nel recinto non si vende per sbaglio.
 - Se c'è posto una creatura nuova entra da sola; se no il gioco dice che il recinto è pieno. La più bella non si perde mai: resta nel Libro del Tempo e nella collezione.
+
+## Spedizioni
+
+- Dal molo davanti al museo una creatura parte in mongolfiera per un'epoca già scoperta e torna da sola, anche a gioco chiuso (`Config.voyages`): 1 ora (10 minuti di guadagno, 1 creatura), 4 ore (30 minuti, 3 creature, 1 lancio d'oro), 8 ore (1 ora, 5 creature, 2 lanci d'oro).
+- Una mongolfiera subito, la seconda con 1 rinascita, la terza con 3. Chi viaggia non sta nel recinto; più è grande e rara, più fortuna porta (scritta prima di partire). Una rinascita nel frattempo non la perde.
+- Il server estrae tutto quando si apre il forziere, una volta sola. Scene in `src/client/Voyage.luau`: decollo col passeggero, atterraggio, forziere che lancia fuori le creature, la più rara per ultima.
+
+## Potenziamenti del Libro
+
+- Completare un'epoca (16 reperti su 16) accende il suo potere per sempre, anche dopo la rinascita (`Config.powers`): soldi, sabbia, fortuna, posti nel recinto, ore di riposo, regali dei visitatori, un lancio d'oro al giorno. Si legge in fondo alla pagina dell'epoca, prima ancora di averlo.
+- La scena: i reperti dell'epoca escono da terra uno a uno, girano come le ore di un orologio e si fondono nel potere (`Moments.power`).
+
+## Museo che si evolve
+
+- Con le rinascite cambia materia (`Config.museumLooks`): fiera itinerante, marmo (1), oro (3), cristallo (5), cosmico (8). Lo vedono tutti; solo bellezza, i bonus restano quelli della rinascita.
+- Dopo la rinascita il museo nuovo sorge da terra pezzo per pezzo, dal cancello alla terrazza (`src/client/Facade.luau`). La finestra della rinascita dice quale sarà il prossimo.
 
 ## Museo a piani
 
@@ -83,14 +119,15 @@
 
 ## Classifica globale
 
-- Contano prima le rinascite, poi le scoperte del museo di adesso. A pari merito resta davanti chi c'era.
-- Tasto TOP (dopo la prima scoperta): dice sempre a che posto sei e apre o chiude il riquadro con i primi 5 e la tua riga. Parte chiuso; la scelta resta salvata. Il riquadro non prende i tocchi.
-- `src/server/Board.luau`: OrderedDataStore `Museums`, chiave `User_<userId>`, valore `rinascite * 1000 + scoperte`. Ogni minuto si scrivono i punteggi cambiati e si leggono i primi 100; il proprio posto si aggiorna subito. Se Roblox non risponde resta l'ultima lettura.
+- Contano prima i Paradossi, poi le rinascite, poi le scoperte del museo di adesso. A pari merito resta davanti chi c'era.
+- Sta nella mappa, non sullo schermo: tre tabelloni grandi a due facce in piazza, tra un sentiero e l'altro, più quello piccolo accanto alla pedana di ogni museo. I primi 8 con foto, Paradossi, rinascite e scoperte; sotto, la propria riga se si è più giù.
+- In tempo reale: chi cambia posto ci scorre e, se sale, brilla d'oro. Con i movimenti ridotti le righe cambiano e basta.
+- `src/server/Board.luau`: OrderedDataStore `Museums`, chiave `User_<userId>`, valore `paradossi * 1000000 + rinascite * 1000 + scoperte`. Chi sale si vede entro un secondo nel suo server e, se entra tra le righe mostrate, un messaggio (MessagingService) lo dice subito agli altri server. Ogni 15 secondi si scrivono i punteggi cambiati e si rileggono i primi 100. Se Roblox non risponde resta l'ultima lettura.
 - Per le richieste di cancellazione dati va indicata anche questa chiave, oltre a `PlayerData`.
 
 ## Traguardi e profilo
 
-- QUESTS apre DAILY con le tre missioni di oggi. ACHIEVEMENTS raccoglie 39 traguardi permanenti senza scadenza. Contano lanci, PERFECT, serie migliore anche oltre il limite della fortuna, sfere prese, ricette diverse, epoche complete, rarità, singoli segni, copie fuse, capsule aperte, visitatori accontentati, scambi conclusi, rinascite e soldi guadagnati anche da spenti.
+- QUESTS apre DAILY con le tre missioni di oggi. ACHIEVEMENTS raccoglie 44 traguardi permanenti senza scadenza. Contano lanci, PERFECT, serie migliore anche oltre il limite della fortuna, sfere prese, ricette diverse, epoche complete, rarità, singoli segni, copie fuse, capsule aperte, visitatori accontentati, scambi conclusi, rinascite e soldi guadagnati anche da spenti.
 - Il bollino segnala i premi pronti. CLAIM ritira un premio alla volta, una volta sola. Ogni traguardo dà un lancio d’oro, l’ultimo di ogni serie anche un titolo. Il confronto in `tests/pacing.luau` ammette al massimo il 3% di anticipo medio per rinascita.
 - SETTINGS salva i due volumi a passi del 10%, la grafica leggera e le richieste di scambio. La grafica leggera riduce le particelle e nasconde ombre, arredi lontani, scie e visitatori degli altri musei. Chi disattiva le richieste può ancora proporre scambi.
 - TITLES permette di scegliere fra i titoli ottenuti con la rarità o i traguardi. AUTOMATIC segue il record di rarità. Il server controlla il titolo scelto e lo mostra a tutti.
@@ -109,6 +146,8 @@ Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il c
 - TIME STORM: fortuna x4.
 - ECHO: ogni lancio vale 2 copie.
 - SLOW TIME: il cursore va alla metà della velocità, quindi PERFECT è più facile.
+- TIME GUARDIAN: ogni due ore, alle ore pari UTC e cinque minuti, su tutti i server insieme (`Config.guardian`). Cinque minuti prima l'annuncio in alto al centro con il conto alla rovescia. Afferra l'anello del Portale ed esce col volto; ogni lancio lo ricaccia di 1, un PERFECT di 2, e ne servono 10 per giocatore in 3 minuti. Se cade, 5 minuti di guadagno e 3 lanci d'oro a tutti quelli sul server; se no ride e se ne va, senza perdite. In quel periodo niente notte. Scena in `src/client/Guardian.luau`, modelli in `art/guardian.mjs`.
+- LA TREDICESIMA ORA: evento a turno con gli altri (`Config.thirteen`). La piazza batte tredici rintocchi contati in cielo, poi una lancetta d'oro lunga quanto il parco fa tre giri in quasi tre minuti e passa sopra i recinti di tutti. A ogni passaggio il server tocca, per ciascun giocatore, una creatura a caso tra quelle del recinto che possono migliorare e ne alza il segno: Ambra 70, Cristallo 25, Cosmico 5, pesi divisi tra i soli segni più rari del suo. Se nessuna può migliorare arriva un lancio d'oro. Gratis, senza lanciare: basta essere sul server. Scena in `src/client/Thirteen.luau`, modello in `art/thirteen.mjs`.
 - TIME CRACK (G5): il cielo si spacca davanti al Portale e ogni lancio di chiunque lo ricuce di 1, un PERFECT di 2. Ne servono 12 per giocatore. Se si chiude in tempo, chi ha lanciato almeno una volta riceve 2 minuti di guadagno e 2 lanci d'oro; se no si spegne da sola, senza perdite. Il conto sta sul server (`workspace.Crack`, da 0 a 1), la scena in `src/client/Crack.luau`.
 
 ## Stili (G6)
@@ -276,10 +315,6 @@ PC, tablet, telefono e console alla pari: interfaccia in proporzione allo scherm
 
 - Presi come principi: ogni lancio è una lotteria con un "1 in N" da raccontare, la fortuna si vede, c'è sempre un traguardo vicino, un motivo quotidiano.
 - Preso come meccanica, su richiesta: ci si potenzia da soli con un gesto che si ripete, si lancia senza sapere dove si arriva, striscia sottilissima in cima. Da noi il gesto è la Clessidra, il viaggio è nel tempo e si torna indietro.
-
-## Fuori da questa versione
-
-Acquisti in Robux.
 
 ## Gioco di prova su Roblox
 

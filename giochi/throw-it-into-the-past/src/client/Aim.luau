@@ -39,6 +39,7 @@ end
 local root: BasePart?
 local back: CFrame? -- dove torna la camera alla fine
 local held: Model?
+local others: { Model } = {} -- quelli che partono insieme a lui
 local sack: Model? -- la Sacca del Tempo da cui esce
 local connections: { RBXScriptConnection } = {}
 local hands = Vector3.zero -- dove sta l'oggetto, sopra la testa
@@ -93,8 +94,28 @@ end
 
 Aim.pose = pose
 
+-- Una statua di chi gioca, senza script, nella posa che ha adesso: vola nei viaggi, e nel Paradosso è l'altro sé.
+function Aim.double(character: Model): Model?
+	character.Archivable = true
+	local copy = character:Clone() :: Model?
+	if copy then
+		for _, item in copy:GetDescendants() do
+			if item:IsA("BasePart") then
+				item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
+			elseif item:IsA("LuaSourceContainer") then
+				item:Destroy()
+			elseif item:IsA("Humanoid") then
+				item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				item.EvaluateStateMachine = false
+			end
+		end
+	end
+	return copy
+end
+
 -- La sacca gonfia si accuccia, scatta e si apre: l'oggetto salta fuori, fa una capriola e si ferma sopra la testa.
-function Aim.enter(objectId: string, form: number, rare: boolean, future: boolean)
+-- Se si lancia più di un oggetto, gli altri di `more` saltano fuori subito dopo e gli girano attorno.
+function Aim.enter(objectId: string, form: number, rare: boolean, future: boolean, more: { string })
 	local camera = workspace.CurrentCamera
 	local character = player.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -116,6 +137,11 @@ function Aim.enter(objectId: string, form: number, rare: boolean, future: boolea
 	object.Parent = workspace
 	held = object
 	object:ScaleTo(0.02)
+	for index, id in more do
+		others[index] = Effects.object(id, 1, 0.62)
+		others[index]:ScaleTo(0.02)
+	end
+	local popped = 0
 	local bag = build(`bag_{form}`, CFrame.identity, 1)
 	bag.Parent = workspace
 	sack = bag
@@ -211,6 +237,31 @@ function Aim.enter(objectId: string, form: number, rare: boolean, future: boolea
 				CFrame.new(hands + float + tremble)
 					* CFrame.Angles(pull * 0.5 + (1 - Cinematic.smooth(out)) * 5, time * 2 + charge ^ 2 * 16, 0)
 			)
+			for index, other in others do
+				local after = math.clamp((time - Aim.OPEN - 0.12 * index) / 0.32, 0, 1)
+				if after > 0 and index > popped then
+					popped = index
+					other.Parent = workspace
+					Effects.stars(hands + Vector3.new(0, 2, 0), bagColor, 0.8)
+					Sound.play("sparkle", 1.2 + index * 0.15, 0.7)
+				end
+				if after > 0 then
+					local turn = index / #others * math.pi * 2 + time * 1.5 + charge ^ 2 * 9
+					local reach = (3.9 - 1.6 * pull) * Cinematic.smooth(after)
+					local rise = math.sin(after * math.pi) * 2.4 + math.sin(time * 3 + index * 2) * 0.35
+					if other:GetScale() < 1 then
+						other:ScaleTo(math.clamp(after * 1.5, 0.02, 1))
+					end
+					other:PivotTo(
+						facing.Rotation * CFrame.Angles(0, time * 2.5 + index, 0)
+							+ hands
+							+ facing.RightVector * math.cos(turn) * reach
+							+ Vector3.new(0, math.sin(turn) * reach * 0.75 + rise, 0)
+							- ahead * pull * 2.4
+							+ tremble
+					)
+				end
+			end
 			for index, dot in dots do
 				-- fitte vicino: la prospettiva le schiaccia lontano. Caricando, rientrano tutte nell'oggetto.
 				local at = (((index + time * 2.5) / DOTS) % 1) ^ 2.5 * (1 - pull)
@@ -272,6 +323,10 @@ function Aim.release(thrown: boolean): CFrame?
 		held:Destroy()
 		held = nil
 	end
+	for _, other in others do
+		other:Destroy()
+	end
+	table.clear(others)
 	if sack then
 		sack:Destroy()
 		sack = nil

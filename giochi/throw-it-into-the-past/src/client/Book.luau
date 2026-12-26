@@ -72,6 +72,14 @@ local function bestPal(): number
 	return best
 end
 
+local function bookLuck(): number
+	local total = 0
+	for _, power in Config.powers do
+		total += if power.kind == "luck" then power.amount else 0
+	end
+	return total
+end
+
 local function drawOdds(page: Frame)
 	-- cosa moltiplica la fortuna, in fila: il prodotto è l'ultimo
 	local orbs = Rules.orbLuck(Config.past)
@@ -83,6 +91,7 @@ local function drawOdds(page: Frame)
 		{ "All time orbs", orbs, Ui.BLUE },
 		{ "Time tree", 1 + Config.treeLevels * Config.tree[1].step, Ui.PURPLE },
 		{ "Companion", 1 + bestPal(), Color3.fromHex("5B6CFF") },
+		{ "Book powers", 1 + bookLuck(), Ui.RED },
 	}
 	local best, step = 1, 0.84 / #parts
 	for index, part in parts do
@@ -183,15 +192,31 @@ function Book.open(save: Rules.Save, multiplier: number)
 		end
 		local plain = Color3.fromHex(info.color)
 		local count = Rules.eraFinds(save, tab)
-		local setBar = Ui.bar(page, 0, 0.885, 0.675, 0.115, plain)
+		local setBar = Ui.bar(page, 0, 0.885, 0.385, 0.115, plain)
 		local nextSet = (count // Config.set.every + 1) * Config.set.every
-		local bonus = `{info.name}: cash x{Rules.setBonus(count)}`
+		local bonus = `Cash x{Rules.setBonus(count)}`
 		setBar(
 			count / #Config.objects,
 			if nextSet <= #Config.objects
 				then `{bonus}   ({nextSet - count} more: x{Rules.setBonus(nextSet)})`
 				else `{bonus}   {count}/{#Config.objects}`
 		)
+		-- il potere dell'epoca: spento finché ne manca uno, d'oro da allora in poi
+		local owned = save.powers[info.id] == true
+		local chip: Frame = make("Frame", {
+			Name = "Power",
+			Position = UDim2.fromScale(0.395, 0.885),
+			Size = UDim2.fromScale(0.28, 0.115),
+			BackgroundColor3 = if owned then Ui.GOLD else Ui.SLATE,
+		}, page)
+		round(chip, 0.3, 2)
+		if owned then
+			Ui.gloss(chip, 0.3)
+			Ui.sweep(chip, 0.3)()
+		end
+		text(chip, 0.03, 0.1, 0.94, 0.8).Text = if owned
+			then `⚡ {Rules.powerText(info.id)}`
+			else `🔒 Find all {#Config.objects}: {Rules.powerText(info.id)}`
 
 		-- Il dettaglio di ciò che si tocca
 		local detail: Frame = make("Frame", {

@@ -2,6 +2,7 @@
 -- Il server decide tutto: dove cade un lancio, che taglia esce, quanto costa e quanto rende.
 
 local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +35,7 @@ type Trip = {
 	full: boolean,
 	luck: number,
 	units: { number }, -- i numeri del sorteggio
+	rest: { Rules.Roll }, -- gli altri oggetti dello stesso lancio
 	orbs: { [number]: Rules.Orb }, -- le sfere ancora da prendere
 	caught: number,
 }
@@ -55,6 +57,7 @@ type Session = {
 	lastAction: { [RemoteEvent]: number },
 	nextAward: number?,
 	visit: Rules.Visit?, -- chi sta girando per il museo
+	passes: number, -- quante volte la lancetta della Tredicesima Ora è già passata di qui
 }
 
 local store = ProfileStore.New("PlayerData", Rules.newSave() :: any)
@@ -63,12 +66,21 @@ local sessions: { [Player]: Session } = {}
 Assets.load()
 local plots = World.build()
 local random = Random.new()
+local function roll(): number
+	return random:NextNumber()
+end
 
 -- Il recinto mostra le creature che rendono. Quella ancora in viaggio non si vede: il server la conosce già, chi guarda no.
 local function showPen(session: Session)
-	local trip, keys = session.trip, {}
+	local trip, keys, flying = session.trip, {}, {} :: { [string]: boolean }
+	if trip then
+		flying[trip.key] = trip.isNew
+		for _, roll in trip.rest do
+			flying[roll.key] = flying[roll.key] or roll.isNew
+		end
+	end
 	for _, key in session.save.pen do
-		if not trip or key ~= trip.key or not trip.isNew then
+		if not flying[key] then
 			table.insert(keys, key)
 		end
 	end
@@ -76,6 +88,7 @@ local function showPen(session: Session)
 end
 
 local function sync(player: Player, session: Session, offline: number?)
+	Rules.fill(session.save, roll) -- un posto appena comprato ha già il suo oggetto
 	showPen(session)
 	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
@@ -83,6 +96,9 @@ local function sync(player: Player, session: Session, offline: number?)
 	session.nextAward = Rules.trackIncome(session.save, income)
 	player:SetAttribute("Title", session.save.title)
 	player:SetAttribute("Trail", session.save.style.trail)
+	local vip = Rules.owns(session.save, "vip")
+	player:SetAttribute("Vip", vip or nil)
+	World.setRoyal(session.plot, vip)
 	local pal = session.save.pal
 	player:SetAttribute("Pal", if pal ~= "" then `{pal},{Rules.palLevel(session.save.pals[pal] or 0)}` else nil)
 	session.income.Value = `${EconomyMath.formatNumber(income)}`
@@ -104,45 +120,111 @@ local function refresh(session: Session, key: string)
 	World.place(session.plot, key, session.save.finds[key])
 end
 
--- La Crepa nel tempo: una per evento. `helpers` sono quelli che hanno lanciato almeno una volta.
-type Crack = { points: number, started: number, helpers: { [Player]: boolean }, closed: boolean }
-local crack: Crack?
+-- Le imprese di tutto il server: la Crepa da chiudere, il Guardiano da ricacciare. Quanto manca sta in un attributo di workspace, da 0 a 1.
+type Feat = {
+	config: { perfect: number, golden: number },
+	open: (number) -> boolean,
+	share: (points: number, started: number, here: number) -> number,
+	reward: (Rules.Save, number) -> number,
+	forAll: boolean, -- il premio va a chiunque sia sul server, o solo a chi ha lanciato
+	text: string,
+}
+local FEATS: { [string]: Feat } = {
+	Crack = {
+		config = Config.crack,
+		open = function(unixTime)
+			local event, active = Rules.eventAt(unixTime)
+			return active and event.id == "crack"
+		end,
+		share = Rules.crackShare,
+		reward = Rules.crackReward,
+		forAll = false,
+		text = "TIME CRACK CLOSED!",
+	},
+	Guardian = {
+		config = Config.guardian,
+		open = function(unixTime)
+			return Rules.guardianAt(unixTime) == "here"
+		end,
+		share = Rules.guardianShare,
+		reward = Rules.guardianReward,
+		forAll = true,
+		text = "TIME GUARDIAN BEATEN!",
+	},
+}
+type Try = { points: number, started: number, helpers: { [Player]: boolean }, closed: boolean }
+local tries: { [string]: Try } = {}
 
-local function mendCrack()
-	local now = crack
-	if not now or now.closed then
-		return
-	end
-	local share = Rules.crackShare(now.points, now.started, #Players:GetPlayers())
-	workspace:SetAttribute("Crack", share)
-	if share < 1 then
-		return
-	end
-	now.closed = true
-	for player in now.helpers do
-		local session = sessions[player]
-		if session then
-			Rules.settle(session.save, os.time(), session.friends)
-			local cash = Rules.crackReward(session.save, session.friends)
-			sync(player, session)
-			Net.Notice:FireClient(
-				player,
-				`TIME CRACK CLOSED! +${EconomyMath.formatNumber(cash)} and {Config.crack.golden} GOLDEN THROWS`
-			)
+local function watchFeats(unixTime: number)
+	for name, feat in FEATS do
+		local open = feat.open(unixTime)
+		if open and not tries[name] then
+			tries[name] = { points = 0, started = #Players:GetPlayers(), helpers = {}, closed = false }
+			workspace:SetAttribute(name, 0)
+		elseif not open and tries[name] then
+			tries[name] = nil
+			workspace:SetAttribute(name, nil)
 		end
 	end
 end
 
-local function watchCrack(unixTime: number)
-	local event, active = Rules.eventAt(unixTime)
-	local open = active and event.id == "crack"
-	if open and not crack then
-		crack = { points = 0, started = #Players:GetPlayers(), helpers = {}, closed = false }
-		workspace:SetAttribute("Crack", 0)
-	elseif not open and crack then
-		crack = nil
-		workspace:SetAttribute("Crack", nil)
+-- Ogni lancio spinge l'impresa in corso. Finita, si paga una volta sola.
+local function push(player: Player, perfect: boolean)
+	for name, now in tries do
+		local feat = FEATS[name]
+		if now.closed then
+			continue
+		end
+		now.points += if perfect then feat.config.perfect else 1
+		now.helpers[player] = true
+		local share = feat.share(now.points, now.started, #Players:GetPlayers())
+		workspace:SetAttribute(name, share)
+		if share < 1 then
+			continue
+		end
+		now.closed = true
+		for other, session in table.clone(sessions) do
+			if feat.forAll or now.helpers[other] then
+				Rules.settle(session.save, os.time(), session.friends)
+				local cash = feat.reward(session.save, session.friends)
+				sync(other, session)
+				Net.Notice:FireClient(
+					other,
+					`{feat.text} +${EconomyMath.formatNumber(cash)} and {feat.config.golden} GOLDEN THROWS`
+				)
+			end
+		end
 	end
+end
+
+-- La Tredicesima Ora: la lancetta è appena passata sul museo?
+local function watchHand(unixTime: number, player: Player, session: Session)
+	local since = Rules.thirteenth(unixTime)
+	local passes = if since then Rules.handPasses(since, table.find(plots, session.plot) :: number) else 0
+	if passes <= session.passes or session.save.pending then
+		session.passes = if since then session.passes else 0
+		return
+	end
+	session.passes = passes
+	Rules.settle(session.save, os.time(), session.friends)
+	local flying, trip = {}, session.trip
+	if trip then
+		flying[trip.key] = true
+		for _, extra in trip.rest do
+			flying[extra.key] = true
+		end
+	end
+	local key, mark = Rules.touch(session.save, roll, flying)
+	if key then
+		refresh(session, key)
+	end
+	sync(player, session)
+	Net.Notice:FireClient(
+		player,
+		if key
+			then `THE HAND TOUCHED YOUR {string.upper(Rules.creatureName(key))}: {string.upper(Config.marks[mark].id)}!`
+			else "THE HAND LEFT YOU A GOLDEN THROW!"
+	)
 end
 
 -- Il visitatore se ne va: contento (con il regalo) o no (con la mancia).
@@ -150,9 +232,7 @@ local function endVisit(session: Session, visit: Rules.Visit, happy: boolean)
 	local save, reward = session.save, Config.visitor
 	Rules.settle(save, os.time(), session.friends)
 	visit.paid = math.floor(
-		Rules.income(save, session.friends)
-			* (if happy then reward.gift else reward.tip)
-			* (1 + Rules.branch(save, "shade") + Rules.palBonus(save, "gift"))
+		Rules.income(save, session.friends) * (if happy then reward.gift else reward.tip) * Rules.giftBonus(save)
 	)
 	Rules.earn(save, visit.paid)
 	if happy then
@@ -176,31 +256,41 @@ local function land(player: Player, session: Session)
 		Net.Notice:FireClient(player, `MISSION DONE: {mission.text}! +{Config.daily.reward} GOLDEN THROWS`)
 	end
 	refresh(session, trip.key)
+	for _, extra in trip.rest do
+		refresh(session, extra.key)
+	end
 	showBest(player, session)
 	local visit = session.visit
-	if
-		visit
-		and visit.state == "walk"
-		and workspace:GetServerTimeNow() < visit.till
-		and Rules.granted(visit.wish, trip.key, trip.size, trip.mark, trip.perfect)
-	then
-		endVisit(session, visit, true)
+	if visit and visit.state == "walk" and workspace:GetServerTimeNow() < visit.till then
+		local happy = Rules.granted(visit.wish, trip.key, trip.size, trip.mark, trip.perfect)
+		for _, extra in trip.rest do
+			happy = happy or Rules.granted(visit.wish, extra.key, extra.size, extra.mark, trip.perfect)
+		end
+		if happy then
+			endVisit(session, visit, true)
+		end
 	end
 	sync(player, session)
-	local rarity = Rules.rarity(trip.size, trip.mark)
-	local news: Net.News = {
-		userId = player.UserId,
-		name = player.DisplayName,
-		key = trip.key,
-		size = trip.size,
-		mark = trip.mark,
-		rarity = rarity,
-		isNew = trip.isNew,
-	}
-	if rarity >= Config.newsRarity then
-		Net.News:FireAllClients(news)
-	elseif trip.full then
-		Net.News:FireClient(player, news)
+	local function tell(key: string, size: number, mark: number, isNew: boolean, full: boolean)
+		local rarity = Rules.rarity(size, mark)
+		local news: Net.News = {
+			userId = player.UserId,
+			name = player.DisplayName,
+			key = key,
+			size = size,
+			mark = mark,
+			rarity = rarity,
+			isNew = isNew,
+		}
+		if rarity >= Config.newsRarity then
+			Net.News:FireAllClients(news)
+		elseif full then
+			Net.News:FireClient(player, news)
+		end
+	end
+	tell(trip.key, trip.size, trip.mark, trip.isNew, trip.full)
+	for _, extra in trip.rest do -- gli altri si sono già visti accanto al protagonista: fanno notizia solo per tutti
+		tell(extra.key, extra.size, extra.mark, extra.isNew, false)
 	end
 end
 
@@ -222,6 +312,33 @@ local function updateFriends()
 		end
 	end
 end
+
+-- Chiede a Roblox quali pass ha il giocatore: il client apre solo la finestra d'acquisto, qui si decide.
+-- Se Roblox non risponde restano quelli dell'ultima volta. `bought` è il pass appena comprato.
+local function checkPasses(player: Player, bought: number?)
+	for _, pass in Config.passes do
+		if pass.asset ~= 0 and (not bought or pass.asset == bought) then
+			local ok, status = pcall(function(): { Active: boolean, Owned: boolean }
+				return (MarketplaceService :: any):GetPassOwnershipAsync(player, pass.asset)
+			end)
+			local session = sessions[player] -- può essere uscito durante l'attesa
+			if ok and session then
+				Rules.settle(session.save, os.time(), session.friends)
+				if Rules.setPass(session.save, pass.id, status.Active, status.Owned) then
+					sync(player, session)
+					if bought and status.Active then
+						Net.Notice:FireClient(player, `{pass.name} IS YOURS! Thank you!`)
+					end
+				end
+			end
+		end
+	end
+end
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, asset: number, purchased: boolean)
+	if purchased then
+		checkPasses(player, asset)
+	end
+end)
 
 local function leaderstat(className: "IntValue" | "StringValue", name: string, parent: Instance): any
 	local value = Instance.new(className :: any)
@@ -280,7 +397,7 @@ local function onPlayerAdded(player: Player)
 	local offline = Rules.settleOffline(save, os.time())
 	local gift = Rules.startDay(save, os.time())
 
-	World.setOwner(plot, player, save.rebirths)
+	World.setOwner(plot, player, save.rebirths, save.paradoxes)
 
 	local leaderstats = Instance.new("Folder")
 	leaderstats.Name = "leaderstats"
@@ -296,6 +413,7 @@ local function onPlayerAdded(player: Player)
 		lastBuy = -math.huge,
 		lastCode = -math.huge,
 		lastAction = {},
+		passes = 0,
 	}
 	local now = workspace:GetServerTimeNow()
 	save.nextVisit = math.clamp(save.nextVisit, now + Config.visitor.first, now + Config.visitor.every)
@@ -308,7 +426,9 @@ local function onPlayerAdded(player: Player)
 	showBest(player, session)
 	if gift then
 		task.delay(5, function() -- dopo l'avviso dei soldi guadagnati da spenti
-			Net.Notice:FireClient(player, `DAILY GIFT: {Rules.dailyGift(save)} GOLDEN THROWS!`)
+			local cash = Rules.vipGift(save)
+			local more = if cash > 0 then ` and ${EconomyMath.formatNumber(cash)}` else ""
+			Net.Notice:FireClient(player, `DAILY GIFT: {Rules.dailyGift(save)} GOLDEN THROWS{more}!`)
 		end)
 	end
 	Net.History:FireClient(player, save.history)
@@ -330,6 +450,9 @@ local function onPlayerAdded(player: Player)
 	-- Nel dubbio niente scambi: le regole cambiano con età e paese.
 	local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
 	player:SetAttribute("CanTrade", ok and policy.IsPaidItemTradingAllowed == true)
+	-- lanci in più = oggetti casuali in più: dove non si possono vendere il negozio non li mostra
+	player:SetAttribute("CanBuyThrows", ok and policy.ArePaidRandomItemsRestricted == false)
+	checkPasses(player)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -346,8 +469,8 @@ local function onPlayerRemoving(player: Player)
 			World.setOwner(plot, nil)
 		end
 	end
-	if crack then
-		crack.helpers[player] = nil
+	for _, now in tries do
+		now.helpers[player] = nil
 	end
 	local profile = profiles[player]
 	if profile then
@@ -424,8 +547,7 @@ end
 Net.Throw.OnServerEvent:Connect(
 	function(player: Player, pressedAt: unknown, wantsGolden: unknown, forward: unknown, brake: unknown)
 		local session = sessions[player]
-		local object = session and Rules.objectById(session.save.next) -- lo sceglie la sacca, mai il client
-		if not session or not object or Trade.isTrading(player) then
+		if not session or Trade.isTrading(player) then
 			return
 		end
 		if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
@@ -454,17 +576,13 @@ Net.Throw.OnServerEvent:Connect(
 		local limit = if type(brake) == "number" and Config.eras[brake] then brake else nil
 		local aim = Rules.aim(Rules.power(save), Rules.cursor(at), save.forward, limit)
 		local luck, streak = Rules.throwLuck(save, aim, at, golden)
-		local units = { random:NextNumber(), random:NextNumber() }
-		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
-		local rarity = Rules.rarity(size, mark)
 		save.streak = streak
 		Rules.stepPal(save, aim.perfect)
-		save.mastery[object.id] = (save.mastery[object.id] or 0) + 1
 		save.golden -= if golden then 1 else 0
-		local key = Rules.key(object.id, Config.eras[aim.era].id)
-		Rules.recordBest(save, key, rarity)
-		local isNew = Rules.record(save, key, size, mark, if active then event.copies else 1)
-		Rules.draw(save, random:NextNumber())
+		-- gli oggetti li ha scelti la sacca, mai il client
+		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, roll)
+		local hero = table.remove(rolls, 1) :: Rules.Roll
+		local key, size, mark, rarity, isNew = hero.key, hero.size, hero.mark, hero.rarity, hero.isNew
 		local full = isNew or rarity >= Config.show.rare
 		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark))
 		local trip: Trip = {
@@ -479,21 +597,28 @@ Net.Throw.OnServerEvent:Connect(
 			isNew = isNew,
 			full = full,
 			luck = luck,
-			units = units,
+			units = hero.units,
+			rest = rolls,
 			orbs = if full then Rules.orbs(aim.era, show) else {},
 			caught = 0,
 		}
-		watchCrack(serverTime)
-		if crack then
-			crack.points += if aim.perfect then Config.crack.perfect else 1
-			crack.helpers[player] = true
-			mendCrack()
-		end
+		watchFeats(serverTime)
+		push(player, aim.perfect)
 		session.trip = trip
 		session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
+		local rest: { Net.Extra } = {}
+		for index, extra in rolls do
+			rest[index] = {
+				object = extra.object,
+				size = extra.size,
+				mark = extra.mark,
+				rarity = extra.rarity,
+				isNew = extra.isNew,
+			}
+		end
 		Net.Threw:FireAllClients({
 			userId = player.UserId,
-			object = object.id,
+			object = hero.object,
 			era = aim.era,
 			stage = aim.stage,
 			years = aim.years,
@@ -507,6 +632,7 @@ Net.Throw.OnServerEvent:Connect(
 			copies = save.finds[key].copies,
 			rarity = rarity,
 			luck = luck,
+			rest = if #rest > 0 then rest else nil,
 		} :: Net.Throw)
 		sync(player, session)
 
@@ -575,6 +701,7 @@ end
 onBuy(Net.BuyHourglass, Rules.buyHourglass)
 onBuy(Net.BuyTrail, Rules.buyTrail)
 onBuy(Net.BuyBag, Rules.buyBag)
+onBuy(Net.BuyHand, Rules.buyHand)
 onBuy(Net.Tree, Rules.grow)
 
 -- Officina e capsula: le regole stanno in Rules, qui si controlla solo che il momento sia giusto.
@@ -634,6 +761,28 @@ Net.Pen.OnServerEvent:Connect(function(player: Player, what: unknown, key: unkno
 			sync(player, session)
 		end
 	end
+end)
+
+-- Le spedizioni: partono e tornano anche mentre il giocatore è via, conta solo l'ora di partenza salvata.
+Net.Voyage.OnServerEvent:Connect(function(player: Player, what: unknown, a: unknown, b: unknown, c: unknown)
+	local session = action(player, Net.Voyage)
+	if not session or session.trip or Trade.isTrading(player) then
+		return
+	end
+	local save = session.save
+	if what == "go" and Rules.explore(save, a, b, c, os.time()) then
+		Net.Voyage:FireClient(player, "go", save.voyages[#save.voyages])
+	elseif what == "open" then
+		local chest, voyage = Rules.unpack(save, a, b, os.time(), roll)
+		if chest then
+			Net.Voyage:FireClient(player, "open", voyage, chest) -- prima dello stato: il client apre la scena
+			for _, find in chest.finds do
+				refresh(session, find.key)
+			end
+			showBest(player, session)
+		end
+	end
+	sync(player, session)
 end)
 
 Net.Train.OnServerEvent:Connect(function(player: Player, what: unknown)
@@ -727,31 +876,34 @@ Net.Code.OnServerEvent:Connect(function(player: Player, text: unknown)
 	Net.Code:FireClient(player, reward ~= nil, message)
 end)
 
-Net.Board.OnServerEvent:Connect(function(player: Player, shown: unknown)
+-- Rinascita o Paradosso: `again` azzera il salvataggio se si può, `news` è l'annuncio per tutti.
+local function startOver(player: Player, again: (Rules.Save) -> boolean, news: (Rules.Save) -> string)
 	local session = sessions[player]
-	if session and type(shown) == "boolean" then
-		session.save.board = shown
-	end
-end)
-
-Net.Rebirth.OnServerEvent:Connect(function(player: Player)
-	local session = sessions[player]
-	if not session or Trade.isTrading(player) or not Rules.rebirth(session.save) then
+	if not session or Trade.isTrading(player) or not again(session.save) then
 		return
 	end
 	stopTraining(player, session)
 	session.save.lastSeen = os.time()
 	World.clear(session.plot)
-	World.setOwner(session.plot, player, session.save.rebirths)
+	World.setOwner(session.plot, player, session.save.rebirths, session.save.paradoxes)
+	session.plot.model:SetAttribute("Grown", workspace:GetServerTimeNow()) -- i client lo fanno sorgere (Facade)
 	local visit = session.visit
 	if visit and visit.state == "walk" then -- quello che chiedeva ora potrebbe essere irraggiungibile
 		visit.wish = Rules.wish(session.save, random:NextNumber(), random:NextNumber())
 		World.setVisit(session.plot, Rules.writeVisit(visit))
 	end
 	sync(player, session)
-	Net.Notice:FireAllClients(
-		`{player.DisplayName} was reborn! x{1 + Config.rebirth.cashBonus * session.save.rebirths} cash forever`
-	)
+	Net.Notice:FireAllClients(`{player.DisplayName} {news(session.save)}`)
+end
+Net.Rebirth.OnServerEvent:Connect(function(player: Player)
+	startOver(player, Rules.rebirth, function(save)
+		return `was reborn! x{1 + Config.rebirth.cashBonus * save.rebirths} cash forever`
+	end)
+end)
+Net.Paradox.OnServerEvent:Connect(function(player: Player)
+	startOver(player, Rules.paradox, function(save)
+		return `broke time! PARADOX {save.paradoxes}: x{1 + Config.paradox.cashBonus * save.paradoxes} cash forever`
+	end)
 end)
 
 -- Vero quando entrambi i salvataggi su disco contengono l'intenzione `id`. Falso se qualcuno esce o il disco non risponde.
@@ -834,11 +986,11 @@ Trade.start({
 })
 
 Board.start(function()
-	local scores = {}
+	local ranks: { [number]: Rules.Rank } = {}
 	for player, session in sessions do
-		scores[player.UserId] = Rules.score(session.save)
+		ranks[player.UserId] = { userId = player.UserId, score = Rules.score(session.save), name = player.DisplayName }
 	end
-	return scores
+	return ranks
 end)
 
 -- I visitatori: uno alla volta per museo, dalla prima scoperta in poi.
@@ -846,8 +998,9 @@ task.spawn(function()
 	while true do
 		task.wait(1)
 		local now = workspace:GetServerTimeNow()
-		watchCrack(now)
+		watchFeats(now)
 		for player, session in table.clone(sessions) do
+			watchHand(now, player, session)
 			if session.nextAward and os.time() >= session.nextAward then
 				Rules.settle(session.save, os.time(), session.friends)
 				sync(player, session)

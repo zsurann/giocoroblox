@@ -9,7 +9,10 @@ local Aim = require(script.Aim)
 local Alive = require(script.Alive)
 local Cinematic = require(script.Cinematic)
 require(script.Crack)
+require(script.Guardian)
+require(script.Thirteen)
 local Night = require(script.Night)
+require(script.Facade)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
@@ -68,8 +71,8 @@ local function throw()
 	if not Hud.aiming then
 		aimedAt = os.clock()
 		Hud.setMode("aim")
-		local objectId, form, rare = Hud.pulled()
-		Aim.enter(objectId, form, rare, Hud.forward)
+		local objectId, form, rare, more = Hud.pulled()
+		Aim.enter(objectId, form, rare, Hud.forward, more)
 		return
 	end
 	if os.clock() - aimedAt < Aim.PULL then -- la sacca si sta aprendo: un doppio tocco non deve lanciare
@@ -235,10 +238,10 @@ Hud.onTrain = function()
 		Training.start()
 	end
 end
-function Hud.onMoment(name: string, text: string)
+function Hud.onMoment(name: string, text: string, era: string?)
 	if Training.on then
 		afterTraining = function()
-			Moments.play(name, text)
+			Moments.play(name, text, era)
 		end
 		return
 	end
@@ -247,7 +250,7 @@ function Hud.onMoment(name: string, text: string)
 			Sound.play("jackpot")
 			Flair.collected(Ui.GOLD)
 		else
-			Moments.play(name, text)
+			Moments.play(name, text, era)
 		end
 	end)
 end
@@ -306,9 +309,15 @@ end
 
 -- Gli eventi seguono l'orologio del server: qui si accorge che uno comincia o finisce.
 local lastEvent: Config.Event?
+local warned = false -- il Guardiano è già stato annunciato
 while true do
-	local event, active = Rules.eventAt(workspace:GetServerTimeNow())
-	local current = if active then event else nil
+	local event, active = Rules.happening(workspace:GetServerTimeNow())
+	local current = if active and workspace:GetAttribute("Guardian") ~= 1 then event else nil
+	if event == Config.guardianEvent and not active and not warned then
+		Hud.toast("THE TIME GUARDIAN IS COMING!")
+		Sound.play("bell", 0.6)
+	end
+	warned = event == Config.guardianEvent
 	if current ~= lastEvent then
 		lastEvent = current
 		Effects.setEvent(current)

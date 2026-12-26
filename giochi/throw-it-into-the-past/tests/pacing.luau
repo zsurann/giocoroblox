@@ -91,16 +91,15 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		local golden = save.golden > 0 and Rules.discoveries(save) >= 3
 		save.golden -= if golden then 1 else 0
 		local luck, streak = Rules.throwLuck(save, aim, now, golden)
-		local first, second = math.random(), math.random()
-		local size, matter = Rules.rollSize(luck, first), Rules.rollMark(luck, second)
 		save.streak = streak
 		thrown += 1
-		save.mastery[save.next] = (save.mastery[save.next] or 0) + 1
-		local star = Rules.stars(save, save.next)
-		mark(`stella {star}`)
-		local key = Rules.key(Config.objects[bestObject].id, Config.eras[aim.era].id)
-		local full = Rules.record(save, key, size, matter, if active then event.copies else 1)
-			or Rules.rarity(size, matter) >= Config.show.rare
+		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, math.random)
+		for _, roll in rolls do
+			mark(`stella {Rules.stars(save, roll.object)}`)
+		end
+		local hero = rolls[1]
+		local key, size, matter = hero.key, hero.size, hero.mark
+		local full = hero.isNew or hero.rarity >= Config.show.rare
 		if full then -- le sfere prese in viaggio
 			local caught = 0
 			for _, orb in Rules.orbs(aim.era, Rules.show(aim.era, true)) do
@@ -110,13 +109,15 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 				end
 			end
 			local more = luck * Rules.orbLuck(caught)
-			size, matter = Rules.rollSize(more, first), Rules.rollMark(more, second)
+			size, matter = Rules.rollSize(more, hero.units[1]), Rules.rollMark(more, hero.units[2])
 			Rules.record(save, key, size, matter, 0)
 		end
 		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full), Rules.rank(size, matter)).total
 		Rules.advance(save, streak, size, matter)
 		Rules.recordBest(save, key, Rules.rarity(size, matter))
-		Rules.fuse(save, key) -- l'officina, appena ci sono le copie
+		for _, roll in rolls do -- l'officina, appena ci sono le copie
+			Rules.fuse(save, roll.key)
+		end
 		if (now - start) % Config.visitor.every < 20 and math.random() < 0.15 then -- metà dei visitatori se ne va felice
 			save.lifetime.visitors += 1
 			Rules.earn(save, Config.visitor.gift * Rules.income(save, 0))
@@ -133,7 +134,9 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			mark(`sacca {save.bag}`)
 			mark(`oggetto {Config.objects[Rules.bagObjects(save.bag)].id}`)
 		end
-		Rules.draw(save, math.random())
+		while Rules.buyHand(save) do
+			mark(`lancio {save.hands}`)
+		end
 		while Rules.buyHourglass(save) do
 			mark(`clessidra {save.hourglass}`)
 		end
@@ -196,6 +199,9 @@ local FULL = PAST
 local names = { "allenato", "lanci", "stella 1", "stella 2", "stella 3", "stella 4", "stella 5" }
 for index = 2, #Config.hourglasses do
 	table.insert(names, `clessidra {index}`)
+end
+for index = 2, #Config.hands.prices + 1 do
+	table.insert(names, `lancio {index}`)
 end
 for index = 2, #Config.styles.trail do
 	table.insert(names, `scia {index}`)

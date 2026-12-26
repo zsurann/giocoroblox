@@ -96,20 +96,28 @@ local function prop(parent: Instance, name: string, frame: CFrame, scale: number
 	return model
 end
 
--- Un colonnato di marmo ai due lati, con uno stendardo del colore dell'epoca tra una colonna e l'altra.
-local function buildColonnade(model: Instance, origin: CFrame)
+-- Un tabellone: la cornice la mette il server, le righe le scrive ogni client (Boards).
+local function ranking(parent: Instance, frame: CFrame, scale: number, kind: string, twoSides: boolean?)
+	local board = prop(parent, "board", frame, scale)
+	if board then
+		local faces = { frame * CFrame.new(SCREEN.at * scale) }
+		if twoSides then -- la lastra è spessa 0.8 verso il retro
+			faces[2] = frame * CFrame.new(0, SCREEN.at.Y * scale, -0.85 * scale) * CFrame.Angles(0, math.pi, 0)
+		end
+		for _, at in faces do
+			local screen = part(board, "Screen", SCREEN.size * scale, at, NIGHT)
+			decorative(screen)
+			screen:SetAttribute("Kind", kind)
+			CollectionService:AddTag(screen, "Ranking")
+		end
+		board:SetAttribute("Pieces", #board:GetChildren())
+	end
+end
+
+-- Il muretto invisibile ai due lati: quello che si vede (la fiera, il colonnato) lo mette `grow`.
+local function buildSides(model: Instance, origin: CFrame)
 	for _, side in { -1, 1 } do
-		local x = side * (WIDTH / 2 + 5)
-		for step = 1, ROWS + 1 do
-			build("column", origin * CFrame.new(x, 0.7, DEPTH / 2 - (step - 1) * PITCH), 1).Parent = model
-		end
-		for row = 1, ROWS do
-			local info = Config.eras[row]
-			local hook = CFrame.new(x, 15.4, Hall.row(row)) * CFrame.Angles(0, -side * math.pi / 2, 0)
-			build("banner", origin * hook, if side == 1 then 1.3 else 1, nil, Color3.fromHex(info.color)).Parent = model
-		end
-		-- il muretto invisibile tra le colonne
-		solid(part(model, "Rail", Vector3.new(1, 10, DEPTH), origin * CFrame.new(x, 5, 0), MARBLE))
+		solid(part(model, "Rail", Vector3.new(1, 10, DEPTH), origin * CFrame.new(side * (WIDTH / 2 + 5), 5, 0), MARBLE))
 	end
 end
 
@@ -117,7 +125,6 @@ end
 local function buildGate(model: Instance, origin: CFrame): ({ TextLabel }, { TextLabel })
 	local gate = origin * CFrame.new(0, 18, -DEPTH / 2 - 3)
 	for _, x in { -21, 21 } do
-		build("column", origin * CFrame.new(x, 0, -DEPTH / 2 - 3), 0.72).Parent = model
 		solid(part(model, "Post", Vector3.new(3, 12, 3), origin * CFrame.new(x, 6, -DEPTH / 2 - 3), MARBLE))
 	end
 	decorative(part(model, "GateFrame", Vector3.new(50, 14, 1.6), gate, GOLD))
@@ -252,32 +259,27 @@ local function buildPlot(parent: Instance, index: number): Plot
 	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "FFD98A")
 	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD)
 	disc(model, "ShaftHole", 5.9, 1, origin * Hall.LIFT * CFrame.new(0, 0.24, 0), "17102E")
-	local yard: { [string]: CFrame } = { lift_gate = Hall.LIFT, forge = Hall.FORGE, capsule_pit = Hall.CAPSULE }
+	local yard: { [string]: CFrame } = {
+		lift_gate = Hall.LIFT,
+		forge = Hall.FORGE,
+		capsule_pit = Hall.CAPSULE,
+		voyage_dock = Hall.DOCK,
+		voyage_ship = Hall.DOCK * CFrame.new(0, 0.85, 0),
+	}
 	for name, spot in yard do
 		if Meshes.models[name] then
 			build(name, origin * spot * CFrame.new(0, 0.62, 0), 1).Parent = model
 		end
 	end
+	solid(part(model, "DockSolid", Vector3.new(4.4, 3, 4.4), origin * Hall.DOCK * CFrame.new(0, 2.2, 0), MARBLE))
 	solid(part(model, "ForgeSolid", Vector3.new(11, 9, 6), origin * Hall.FORGE * CFrame.new(0, 4.5, -1), MARBLE))
 	-- I due tabelloni si guardano dalla pedana. I nomi li scrive ogni client (Boards).
 	for side, kind in { [-1] = "global", [1] = "rarest" } do
 		local spot = CFrame.new(side * 78, 0, DEPTH / 2 + DECK / 2 + 35)
-		local board = prop(
-			model,
-			"board",
-			origin * CFrame.lookAt(spot.Position, deck.Position * Vector3.new(1, 0, 1)) * CFrame.Angles(0, math.pi, 0),
-			1.6
-		)
-		if board then
-			local screen =
-				part(board, "Screen", SCREEN.size * 1.6, board.WorldPivot * CFrame.new(SCREEN.at * 1.6), NIGHT)
-			decorative(screen)
-			screen:SetAttribute("Kind", kind)
-			CollectionService:AddTag(screen, "Ranking")
-			board:SetAttribute("Pieces", #board:GetChildren())
-		end
+		local toDisc = CFrame.lookAt(spot.Position, deck.Position * Vector3.new(1, 0, 1)) * CFrame.Angles(0, math.pi, 0)
+		ranking(model, origin * toDisc, 1.6, kind)
 	end
-	buildColonnade(model, origin)
+	buildSides(model, origin)
 	local names, incomes = buildGate(model, origin)
 
 	local function folder(name: string): Folder
@@ -300,36 +302,84 @@ local function buildPlot(parent: Instance, index: number): Plot
 	return plot
 end
 
--- Il museo cresce a ogni rinascita: architravi, stelle sulle colonne, il sole sull'insegna, due rotonde di vetro.
-local function grow(plot: Plot, rebirths: number)
+-- Il museo si evolve con le rinascite (Config.museumLooks): una fiera di tela, poi marmo, oro, cristallo e cosmo.
+-- Dentro ogni aspetto cresce ancora: stelle sulle colonne, il sole sull'insegna, due rotonde, pianeti che girano.
+local function grow(plot: Plot, rebirths: number, paradoxes: number)
+	local index = Rules.museum(rebirths)
+	local look = Config.museumLooks[index]
+	for _, piece in plot.model:GetChildren() do
+		local name = piece.Name
+		local color = if name == "DeckEdge"
+				or name == "Base"
+				or name == "PenEdge"
+				or name == "YardEdge"
+			then look.edge
+			elseif name == "Row" then look.paving
+			elseif name == "Deck" then look.deck
+			elseif name == "DeckTile" then look.tile
+			else nil
+		if color then
+			(piece :: BasePart).Color = Color3.fromHex(color)
+		end
+	end
 	plot.growth:ClearAllChildren()
-	local function add(name: string, frame: CFrame, scale: number): Model
-		local model = build(name, plot.origin * frame, scale)
+	local function add(name: string, frame: CFrame, scale: number, mark: number?, tint: Color3?): Model
+		local model = build(name, plot.origin * frame, scale, mark, tint)
 		model.Parent = plot.growth
 		return model
 	end
-	local side = WIDTH / 2 + 5
+	local side, across = WIDTH / 2 + 5, CFrame.Angles(0, math.pi / 2, 0)
+	local fair, mark = index == 1, look.mark
 	for _, x in { -side, side } do
-		for row = 1, ROWS do
-			if rebirths >= 1 then
-				add("beam", CFrame.new(x, 16.4, Hall.row(row)) * CFrame.Angles(0, math.pi / 2, 0), PITCH / 13)
+		for step = 1, ROWS + 1 do
+			local z = DEPTH / 2 - (step - 1) * PITCH
+			add(if fair then "tent_pole" else "column", CFrame.new(x, 0.7, z), 1, mark)
+			if rebirths >= 2 then
+				add("finial", CFrame.new(x, 19, z) * across, 1, mark)
 			end
 		end
-		if rebirths >= 2 then
-			for step = 1, ROWS + 1 do
-				add("finial", CFrame.new(x, 19, DEPTH / 2 - (step - 1) * PITCH) * CFrame.Angles(0, math.pi / 2, 0), 1)
+		for row = 1, ROWS do
+			local z, color = Hall.row(row), Color3.fromHex(Config.eras[row].color)
+			if fair then
+				add("tent_awning", CFrame.new(x, 13.4, z) * across, 1, nil, color)
+				add("tent_flags", CFrame.new(x - math.sign(x) * 5.6, 12.6, z) * across, 1)
+				continue
 			end
+			local hook = CFrame.new(x, 15.4, z) * CFrame.Angles(0, -math.sign(x) * math.pi / 2, 0)
+			add("banner", hook, if x > 0 then 1.3 else 1, nil, color)
+			add("beam", CFrame.new(x, 16.4, z) * across, PITCH / 13, mark)
+		end
+	end
+	for _, x in { -21, 21 } do -- l'ingresso
+		add(if fair then "tent_pole" else "column", CFrame.new(x, 0, -DEPTH / 2 - 3), 0.72, mark)
+		if fair then
+			add("tent_top", CFrame.new(math.sign(x) * 34, 12, -DEPTH / 2 - 3), 0.8)
+			add("tent_pole", CFrame.new(math.sign(x) * 34, 0, -DEPTH / 2 - 3), 0.78)
 		end
 	end
 	if rebirths >= 3 then
 		add("arch", CFrame.new(0, 24.6, -DEPTH / 2 - 3) * CFrame.Angles(0, math.pi, 0), 1)
 	end
-	for index, x in { -side - 1, side + 1 } do -- ai lati della pedana di lancio
-		if rebirths >= 3 + index then
+	for place, x in { -side - 1, side + 1 } do -- ai lati della pedana di lancio
+		if rebirths >= 3 + place then
 			local spot = CFrame.new(x + (if x < 0 then -8 else 8), 0, DEPTH / 2 + DECK / 2)
-			solid(disc(add("rotunda", spot, 1), "Floor", 9, 2.1, plot.origin * spot * CFrame.new(0, 1.05, 0), MARBLE))
+			local rotunda = add("rotunda", spot, 1, mark)
+			solid(disc(rotunda, "Floor", 9, 2.1, plot.origin * spot * CFrame.new(0, 1.05, 0), MARBLE))
+			rotunda:SetAttribute("Pieces", #rotunda:GetChildren())
 		end
 	end
+	if mark == 3 or mark == 4 then -- cristalli, e poi mondi, sospesi sopra le colonne d'angolo
+		for corner = 0, 3 do
+			local x = if corner % 2 == 0 then -side else side
+			local at = CFrame.new(x, 27, if corner < 2 then DEPTH / 2 else -DEPTH / 2)
+			add(if mark == 3 then "pedestal_crystal" else "orrery", at, if mark == 3 then 0.9 else 2.6, mark)
+		end
+	end
+	local sky = Rules.sky(paradoxes)
+	if sky > 0 then -- dietro al cortile, più alto di tutto: si vede dalla piazza
+		add(`sky_{sky}`, CFrame.new(0, 2, DEPTH / 2 - 14), 1)
+	end
+	plot.growth:SetAttribute("Count", #plot.growth:GetChildren())
 end
 
 -- Una piazza a forma di orologio; al centro il Portale del Tempo. Il client lo gira verso chi guarda e fa scorrere gli anelli.
@@ -471,8 +521,14 @@ end
 
 -- La piazza viva: tra un sentiero e l'altro torri, bancarelle e fontane; lampioni e lucine sui sentieri, alberi tra i musei.
 local LEAVES = { "2FB344", "FF7EC3", "46C93A", "FFB02E", "9B6BFF", "1FBF8F" }
-local SQUARE =
-	{ { name = "clocktower", scale = 1.25 }, { name = "stall", scale = 1.7 }, { name = "fountain", scale = 1.6 } }
+local SQUARE = { -- uno spiazzo sì e uno no la classifica globale, grande e a due facce: ogni museo ne ha una accanto
+	{ name = "board", scale = 2 },
+	{ name = "clocktower", scale = 1.25 },
+	{ name = "board", scale = 2 },
+	{ name = "stall", scale = 1.7 },
+	{ name = "board", scale = 2 },
+	{ name = "fountain", scale = 1.6 },
+}
 local function buildSquare(map: Instance)
 	local spots = Config.maxPlayers
 	local inward = CFrame.Angles(0, math.pi, 0)
@@ -496,7 +552,11 @@ local function buildSquare(map: Instance)
 		local path = CFrame.Angles(0, (index - 1) * 2 * math.pi / spots, 0)
 		local between = CFrame.Angles(0, (index - 0.5) * 2 * math.pi / spots, 0)
 		local star = SQUARE[(index - 1) % #SQUARE + 1]
-		prop(map, star.name, between * CFrame.new(0, 0, 96) * inward, star.scale, color)
+		if star.name == "board" then
+			ranking(map, between * CFrame.new(0, 0, 96) * inward, star.scale, "global", true)
+		else
+			prop(map, star.name, between * CFrame.new(0, 0, 96) * inward, star.scale, color)
+		end
 		for _, side in { -1, 1 } do
 			prop(map, "lamp", path * CFrame.new(side * 15, 0, 77), 1)
 			optional(prop(map, "lamp", path * CFrame.new(side * 15, 0, 107), 1))
@@ -612,6 +672,14 @@ function World.setIncome(plot: Plot, text: string)
 	end
 end
 
+-- La pedana di lancio di un VIP è d'oro.
+function World.setRoyal(plot: Plot, on: boolean)
+	(plot.model:FindFirstChild("LaunchDisc") :: BasePart).Color = Color3.fromHex(if on then "FFC21A" else "1FB6E0");
+	(plot.model:FindFirstChild("LaunchRim") :: BasePart).Color = if on
+		then Color3.fromHex("9B4DFF")
+		else Color3.fromHex(GOLD)
+end
+
 function World.clear(plot: Plot)
 	World.setPen(plot, {})
 	for key in plot.finds:GetAttributes() do
@@ -624,19 +692,21 @@ function World.setVisit(plot: Plot, line: string?)
 	plot.model:SetAttribute("Visit", line)
 end
 
-function World.setOwner(plot: Plot, owner: Player?, rebirths: number?)
+function World.setOwner(plot: Plot, owner: Player?, rebirths: number?, paradoxes: number?)
 	plot.owner = owner
 	plot.model:SetAttribute("Owner", if owner then owner.UserId else nil)
-	local stars = if rebirths and rebirths > 0 then ` ⭐{rebirths}` else ""
+	local stars = (if paradoxes and paradoxes > 0 then ` ♾️{paradoxes}` else "")
+		.. if rebirths and rebirths > 0 then ` ⭐{rebirths}` else ""
 	for _, name in plot.names do
 		name.Text = if owner then `{owner.DisplayName}'s Museum{stars}` else "FREE MUSEUM"
 	end
 	if not owner then
 		World.setIncome(plot, "")
 		World.setVisit(plot, nil)
+		World.setRoyal(plot, false)
 		World.clear(plot)
 	end
-	grow(plot, rebirths or 0)
+	grow(plot, rebirths or 0, paradoxes or 0)
 end
 
 return World

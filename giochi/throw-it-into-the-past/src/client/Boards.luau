@@ -10,23 +10,32 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Crowd = require(script.Parent.Crowd)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Ui = require(script.Parent.Ui)
 
 local ROWS = Config.board.world
 local MEDALS = { "🥇", "🥈", "🥉" }
 local WHITE = Color3.new(1, 1, 1)
 local PODIUM = { Color3.fromHex("E8A317"), Color3.fromHex("8E9BB8"), Color3.fromHex("B8683A") } -- oro, argento, bronzo
 local HEADS = {
-	global = { title = "🏆 WORLD TOP", color = Color3.fromHex("FFC629") },
+	global = { title = "🏆 WORLD TOP · LIVE", color = Color3.fromHex("FFC629") },
 	rarest = { title = "💎 RAREST FINDS", color = Color3.fromHex("FF6AD0") },
 }
 
 type Line = { userId: number, place: string, name: string, value: string, color: Color3, mine: boolean }
-type Row = { frame: Frame, rim: UIStroke, face: ImageLabel, place: TextLabel, name: TextLabel, value: TextLabel }
+type Row = {
+	frame: Frame,
+	rim: UIStroke,
+	glow: Frame,
+	face: ImageLabel,
+	place: TextLabel,
+	name: TextLabel,
+	value: TextLabel,
+}
 
 local Boards = {}
 
 local lines: { [string]: { Line } } = { global = {}, rarest = {} }
-local boards: { [Instance]: { kind: string, rows: { Row } } } = {}
+local boards: { [Instance]: { kind: string, rows: { Row }, was: { [number]: number } } } = {} -- `was`: chi era a che riga
 
 local function text(parent: Instance, x: number, width: number, y: number, height: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -52,13 +61,37 @@ local function fill(parent: Instance, y: number, height: number, color: Color3):
 	return frame
 end
 
+local function rowAt(index: number): UDim2
+	return UDim2.fromScale(0.03, 0.2 + (index - 1) * 0.0875)
+end
+
+-- Chi cambia posto ci scorre: chi sale passa davanti e brilla d'oro, chi entra arriva di lato.
+local function move(row: Row, index: number, before: number?)
+	if before == index then
+		return
+	end
+	row.frame.Position = if before then rowAt(before) else rowAt(index) + UDim2.fromScale(1, 0)
+	Ui.tween(row.frame, 0.7, Enum.EasingStyle.Back, { Position = rowAt(index) })
+	local rising = not before or before > index
+	row.frame.ZIndex = if rising then 2 else 1
+	if rising then
+		row.glow.BackgroundTransparency = 0.25
+		Ui.tween(row.glow, 1.6, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
+	end
+end
+
 local function draw(kind: string)
 	for _, board in boards do
 		if board.kind == kind then
+			local first, was, now = next(board.was) == nil, board.was, {}
 			for index, row in board.rows do
 				local line = lines[kind][index]
 				row.frame.Visible = line ~= nil
 				if line then
+					now[line.userId] = index
+					if not first and not Ui.calm() then
+						move(row, index, was[line.userId])
+					end
 					row.frame.BackgroundColor3 = PODIUM[index]
 						or Color3.fromHex(if line.mine then "6A3DF0" elseif index % 2 == 0 then "2B2358" else "352B69")
 					row.rim.Enabled = line.mine -- la propria riga si trova subito, anche sul podio
@@ -70,6 +103,7 @@ local function draw(kind: string)
 					row.value.TextColor3 = line.color
 				end
 			end
+			board.was = now
 		end
 	end
 end
@@ -81,8 +115,11 @@ local function open(screen: Instance)
 	gui.Name = "Ranking"
 	gui.Face = Enum.NormalId.Back
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 30
-	gui.MaxDistance = 170 -- si vedono i due del proprio museo e poco più
+	local width = (screen :: BasePart).Size.X
+	gui.PixelsPerStud = 845 / width -- grande o piccolo, la stessa nitidezza
+	gui.MaxDistance = width * 6 -- dal museo si vedono i propri due, dalla piazza quelli grandi
+	gui.ClipsDescendants = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.LightInfluence = 0
 	local top = fill(gui, 0.025, 0.16, head.color)
 	local title = text(top, 0.03, 0.94, 0.1, 0.8)
@@ -90,6 +127,8 @@ local function open(screen: Instance)
 	local rows: { Row } = {}
 	for index = 1, ROWS + 1 do -- l'ultima è per chi guarda, se non è tra i primi
 		local frame = fill(gui, 0.2 + (index - 1) * 0.0875, 0.078, WHITE)
+		local glow = fill(frame, 0, 1, HEADS.global.color)
+		glow.Position, glow.Size, glow.BackgroundTransparency = UDim2.new(), UDim2.fromScale(1, 1), 1
 		local rim = Instance.new("UIStroke")
 		rim.Thickness, rim.Color, rim.Enabled = 3, WHITE, false
 		rim.Parent = frame
@@ -107,6 +146,7 @@ local function open(screen: Instance)
 		rows[index] = {
 			frame = frame,
 			rim = rim,
+			glow = glow,
 			face = face,
 			place = text(frame, 0.005, 0.09, 0.08, 0.84),
 			name = name,
@@ -114,7 +154,7 @@ local function open(screen: Instance)
 		}
 	end
 	gui.Parent = screen
-	boards[screen] = { kind = kind, rows = rows }
+	boards[screen] = { kind = kind, rows = rows, was = {} }
 	screen.Destroying:Once(function()
 		boards[screen] = nil
 	end)
@@ -122,12 +162,12 @@ local function open(screen: Instance)
 end
 
 local function worldLine(place: string, rank: Rules.Rank, mine: boolean): Line
-	local rebirths, found = Rules.parseScore(rank.score)
+	local rebirths, found, paradoxes = Rules.parseScore(rank.score)
 	return {
 		userId = rank.userId,
 		place = place,
 		name = if mine then "YOU" else rank.name,
-		value = `🌀{rebirths} 🏺{found}`,
+		value = `{if paradoxes > 0 then `♾️{paradoxes} ` else ""}🌀{rebirths} 🏺{found}`,
 		color = WHITE,
 		mine = mine,
 	}

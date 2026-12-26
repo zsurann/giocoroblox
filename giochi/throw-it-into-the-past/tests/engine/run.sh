@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prova nel motore vero di Roblox, sull'ultima versione pubblicata e senza toccare i salvataggi: run.sh throws|interface|walk|visit|meshes
+# Prova nel motore vero di Roblox, sull'ultima versione pubblicata e senza toccare i salvataggi: run.sh throws|interface|walk|visit|scenes|meshes
 # Lì non ci sono grafica né fisica. Al massimo 2 prove insieme: oltre, Roblox a volte rifiuta con un errore vuoto.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$(mktemp); trap 'rm -f "$out"' EXIT

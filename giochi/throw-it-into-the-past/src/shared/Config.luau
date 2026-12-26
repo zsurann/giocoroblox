@@ -287,8 +287,95 @@ Config.discoveryBonus = 0.1
 Config.set = { every = 4, bonus = 2 } -- ogni 4 reperti diversi della stessa epoca, i suoi soldi raddoppiano
 Config.friendBonus = 0.1
 
+-- I poteri del Libro: tutti gli oggetti di un'epoca, e l'epoca lascia un potere che resta anche dopo le rinascite.
+-- `amount` si somma: parti di soldi, sabbia, fortuna e regali; ore da spento; posti nel recinto; lanci d'oro al giorno.
+export type Power = { kind: string, amount: number, name: string }
+Config.powers = {
+	grandpa = { kind = "hours", amount = 2, name = "GRANDPA'S NAP" },
+	pirate = { kind = "cash", amount = 0.1, name = "PIRATE TREASURE" },
+	samurai = { kind = "luck", amount = 0.05, name = "SAMURAI FOCUS" },
+	castle = { kind = "slot", amount = 1, name = "ROYAL STABLE" },
+	viking = { kind = "sand", amount = 0.1, name = "VIKING ARMS" },
+	pharaoh = { kind = "cash", amount = 0.15, name = "PHARAOH'S GOLD" },
+	atlantis = { kind = "luck", amount = 0.05, name = "DEEP LUCK" },
+	ice = { kind = "sand", amount = 0.15, name = "SLIPPERY SAND" },
+	dino = { kind = "slot", amount = 1, name = "DINO NEST" },
+	lava = { kind = "sand", amount = 0.2, name = "BURNING SAND" },
+	space = { kind = "cash", amount = 0.25, name = "STAR POWER" },
+	neon = { kind = "golden", amount = 1, name = "NEON PRIZE" },
+	robot = { kind = "gift", amount = 0.5, name = "ROBOT GUIDES" },
+	mars = { kind = "luck", amount = 0.1, name = "MARTIAN LUCK" },
+	["end"] = { kind = "cash", amount = 0.5, name = "LAST SUNSET" },
+} :: { [string]: Power }
+Config.powerTexts = { -- %d è `amount`, in percento dove è una parte
+	cash = "+%d%% cash",
+	sand = "+%d%% force",
+	luck = "+%d%% luck",
+	gift = "+%d%% visitor gifts",
+	hours = "+%d hours of cash while away",
+	slot = "+%d pen slot",
+	golden = "+%d golden throw a day",
+} :: { [string]: string }
+
 -- Rinascita: azzera soldi, forza, clessidre, oggetti e museo; aggiunge +100% soldi e +50% sabbia per sempre.
 Config.rebirth = { firstFinds = 36, moreFinds = 12, cashBonus = 1, sandBonus = 0.5 }
+
+-- Il Paradosso, la seconda rinascita: si rinuncia anche alle rinascite e all'Albero del Tempo. Ogni volta i soldi crescono di
+-- altre nove volte, la sabbia di altre due, e il museo si apre sotto un cielo nuovo (i fondali di art/paradox.mjs, nell'ordine).
+Config.paradox = {
+	first = 10,
+	more = 5,
+	cashBonus = 9,
+	sandBonus = 2,
+	skies = {
+		{ name = "ENDLESS SUNSET", color = "FF7D4D" },
+		{ name = "AURORA NIGHT", color = "4DF0A8" },
+		{ name = "CANDY GALAXY", color = "FF86BE" },
+		{ name = "GOLDEN ETERNITY", color = "FFC629" },
+	},
+}
+
+-- Il museo che si evolve: dopo tante rinascite cambia materia. `mark` è l'aspetto delle parti (ModelBuilder), nil quello di marmo.
+export type MuseumLook = {
+	from: number,
+	name: string,
+	mark: number?,
+	edge: string,
+	paving: string,
+	deck: string,
+	tile: string,
+}
+Config.museumLooks = {
+	{ from = 0, name = "TRAVELING FAIR", edge = "FF5D73", paving = "FFE9B0", deck = "7B4DFF", tile = "9B78FF" },
+	{ from = 1, name = "MARBLE MUSEUM", edge = "FFC629", paving = "E8DBF7", deck = "7B4DFF", tile = "9B78FF" },
+	{
+		from = 3,
+		name = "GOLDEN PALACE",
+		mark = 7,
+		edge = "FF9A1F",
+		paving = "FFE27A",
+		deck = "D6264F",
+		tile = "F04A6E",
+	},
+	{
+		from = 5,
+		name = "CRYSTAL CASTLE",
+		mark = 3,
+		edge = "2F8DFF",
+		paving = "A9DDF8",
+		deck = "157FD6",
+		tile = "35A9FF",
+	},
+	{
+		from = 8,
+		name = "COSMIC PALACE",
+		mark = 4,
+		edge = "FF5FD0",
+		paving = "7A55E0",
+		deck = "2B1B7A",
+		tile = "4B2FB8",
+	},
+} :: { MuseumLook }
 
 -- Albero del Tempo: ogni rinascita dà un seme, ogni seme fa crescere un ramo per sempre. `step` è l'effetto di un livello.
 Config.treeLevels = 5
@@ -349,6 +436,19 @@ Config.fuse = { 5, 9, 14 }
 
 -- Capsula del tempo: un reperto sepolto per `seconds` riemerge con un segno in più, fino a `top`.
 Config.capsule = { seconds = 20 * 3600, top = 5 }
+-- Le Spedizioni: una creatura parte per un'epoca e torna con un forziere, anche mentre si è via. `posts`: le rinascite che aprono
+-- ogni molo. Un viaggio vale `minutes` di guadagni, `finds` creature di quell'epoca con `luck` volte la fortuna, e i lanci d'oro.
+-- `size` e `mark`: quanta fortuna in più porta l'esploratore per ogni gradino di taglia e di segno.
+Config.voyages = {
+	posts = { 0, 1, 3 },
+	trips = {
+		{ hours = 1, minutes = 10, finds = 1, luck = 1, golden = 0 },
+		{ hours = 4, minutes = 30, finds = 3, luck = 1.5, golden = 1 },
+		{ hours = 8, minutes = 60, finds = 5, luck = 2, golden = 2 },
+	},
+	size = 0.1,
+	mark = 0.15,
+}
 
 -- Visitatori: ne arriva uno ogni `every` secondi e resta `stay`. Andando via lascia `tip` secondi di guadagno;
 -- se un lancio esaudisce il suo desiderio ne dà `gift`, più i lanci d'oro. `leave` è il tempo per salutare.
@@ -416,17 +516,34 @@ for _, mark in Config.marks do
 end
 ladder("fused", "Copies fused", "⚒️", { 10, 100 }, "RELIC SMITH")
 ladder("capsules", "Capsules opened", "🎁", { 1, 10 }, "TIME DIGGER")
+ladder("voyages", "Expeditions back home", "🎈", { 1, 20 }, "EXPLORER")
 ladder("visitors", "Happy visitors", "💚", { 10, 50 }, "STAR HOST")
 ladder("shards", "Time shards found", "🔷", { 5, 25, 45 }, "TIME EXPLORER")
+ladder("guardians", "Time Guardians beaten", "🗿", { 1, 10 }, "GUARDIAN SLAYER")
+ladder("touched", "Creatures touched by the 13th hour", "🕐", { 1, 30 }, "HOUR KEEPER")
 ladder("cracks", "Time cracks closed", "⚡", { 1, 10 }, "TIME MENDER")
 ladder("trades", "Trades completed", "🤝", { 1, 25 }, "DEAL MAKER")
 ladder("rebirths", "Rebirths", "🌀", { 1, 5 }, "TIME LORD")
+ladder("paradoxes", "Paradoxes", "♾️", { 1, 4 }, "PARADOX MASTER")
 ladder("cash", "Lifetime cash", "💵", { 1e11, 1e15 }, "MUSEUM TYCOON")
 
 -- Gli stili: solo bellezza, si sbloccano giocando. `need` è il traguardo da raggiungere; il primo di ogni tipo è di tutti.
 -- Il portale colora lo squarcio per chi lo sceglie, la scia si vede dietro di lui da tutti, la festa scoppia sui suoi reperti nuovi.
-export type Style = { id: string, name: string, need: string?, price: number?, sand: number?, colors: { string } }
+export type Style = {
+	id: string,
+	name: string,
+	need: string?,
+	price: number?,
+	sand: number?,
+	pass: string?,
+	colors: { string },
+}
 Config.styleKinds = { "portal", "trail", "party" }
+-- Le scie dei pass: solo bellezza, non versano più sabbia.
+Config.passTrails = {
+	{ id = "spark", name = "SPARK", pass = "starter", colors = { "FFF27A", "FF9F1C", "FF4D8D", "39E6FF" } },
+	{ id = "royal", name = "ROYAL", pass = "vip", colors = { "FFFBE0", "FFD23F", "B45CFF", "FF4D8D" } },
+} :: { Style }
 Config.styles = {
 	portal = {
 		{ id = "classic", name = "TIME BLUE", colors = { "2FB4FF", "B45CFF" } },
@@ -488,9 +605,8 @@ Config.styles = {
 -- Codici regalo: la lista sta sul server (Codes.luau).
 Config.codes = { maxLength = 30, every = 1 }
 
--- Classifica globale: posti letti, righe mostrate, secondi tra un aggiornamento e l'altro
--- `rows` sono le righe sullo schermo, `world` quelle sui tabelloni in piazza.
-Config.board = { size = 100, rows = 5, world = 8, every = 60 }
+-- Classifica globale: posti letti, righe sui tabelloni, secondi tra una lettura e l'altra. Chi sale si vede subito (Board).
+Config.board = { size = 100, world = 8, every = 15 }
 
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
 Config.eventTiming = { every = 900, seconds = 180 }
@@ -525,10 +641,37 @@ Config.events = {
 		copies = 1,
 		sweep = 1,
 	},
+	{
+		id = "thirteen",
+		name = "THE 13TH HOUR",
+		text = "The golden hand upgrades creatures",
+		color = "FFB02E",
+		luck = 1,
+		copies = 1,
+		sweep = 1,
+	},
 } :: { Event }
 -- La Crepa nel tempo: ogni lancio la ricuce di 1, un PERFECT di `perfect`. Ne servono `perPlayer` per giocatore.
 -- Se si chiude in tempo, chi ha aiutato riceve `seconds` di guadagno e i lanci d'oro.
 Config.crack = { perPlayer = 12, perfect = 2, seconds = 120, golden = 2 }
+
+-- La Tredicesima Ora: `strokes` rintocchi, uno ogni `beat` secondi, poi dal secondo `from` la lancetta fa `turns` giri di `turn` secondi
+-- sopra i recinti. A ogni passaggio tocca una creatura di ciascuno, che prende un segno migliore, fino a `top`: `odds` sono i pesi.
+Config.thirteen = { strokes = 13, beat = 0.45, from = 7, turn = 56, turns = 3, top = 4, odds = { 0, 70, 25, 5 } }
+
+-- Il Guardiano del Tempo: ogni due ore, uguale su tutti i server, esce dal Portale `from` secondi dopo l'ora pari (lì non ci sono altri eventi).
+-- L'avviso comincia `warn` secondi prima. Con `perPlayer` colpi a testa lo si ricaccia dentro: premio a tutti, `cash` secondi di guadagno.
+Config.guardian =
+	{ every = 7200, from = 300, warn = 300, stay = 180, perPlayer = 10, perfect = 2, seconds = 300, golden = 3 }
+Config.guardianEvent = {
+	id = "guardian",
+	name = "TIME GUARDIAN",
+	text = "Throw to push him back!",
+	color = "8B5CFF",
+	luck = 1,
+	copies = 1,
+	sweep = 1,
+} :: Event
 
 -- Le epoche a piedi (Lands): ogni scheggia vale `seconds` di guadagno, la quinta anche `golden` lanci d'oro.
 Config.shard = { seconds = 60, golden = 3 }
@@ -732,8 +875,66 @@ Config.bag = {
 		{ from = 7, name = "GOLDEN BAG", color = "FFC629" },
 		{ from = 10, name = "CRYSTAL BAG", color = "6FD6FF" },
 		{ from = 13, name = "COSMIC BAG", color = "C48BFF" },
+		{ from = math.huge, name = "ROYAL BAG", color = "FFD23F" }, -- solo VIP, a ogni livello
 	},
 }
+-- Quanti oggetti escono a ogni lancio: si parte da uno, il secondo e il terzo posto si comprano con i soldi e restano per
+-- sempre; gli altri due sono pass (Config.passes).
+Config.hands = { prices = { 5e5, 1e13 }, most = 5 }
+-- I pass: si comprano una volta con i Robux e valgono per sempre. `asset` è il numero del pass su Roblox: 0 finché non è in
+-- vendita, e il negozio lo mostra come "SOON". `price` vale solo finché Roblox non dice quello vero.
+export type Pass = { id: string, name: string, price: number, asset: number, icon: string, emoji: string, text: string }
+Config.passes = {
+	{ id = "vip", name = "VIP", price = 299, asset = 0, icon = "bag_6", emoji = "👑", text = "" },
+	{
+		id = "cash2",
+		name = "x2 CASH",
+		price = 149,
+		asset = 0,
+		icon = "crown",
+		emoji = "💰",
+		text = "Double cash, forever",
+	},
+	{
+		id = "starter",
+		name = "STARTER PACK",
+		price = 79,
+		asset = 0,
+		icon = "bag_3",
+		emoji = "🎁",
+		text = "Cash now, SPARK trail, +1 pen slot",
+	},
+	{
+		id = "hand4",
+		name = "+1 THROW",
+		price = 149,
+		asset = 0,
+		icon = "lotus",
+		emoji = "🚀",
+		text = "One more object per throw",
+	},
+	{
+		id = "hand5",
+		name = "+1 MORE THROW",
+		price = 249,
+		asset = 0,
+		icon = "butterfly",
+		emoji = "🚀",
+		text = "And one more on top",
+	},
+	{
+		id = "hands",
+		name = "+2 THROWS",
+		price = 349,
+		asset = 0,
+		icon = "balloon",
+		emoji = "🚀",
+		text = "Both extra throws together",
+	},
+} :: { Pass }
+-- `cash` moltiplica i soldi, sempre; `sand` la sabbia della Clessidra; `gift` i secondi di guadagno regalati ogni giorno.
+Config.vip = { cash = 1.5, sand = 1.25, slots = 3, gift = 30 * 60 }
+Config.starter = { slots = 1, cash = 5000, income = 20 * 60 } -- il regalo: `income` secondi di guadagno, almeno `cash`
 -- La Maestria: lanci di un oggetto per ogni stella, e quanto rendono in più le sue creature. Resta per sempre.
 Config.mastery = { throws = { 5, 15, 30, 80, 200 }, cash = 0.2 }
 

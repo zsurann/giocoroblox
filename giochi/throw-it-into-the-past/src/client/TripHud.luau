@@ -381,6 +381,56 @@ local tagText = text(tag, 0.06, 0.12, 0.88, 0.76)
 local gainLabel = title(stage, 0.15, 0.87, 0.7, 0.1)
 gainLabel.TextColor3 = Color3.fromHex("7CFF6B")
 
+-- Gli altri oggetti dello stesso lancio: una colonna di cartoline a destra del protagonista, una dopo l'altra.
+local pile: Frame = make("Frame", {
+	Name = "Rest",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.fromScale(0.995, 0.66), -- sotto il titolo e il numero, che sul tablet arrivano fino al bordo
+	Size = UDim2.fromScale(0.2, 0.62),
+	ZIndex = 5,
+}, stage)
+make("UIAspectRatioConstraint", { AspectRatio = 0.42 }, pile)
+make("UIListLayout", {
+	Padding = UDim.new(0.02, 0),
+	HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, pile)
+local function clearRest()
+	for _, card in pile:GetChildren() do
+		if card:IsA("GuiObject") then
+			card:Destroy()
+		end
+	end
+end
+local function showRest(throw: Net.Throw)
+	clearRest()
+	for index, extra in throw.rest or {} do
+		task.delay(0.1 + index * 0.11, function()
+			if flown ~= throw or not stage.Visible then
+				return
+			end
+			local card: Frame = make("Frame", {
+				Name = `Rest{index}`,
+				LayoutOrder = index,
+				Size = UDim2.fromScale(1, 0.235),
+			}, pile)
+			round(card, 0.14, 3)
+			local key = Rules.key(extra.object, Config.eras[throw.era].id)
+			Ui.find(card, key, extra.size, extra.mark, 0.72, 0.25)
+			if extra.isNew then
+				local new = title(card, 0.42, -0.08, 0.62, 0.32)
+				new.Text, new.TextColor3, new.Rotation, new.ZIndex = "NEW!", PINK, 8, 4
+			end
+			Ui.pop(card, 0.1, 0.45)
+			Ui.sparks(card, Color3.fromHex(Rules.color(extra.size, extra.mark)))
+			Sound.play(if extra.isNew then "found" else "copy", 1 + index * 0.12, 0.7)
+			Sound.buzz("tap")
+		end)
+	end
+end
+
 -- Il falso finale: il buio cala sulla scena ferma e una frase si batte a macchina, una lettera a ticchettio.
 local veil: Frame = make("Frame", {
 	Name = "Veil",
@@ -450,6 +500,7 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 	show(odds, false)
 	show(oddsBelow, false)
 	stage.Visible = true
+	clearRest()
 	veil.Visible, whisper.Visible = false, false
 	if throw.full and not twist and tierOf(throw.rarity) > 1 then
 		task.spawn(climb, throw, seconds)
@@ -532,6 +583,7 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 	end
 	Ui.pop(tag, 0.1, 0.7)
 	Ui.pop(gainLabel, 0.2, 0.8)
+	showRest(throw)
 end
 
 function TripHud.hide()

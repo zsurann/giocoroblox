@@ -10,9 +10,23 @@ export type Pending = { id: string, at: number, with: number, give: { string }, 
 export type PastTrade = { at: number, with: number, gave: { [string]: Find }, got: { [string]: Find } }
 -- Un reperto nella capsula del tempo, sepolto all'istante `at`.
 export type Buried = { key: string, at: number, size: number, mark: number, copies: number }
+-- Una spedizione. La creatura resta fra i reperti, solo non può stare nel recinto: qui c'è la sua copia di quando è partita, che
+-- decide la fortuna. `trip` è il viaggio in Config.voyages.trips, `life` la rinascita in cui è partita.
+export type Voyage = { key: string, size: number, mark: number, era: number, trip: number, at: number, life: number }
+export type Chest = { cash: number, golden: number, finds: { Roll } }
 -- Il desiderio di un visitatore: un lancio che cade nell'epoca `value`, dell'oggetto `value`, di segno o taglia almeno `value`, o PERFECT.
 export type Wish = { kind: string, value: number }
 export type Settings = { music: number, effects: number, light: boolean, trades: boolean }
+-- Un oggetto uscito da un lancio: `units` sono i numeri del sorteggio.
+export type Roll = {
+	object: string,
+	key: string,
+	size: number,
+	mark: number,
+	rarity: number,
+	isNew: boolean,
+	units: { number },
+}
 export type Save = {
 	settings: Settings,
 	title: string,
@@ -31,12 +45,15 @@ export type Save = {
 	timeline: string, -- le epoche che c'erano al momento del salvataggio, nell'ordine
 	bag: number, -- il livello della Sacca del Tempo
 	next: string, -- l'oggetto che uscirà dalla sacca: deciso prima, così rientrare non cambia la sorte
+	more: { string }, -- gli altri che escono con lui, se si lancia più di un oggetto
+	hands: number, -- i posti del lancio comprati con i soldi, compreso il primo
 	mastery: { [string]: number }, -- lanci fatti con ogni oggetto
 	objects: { [string]: boolean }, -- gli oggetti nella sacca: li decide il suo livello
 	finds: { [string]: Find }, -- le creature, una per coppia oggetto ed epoca
 	pen: { string }, -- quelle nel recinto: solo loro rendono
 	slots: number, -- i posti del recinto; 0 finché il salvataggio non è passato da repair
 	rebirths: number,
+	paradoxes: number,
 	pal: string, -- il compagno che segue, o ""
 	pals: { [string]: number }, -- passi fatti da ogni compagno
 	shards: { [string]: number }, -- schegge trovate in ogni epoca: un bit ciascuna
@@ -46,10 +63,13 @@ export type Save = {
 	best: number, -- la cosa più rara mai trovata: 1 su `best`
 	daily: { day: number, counts: { [string]: number } },
 	codes: { [string]: boolean }, -- codici regalo già usati
-	board: boolean, -- la classifica globale è in vista
 	pending: Pending?,
 	capsule: Buried?,
+	voyages: { Voyage }, -- le spedizioni in viaggio o tornate, in ordine di partenza
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
+	owned: { [string]: boolean }, -- i pass (Config.passes) come li ha detti Roblox l'ultima volta
+	powers: { [string]: boolean }, -- le epoche completate almeno una volta: il loro potere non se ne va più
+	gifts: { [string]: boolean }, -- i regali dei pass già consegnati: una volta per sempre
 }
 export type Side = { userId: number, save: Save, offer: { string } }
 -- `open`: nella rivelazione, quando compare il reperto; `born`: quando la creatura che ne esce prende colore
@@ -90,8 +110,12 @@ function Rules.newSave(): Save
 			ages = 0,
 			fused = 0,
 			capsules = 0,
+			voyages = 0,
 			visitors = 0,
 			cracks = 0,
+			guardians = 0,
+			touched = 0,
+			rebirths = 0,
 			shards = 0,
 			trades = 0,
 			cash = 0,
@@ -107,12 +131,15 @@ function Rules.newSave(): Save
 		timeline = "",
 		bag = 1,
 		next = "lotus",
+		more = {},
+		hands = 1,
 		mastery = {},
 		objects = { lotus = true },
 		finds = {},
 		pen = {},
 		slots = 0,
 		rebirths = 0,
+		paradoxes = 0,
 		pal = "",
 		pals = {},
 		shards = {},
@@ -122,8 +149,11 @@ function Rules.newSave(): Save
 		best = 0,
 		daily = { day = 0, counts = {} },
 		codes = {},
-		board = false,
 		history = {},
+		owned = {},
+		gifts = {},
+		powers = {},
+		voyages = {},
 	}
 end
 
@@ -204,8 +234,10 @@ function Rules.progress(save: Save, item: Config.Achievement): number
 	if stat == "best" then
 		return math.round(save.best)
 	end
-	if stat == "rebirths" then
-		return save.rebirths
+	if stat == "rebirths" then -- contano anche quelle perse in un Paradosso
+		return math.max(save.rebirths, save.lifetime.rebirths)
+	elseif stat == "paradoxes" then
+		return save.paradoxes
 	end
 	return math.floor(save.lifetime[stat] or 0)
 end
@@ -240,17 +272,25 @@ function Rules.ownsTitle(save: Save, id: unknown): boolean
 end
 
 function Rules.style(kind: string, id: unknown): Config.Style?
-	for _, item in Config.styles[kind] or {} do
-		if item.id == id then
-			return item
+	for _, list in { Config.styles[kind] or {}, if kind == "trail" then Config.passTrails else {} } do
+		for _, item in list do
+			if item.id == id then
+				return item
+			end
 		end
 	end
 	return nil
 end
 
+function Rules.owns(save: Save, pass: string): boolean
+	return save.owned[pass] == true
+end
+
 -- Le scie si comprano; gli altri stili si aprono appena raggiunto il traguardo, anche prima di ritirarne il premio.
 function Rules.styleOpen(save: Save, item: Config.Style): boolean
-	if item.price then
+	if item.pass then
+		return Rules.owns(save, item.pass)
+	elseif item.price then
 		return item.price == 0 or save.trails[item.id] == true
 	end
 	local need = if item.need then Config.byId[item.need] else nil
@@ -318,6 +358,7 @@ local function repairRecords(save: Save, first: boolean)
 	stats.perfect = math.max(stats.perfect, stats.streak, save.daily.counts.perfect or 0)
 	stats.throws = math.max(stats.throws, stats.perfect, save.daily.counts.throws or 0, if save.best > 0 then 1 else 0)
 	stats.cash = math.max(stats.cash, save.cash)
+	stats.rebirths = math.max(stats.rebirths, save.rebirths)
 	stats.income = math.max(stats.income, Rules.income(save, 0))
 	stats.trades = math.max(stats.trades, #save.history)
 	stats.ages, stats.discoveries, stats.shards = 0, 0, 0
@@ -385,6 +426,7 @@ end
 
 -- Prima della Clessidra la distanza si comprava a livelli di gittata: diventa la forza che porta altrettanto lontano.
 -- Le epoche nate in mezzo alle altre non accorciano nessuno: conta l'epoca più lontana a cui si arrivava.
+local REBIRTH_SCORE, PARADOX_SCORE = 1000, 1e6 -- quanto pesano in classifica
 local FIRST_TIMELINE = "grandpa,pirate,castle,pharaoh,ice,dino,lava,space" -- prima che il salvataggio lo scrivesse
 local function repairForce(save: Save): boolean
 	local legacy = save :: any
@@ -402,7 +444,7 @@ local function repairForce(save: Save): boolean
 		local farthest = math.min(math.ceil(units - 1e-9), #old)
 		local now = table.find(names, old[farthest])
 		units += if now then now - farthest else 0
-		local ahead = if save.rebirths >= Config.leap.rebirths then EconomyMath.sanitizeLevel(leap, 38) else 0
+		local ahead = if Rules.canLeap(save) then EconomyMath.sanitizeLevel(leap, 38) else 0
 		save.force = math.ceil(
 			math.max(
 				save.force,
@@ -434,20 +476,80 @@ function Rules.bagForm(level: number): number
 	return form
 end
 
+-- La veste che si vede: quella reale dei VIP, o quella del livello.
+function Rules.bagLook(save: Save): number
+	return if Rules.owns(save, "vip") then #Config.bag.forms else Rules.bagForm(save.bag)
+end
+
 local function fillBag(save: Save, level: number)
 	save.bag, save.objects = level, {}
 	for index = 1, Rules.bagObjects(level) do
 		save.objects[Config.objects[index].id] = true
 	end
 	save.next = if save.objects[save.next] then save.next else Config.objects[1].id
+	local more = save.more
+	save.more = {}
+	for _, id in if type(more) == "table" then more else {} do
+		if save.objects[id] then
+			table.insert(save.more, id)
+		end
+	end
+end
+
+-- Quanti oggetti escono insieme.
+function Rules.hands(save: Save): number
+	local extra = 0
+	if Rules.owns(save, "hands") then
+		extra = 2
+	else
+		extra = (if Rules.owns(save, "hand4") then 1 else 0) + (if Rules.owns(save, "hand5") then 1 else 0)
+	end
+	return math.min(save.hands + extra, Config.hands.most)
+end
+
+-- Un'epoca con tutti i suoi oggetti lascia il suo potere.
+local function empower(save: Save, era: number)
+	if Rules.eraFinds(save, era) == #Config.objects then
+		save.powers[Config.eras[era].id] = true
+	end
+end
+
+local function repairVoyages(save: Save)
+	local config, saved = Config.voyages, save.voyages
+	save.voyages = {}
+	for _, item in if type(saved) == "table" then saved else {} do
+		local key = type(item) == "table" and item.key
+		if #save.voyages < #config.posts and key and Rules.parse(key) then
+			local find = repairFinds({ [key] = { size = item.size, mark = item.mark, copies = 1 } })[key]
+			table.insert(save.voyages, {
+				key = key,
+				size = find.size,
+				mark = find.mark,
+				era = math.max(1, EconomyMath.sanitizeLevel(item.era, #Config.eras)),
+				trip = math.max(1, EconomyMath.sanitizeLevel(item.trip, #config.trips)),
+				at = EconomyMath.sanitizeAmount(item.at),
+				life = EconomyMath.sanitizeAmount(item.life),
+			})
+		end
+	end
 end
 
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
 function Rules.repair(save: Save)
+	local owned, gifts, powers = save.owned, save.gifts, save.powers
+	save.owned, save.gifts, save.powers = {}, {}, {}
+	for id in Config.powers do
+		save.powers[id] = if type(powers) == "table" and powers[id] == true then true else nil
+	end
+	for _, pass in Config.passes do
+		save.owned[pass.id] = if type(owned) == "table" and owned[pass.id] == true then true else nil
+		save.gifts[pass.id] = if type(gifts) == "table" and gifts[pass.id] == true then true else nil
+	end
 	save.cash = EconomyMath.sanitizeAmount(save.cash)
 	save.lastSeen = EconomyMath.sanitizeAmount(save.lastSeen)
 	save.nextVisit = EconomyMath.sanitizeAmount(save.nextVisit)
-	save.rebirths = EconomyMath.sanitizeAmount(save.rebirths)
+	save.rebirths = math.min(EconomyMath.sanitizeAmount(save.rebirths), PARADOX_SCORE / REBIRTH_SCORE - 1)
+	save.paradoxes = math.min(EconomyMath.sanitizeAmount(save.paradoxes), 1000)
 	local first = repairForce(save)
 	save.forward = save.forward == true and Rules.awake(save)
 	local tree = save.tree
@@ -485,7 +587,6 @@ function Rules.repair(save: Save)
 		end
 	end
 	save.codes = codes
-	save.board = save.board == true
 	-- prima della sacca gli oggetti si compravano uno a uno: il livello parte dal più prezioso che si aveva
 	local level = math.max(1, EconomyMath.sanitizeLevel(save.bag, Rules.bagLevel(#Config.objects)))
 	for index, object in Config.objects do
@@ -494,6 +595,7 @@ function Rules.repair(save: Save)
 		end
 	end
 	fillBag(save, level)
+	save.hands = math.max(1, EconomyMath.sanitizeLevel(save.hands, #Config.hands.prices + 1))
 	local mastery = save.mastery
 	save.mastery = {}
 	for _, object in Config.objects do
@@ -516,8 +618,12 @@ function Rules.repair(save: Save)
 			copies = find.copies,
 		}
 	end
+	repairVoyages(save)
 	for _, past in save.history do
 		past.gave, past.got = repairFinds(past.gave), repairFinds(past.got)
+	end
+	for era in Config.eras do -- chi le aveva già completate
+		empower(save, era)
 	end
 	-- il museo di prima rendeva tutto intero: chi lo aveva riceve un posto per ogni reperto
 	local pen = Config.pen
@@ -586,8 +692,13 @@ function Rules.power(save: Save): number
 	return Config.force.start + save.force
 end
 
+-- Ciò che si apre dopo `rebirths` rinascite resta aperto anche quando un Paradosso le azzera.
+function Rules.opened(save: Save, rebirths: number): boolean
+	return save.paradoxes > 0 or save.rebirths >= rebirths
+end
+
 function Rules.canLeap(save: Save): boolean
-	return save.rebirths >= Config.leap.rebirths
+	return Rules.opened(save, Config.leap.rebirths)
 end
 
 -- Il Portale del Futuro è sveglio: basta la forza per la sua prima epoca.
@@ -709,7 +820,10 @@ function Rules.sand(save: Save): number
 	return Config.hourglasses[save.hourglass].sand
 		* (Config.styles.trail[Rules.bestTrail(save)].sand or 1)
 		* (1 + Config.rebirth.sandBonus * save.rebirths)
+		* (1 + Config.paradox.sandBonus * save.paradoxes)
 		* (1 + Rules.branch(save, "sprout"))
+		* (1 + Rules.bookPower(save, "sand"))
+		* (if Rules.owns(save, "vip") then Config.vip.sand else 1)
 end
 
 -- Un giro di clessidra. Restituisce la forza guadagnata.
@@ -798,9 +912,93 @@ end
 -- Quanto è notte, da 0 a 1, e se sta calando (non se sta tornando giorno).
 function Rules.night(unixTime: number): (number, boolean)
 	local night = Config.night
+	if Rules.guardianAt(unixTime - unixTime % Config.eventTiming.every + Config.guardian.from) == "here" then
+		return 0, false -- il Guardiano si combatte alla luce del sole
+	end
 	local since = unixTime % Config.eventTiming.every - night.from
 	local left = night.seconds - since
 	return math.clamp(math.min(since, left) / night.dusk, 0, 1), since < left
+end
+
+-- La Tredicesima Ora: da quanti secondi è cominciata, o nil.
+function Rules.thirteenth(unixTime: number): number?
+	local event, active, left = Rules.eventAt(unixTime)
+	return if active and event.id == "thirteen" then Config.eventTiming.seconds - left else nil
+end
+
+-- Quanti giri ha fatto la lancetta. Parte poco prima del museo 1 e gira nel verso dei musei; nil se non gira.
+function Rules.handTurns(since: number): number?
+	local hour = Config.thirteen
+	local turns = (since - hour.from) / hour.turn
+	return if turns >= 0 and turns <= hour.turns then turns - 0.06 else nil
+end
+
+-- Quante volte è già passata sul museo numero `plot`.
+function Rules.handPasses(since: number, plot: number): number
+	local turns = Rules.handTurns(since)
+	return if turns then math.max(math.floor(turns - (plot - 1) / Config.maxPlayers) + 1, 0) else 0
+end
+
+-- La lancetta tocca una creatura del recinto a caso, fra quelle che possono migliorare: restituisce quale e il segno nuovo.
+-- Se nessuna può, un lancio d'oro. `skip` sono quelle non ancora arrivate.
+function Rules.touch(save: Save, roll: () -> number, skip: { [string]: any }): (string?, number)
+	local list: { string } = {}
+	for _, key in save.pen do
+		if save.finds[key].mark < Config.thirteen.top and not skip[key] then
+			table.insert(list, key)
+		end
+	end
+	local key = list[math.floor(roll() * #list) + 1]
+	if not key then
+		save.golden += 1
+		return nil, 0
+	end
+	local find, total = save.finds[key], 0
+	for mark = find.mark + 1, Config.thirteen.top do
+		total += Config.thirteen.odds[mark]
+	end
+	local pick, new = roll() * total, find.mark + 1
+	while new < Config.thirteen.top and pick >= Config.thirteen.odds[new] do
+		pick -= Config.thirteen.odds[new]
+		new += 1
+	end
+	Rules.record(save, key, find.size, new, 0)
+	save.lifetime.touched += 1
+	return key, new
+end
+
+-- Il Guardiano del Tempo: "here" se è qui, "soon" se sta per arrivare, e i secondi che mancano alla fine o all'arrivo.
+function Rules.guardianAt(unixTime: number): ("here" | "soon" | nil, number)
+	local guardian = Config.guardian
+	local since = (unixTime - guardian.from) % guardian.every
+	if since < guardian.stay then
+		return "here", guardian.stay - since
+	end
+	local left = guardian.every - since
+	return if left <= guardian.warn then "soon" else nil, left
+end
+
+-- Quello che si annuncia in alto: il Guardiano quando c'è o sta per arrivare, se no l'evento.
+function Rules.happening(unixTime: number): (Config.Event, boolean, number)
+	local state, left = Rules.guardianAt(unixTime)
+	if state then
+		return Config.guardianEvent, state == "here", left
+	end
+	return Rules.eventAt(unixTime)
+end
+
+-- Quanto il Guardiano è stato ricacciato, da 0 a 1: come la crepa, si conta chi c'è.
+function Rules.guardianShare(points: number, started: number, here: number): number
+	return math.min(1, points / (Config.guardian.perPlayer * math.max(1, math.min(started, here))))
+end
+
+-- Il premio di chi era sul server quando il Guardiano è caduto. Restituisce i soldi. Da chiamare dopo `settle`.
+function Rules.guardianReward(save: Save, friends: number): number
+	local cash = math.floor(Rules.income(save, friends) * Config.guardian.seconds)
+	Rules.earn(save, cash)
+	save.golden += Config.guardian.golden
+	save.lifetime.guardians += 1
+	return cash
 end
 
 -- Quanto è chiusa la crepa, da 0 a 1. Chi entra a metà non la allarga, chi esce la restringe.
@@ -928,7 +1126,10 @@ function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean
 	local hot = Rules.hotEra(unixTime) == aim.era
 	return Rules.luck(streak, hot, if active then event.luck else 1, golden) * Rules.stageLuck(aim) * (if aim.frame
 		then Config.bar.luck
-		else 1) * (1 + Rules.branch(save, "luck")) * (1 + Rules.palBonus(save, "luck")),
+		else 1) * (1 + Rules.branch(save, "luck")) * (1 + Rules.palBonus(save, "luck")) * (1 + Rules.bookPower(
+		save,
+		"luck"
+	)),
 		streak
 end
 
@@ -1001,15 +1202,34 @@ function Rules.record(save: Save, key: string, size: number, mark: number, copie
 	local find = save.finds[key]
 	if not find then
 		save.finds[key] = { size = size, mark = mark, copies = copies }
-		if #save.pen < Rules.slots(save) then -- c'è posto: ci va da sola
+		if #save.pen < Rules.slots(save) and not Rules.exploring(save, key) then -- c'è posto: ci va da sola
 			table.insert(save.pen, key)
 		end
+		empower(save, select(2, Rules.parse(key)) :: number)
 		return true
 	end
 	find.size = math.max(find.size, size)
 	find.mark = math.max(find.mark, mark)
 	find.copies += copies
 	return false
+end
+
+-- Quanto danno in tutto i poteri del Libro di un tipo.
+function Rules.bookPower(save: Save, kind: string): number
+	local total = 0
+	for id in save.powers do
+		local power = Config.powers[id]
+		total += if power.kind == kind then power.amount else 0
+	end
+	return total
+end
+
+function Rules.powerText(id: string): string
+	local power = Config.powers[id]
+	return string.format(
+		Config.powerTexts[power.kind],
+		if power.amount < 1 then math.round(power.amount * 100) else power.amount
+	)
 end
 
 function Rules.discoveries(save: Save): number
@@ -1020,17 +1240,16 @@ function Rules.discoveries(save: Save): number
 	return count
 end
 
--- Classifica globale: contano prima le rinascite, poi le scoperte. Un solo intero, come vuole OrderedDataStore.
+-- Classifica globale: contano prima i Paradossi, poi le rinascite, poi le scoperte. Un solo intero, come vuole OrderedDataStore.
 export type Rank = { userId: number, score: number, name: string }
-local REBIRTH_SCORE = 1000
 
 function Rules.score(save: Save): number
-	return save.rebirths * REBIRTH_SCORE + Rules.discoveries(save)
+	return save.paradoxes * PARADOX_SCORE + save.rebirths * REBIRTH_SCORE + Rules.discoveries(save)
 end
 
--- Il contrario di score: rinascite e scoperte
-function Rules.parseScore(score: number): (number, number)
-	return score // REBIRTH_SCORE, score % REBIRTH_SCORE
+-- Il contrario di score: rinascite, scoperte e Paradossi
+function Rules.parseScore(score: number): (number, number, number)
+	return score % PARADOX_SCORE // REBIRTH_SCORE, score % REBIRTH_SCORE, score // PARADOX_SCORE
 end
 
 -- La classifica con il mio punteggio di adesso, senza aspettare la prossima lettura. A pari merito passa chi c'era già.
@@ -1054,13 +1273,41 @@ function Rules.ranking(ranks: { Rank }, me: Rank): ({ Rank }, number?)
 	return list, place
 end
 
+-- La classifica di adesso: quella letta, con sopra chi è appena cambiato. A pari merito resta davanti chi c'era.
+function Rules.board(read: { Rank }, fresh: { [number]: Rank }): { Rank }
+	local list: { Rank } = {}
+	local left: { [number]: Rank } = table.clone(fresh)
+	local order: { [number]: number } = {}
+	for index, rank in read do
+		table.insert(list, left[rank.userId] or rank)
+		order[rank.userId], left[rank.userId] = index, nil
+	end
+	for userId, rank in left do
+		if rank.score > 0 then
+			table.insert(list, rank)
+			order[userId] = #read + math.abs(userId)
+		end
+	end
+	table.sort(list, function(a: Rank, b: Rank): boolean
+		return if a.score == b.score then order[a.userId] < order[b.userId] else a.score > b.score
+	end)
+	for index = #list, Config.board.size + 1, -1 do
+		list[index] = nil
+	end
+	return list
+end
+
 -- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.
 function Rules.multiplier(save: Save, friends: number): number
 	return (1 + Config.discoveryBonus * Rules.discoveries(save))
 		* (1 + Rules.palBonus(save, "cash"))
+		* (1 + Rules.bookPower(save, "cash"))
 		* (1 + Config.friendBonus * friends)
 		* (1 + Config.rebirth.cashBonus * save.rebirths)
+		* (1 + Config.paradox.cashBonus * save.paradoxes)
 		* (1 + Config.bag.cash * (save.bag - 1))
+		* (if Rules.owns(save, "vip") then Config.vip.cash else 1)
+		* (if Rules.owns(save, "cash2") then 2 else 1)
 end
 
 -- Le stelle di Maestria di un oggetto, e quanti lanci mancano alla prossima (nil con tutte).
@@ -1114,6 +1361,9 @@ end
 
 function Rules.slots(save: Save): number
 	return math.max(save.slots, Config.pen.free)
+		+ (if Rules.owns(save, "vip") then Config.vip.slots else 0)
+		+ (if Rules.owns(save, "starter") then Config.starter.slots else 0)
+		+ Rules.bookPower(save, "slot")
 end
 
 -- Quanto le creature nel recinto si aiutano a vicenda: 1 senza nessuna.
@@ -1137,7 +1387,8 @@ end
 function Rules.tidyPen(save: Save)
 	local kept: { string } = {}
 	for _, key in if type(save.pen) == "table" then save.pen else {} do
-		if save.finds[key] and not table.find(kept, key) and #kept < Rules.slots(save) then
+		local here = save.finds[key] and not table.find(kept, key) and not Rules.exploring(save, key)
+		if here and #kept < Rules.slots(save) then
 			table.insert(kept, key)
 		end
 	end
@@ -1149,6 +1400,9 @@ type Candidate = { key: string, worth: number, boost: number }
 function Rules.equipBest(save: Save): boolean
 	local all: { Candidate } = {}
 	for key, find in save.finds do
+		if Rules.exploring(save, key) then
+			continue
+		end
 		table.insert(all, { key = key, worth = Rules.worth(save, key), boost = Config.pen.boost[find.mark] })
 	end
 	table.sort(all, function(a: Candidate, b: Candidate)
@@ -1180,7 +1434,7 @@ end
 
 -- Mette o toglie una creatura. Falso se non c'è posto.
 function Rules.equip(save: Save, key: unknown): boolean
-	if type(key) ~= "string" or not save.finds[key] or save.pending then
+	if type(key) ~= "string" or not save.finds[key] or save.pending or Rules.exploring(save, key) then
 		return false
 	end
 	local place = table.find(save.pen, key)
@@ -1196,7 +1450,7 @@ end
 
 -- Il prezzo del prossimo posto; nil se ci sono tutti.
 function Rules.slotPrice(save: Save): number?
-	local slots, pen = Rules.slots(save), Config.pen
+	local slots, pen = math.max(save.slots, Config.pen.free), Config.pen -- quelli dei pass non rincarano gli altri
 	return if slots < pen.most then pen.price * pen.growth ^ (slots - pen.free) else nil
 end
 
@@ -1273,7 +1527,7 @@ function Rules.settleOffline(save: Save, now: number): number
 		earned = EconomyMath.offlineIncome(
 			now - save.lastSeen,
 			Rules.income(save, 0),
-			offline.maxHours + offline.rootHours * roots,
+			offline.maxHours + offline.rootHours * roots + Rules.bookPower(save, "hours"),
 			offline.efficiency + offline.rootEfficiency * roots
 		)
 	end
@@ -1306,7 +1560,7 @@ function Rules.buySlot(save: Save): boolean
 	if not price or not spend(save, price) then
 		return false
 	end
-	save.slots = Rules.slots(save) + 1
+	save.slots = math.max(save.slots, Config.pen.free) + 1
 	local best: string?, worth: number = nil, 0 -- il posto nuovo non resta vuoto
 	for key in save.finds do
 		local each = Rules.worth(save, key)
@@ -1373,11 +1627,67 @@ end
 
 -- Pesca il prossimo oggetto. `unit` va da 0 a 1.
 function Rules.draw(save: Save, unit: number)
-	save.next = EconomyMath.pickWeighted(Rules.bagOutcomes(save), unit)
+	save.next, save.more = EconomyMath.pickWeighted(Rules.bagOutcomes(save), unit), {}
+end
+
+-- Pesca anche quelli che escono con lui, tanti quanti sono i posti. `roll` dà ogni volta un numero da 0 a 1.
+function Rules.fill(save: Save, roll: () -> number)
+	local want = Rules.hands(save) - 1
+	while #save.more > want do
+		table.remove(save.more)
+	end
+	while #save.more < want do
+		table.insert(save.more, EconomyMath.pickWeighted(Rules.bagOutcomes(save), roll()))
+	end
+end
+
+-- Il prezzo del prossimo posto del lancio; nil se con i soldi non se ne comprano più.
+function Rules.handPrice(save: Save): number?
+	return Config.hands.prices[save.hands]
+end
+
+function Rules.buyHand(save: Save): boolean
+	local price = Rules.handPrice(save)
+	if not price or not spend(save, price) then
+		return false
+	end
+	save.hands += 1
+	return true
+end
+
+-- Lancia tutto ciò che è uscito dalla sacca nell'epoca `era` e prepara il giro dopo. Il primo della lista è il
+-- protagonista: una scoperta, e fra le scoperte la più rara.
+function Rules.release(save: Save, era: number, luck: number, copies: number, roll: () -> number): { Roll }
+	local rolls: { Roll } = {}
+	local hero = 1
+	Rules.fill(save, roll)
+	for index, object in { save.next, table.unpack(save.more) } do
+		local units = { roll(), roll() }
+		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
+		local key, rarity = Rules.key(object, Config.eras[era].id), Rules.rarity(size, mark)
+		save.mastery[object] = (save.mastery[object] or 0) + 1
+		Rules.recordBest(save, key, rarity)
+		local isNew = Rules.record(save, key, size, mark, copies)
+		rolls[index] =
+			{ object = object, key = key, size = size, mark = mark, rarity = rarity, isNew = isNew, units = units }
+		local best = rolls[hero]
+		if isNew and not best.isNew or isNew == best.isNew and rarity > best.rarity then
+			hero = index
+		end
+	end
+	rolls[1], rolls[hero] = rolls[hero], rolls[1]
+	Rules.draw(save, roll())
+	Rules.fill(save, roll)
+	return rolls
 end
 
 function Rules.dailyGift(save: Save): number
-	return Config.daily.gift + Rules.branch(save, "fruit")
+	return Config.daily.gift + Rules.branch(save, "fruit") + Rules.bookPower(save, "golden")
+end
+
+-- Quanto valgono in più i regali dei visitatori.
+function Rules.giftBonus(save: Save): number
+	return 1 + Rules.branch(save, "shade") + Rules.palBonus(save, "gift") + Rules.bookPower(save, "gift")
 end
 
 -- Se è un giorno nuovo: missioni da capo e lanci d'oro in regalo.
@@ -1388,7 +1698,38 @@ function Rules.startDay(save: Save, now: number): boolean
 	end
 	save.daily = { day = today, counts = {} }
 	save.golden += Rules.dailyGift(save)
+	Rules.earn(save, Rules.vipGift(save))
 	return true
+end
+
+-- I soldi che un VIP trova ogni giorno.
+function Rules.vipGift(save: Save): number
+	return if Rules.owns(save, "vip") then math.floor(Rules.income(save, 0) * Config.vip.gift) else 0
+end
+
+-- Roblox ha detto se un pass è attivo adesso. Chi lo riceve indossa subito la sua scia; chi lo perde torna com'era.
+-- `forever` è falso nelle prove gratuite: lì niente regali che restano. Vero se è cambiato qualcosa.
+function Rules.setPass(save: Save, id: string, active: boolean, forever: boolean): boolean
+	local changed = Rules.owns(save, id) ~= active
+	save.owned[id] = if active then true else nil
+	if changed then
+		for _, trail in Config.passTrails do
+			if trail.pass == id then
+				if active then
+					Rules.wear(save, "trail", trail.id)
+				elseif save.style.trail == trail.id then
+					save.style.trail = "auto"
+				end
+			end
+		end
+		Rules.tidyPen(save)
+	end
+	if id == "starter" and active and forever and not save.gifts.starter then
+		save.gifts.starter = true
+		Rules.earn(save, math.max(Config.starter.cash, math.floor(Rules.income(save, 0) * Config.starter.income)))
+		changed = true
+	end
+	return changed
 end
 
 -- Un codice regalo scritto a mano: maiuscole e spazi non contano. Vale una volta sola per giocatore, per sempre.
@@ -1442,9 +1783,25 @@ function Rules.advance(save: Save, streak: number, size: number, mark: number): 
 end
 
 -- Quante scoperte servono per la prossima rinascita.
+-- L'aspetto del museo dopo tante rinascite, e quello che verrà (nil se è l'ultimo).
+function Rules.museum(rebirths: number): (number, Config.MuseumLook?)
+	local now = 1
+	for index, look in Config.museumLooks do
+		now = if rebirths >= look.from then index else now
+	end
+	return now, Config.museumLooks[now + 1]
+end
+
 function Rules.rebirthFinds(rebirths: number): number
 	local rebirth = Config.rebirth
 	return math.min(rebirth.firstFinds + rebirth.moreFinds * rebirths, #Config.objects * #Config.eras)
+end
+
+-- Da capo: resta solo ciò che è per sempre.
+local function startOver(save: Save)
+	save.cash, save.force, save.hourglass, save.forward = 0, 0, 1, false
+	save.finds, save.pen = {}, {}
+	fillBag(save, 1)
 end
 
 function Rules.rebirth(save: Save): boolean
@@ -1452,10 +1809,33 @@ function Rules.rebirth(save: Save): boolean
 		return false
 	end
 	save.rebirths += 1
-	save.cash, save.force, save.hourglass, save.forward = 0, 0, 1, false
-	save.finds, save.pen = {}, {}
-	fillBag(save, 1)
+	save.lifetime.rebirths = math.max(save.lifetime.rebirths + 1, save.rebirths)
+	startOver(save)
 	return true
+end
+
+-- Le rinascite che servono per il prossimo Paradosso.
+function Rules.paradoxNeed(paradoxes: number): number
+	return Config.paradox.first + Config.paradox.more * paradoxes
+end
+
+-- Il Paradosso: come una rinascita, ma si perdono anche le rinascite e l'Albero del Tempo.
+function Rules.paradox(save: Save): boolean
+	if save.rebirths < Rules.paradoxNeed(save.paradoxes) then
+		return false
+	end
+	save.paradoxes += 1
+	save.rebirths, save.tree = 0, {}
+	for _, voyage in save.voyages do -- chi è in viaggio viene da una vita che non torna più
+		voyage.life += PARADOX_SCORE
+	end
+	startOver(save)
+	return true
+end
+
+-- Quale cielo sta dietro al museo: 0 senza Paradossi.
+function Rules.sky(paradoxes: number): number
+	return math.min(paradoxes, #Config.paradox.skies)
 end
 
 -- Si riceve solo ciò che si potrebbe già lanciare: niente regali che saltano il gioco.
@@ -1521,6 +1901,102 @@ function Rules.digUp(save: Save, now: number): string?
 	save.lifetime.capsules += 1
 	Rules.record(save, buried.key, buried.size, buried.mark + 1, buried.copies)
 	return buried.key
+end
+
+-- Le Spedizioni. Quante ne possono essere fuori insieme.
+function Rules.posts(save: Save): number
+	local open = 0
+	for _, rebirths in Config.voyages.posts do
+		open += if Rules.opened(save, rebirths) then 1 else 0
+	end
+	return open
+end
+
+-- Vero se la creatura è in viaggio: fino al ritorno non sta nel recinto. Una rinascita ricomincia da creature nuove.
+function Rules.exploring(save: Save, key: string): boolean
+	for _, voyage in save.voyages do
+		if voyage.key == key and voyage.life == save.rebirths then
+			return true
+		end
+	end
+	return false
+end
+
+-- Quante volte la fortuna, per i ritrovamenti di quel viaggio con quell'esploratore.
+function Rules.voyageLuck(trip: number, size: number, mark: number): number
+	local config = Config.voyages
+	return config.trips[trip].luck * (1 + config.size * (size - 1) + config.mark * (mark - 1))
+end
+
+-- I soldi che un viaggio porterebbe adesso.
+function Rules.voyageCash(save: Save, trip: number): number
+	return math.floor(Rules.income(save, 0) * 60 * Config.voyages.trips[trip].minutes)
+end
+
+function Rules.explore(save: Save, key: unknown, era: unknown, trip: unknown, now: number): boolean
+	local find = if type(key) == "string" then save.finds[key] else nil
+	if
+		not find
+		or save.pending
+		or type(era) ~= "number"
+		or not Config.eras[era]
+		or type(trip) ~= "number"
+		or not Config.voyages.trips[trip]
+		or #save.voyages >= Rules.posts(save)
+		or Rules.exploring(save, key :: string)
+		or not Rules.reached(save, era)
+	then
+		return false
+	end
+	table.insert(save.voyages, {
+		key = key :: string,
+		size = find.size,
+		mark = find.mark,
+		era = era,
+		trip = trip,
+		at = now,
+		life = save.rebirths,
+	})
+	Rules.tidyPen(save)
+	return true
+end
+
+-- I secondi che mancano al ritorno: 0 se è tornata.
+function Rules.voyageLeft(voyage: Voyage, now: number): number
+	local long = Config.voyages.trips[voyage.trip].hours * 3600
+	return math.clamp(voyage.at + long - now, 0, long)
+end
+
+-- Vero se il forziere si può aprire: dopo una rinascita aspetta che si arrivi di nuovo a quell'epoca.
+function Rules.voyageReady(save: Save, voyage: Voyage, now: number): boolean
+	return Rules.voyageLeft(voyage, now) <= 0 and Rules.reached(save, voyage.era)
+end
+
+-- Apre il forziere della spedizione numero `index`, partita a `at`: un doppio tocco non ne apre due. `roll` dà numeri da 0 a 1.
+function Rules.unpack(save: Save, index: unknown, at: unknown, now: number, roll: () -> number): (Chest?, Voyage?)
+	local voyage = if type(index) == "number" then save.voyages[index] else nil
+	if not voyage or voyage.at ~= at or save.pending or not Rules.voyageReady(save, voyage, now) then
+		return nil, nil
+	end
+	local trip, luck = Config.voyages.trips[voyage.trip], Rules.voyageLuck(voyage.trip, voyage.size, voyage.mark)
+	local chest: Chest = { cash = Rules.voyageCash(save, voyage.trip), golden = trip.golden, finds = {} }
+	table.remove(save.voyages, index :: number)
+	save.lifetime.voyages += 1
+	save.golden += chest.golden
+	Rules.earn(save, chest.cash)
+	for number = 1, trip.finds do
+		local object, units = EconomyMath.pickWeighted(Rules.bagOutcomes(save), roll()), { roll(), roll() }
+		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
+		local key, rarity = Rules.key(object, Config.eras[voyage.era].id), Rules.rarity(size, mark)
+		Rules.recordBest(save, key, rarity)
+		local isNew = Rules.record(save, key, size, mark, 1)
+		chest.finds[number] =
+			{ object = object, key = key, size = size, mark = mark, rarity = rarity, isNew = isNew, units = units }
+	end
+	table.sort(chest.finds, function(a: Roll, b: Roll)
+		return a.rarity < b.rarity -- la più rara esce per ultima
+	end)
+	return chest, voyage
 end
 
 -- Cosa vuole vedere un visitatore: sempre qualcosa che si può ottenere adesso. `which` e `what` vanno da 0 a 1.

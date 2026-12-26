@@ -4,11 +4,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
 local RIBBONS = { -- 0, 1, 2... rinascite
 	{ "5FF2FF", "2F6BFF" },
@@ -61,16 +63,29 @@ end
 local function addTitle(player: Player, head: BasePart)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Title"
-	gui.Size = UDim2.fromScale(9, 2.2)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0) -- sopra il nome che mette Roblox
+	gui.Size = UDim2.fromScale(9, 3.4)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 4, 0) -- sopra il nome che mette Roblox
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
 	gui.Enabled = player ~= Players.LocalPlayer -- il proprio finirebbe sotto le scritte in alto
-	local title, odds = line(gui, 0, 0.56), line(gui, 0.56, 0.44)
+	local title, odds, name = line(gui, 0, 0.36), line(gui, 0.36, 0.28), line(gui, 0.64, 0.36)
+	name.TextColor3 = Color3.fromHex("FFD23F")
+	local humanoid = (head.Parent :: Instance):FindFirstChildOfClass("Humanoid")
+	local function royal() -- il nome d'oro dei VIP prende il posto di quello che mette Roblox
+		local vip = player:GetAttribute("Vip") == true
+		name.Text = if vip then `👑 {player.DisplayName}` else ""
+		if humanoid then
+			humanoid.DisplayDistanceType = if vip
+				then Enum.HumanoidDisplayDistanceType.None
+				else Enum.HumanoidDisplayDistanceType.Viewer
+		end
+	end
+	royal()
+	local crowned = player:GetAttributeChangedSignal("Vip"):Connect(royal)
 	local function draw()
 		local best = Crowd.best(player)
-		local name, color = Crowd.title(best, player:GetAttribute("Title") :: string?)
-		title.Text, title.TextColor3 = name, color
+		local words, color = Crowd.title(best, player:GetAttribute("Title") :: string?)
+		title.Text, title.TextColor3 = words, color
 		odds.Text = if best >= 2 then `1 in {EconomyMath.formatNumber(math.round(best))}` else ""
 		odds.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45)
 	end
@@ -79,9 +94,37 @@ local function addTitle(player: Player, head: BasePart)
 	local selected = player:GetAttributeChangedSignal("Title"):Connect(draw)
 	gui.Destroying:Once(function()
 		selected:Disconnect()
+		crowned:Disconnect()
 		changed:Disconnect()
 	end)
 	gui.Parent = head
+end
+
+-- La corona dei VIP: galleggia sopra la testa e gira piano. Si vede da vicino, come i compagni.
+local CROWN_SEEN = 160
+local function addCrown(player: Player, head: BasePart)
+	local crown = build("crown", CFrame.identity, 0.42)
+	for _, piece in crown:GetChildren() :: { any } do
+		piece.CastShadow = false
+	end
+	local step = RunService.RenderStepped:Connect(function()
+		local camera = workspace.CurrentCamera
+		local near = camera and (camera.CFrame.Position - head.Position).Magnitude < CROWN_SEEN
+		if player:GetAttribute("Vip") and near and head:IsDescendantOf(workspace) then
+			local now = os.clock()
+			crown:PivotTo(
+				CFrame.new(head.Position + Vector3.new(0, 1.35 + math.sin(now * 2.2) * 0.12, 0))
+					* CFrame.Angles(0, now * 1.4, 0.12)
+			)
+			crown.Parent = workspace
+		else
+			crown.Parent = nil
+		end
+	end)
+	head.Destroying:Once(function()
+		step:Disconnect()
+		crown:Destroy()
+	end)
 end
 
 local function point(root: BasePart, x: number, y: number): Attachment
@@ -152,6 +195,7 @@ local function dress(player: Player, character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 20) :: BasePart?
 	if head then
 		addTitle(player, head)
+		addCrown(player, head)
 	end
 	task.wait(0.5) -- appena nato il personaggio viene spostato al suo museo: niente striscia attraverso la mappa
 	if root and root.Parent then

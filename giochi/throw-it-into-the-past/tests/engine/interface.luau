@@ -7,7 +7,7 @@ for _, o in Config.objects do
 		save.finds[Rules.key(o.id, e.id)] = { size = i % 4 + 1, mark = i % 6 + 1, copies = 7 }
 	end
 end
-save.force, save.cash, save.rebirths, save.golden, save.best, save.board = 1e13, 1.234e14, 12, 3, 5000000, true
+save.force, save.cash, save.rebirths, save.golden, save.best = 1e13, 1.234e14, 12, 3, 5000000
 fire("State", save, 2)
 task.wait(1)
 local seen = {}
@@ -43,7 +43,7 @@ task.wait(2)
 check("mira")
 Hud.setMode("home")
 task.wait(1)
-for _, name in { "Book", "Rebirth", "Missions", "Settings", "TradeButton", "Floors", "Workshop", "Top" } do
+for _, name in { "Book", "Rebirth", "Missions", "Settings", "TradeButton", "Floors", "Workshop" } do
 	press(name)
 	task.wait(0.6)
 	check(name)
@@ -66,10 +66,8 @@ for _, name in { "Book", "Rebirth", "Missions", "Settings", "TradeButton", "Floo
 		press("History")
 		check("Storico")
 	end
-	if name ~= "Top" then
-		press("Close")
-		task.wait(0.4)
-	end
+	press("Close")
+	task.wait(0.4)
 end
 local items = {}
 for key in Meshes.names do

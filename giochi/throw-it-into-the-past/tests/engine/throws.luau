@@ -4,7 +4,7 @@ local save = Rules.newSave()
 for _, o in Config.objects do
 	save.objects[o.id] = true
 end
-save.force, save.board = 1e12, true
+save.force = 1e12
 fire("State", save, 0)
 World.setOwner(plots[1], player, 3)
 local folder = plots[1].model
@@ -38,6 +38,12 @@ while os.clock() - t0 < 50 do
 		copies = 1,
 		rarity = Rules.rarity(size, mark),
 		luck = 6,
+		rest = if #CASES == 1 -- il secondo lancio è triplo
+			then {
+				{ object = "crown", size = 2, mark = 2, rarity = 40, isNew = true },
+				{ object = "lotus", size = 1, mark = 1, rarity = 1, isNew = false },
+			}
+			else nil,
 	}
 	local frames, worst, last = 0, 0, os.clock()
 	local c = RunReal.Heartbeat:Connect(function()

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Aim = require(script.Parent.Aim)
 local Boards = require(script.Parent.Boards)
 local BagPanel = require(script.Parent.BagPanel)
+local ShopPanel = require(script.Parent.ShopPanel)
 local Book = require(script.Parent.Book)
 local Brake = require(script.Parent.Brake)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -26,10 +27,12 @@ local PenPanel = require(script.Parent.PenPanel)
 local Profile = require(script.Parent.Profile)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
+local Paradox = require(script.Parent.Paradox)
 local Tree = require(script.Parent.Tree)
 local Ui = require(script.Parent.Ui)
 local Visitors = require(script.Parent.Visitors)
 local Workshop = require(script.Parent.Workshop)
+local Voyage = require(script.Parent.Voyage)
 
 local make, round, text, title, button, icon = Ui.make, Ui.round, Ui.text, Ui.title, Ui.button, Ui.icon
 local DARK, GREEN, GREY, GOLD, PURPLE, WHITE = Ui.DARK, Ui.GREEN, Ui.GREY, Ui.GOLD, Ui.PURPLE, Ui.WHITE
@@ -42,7 +45,7 @@ local Hud = {}
 Hud.onThrow = nil :: (() -> ())?
 Hud.onBack = nil :: (() -> ())?
 Hud.onTrain = nil :: (() -> ())? -- alla Clessidra
-Hud.onMoment = nil :: ((name: string, text: string) -> ())? -- una scena da film: "rebirth" o "future"
+Hud.onMoment = nil :: ((name: string, text: string, era: string?) -> ())? -- una scena da film: "rebirth", "future" o "power"
 Hud.aiming = false
 Hud.golden = false -- il prossimo lancio è d'oro
 Hud.forward = false -- si lancia dal Portale del Futuro
@@ -110,6 +113,7 @@ make("UIGradient", { -- pieno al centro, sfuma ai lati
 }, eventGlow)
 local eventLabel = title(top, 0, 0, 1, 0.56)
 local eventPill = pill(top, 0.36, 0.56, 0.28, 0.42)
+local eventFill = pill(eventPill, 0, 0, 0, 1) -- quanto manca a finire l'impresa di tutti
 local eventClock = text(eventPill, 0.08, 0.08, 0.84, 0.84)
 local toastPill = pill(gui, 0.25, 0.46, 0.5, 0.09)
 toastPill.Name = "Toast"
@@ -278,21 +282,22 @@ local bagOpen = button(belt, "BagOpen", UDim2.fromScale(0, 0.75), UDim2.fromScal
 title(bagOpen, 0.04, 0.08, 0.92, 0.46).Text = "MY OBJECTS"
 local bagCount = text(bagOpen, 0.04, 0.55, 0.92, 0.36)
 
--- A sinistra tre tasti grandi e basta: il libro, le creature e MENU, che tiene in un cassetto tutto il resto
+-- A sinistra quattro tasti grandi e basta: il libro, le creature, il negozio e MENU, che tiene in un cassetto tutto il resto
 local column = group(
 	"Column",
 	Vector2.zero,
 	UDim2.fromScale(0.01, 0.018),
-	UDim2.fromScale(0.19, 0.62),
+	UDim2.fromScale(0.2, 0.7),
 	UDim2.fromScale(-0.3, 0),
-	0.325
+	0.29
 )
 local function side(place: number, name: string, color: Color3, picture: string, emoji: string, caption: string): Square
-	return square(column, name, 0, (place - 1) * 0.34, 1, 0.315, color, picture, emoji, caption)
+	return square(column, name, 0, (place - 1) * 0.255, 1, 0.235, color, picture, emoji, caption)
 end
 local book = side(1, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
 local penButton = side(2, "PenButton", GREEN, "pal_ticktock", "🐾", "PETS")
-local menu = side(3, "Menu", Ui.ORANGE, "", "", "MENU")
+local shop = side(3, "PassShop", PURPLE, "crown", "👑", "SHOP")
+local menu = side(4, "Menu", Ui.ORANGE, "", "", "MENU")
 for line = 0, 2 do
 	round(
 		make("Frame", {
@@ -359,12 +364,10 @@ local trade = inside("TradeButton", PURPLE, "icon_trade", "🤝", "TRADE")
 local rebirth = inside("Rebirth", Ui.PINK, "icon_rebirth", "🌀", "REBIRTH")
 local settings = inside("Settings", Ui.TEAL, "icon_settings", "⚙️", "SETTINGS")
 local missions = inside("Missions", Ui.ORANGE, "icon_missions", "🎯", "QUESTS")
--- Classifica globale: il tasto la mostra o la nasconde e dice sempre a che posto sono.
--- Il riquadro non prende i tocchi: sotto ci si muove e si gira la camera come sempre.
-local ranking = inside("Top", Ui.BLUE, "icon_top", "🏆", "TOP")
 local floors = inside("Floors", Color3.fromHex("5B6CFF"), "icon_lift", "🛗", "FLOORS")
 local workshop = inside("Workshop", Color3.fromHex("E07A1F"), "icon_forge", "⚒️", "FORGE")
-for _, later in { penButton, missions, ranking, floors, workshop } do
+local voyage = inside("Voyage", Color3.fromHex("12B5A6"), "icon_voyage", "🎈", "EXPLORE")
+for _, later in { penButton, missions, floors, workshop, voyage } do
 	later.button.Visible = false
 end
 Hud.tradeButton = trade.button
@@ -378,7 +381,8 @@ local function alert(item: Square): (string) -> ()
 		setMenuBadge(if next(calls) then "!" else "")
 	end
 end
-local setMissionBadge, setRebirthBadge, setForgeBadge = alert(missions), alert(rebirth), alert(workshop)
+local setMissionBadge, setRebirthBadge = alert(missions), alert(rebirth)
+local setForgeBadge, setVoyageBadge = alert(workshop), alert(voyage)
 local setRebirthBar = Ui.bar(rebirth.button, 0.08, 0.95, 0.84, 0.12, GREEN)
 
 -- Sotto l'evento il traguardo: fin dove arriva un PERFECT, e accanto il freno
@@ -467,35 +471,6 @@ local function change(label: TextLabel, words: string)
 	end
 end
 
-local board: Frame = make("Frame", {
-	Name = "Board",
-	Position = UDim2.fromScale(0.225, 0.22),
-	Size = UDim2.fromScale(0.24, 0.37),
-	BackgroundColor3 = Ui.NIGHT,
-	BackgroundTransparency = 0.12,
-	Visible = false,
-}, main)
-round(board, 0.08, 3)
-local boardTitle = title(board, 0.04, 0.02, 0.92, 0.17)
-boardTitle.Text, boardTitle.TextColor3 = "WORLD TOP", GOLD
-type BoardRow = { frame: Frame, place: TextLabel, name: TextLabel, score: TextLabel }
-local boardRows: { BoardRow } = {}
-for index = 1, Config.board.rows + 1 do -- l'ultima riga sono io
-	local mine = index > Config.board.rows
-	local frame: Frame = make("Frame", {
-		Position = UDim2.fromScale(0.03, if mine then 0.84 else 0.2 + (index - 1) * 0.125),
-		Size = UDim2.fromScale(0.94, if mine then 0.14 else 0.12),
-		BackgroundColor3 = if mine then PURPLE else GOLD,
-		BackgroundTransparency = if mine then 0 else 1,
-	}, board)
-	round(frame, 0.3)
-	boardRows[index] = {
-		frame = frame,
-		place = text(frame, 0.01, 0.06, 0.17, 0.88),
-		name = left(text(frame, 0.19, 0.06, 0.47, 0.88)),
-		score = text(frame, 0.67, 0.06, 0.32, 0.88),
-	}
-end
 local save: Rules.Save?
 local friends = 0
 local receivedAt = 0
@@ -510,10 +485,13 @@ function Hud.cash(): number
 end
 
 -- L'oggetto che sta per uscire dalla sacca: lo ha già deciso il server, qui si tiene il segreto fino a THROW.
-function Hud.pulled(): (string, number, boolean)
+function Hud.pulled(): (string, number, boolean, { string })
 	local objectId = if save then save.next else "lotus"
 	local odds = if save then EconomyMath.oddsPercent(Rules.bagOutcomes(save))[objectId] or 100 else 100
-	return objectId, if save then Rules.bagForm(save.bag) else 1, odds < Config.bag.rare * 100
+	return objectId,
+		if save then Rules.bagLook(save) else 1,
+		odds < Config.bag.rare * 100,
+		if save then save.more else {}
 end
 
 -- Gli avvisi compaiono uno alla volta e solo a casa: la mira e lo spettacolo restano puliti.
@@ -580,6 +558,9 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	if workshop.button.Visible and Workshop.canDig(current) then
 		return "Your time capsule is ready: dig it up!", workshop.button
 	end
+	if voyage.button.Visible and Voyage.ready(current) > 0 then
+		return "Your explorers are back: open the chest!", voyage.button
+	end
 	if found == 1 and current.force == 0 then
 		return "TRAIN with the hourglass to throw further!", train.button
 	end
@@ -597,6 +578,10 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	local bagCost, owned = Rules.bagPrice(current), Rules.bagObjects(current.bag)
 	if bagCost and cash >= bagCost and (current.bag == 1 or Rules.bagObjects(current.bag + 1) > owned) then
 		return `UPGRADE your bag: {Config.objects[owned + 1].name} is coming!`, bagButton
+	end
+	local hand = Rules.handPrice(current)
+	if hand and cash >= hand then
+		return `Throw {current.hands + 1} objects at once: look in your bag!`, bagOpen
 	end
 	if current.lifetime.throws - trainedThrows >= 4 then
 		local goalForce, era, stage = Rules.nextStage(Rules.power(current), Hud.forward)
@@ -616,6 +601,33 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	return "Stop at the very top for bigger finds!", nil
 end
 
+-- Quanti oggetti partono insieme: un bollo d'oro sul tasto THROW, solo se sono più di uno.
+local setHands: (number) -> ()
+do
+	local stamp: Frame = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.055, 0.2),
+		Size = UDim2.fromScale(0.52, 0.52),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Ui.PINK,
+		Rotation = -8,
+		ZIndex = 6,
+		Visible = false,
+	}, throwButton)
+	round(stamp, 0.5, 3)
+	local count = title(stamp, 0.08, 0.14, 0.84, 0.72)
+	count.ZIndex = 7
+	local shown = 1
+	setHands = function(hands)
+		if hands == shown then
+			return
+		end
+		shown = hands
+		stamp.Visible, count.Text = hands > 1, `x{hands}`
+		Ui.pop(stamp, 0.2, 0.6)
+	end
+end
+
 local shownForm, shownNext, turnBag = 0, "", nil :: (() -> ())?
 local function redrawIcon(holder: Frame, name: string, dark: boolean?): () -> ()
 	local old = holder:FindFirstChildOfClass("ViewportFrame")
@@ -627,7 +639,7 @@ local function redrawIcon(holder: Frame, name: string, dark: boolean?): () -> ()
 	return turn
 end
 local function drawBag(current: Rules.Save)
-	local form, owned, price = Rules.bagForm(current.bag), Rules.bagObjects(current.bag), Rules.bagPrice(current)
+	local form, owned, price = Rules.bagLook(current), Rules.bagObjects(current.bag), Rules.bagPrice(current)
 	if form ~= shownForm then -- la sacca sporge anche dal tasto THROW: è da lì che esce l'oggetto
 		shownForm = form
 		turnThrow, turnBag = redrawIcon(throwIcon, `bag_{form}`), redrawIcon(bagIcon, `bag_{form}`)
@@ -648,6 +660,7 @@ local function drawBag(current: Rules.Save)
 	bagLevel.Text = `LV {current.bag}`
 	bagPrice.Text = if price then `${format(price)}` else "MAX!"
 	bagCount.Text = `{owned}/{#Config.objects}`
+	setHands(Rules.hands(current))
 	BagPanel.update(current)
 end
 
@@ -660,7 +673,7 @@ local function bagGrown(old: Rules.Save, new: Rules.Save)
 		Sound.play("sparkle", 1 + 0.12 * ((new.bag - 1) % Config.bag.steps))
 		return
 	end
-	local was, form = Rules.bagForm(old.bag), Rules.bagForm(new.bag)
+	local was, form = Rules.bagLook(old), Rules.bagLook(new)
 	Sound.play("found")
 	Flair.packed(Config.objects[after].id, was, form)
 	Hud.toast(`{Config.objects[after].name} is in your bag: it comes out on your next throw!`)
@@ -718,68 +731,29 @@ News.onShow = function(shown) -- lo striscione sta dove c'è l'evento: uno alla 
 	top.Visible = not shown
 end
 
-local ranks: { Rules.Rank } = {}
-local boardShown: boolean? -- la prima volta lo dice il salvataggio, poi decide il tasto
+-- La classifica globale vive sui tabelloni della mappa (Boards): qui si sa solo a che posto sono, per dirlo quando salgo.
+local ranks: { Rules.Rank }?
 local announced: number? -- l'ultimo posto annunciato
 
-local function drawRow(row: BoardRow, place: string, name: string, score: number)
-	local rebirths, found = Rules.parseScore(score)
-	local cut = utf8.offset(name, 13) -- i nomi lunghi si accorciano: rimpiccioliti non si leggono sul telefono
-	if cut and cut <= #name then
-		name = `{string.sub(name, 1, cut - 1)}…`
-	end
-	row.place.Text, row.name.Text, row.score.Text = place, name, `🌀{rebirths} 🏺{found}`
-end
-
-local function drawBoard(current: Rules.Save): number?
+local function drawRank(current: Rules.Save): number?
 	local me = { userId = player.UserId, score = Rules.score(current), name = player.DisplayName }
-	local list, place = Rules.ranking(ranks, me)
-	Boards.show(list, place, me) -- i tabelloni nel mondo
-	ranking.button.Visible = Rules.discoveries(current) >= 1 or current.rebirths >= 1
-	board.Visible = ranking.button.Visible and boardShown == true
-	goalSpot.Visible = Rules.discoveries(current) >= 1 and not board.Visible -- stanno nello stesso posto
-	local rank = if place then `#{place}` else `{Config.board.size}+`
-	ranking.caption.Text = `TOP {rank}`
-	for index = 1, Config.board.rows do
-		local other, row = list[index], boardRows[index]
-		row.frame.Visible = other ~= nil
-		if other then
-			drawRow(row, ({ "🥇", "🥈", "🥉" })[index] or tostring(index), other.name, other.score)
-			row.frame.BackgroundTransparency = if index == place then 0.55 else 1
-		end
+	local list, place = Rules.ranking(ranks or {}, me)
+	Boards.show(list, place, me)
+	if not ranks then
+		return nil
 	end
-	drawRow(boardRows[Config.board.rows + 1], rank, "YOU", me.score)
+	if place and announced and place < announced then
+		Hud.toast(`You are now #{place} in the world!`)
+		Sound.play("jackpot", 1.3)
+	end
+	announced = place or announced
 	return place
 end
 
 Net.Board.OnClientEvent:Connect(function(newRanks: { Rules.Rank })
 	ranks = newRanks
-	if not save then
-		return
-	end
-	local place = drawBoard(save)
-	Profile.update(save, place)
-	if place and announced and place < announced then
-		Hud.toast(`You are now #{place} in the world!`)
-		Sound.play("jackpot", 1.3)
-		Ui.pop(ranking.button, 1.4)
-	end
-	announced = place or announced
-end)
-
-ranking.button.Activated:Connect(function()
 	if save then
-		boardShown = not boardShown
-		Net.Board:FireServer(boardShown)
-		drawBoard(save)
-		Sound.play("click")
-		if boardShown then
-			Ui.pop(board, 0.6)
-			for index, row in boardRows do
-				row.frame.Rotation = if index % 2 == 0 then 4 else -4
-				Ui.tween(row.frame, 0.3 + index * 0.06, Enum.EasingStyle.Back, { Rotation = 0 })
-			end
-		end
+		Profile.update(save, drawRank(save))
 	end
 end)
 
@@ -815,10 +789,20 @@ end
 -- Officina e piani arrivano quando servono: nei primi minuti sarebbero solo confusione.
 local function drawBadges(current: Rules.Save)
 	penButton.button.Visible = Rules.discoveries(current) >= 1
+	local row = 0
+	for _, item in { book, penButton, shop, menu } do -- finché non ci sono creature il loro tasto non lascia un buco
+		if item.button.Visible then
+			item.button.Position = UDim2.fromScale(0.5, row * 0.255 + 0.1175)
+			row += 1
+		end
+	end
 	setPenBadge(if PenPanel.better(current) then "!" else "")
 	local settled = current.rebirths >= 1 or Rules.discoveries(current) >= 4
 	workshop.button.Visible = settled or current.capsule ~= nil
 	floors.button.Visible = settled
+	voyage.button.Visible = settled or #current.voyages > 0
+	local back = Voyage.ready(current)
+	setVoyageBadge(if back > 0 then tostring(back) else "")
 	local ready = Workshop.ready(current)
 	setForgeBadge(if ready > 0 then tostring(ready) else "")
 	local new = Book.countUnseen()
@@ -850,7 +834,7 @@ local function drawWay(current: Rules.Save)
 		Hud.brake = nil
 	end
 	goal.draw(power, Hud.forward, Hud.brake)
-	goalSpot.Visible = Rules.discoveries(current) >= 1 and not board.Visible
+	goalSpot.Visible = Rules.discoveries(current) >= 1
 	brakeButton.Visible = farthest > Rules.before(Hud.forward) + 1
 	brakeMark.Visible = brakeButton.Visible
 	brakeMark.Text = if Hud.brake then "🛑" else "▼"
@@ -887,9 +871,9 @@ function Hud.turnWay()
 end
 way.button.Activated:Connect(Hud.turnWay)
 
-local function moment(name: string, text: string)
+local function moment(name: string, text: string, era: string?)
 	if Hud.onMoment then
-		Hud.onMoment(name, text)
+		Hud.onMoment(name, text, era)
 	end
 end
 
@@ -903,15 +887,12 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	drawBag(newSave)
 	drawGolden(newSave)
 	drawMissions(newSave)
-	if boardShown == nil then
-		boardShown = newSave.board
-	end
-	Profile.update(newSave, drawBoard(newSave))
+	Profile.update(newSave, drawRank(newSave))
 	for era in Config.eras do
 		Effects.setBonus[era] = Rules.setBonus(Rules.eraFinds(newSave, era))
 	end
 	if old then
-		if newSave.rebirths > old.rebirths then
+		if newSave.rebirths ~= old.rebirths then
 			table.clear(Book.unseen)
 		end
 		for key in newSave.finds do
@@ -932,6 +913,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	end
 	drawBadges(newSave)
 	PenPanel.update(newSave, newFriends)
+	ShopPanel.update(newSave)
 	Tree.update(newSave)
 	auto.button.Visible = Rules.discoveries(newSave) >= 1
 	local company = math.round(friends * Config.friendBonus * 100)
@@ -948,15 +930,32 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		shownCash = newSave.cash
 		Ui.pop(cashLabel, 1.25, 0.3)
 	end
-	if newSave.rebirths > old.rebirths then
+	local power: string? -- l'epoca appena completata
+	for id in newSave.powers do
+		power = if old.powers[id] then power else id
+	end
+	if newSave.paradoxes > old.paradoxes then
+		moment("paradox", `x{1 + Config.paradox.cashBonus * newSave.paradoxes} CASH FOREVER`)
+		Hud.toast(`NEW SKY: {Config.paradox.skies[Rules.sky(newSave.paradoxes)].name}!`)
+	elseif newSave.rebirths > old.rebirths then
 		moment("rebirth", `x{1 + Config.rebirth.cashBonus * newSave.rebirths} CASH FOREVER`)
+		local look = Rules.museum(newSave.rebirths)
+		if look > Rules.museum(old.rebirths) then
+			Hud.toast(`YOUR MUSEUM IS NOW A {Config.museumLooks[look].name}!`)
+		end
 		Hud.toast("You earned a TIME SEED! Plant it in REBIRTH > TIME TREE")
 	elseif Rules.awake(newSave) and not Rules.awake(old) then
 		moment("future", "THROW FORWARD IN TIME")
 		Hud.toast("THE FUTURE PORTAL IS OPEN! Throw forward in time")
+	elseif power then
+		moment("power", `{string.upper(Rules.powerText(power))} FOREVER`, power)
+		Hud.toast(`{Config.powers[power].name}: {Rules.powerText(power)}, forever!`)
 	elseif newSave.force > old.force and mode == "home" then
 		Sound.play("sparkle", 1.2)
 		Ui.sparks(goalSpot, GOLD)
+	elseif newSave.hands > old.hands then
+		Flair.collected(GOLD)
+		Hud.toast(`You now throw {Rules.hands(newSave)} objects at once!`)
 	elseif newSave.bag > old.bag then
 		bagGrown(old, newSave)
 	end
@@ -1086,14 +1085,28 @@ rebirth.button.Activated:Connect(function()
 	title(panel, 0.43, 0.23, 0.14, 0.18).Text = "▶"
 	local later = title(panel, 0.57, 0.17, 0.38, 0.31)
 	later.Text, later.TextColor3 = `x{bonus + Config.rebirth.cashBonus}`, GOLD
-	local forever = text(panel, 0.2, 0.46, 0.6, 0.09)
-	forever.Text, forever.TextColor3 = "CASH FOREVER", Ui.LIME
+	local forever = text(panel, 0.05, 0.46, 0.9, 0.1)
+	local _, coming = Rules.museum(current.rebirths)
+	local left = if coming then coming.from - current.rebirths else 0
+	forever.Text = if coming == nil
+		then "CASH FOREVER"
+		elseif left == 1 then `CASH FOREVER, and your museum becomes a {coming.name}!`
+		else `CASH FOREVER.  {left} more rebirths: {coming.name}!`
+	forever.TextColor3 = Ui.LIME
 	text(panel, 0.05, 0.57, 0.9, 0.08).Text =
-		`You start over: cash, force, hourglass, bag and finds go away. Trails and object stars stay! Sand x{1 + Config.rebirth.sandBonus * (current.rebirths + 1)} and 1 🌱`
+		`You start over: cash, force, hourglass, bag and finds go away. Trails, stars and Book powers stay! Sand x{1 + Config.rebirth.sandBonus * (current.rebirths + 1)} and 1 🌱`
 	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
 	local seeds = Rules.seeds(current)
-	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.43, 0.165), Ui.TEAL)
-	title(grove, 0.06, 0.12, 0.88, 0.72).Text = `🌳 TIME TREE{if seeds > 0 then ` ({seeds} 🌱)` else ""}`
+	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.205, 0.165), Ui.TEAL)
+	title(grove, 0.06, 0.12, 0.88, 0.72).Text = `🌳 TREE{if seeds > 0 then ` ({seeds})` else ""}`
+	local twist = button(panel, "Paradox", UDim2.fromScale(0.275, 0.8), UDim2.fromScale(0.205, 0.165), Ui.PURPLE)
+	title(twist, 0.06, 0.12, 0.88, 0.72).Text = `♾️ {math.min(
+		current.rebirths,
+		Rules.paradoxNeed(current.paradoxes)
+	)}/{Rules.paradoxNeed(current.paradoxes)}`
+	twist.Activated:Connect(function()
+		Paradox.open(save or current)
+	end)
 	grove.Activated:Connect(function()
 		Tree.open(save or current)
 	end)
@@ -1238,6 +1251,14 @@ book.button.Activated:Connect(function()
 	end
 end)
 
+local function openShop()
+	if save then
+		ShopPanel.open(save)
+	end
+end
+shop.button.Activated:Connect(openShop)
+BagPanel.onShop = openShop
+
 penButton.button.Activated:Connect(function()
 	if save then
 		PenPanel.open(save, friends)
@@ -1247,6 +1268,8 @@ end)
 workshop.button.Activated:Connect(function()
 	Workshop.open()
 end)
+voyage.button.Activated:Connect(Voyage.open)
+Voyage.onBack = Hud.toast
 floors.button.Activated:Connect(function()
 	local plot = Effects.plotOf(player.UserId)
 	if plot then
@@ -1270,9 +1293,7 @@ local function drawGuest(new: Rules.Visit?)
 		elseif new.state == "bye" then "Nice museum, bye!"
 		else Rules.wishText(new.wish)
 	guestPrize.Text = if new.state == "walk"
-		then `Gift: ⭐ + {math.round(
-			Config.visitor.gift * (1 + (if save then Rules.branch(save, "shade") + Rules.palBonus(save, "gift") else 0))
-		)}s of cash`
+		then `Gift: ⭐ + {math.round(Config.visitor.gift * (if save then Rules.giftBonus(save) else 1))}s of cash`
 		else `+${format(new.paid)}{if happy then ` and {Config.visitor.golden} golden throw!` else ""}`
 	guestClock.Text = ""
 	if guestAt ~= new.from then
@@ -1324,12 +1345,10 @@ function Hud.setMode(new: "home" | "aim" | "show")
 			Ui.tween(each.frame, seconds, style, { Position = goal })
 		end
 		if new ~= "home" then
-			board.Visible, arrow.Visible = false, false
+			arrow.Visible = false
 			task.delay(0.2, function()
 				main.Visible = mode == "home"
 			end)
-		elseif save then
-			drawBoard(save)
 		end
 	end
 	if new == "home" then
@@ -1352,7 +1371,8 @@ function Hud.setMode(new: "home" | "aim" | "show")
 			local objectId, _, rare = Hud.pulled()
 			local object = Rules.objectById(objectId) :: Config.Object
 			local odds = EconomyMath.oddsPercent(Rules.bagOutcomes(current))[objectId] or 100
-			pullLabel.Text = if rare then `RARE! {object.name}` else object.name
+			local many = if #current.more > 0 then ` +{#current.more}` else ""
+			pullLabel.Text = (if rare then `RARE! {object.name}` else object.name) .. many
 			pullLabel.TextColor3 = if rare then Ui.PINK else GOLD
 			pullText.Text = `{BagPanel.stars(current, objectId)}   {BagPanel.percent(odds)} chance`
 			pullLabel.Visible, pullText.Visible = true, true
@@ -1423,14 +1443,26 @@ local nextSlow, nextSweep = 0, 0
 local hintTarget: GuiObject?
 local function slowDraw(current: Rules.Save, cash: number)
 	local now = workspace:GetServerTimeNow()
-	local event, active, seconds = Rules.eventAt(now)
+	local event, active, seconds = Rules.happening(now)
 	local mended = if active then workspace:GetAttribute("Crack") :: number? else nil
-	eventLabel.Text = if mended
-		then if mended >= 1 then "TIME CRACK CLOSED!" else `THROW TO CLOSE THE CRACK! {math.floor(mended * 100)}%`
+	local beaten = if active then workspace:GetAttribute("Guardian") :: number? else nil
+	eventFill.Size = UDim2.fromScale(beaten or mended or 0, 1)
+	eventFill.BackgroundColor3 = if beaten then Ui.PINK else GREEN
+	eventLabel.Text = if beaten and beaten >= 1
+		then "TIME GUARDIAN BEATEN!"
+		elseif mended then if mended >= 1
+			then "TIME CRACK CLOSED!"
+			else `THROW TO CLOSE THE CRACK! {math.floor(mended * 100)}%`
 		elseif active then `{event.name}! {string.upper(event.text)}`
 		else `{event.name} IN`
 	eventLabel.TextColor3 = if active then Color3.fromHex(event.color):Lerp(WHITE, 0.25) else WHITE
 	eventClock.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
+	if event == Config.guardianEvent and not active then -- il conto alla rovescia si fa notare
+		eventLabel.TextColor3 = Color3.fromHex(event.color):Lerp(WHITE, 0.45)
+		if seconds < 10 or seconds % 60 > 59.7 then
+			Ui.pop(eventPill, 1.25, 0.25)
+		end
+	end
 	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK
 	setTrainBadge(if upgrade(current, cash) then "!" else "")
 	local words, target = hint(current, cash)

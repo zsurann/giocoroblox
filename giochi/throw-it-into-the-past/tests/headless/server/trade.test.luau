@@ -29,9 +29,10 @@ local function send(player, remote, ...)
 end
 -- Dalla sacca esce l'oggetto che serve alla prova.
 local wanted
-local byId = Rules.objectById
-function Rules.objectById(id)
-	return byId(wanted or id)
+local release = Rules.release
+function Rules.release(save, ...)
+	save.next = wanted or save.next
+	return release(save, ...)
 end
 local function throwAt(player, object, era)
 	assert(get(player, "save").objects[object], object .. " non è nella sacca")

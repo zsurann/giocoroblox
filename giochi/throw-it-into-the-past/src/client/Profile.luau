@@ -227,8 +227,13 @@ local KINDS = { portal = "PORTAL", trail = "TRAIL", party = "PARTY" }
 local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	local COLUMNS, CELL, HEAD = 4, 0.42, 0.17 -- altezze in pagine
 	local tall = 0
+	local lists: { [string]: { Config.Style } } = {}
 	for _, kind in Config.styleKinds do
-		tall += HEAD + math.ceil(#Config.styles[kind] / COLUMNS) * CELL
+		lists[kind] = table.clone(Config.styles[kind])
+		if kind == "trail" then
+			table.move(Config.passTrails, 1, #Config.passTrails, #lists[kind] + 1, lists[kind])
+		end
+		tall += HEAD + math.ceil(#lists[kind] / COLUMNS) * CELL
 	end
 	local shelf = Ui.shelf(page, scale(0.012, 0), scale(0.976, 1), tall)
 	local draws: { (Rules.Save) -> () } = {}
@@ -238,7 +243,7 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		head.Text, head.TextColor3 = KINDS[kind], Ui.GOLD
 		head.TextXAlignment = Enum.TextXAlignment.Left
 		top += HEAD
-		for index, item in Config.styles[kind] do
+		for index, item in lists[kind] do
 			local x = 0.014 + (index - 1) % COLUMNS * 0.2435
 			local y = (top + (index - 1) // COLUMNS * CELL) / tall
 			local cell =
@@ -259,7 +264,9 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 			local need = if item.need then Config.byId[item.need] else nil
 			local owned: boolean?
 			cell.Activated:Connect(function()
-				if owned or not item.price then
+				if not owned and item.pass then
+					Sound.play("nope")
+				elseif owned or not item.price then
 					Net.Style:FireServer(kind, item.id)
 				else
 					Net.BuyTrail:FireServer(item.id) -- se i soldi non bastano il server non fa nulla
@@ -277,6 +284,7 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 				name.TextColor3 = if open then Ui.WHITE else Ui.GREY
 				sub.Text = if worn
 					then "✔ Equipped"
+					elseif item.pass and not open then "👑 In the SHOP"
 					elseif item.price and not open then `${format(item.price)}: x{item.sand} sand`
 					elseif item.sand and item.sand > 1 then `Equip (x{item.sand} sand)`
 					elseif open or not need then "Equip"
@@ -285,7 +293,7 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 					)}`
 			end)
 		end
-		top += math.ceil(#Config.styles[kind] / COLUMNS) * CELL
+		top += math.ceil(#lists[kind] / COLUMNS) * CELL
 	end
 	return function(current)
 		for _, draw in draws do
@@ -366,7 +374,7 @@ local function records(page: Frame, save: Rules.Save)
 	tile("⚡", `${format(stats.income)}`, "Best cash / sec")
 	tile("💵", `${format(stats.cash)}`, "Lifetime cash")
 	tile("🤝", format(stats.trades), "Trades")
-	tile("🌀", format(save.rebirths), "Rebirths")
+	tile("🌀", format(Rules.progress(save, Config.byId.rebirths_1)), "Rebirths")
 	tile("💚", format(stats.visitors), "Happy visitors")
 	if rank then
 		tile("🏆", `#{rank}`, "World rank")

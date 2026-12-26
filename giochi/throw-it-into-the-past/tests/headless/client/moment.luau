@@ -23,7 +23,7 @@ local function calm(when)
 	]])
 	assert(state == "Custom false false false 0 0 false", `{when}: {state}`)
 end
-return function(name, view)
+return function(name, view, era, more) -- `more`: i secondi in più di una scena più lunga
 	assert(client("return workspace.CurrentCamera.CameraType.Name") == "Scriptable", "manca la ripresa d'ingresso")
 	task.wait(4)
 	calm("dopo l'ingresso")
@@ -33,18 +33,21 @@ return function(name, view)
 	local clock, night = client("return game.Lighting.ClockTime"), Rules.night(workspace:GetServerTimeNow())
 	client(
 		[[
-		local name = ...
-		task.spawn(require(client.Moments).play, name, "x1.5 CASH FOREVER")
+		local name, era = ...
+		task.spawn(require(client.Moments).play, name, "x1.5 CASH FOREVER", era)
 	]],
-		name
+		name,
+		era
 	)
 	task.wait(1)
 	assert(client("return workspace.CurrentCamera.CameraType.Name") == "Scriptable", `{name}: la scena non parte`)
-	task.wait(2.45)
+	task.wait(0.7)
+	headless.screenshot(a, { Path = `moments-{name}-inizio` })
+	task.wait(1.75)
 	headless.screenshot(a, { Path = `moments-{name}-lettere` })
 	task.wait(0.8)
 	headless.screenshot(a, { Path = `moments-{name}` })
-	task.wait(2.4)
+	task.wait(2.4 + (more or 0))
 	calm(name)
 	local now = client("return game.Lighting.ClockTime")
 	local same = Rules.night(workspace:GetServerTimeNow()) == night -- se intanto cala la notte l'ora cambia

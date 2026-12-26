@@ -4,9 +4,15 @@ require("./ready")
 task.wait(1)
 local MARK, SIZE, OBJECT, ERA = table.unpack(CASE)
 local function client(source, ...)
-	return headless.client(a, "local client = game.Players.LocalPlayer.PlayerScripts.Client\nlocal shared = game.ReplicatedStorage.Shared\n" .. source, ...)
+	return headless.client(
+		a,
+		"local client = game.Players.LocalPlayer.PlayerScripts.Client\nlocal shared = game.ReplicatedStorage.Shared\n"
+			.. source,
+		...
+	)
 end
-local info = client([[
+local info = client(
+	[[
 	local S, M, OBJECT, E = ...
 	local Config, Rules = require(shared.Config), require(shared.Rules)
 	local key = Rules.key(OBJECT, Config.eras[E].id)
@@ -34,9 +40,16 @@ local info = client([[
 	end)
 	_G.ids, _G.last, _G.next = {}, {}, 0
 	return { open = show.open, born = show.born, reveal = show.reveal }
-]], SIZE, MARK, OBJECT, ERA)
+]],
+	SIZE,
+	MARK,
+	OBJECT,
+	ERA
+)
 print("INFO", info.open, info.born, info.reveal)
-repeat task.wait() until client("return _G.stage ~= nil")
+repeat
+	task.wait()
+until client("return _G.stage ~= nil")
 local GRAB = [[
 	local origin = Vector3.new(0, 4000, 2000)
 	local lines, buffer, seen = {}, {}, {}
@@ -104,9 +117,13 @@ local SIGN = [[
 local index = 0
 repeat
 	local count = client(GRAB)
-	for i = 1, count do print(client("return _G.lines[...]", i)) end
+	for i = 1, count do
+		print(client("return _G.lines[...]", i))
+	end
 	if index % 2 == 0 and client(SIGN) then -- le scritte solo quando cambiano, 15 volte al secondo
-		client("_G.eye = workspace.CurrentCamera.CFrame workspace.CurrentCamera.CFrame = CFrame.new(0, 9e5, 0) _G.fill.BackgroundColor3 = Color3.new()") -- il mondo non si vede: non si disegna
+		client(
+			"_G.eye = workspace.CurrentCamera.CFrame workspace.CurrentCamera.CFrame = CFrame.new(0, 9e5, 0) _G.fill.BackgroundColor3 = Color3.new()"
+		) -- il mondo non si vede: non si disegna
 		headless.screenshot(a, { Path = string.format("b%04d", index) })
 		client("_G.fill.BackgroundColor3 = Color3.new(1, 1, 1)")
 		headless.screenshot(a, { Path = string.format("w%04d", index) })

@@ -55,19 +55,10 @@ assert(
 headless.screenshot(phone, { Path = "4-codici", Scale = 2 })
 press(phone, "Close")
 task.wait(0.2)
-local function board()
-	return gui(phone, [[return hud:FindFirstChild("Board", true).Visible]])
-end
-assert(board() == false, "la classifica deve partire chiusa")
-press(phone, "Menu")
-press(phone, "Top")
-task.wait(0.7)
-assert(board() == true, "TOP non apre la classifica")
-headless.screenshot(phone, { Path = "4-classifica", Scale = 2 })
-press(phone, "Menu")
-press(phone, "Top")
-task.wait(0.1)
-assert(board() == false, "TOP non chiude la classifica")
+assert(
+	gui(phone, [[return hud:FindFirstChild("Board", true) == nil and hud:FindFirstChild("Top", true) == nil]]),
+	"la classifica sta sui tabelloni della mappa, non sullo schermo"
+)
 press(phone, "Golden")
 task.wait(0.5)
 headless.screenshot(phone, { Path = "4-oro", Scale = 2 })

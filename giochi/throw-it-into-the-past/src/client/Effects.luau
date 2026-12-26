@@ -468,6 +468,11 @@ function Effects.swallow(color: Color3, era: number?)
 end
 
 -- L'arco del lancio: un punto della curva, da 0 a 1, e la direzione in quel punto.
+-- Il Portale del Passato com'è girato adesso verso chi gioca: +Z è il davanti.
+function Effects.front(): CFrame
+	return past.center * CFrame.Angles(0, past.yaw, 0)
+end
+
 function Effects.path(from: Vector3, to: Vector3, at: number): (Vector3, Vector3)
 	local peak = (from + to) / 2 + Vector3.new(0, 12, 0)
 	local first, second = from:Lerp(peak, at), peak:Lerp(to, at)
@@ -503,6 +508,12 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		if throw.golden then 180 elseif throw.perfect then 90 else 40
 	)
 	model.Parent = workspace
+	local escort: { Model } = {} -- gli altri oggetti dello stesso lancio gli volano a fianco
+	for index, extra in throw.rest or {} do
+		escort[index] = Effects.object(extra.object, throw.era, 0.75)
+		escort[index]:PivotTo(CFrame.new(from))
+		escort[index].Parent = workspace
+	end
 	local orbiters: { Part } = {}
 	for index = 1, 2 do -- la doppia elica
 		local ball = Instance.new("Part")
@@ -542,6 +553,16 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 			local radius = 3.6 * (1 - 0.8 * sucked)
 			ball.Position = (heading * CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius, 1)).Position
 		end
+		for index, other in escort do -- si aprono a ventaglio, poi il Portale li risucchia tutti insieme
+			local turn = index / #escort * math.pi * 2 + time * 2.2
+			local radius = 6.5 * math.min(progress * 5, 1) * (1 - 0.85 * sucked)
+			local lag = math.max(at - 0.012 * index, 0)
+			local spot = CFrame.new(Effects.path(from, to, lag)) * heading.Rotation
+			other:ScaleTo(math.min(0.4 + progress * 3, 1) * (1 - 0.75 * sucked))
+			other:PivotTo(
+				spot * CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius, 2) * CFrame.Angles(spun, -spun, 0)
+			)
+		end
 		if at >= nextRing and progress < 0.6 then
 			Effects.shockwave(heading * CFrame.Angles(math.pi / 2, 0, 0), spark, 5 + nextRing * 13, 0.55)
 			nextRing += 0.17
@@ -551,6 +572,9 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		end
 	end)
 	model:Destroy()
+	for _, other in escort do
+		other:Destroy()
+	end
 	for _, ball in orbiters do
 		ball:Destroy()
 	end

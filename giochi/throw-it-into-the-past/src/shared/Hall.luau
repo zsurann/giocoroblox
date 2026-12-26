@@ -52,6 +52,7 @@ Hall.NOOKS = {
 Hall.LIFT = CFrame.new(-40, 0, Hall.DEPTH / 2 + 42) * CFrame.Angles(0, math.pi, 0)
 Hall.FORGE = CFrame.new(40, 0, Hall.DEPTH / 2 + 42) * CFrame.Angles(0, math.pi, 0)
 Hall.CAPSULE = CFrame.new(0, 0, Hall.DEPTH / 2 + 54) * CFrame.Angles(0, math.pi, 0)
+Hall.DOCK = CFrame.new(-20, 0, Hall.DEPTH / 2 + 50) * CFrame.Angles(0, math.pi, 0) -- il molo delle Spedizioni
 
 -- Il centro del museo numero `index`, a terra: -Z guarda lo squarcio.
 function Hall.origin(index: number): CFrame
