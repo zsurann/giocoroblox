@@ -84,6 +84,13 @@ end)
 clean("tredicesima ora", "TimeHand")
 Config.eventTiming.seconds = 0
 
+for _, e in Config.eras do -- il museo intero: solo così si rinasce
+	for _, o in Config.objects do
+		Rules.record(save, Rules.key(o.id, e.id), 1, 1, 1)
+	end
+end
+fire("State", save, 0)
+task.wait(1)
 for _, step in { { "rinascita", Rules.rebirth }, { "paradosso", Rules.paradox } } do
 	if not step[2](save) then
 		print("PROBLEMA non si può", step[1])
