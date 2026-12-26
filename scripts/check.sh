@@ -24,7 +24,7 @@ if command -v rbx-headless >/dev/null; then
 	sim() { play --fail-on-warn "$@"; }
 	sim & pids=($!)
 	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }
-	[ ! -d tests/headless/client ] || { sim --screenshots build/screenshots tests/headless/client & pids+=($!); }
+	[ ! -d tests/headless/client ] || { sim --heap-mib 512 --screenshots build/screenshots tests/headless/client & pids+=($!); }
 	# Guasti simulati: qui gli avvisi sono voluti.
 	[ ! -d tests/headless/faults ] || { play --heap-mib 2048 --server-only tests/headless/faults & pids+=($!); }
 	for pid in "${pids[@]}"; do wait "$pid"; done
