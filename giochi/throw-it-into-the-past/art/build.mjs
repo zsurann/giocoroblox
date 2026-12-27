@@ -48,14 +48,14 @@ async function main() {
       files[id].push(era === 'base' ? [key, g => { const n = new THREE.Group(); n.position.copy(c).negate(); g.add(n); draw(n); }, 3 / Math.max(s.x, s.y, s.z)] : [key, draw, Math.min(8.4 / s.y, 7.6 / s.x, 7.6 / s.z)]);
     }
   }
-  const props = Object.assign({}, ...await Promise.all(['props', 'scenery', 'marks', 'folk', 'crafts', 'wonders'].map(f => import(`./${f}.mjs`))));
+  const props = Object.assign({}, ...await Promise.all(['props', 'scenery', 'marks', 'folk', 'crafts', 'wonders', 'owner', 'marks2'].map(f => import(`./${f}.mjs`))));
   for (const era of ERAS) { // le epoche arrivate dopo stanno in un file loro, con i 16 oggetti
     files[era] = [];
     for (const [id, [name, draw]] of Object.entries((await import(`./era_${era}.mjs`))[era])) { const key = `${id}_${era}`, [s] = size(draw); names[key] = name; files[era].push([key, draw, Math.min(8.4 / s.y, 7.6 / s.x, 7.6 / s.z)]); }
   }
   const { places, stage } = await import('./stagecraft.mjs');
   Object.assign(props, { places, stage, worlds: (await import('./worlds.mjs')).worlds, lands: (await import('./lands.mjs')).lands, friends: (await import('./friends.mjs')).friends, friends2: pals(['kitsune', 'seahorse', 'salamander']), friends3: pals(['hologato', 'boltpup', 'martian', 'eternal']), ahead: (await import('./ahead.mjs')).ahead, plaza: (await import('./plaza.mjs')).plaza, hall: (await import('./hall.mjs')).hall, gate: (await import('./gate.mjs')).gate, voyage: (await import('./voyage.mjs')).voyage, guardian: (await import('./guardian.mjs')).guardian, thirteen: (await import('./thirteen.mjs')).thirteen, paradox: (await import('./paradox.mjs')).paradox }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
-  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs', 'worlds', 'lands', 'friends', 'friends2', 'friends3', 'ahead', 'plaza', 'hall', 'gate', 'bags', 'regal', 'fair', 'voyage', 'guardian', 'thirteen', 'paradox']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
+  for (const k of ['places', 'stage', 'scenery', 'icons', 'wonders', 'people', 'works', 'signs', 'worlds', 'lands', 'friends', 'friends2', 'friends3', 'ahead', 'plaza', 'hall', 'gate', 'bags', 'regal', 'fair', 'voyage', 'guardian', 'thirteen', 'paradox', 'owner', 'icons2']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
   fs.mkdirSync(HERE + 'out', { recursive: true }); fs.mkdirSync(GAME + 'tests/assets', { recursive: true }); let total = 0;
   for (const [file, list] of Object.entries(files)) {
     const nodes = [], cube = new THREE.BoxGeometry(.4, .4, .4), cells = Math.ceil(Math.sqrt(list.length)), step = Math.max(...list.map(([, draw, k]) => { const [s] = size(draw); return Math.max(s.x, s.z) * k; })) + 2;

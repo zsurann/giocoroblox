@@ -57,3 +57,20 @@ Il simulatore disegna scatole al posto delle mesh. `strumenti/foto/`: `dump.luau
 
 ## Cose dell'Owner (chieste il 26/12, le fa Codex)
 Targhetta [OWNER] sulla testa e in chat, avviso d'ingresso solo in quel server, statua col suo avatar in piazza, aura e aureola uniche, pannello con tutti i poteri (soldi, reperti, eventi, volo, espulsioni...). Owner = `game.CreatorId`, lo decide il server; mai in classifica. Compiti: `codex/m_owner.txt` (modelli, copia cx2) e `codex/code_owner.txt` (codice, copia cxc). Va nella revisione dopo la 26.
+
+## Analisi del 27/12: Throw An Egg Into Space contro il nostro
+Conti nostri con `strumenti/lungo.luau` e `strumenti/strategie.luau` (si copiano in `tests/` di una copia del gioco; argomento: ore). Dati loro dai distintivi e prodotti pubblici di Roblox.
+- La Clessidra pesa il 4% del tempo; allenarsi di più cambia la durata totale di circa il 15%: comandano i soldi.
+- Tutti i 240 reperti in 3 ore e 20. Recinto pieno a 5 ore, ultima clessidra e scia a circa 9, stelle a 20: dopo non c'è niente di nuovo da comprare.
+- Una rinascita ogni 16-40 minuti svuota il museo ogni volta.
+- Rarità massima 1 su 3,3 milioni, con fortuna x20 un "1 su 1 milione" esce ogni circa 20.000 lanci. Da loro 14,6 milioni di giocatori hanno quel distintivo su 23,4 milioni con il primo lancio.
+- Negozio: niente per la Forza, il prodotto più economico costa 39 Robux (da loro 5).
+
+**Approvato tutto il 27/12** ("fai tutti i punti che mi hai detto, tutte le correzioni e tutte le cose da aggiungere", più il metà prezzo per 10 minuti all'inizio e quando serve). Lo fa Codex, io dirigo, controllo, correggo, provo e pubblico.
+- Incarichi in `$S/codex/`: `code28a` (allenamento, 12 ore, livelli della clessidra, rinascita che tiene il museo), `code28c` (Forza x2, primo acquisto a 9, metà prezzo vero), `code28b` (classifica soldi al secondo, evento dell'Owner ovunque), poi modelli `m_pals3`, `m_beyond`, `m_pals4`. Li fa partire `r28.sh` quando si azzera il limite di 5 ore (03:06 UTC del 27/12).
+- **Regola dell'utente, da dire sempre a Codex** (sta in `$S/codex/common.txt`): alla fine del lancio, insieme alla schiusa, il numero "1 IN N" ha la sua animazione, più bella quanto più N è alto. La fa `code28d` (nove gradi, copia `$S/cx28d`).
+- Ogni incarico di codice ha la sua copia git: `$S/cx28` (ramo a), `$S/cx28b`, `$S/cx28c`; si uniscono con git merge.
+- Dopo la rev. 28 unita e pubblicata parte `code29` (Linee del Tempo senza fine, 2 taglie e 2 materie nuove con due schiuse nuove).
+- Il limite settimanale di Codex si azzera il 2/1 alle 17:06 UTC.
+
+**Texture (chieste il 27/12, le fa Codex)**: oggi il gioco non ne ha nessuna. `t_maps` (circa 25 materiali PBR senza giunte, fatti in Python, visti sui modelli veri), poi `t_wire` (MaterialVariant nel file del gioco, `src/shared/Textures.luau`) e `t_fx` (particelle, nastri, finestre, cielo), tutti nella copia `$S/cx28e` con il suo `render-loop.sh`. I modelli non si ricaricano: le texture si proiettano. **Caricamento autorizzato dall'utente il 27/12 ("puoi caricare tutto, ti do la piena autorizzazione"): si carica quando è finito e controllato, poi gli si mandano le foto prima/dopo.**

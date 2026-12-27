@@ -148,7 +148,7 @@ end
 function ShopPanel.open(first: Rules.Save, tab: string?)
 	local save, open = first, tab or "passes"
 	receivedAt, friend = ShopPanel.receivedAt, nil
-	local panel = Ui.panel("ShopPanel", "SHOP", ROYAL, "crown", "👑")
+	local panel = Ui.panel("ShopPanel", "SHOP", ROYAL, "icon_shop", "👑")
 	local allowed = player:GetAttribute("CanBuyThrows") == true
 	local pages = table.move(TABS, 1, if allowed then #TABS else #TABS - 1, 1, {}) -- SEASON, l'ultima, contiene lanci d'oro
 	local byId: { [string]: Config.Pass } = {}
@@ -166,7 +166,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 	Ui.rim(vip)
 	Ui.gloss(vip, 0.06)
 	Ui.ramp(vip)
-	local picture = Ui.sticker(vip, "bag_6", "👑", 0.2, 0.15, 0.42)
+	local picture = Ui.sticker(vip, "icon_vip", "👑", 0.2, 0.15, 0.42)
 	picture.Rotation = -8
 	local name = title(vip, 0.38, 0.03, 0.58, 0.2)
 	name.Text, name.TextColor3 = "VIP", Ui.GOLD
@@ -181,7 +181,8 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 
 	-- per chi si compra: un tocco passa al giocatore dopo, poi si torna a sé
 	local gift = Ui.button(panel, "Gift", UDim2.fromScale(0.57, 0), UDim2.fromScale(0.36, 0.15), Ui.PINK)
-	local giftLabel = title(gift, 0.04, 0.14, 0.92, 0.7)
+	Ui.sticker(gift, "icon_gift", "🎁", 0.12, 0.5, 0.92)
+	local giftLabel = title(gift, 0.22, 0.14, 0.74, 0.7)
 
 	local tabs: { TextButton } = {}
 	for index, item in pages do
@@ -318,7 +319,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 		if friend and friend.Parent ~= Players then
 			friend = nil -- è uscito
 		end
-		giftLabel.Text = if friend then `🎁 FOR {friend.DisplayName}` else "🎁 FOR ME"
+		giftLabel.Text = if friend then `FOR {friend.DisplayName}` else "FOR ME"
 		gift.Visible = #Players:GetPlayers() > 1
 		drawVip(Rules.owns(save, "vip"))
 		drawGrid()

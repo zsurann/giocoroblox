@@ -579,6 +579,23 @@ function Ui.icon(
 	return viewport, turn
 end
 
+local STICKERS = {
+	["🎒"] = "icon_bag",
+	["🐾"] = "icon_pets",
+	["👑"] = "icon_crown",
+	["🏆"] = "icon_top",
+	["⭐"] = "icon_star",
+	["💵"] = "icon_cash",
+	["🚀"] = "icon_rocket",
+	["🎁"] = "icon_gift",
+	["🍀"] = "icon_luck",
+	["⏳"] = "icon_train",
+	["🌈"] = "icon_trail",
+	["💪"] = "icon_power",
+	["🔒"] = "icon_lock",
+	["✔"] = "icon_check",
+}
+
 -- Un'icona 3D quadrata, alta `h` volte chi la contiene e libera di sporgere. Finché il modello non c'è, un'emoji.
 function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y: number, h: number): Frame
 	local holder: Frame = Ui.make("Frame", {
@@ -589,8 +606,9 @@ function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y:
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		ZIndex = 3,
 	}, parent)
-	if Meshes.models[name] then
-		Ui.icon(holder, name)
+	local model = if Meshes.models[name] then name else STICKERS[emoji]
+	if model and Meshes.models[model] then
+		Ui.icon(holder, model)
 	else
 		Ui.text(holder, 0.08, 0.08, 0.84, 0.84).Text = emoji
 	end

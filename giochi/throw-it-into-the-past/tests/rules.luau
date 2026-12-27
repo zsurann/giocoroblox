@@ -1513,3 +1513,59 @@ do
 	assert(Config.training.flip == flip, "il numero non torna com'era")
 end
 print("inizio ok")
+
+do
+	local save = Rules.newSave()
+	Rules.repair(save)
+	assert(not save.allAges and not save.allTrails)
+	for _, value in { 0, -1, 2.5, 1e60, 0 / 0, math.huge, "1", false, {} } do
+		assert(not Rules.grant(save, 100, 0, "cash", value))
+		assert(not Rules.grant(save, 100, 0, "find", value, 1, 1))
+		assert(not Rules.grant(save, 100, 0, "find", 1, value, 1))
+		assert(not Rules.grant(save, 100, 0, "find", 1, 1, value))
+	end
+	assert(not Rules.grant(save, 100, 0, "golden", 100))
+	assert(not Rules.grant(save, 100, 0, "force", nil, 1))
+	assert(save.lastSeen == 0 and save.cash == 0 and save.golden == 0)
+	for _, times in { 10, 1000, 1e6 } do
+		local wanted = save.cash + times * Rules.packCash(save, 1)
+		assert(Rules.grant(save, 100, 0, "cash", times) and save.cash == wanted)
+	end
+	assert(Rules.grant(save, 100, 0, "force") and save.force == 100 * Rules.sand(save))
+	local ok, key = Rules.grant(save, 100, 0, "find", 1, 1, #Config.marks)
+	assert(ok and key == "lotus_grandpa" and save.pen[1] == key)
+	for _, action in { "golden", "ages", "glasses", "trails" } do
+		assert(Rules.grant(save, 100, 0, action))
+	end
+	Rules.repair(save)
+	assert(
+		save.golden == 10 and save.hourglass == #Config.hourglasses and save.finds.lotus_grandpa.mark == #Config.marks
+	)
+	for index in Config.eras do
+		assert(Rules.landOpen(save, index) and Rules.reached(save, index))
+	end
+	for _, list in { Config.styles.trail, Config.passTrails, Config.seasonTrails } do
+		for _, trail in list do
+			assert(Rules.styleOpen(save, trail))
+		end
+	end
+	save.owned.vip, save.receipts[1] = true, "receipt"
+	save.pending = { id = "id", at = 100, with = 2, give = {}, get = {} }
+	assert(not Rules.grant(save, 100, 0, "reset") and not Rules.grant(save, 100, 0, "golden"))
+	save.pending = nil
+	assert(Rules.grant(save, 100, 0, "reset"))
+	Rules.repair(save)
+	assert(save.force == 0 and save.cash == 0 and not save.allTrails and not save.allAges and not next(save.finds))
+	assert(save.owned.vip and save.receipts[1] == "receipt" and save.lastSeen == 100)
+	local now = 100000
+	for _, event in Config.events do
+		assert(Rules.startEvent(event.id, now))
+		local seen, active, left = Rules.happening(now + 2)
+		assert(active and event == seen and left == Config.eventTiming.seconds - 2)
+		assert((Rules.thirteenth(now + 2) == 2) == (event.id == "thirteen"))
+	end
+	assert(Rules.startEvent("guardian", now) and not Rules.startEvent("unknown", now))
+	assert(Rules.guardianAt(now) == "here" and Rules.happening(now) == Config.guardianEvent)
+	assert(Rules.happening(now + Config.guardian.stay) ~= Config.guardianEvent)
+end
+print("creatore ok")

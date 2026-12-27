@@ -150,7 +150,8 @@ function Tree.open(save: Rules.Save)
 	name.TextXAlignment, effect.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
 	name.TextColor3 = Ui.GOLD
 	local grow = Ui.button(card, "Grow", UDim2.fromScale(0.68, 0.1), UDim2.fromScale(0.305, 0.8), Ui.GREEN)
-	local growText = title(grow, 0.05, 0.14, 0.9, 0.7)
+	Ui.sticker(grow, "icon_sprout", "🌱", 0.14, 0.5, 0.9)
+	local growText = title(grow, 0.27, 0.14, 0.69, 0.7)
 
 	local seeds: Frame = make("Frame", {
 		Position = UDim2.fromScale(0.73, 0.025),
@@ -159,7 +160,8 @@ function Tree.open(save: Rules.Save)
 		ZIndex = 3,
 	}, panel)
 	round(seeds, 0.5, 2)
-	local seedsText = text(seeds, 0.06, 0.1, 0.88, 0.8)
+	Ui.sticker(seeds, "icon_sprout", "🌱", 0.14, 0.5, 0.91)
+	local seedsText = text(seeds, 0.27, 0.1, 0.69, 0.8)
 
 	local nodes: { Node } = {}
 	local chosen, latest = 1, save
@@ -173,9 +175,9 @@ function Tree.open(save: Rules.Save)
 		end
 		effect.Text = (if level == 0 then "" else "Now: ") .. string.format(branch.text, table.unpack(numbers))
 		local full = level >= Config.treeLevels
-		growText.Text = if full then "MAX!" elseif free > 0 then "🌱 GROW!" else "NO SEEDS"
+		growText.Text = if full then "MAX!" elseif free > 0 then "GROW!" else "NO SEEDS"
 		grow.BackgroundColor3 = if full then Ui.GOLD elseif free > 0 then Ui.GREEN else Ui.GREY
-		seedsText.Text = `🌱 {free} seed{if free == 1 then "" else "s"}`
+		seedsText.Text = `{free} seed{if free == 1 then "" else "s"}`
 		for index, node in nodes do
 			local rim = node.button:FindFirstChild("Rim") :: UIStroke
 			rim.Color = if index == chosen then Ui.GOLD else Ui.WHITE

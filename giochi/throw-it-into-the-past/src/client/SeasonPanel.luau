@@ -30,9 +30,9 @@ local function show(prize: Config.Prize, look: string): (string, string, string)
 	elseif prize.cash then
 		return "icon_cash", "💵", if prize.cash >= 3600 then `{prize.cash // 3600}h` else `{prize.cash // 60} min`
 	elseif prize.boost then
-		return "icon_cash", "🚀", "x2 cash"
+		return "icon_potion_cash", "🚀", "x2 cash"
 	elseif prize.trail then
-		return "", "🌈", "TRAIL"
+		return "icon_trail", "🌈", "TRAIL"
 	end
 	return `pal_{look}`, "🐾", "PET"
 end
@@ -41,11 +41,11 @@ function SeasonPanel.open(first: Rules.Save)
 	local save = first
 	local _, month, left = Rules.month(os.time())
 	local color = Color3.fromHex(month.color)
-	local panel = Ui.panel("SeasonPanel", month.name, color, "crown", "🏆")
+	local panel = Ui.panel("SeasonPanel", month.name, color, "icon_season", "🏆")
 	local ends = title(panel, 0.6, 0.035, 0.33, 0.075)
 	ends.Text = `Ends in {left // 86400}d {left % 86400 // 3600}h`
 	local bar = Ui.bar(panel, 0.02, 0.185, 0.96, 0.1, color)
-	local cells: { { frame: Frame, tick: TextLabel, tier: number, premium: boolean } } = {}
+	local cells: { { frame: Frame, tick: Frame, lock: Frame?, tier: number, premium: boolean } } = {}
 	for row, name in { "FREE", "PREMIUM" } do
 		local premium = row == 2
 		local y = 0.385 + (row - 1) * 0.22
@@ -73,9 +73,10 @@ function SeasonPanel.open(first: Rules.Save)
 				Ui.sticker(frame, icon, emoji, 0.5, 0.34, 0.56)
 			end
 			text(frame, 0.04, 0.66, 0.92, 0.28).Text = words
-			local tick = text(frame, 0.55, -0.1, 0.55, 0.42)
+			local tick = Ui.sticker(frame, "icon_check", "✔", 0.82, 0.12, 0.43)
+			local lock = if premium then Ui.sticker(frame, "icon_lock", "🔒", 0.82, 0.12, 0.43) else nil
 			tick.ZIndex = 4
-			table.insert(cells, { frame = frame, tick = tick, tier = tier, premium = premium })
+			table.insert(cells, { frame = frame, tick = tick, lock = lock, tier = tier, premium = premium })
 		end
 	end
 	for tier = 1, #Config.season.tiers do
@@ -107,7 +108,10 @@ function SeasonPanel.open(first: Rules.Save)
 		for _, cell in cells do
 			local got = cell.tier <= (if cell.premium then save.season.paid else save.season.free)
 			local locked = cell.premium and not save.season.premium
-			cell.tick.Text = if got then "✔" elseif locked then "🔒" else ""
+			cell.tick.Visible = got
+			if cell.lock then
+				cell.lock.Visible = locked and not got
+			end
 			cell.frame.BackgroundTransparency = if got or cell.tier == tier + 1 then 0 else 0.45
 			local stroke = cell.frame:FindFirstChildOfClass("UIStroke") :: UIStroke
 			stroke.Color = if cell.tier == tier + 1 then Ui.GOLD else Ui.DARK

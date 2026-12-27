@@ -31,7 +31,6 @@ for _, era in Config.eras do
 	add(
 		Rules.powerText(era.id),
 		(string.upper(Rules.powerText(era.id))),
-		`⚡ {Rules.powerText(era.id)}`,
 		Config.powers[era.id].name,
 		`{Config.powers[era.id].name}!`
 	)
@@ -58,9 +57,9 @@ end
 for _, item in Config.achievements do
 	local name = string.gsub(item.name, " I+$", " {1}")
 	if name == item.name then
-		add(name, item.title or "", `Claim {name}`, `🔒 {name}: \{1\}/\{2\}`)
+		add(name, item.title or "", `Claim {name}`, `{name}: \{1\}/\{2\}`)
 	else
-		add(name, item.title or "", `Claim {name} • \{2\}`, `🔒 {name}: \{2\}/\{3\}`)
+		add(name, item.title or "", `Claim {name} • \{2\}`, `{name}: \{2\}/\{3\}`)
 	end
 end
 for _, group in

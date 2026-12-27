@@ -1,0 +1,22 @@
+# Modelli 3D per "Throw It Into The Past" (Roblox): le creature delle Linee del Tempo
+
+Il gioco: lanci un oggetto prezioso in un portale del tempo e riemerge nel tuo museo trasformato. Pubblico: bambini, colori accesi e saturi (oro, viola, blu notte, ciano, rosa), mai spenti. Standard dell'utente: **stupendi, curati nei minimi dettagli, effetto wow**. Alla qualità dei tuoi modelli migliori (`art/plaza.mjs`, `art/hall.mjs`, `art/gate.mjs`; fogli `sheets/plaza.png`, `sheets/hall.png`, `sheets/gate.png`). Tutti insieme devono sembrare della stessa mano.
+
+## Compito
+Crea il file nuovo `art/friends4.mjs` (esporta `friends4`: `{ pal_candybear: [tag, draw], ... }`, stessa forma di `friends2`). Importa solo da ./kit.mjs e three. Dopo l'ultima epoca si entra in mondi paralleli: queste 10 creature nuove nascono lì.
+Mondo di CARAMELLA (rosa, menta, lilla, giallo): `pal_candybear` orsetto gommoso traslucido con caramella sulla pancia; `pal_cottonsheep` pecora di zucchero filato con zampe di bastoncino; `pal_donutsnail` lumaca con la ciambella glassata per guscio; `pal_jellyocto` polpo di gelatina che galleggia, tentacoli morbidi; `pal_cakehog` riccio cupcake con le codette al posto degli aculei.
+Mondo dell'AURORA (ghiaccio azzurro, verde aurora, viola): `pal_aurorabear` orso polare con stelle nella pelliccia; `pal_narwhal` narvalo che nuota nell'aria, corno di cristallo a spirale; `pal_snowowl` gufo delle nevi con ali di ghiaccio; `pal_reindeer` renna con palchi di luce d'aurora; `pal_iceguin` pinguino con sciarpa che scivola sulla pancia.
+Andature disponibili (scegli per ognuna e scrivila in un commento): scurry, bound, flap, float, stomp.
+
+## Vincoli da non rompere (il gioco ci conta)
+- Guarda i compagni che ci sono già (`art/friends.mjs`, `art/friends2.mjs`, e come li usa il gioco cercando `pal_` in `/tmp/claude-0/s/381273285968/scratchpad/g14/src`, sola lettura: `ModelBuilder.luau`, `Pals.luau`, `Pen.luau`, `Config.pals`): stessa scala, stessa origine (piedi a y=0), stesso verso (+z davanti), stessi movimenti (`move`) con gli stessi nomi, così camminano, volano e saltano col codice di adesso. Il muso resta libero e la schiena o la testa hanno un posto piano dove il gioco appoggia l'oggetto lanciato.
+- Mesh (tinta + gruppo che si muove) al massimo quante ne ha il compagno attuale più ricco; al massimo 7.000 triangoli per creatura (girano su telefono, fino a 24 insieme).
+- La tinta `Era:FFFFFF` (LIGHT in kit) viene ricolorata dal gioco: usala per un dettaglio luminoso, come fanno i compagni attuali.
+- Ogni creatura si riconosce dalla sola sagoma, è diversa da tutte le altre e dai compagni attuali. Occhi grandi e vivi, espressione propria, dettagli da vicino.
+- Niente ingranaggi, scritte, sangue, simboli religiosi reali, personaggi famosi. Niente facce coincidenti (stacca le decorazioni di almeno 0.02), niente pezzi che fluttuano senza motivo, mai scuro su scuro.
+- Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `friends4:ESPORTATO:COLONNE` (es. `plaza:plaza:3`), aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/ESPORTATO.png` con lo strumento immagini. Guarda allo stesso modo i compagni di adesso. Almeno due giri di revisione severa, uno anche di tre quarti e da dietro (con un gruppo di prova che contiene i modelli girati, da togliere alla fine).
+Misure, mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{const f=await import('./friends4.mjs');for(const [k,s] of Object.entries(f))for(const [n,[,d]] of Object.entries(s)){const p=b.pieces(d,1);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of p){const x=q.geometry.boundingBox;['x','y','z'].forEach((a,i)=>{lo[i]=Math.min(lo[i],x.min[a]);hi[i]=Math.max(hi[i],x.max[a])})}console.log(k,n,p.length+'m',p.reduce((a,q)=>a+q.triangles,0)+'t',lo.map(v=>v.toFixed(2)).join(),hi.map(v=>v.toFixed(2)).join())}})"`
+Alla fine lascia i fogli aggiornati. Risposta finale in massimo 6 righe.

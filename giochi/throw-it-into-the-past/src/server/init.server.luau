@@ -22,6 +22,7 @@ local Invites = require(script.Invites)
 local Lands = require(ReplicatedStorage.Shared.Lands)
 local Ledger = require(script.Ledger)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Owner = require(script.Owner)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Shop = require(script.Shop)
@@ -367,6 +368,14 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Playe
 end)
 
 -- Gli acquisti ripetibili e i regali (Shop.luau). Un regalo arriva anche a chi è uscito o in un altro server.
+local function serverLuck(player: Player)
+	local now = math.floor(workspace:GetServerTimeNow())
+	local till = math.max(now, tonumber(workspace:GetAttribute("ServerLuck")) or 0) + Config.boost.seconds
+	workspace:SetAttribute("ServerLuck", till)
+	workspace:SetAttribute("ServerLuckBy", player.DisplayName)
+	Net.Notice:FireAllClients(`🍀 {player.DisplayName} gave everyone x{Config.boost.factor} LUCK! Say thanks!`)
+end
+
 local shop = {
 	guest = function(player: Player, message: any)
 		local session = sessions[player]
@@ -388,13 +397,7 @@ local shop = {
 		Rules.settle(session.save, os.time(), session.friends)
 		local new = Rules.deliver(session.save, product, receipt)
 		if new and product.everyone then -- si somma a quella già accesa
-			local now = math.floor(workspace:GetServerTimeNow())
-			local till = math.max(now, tonumber(workspace:GetAttribute("ServerLuck")) or 0) + Config.boost.seconds
-			workspace:SetAttribute("ServerLuck", till)
-			workspace:SetAttribute("ServerLuckBy", player.DisplayName)
-			Net.Notice:FireAllClients(
-				`🍀 {player.DisplayName} gave everyone x{Config.boost.factor} LUCK! Say thanks!`
-			)
+			serverLuck(player)
 		end
 		sync(player, session)
 		return new
@@ -442,6 +445,9 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	profiles[player] = profile
+	if Owner.is(player) then
+		player:SetAttribute("Owner", true)
+	end
 
 	local plot: World.Plot?
 	for _, candidate in plots do
@@ -507,6 +513,7 @@ local function onPlayerAdded(player: Player)
 	player.RespawnLocation = plot.spawn
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+		Owner.dress(player, character)
 		humanoid.Died:Once(function()
 			task.wait(Players.RespawnTime)
 			if player.Parent == Players then
@@ -533,9 +540,11 @@ local function onPlayerRemoving(player: Player)
 		Rules.settle(session.save, os.time(), session.friends)
 		session.analytics.flush(session.save.cash)
 		sessions[player] = nil
-		task.spawn(Board.global.write, player.UserId, Rules.score(session.save))
-		if session.save.week.week == Rules.week(os.time()) then
-			task.spawn(Board.week.write, player.UserId, Rules.weekCount(session.save, "perfect"))
+		if not Owner.is(player) then
+			task.spawn(Board.global.write, player.UserId, Rules.score(session.save))
+			if session.save.week.week == Rules.week(os.time()) then
+				task.spawn(Board.week.write, player.UserId, Rules.weekCount(session.save, "perfect"))
+			end
 		end
 	end
 	for _, plot in plots do
@@ -828,9 +837,48 @@ local function action(player: Player, remote: RemoteEvent): Session?
 	return session
 end
 
+Owner.start({
+	ready = function(player)
+		return sessions[player] ~= nil
+	end,
+	luck = serverLuck,
+	event = function()
+		table.clear(tries)
+		workspace:SetAttribute("Crack", nil)
+		workspace:SetAttribute("Guardian", nil)
+		for _, session in sessions do
+			session.passes = 0
+		end
+		watchFeats(workspace:GetServerTimeNow())
+	end,
+	grant = function(player, what, a, b, c)
+		local session = sessions[player]
+		if not session or Trade.isTrading(player) or session.trip and what == "reset" then
+			return false
+		end
+		local changed, key = Rules.grant(session.save, os.time(), session.friends, what, a, b, c)
+		if changed then
+			if key then
+				refresh(session, key)
+			elseif what == "reset" then
+				stopTraining(player, session)
+				session.visit = nil
+				World.setVisit(session.plot, nil)
+				World.clear(session.plot)
+				World.setOwner(session.plot, player, 0, 0)
+			end
+			showBest(player, session)
+			showFlip(player, session)
+			sync(player, session)
+		end
+		return changed
+	end,
+})
+
 Net.Loaded.OnServerEvent:Connect(function(player: Player, seconds: unknown)
 	local session = sessions[player]
 	if session and session.analytics.loaded(seconds) then
+		Owner.arrive(player)
 		session.invites.loaded()
 	end
 end)
@@ -1093,7 +1141,7 @@ local function present(score: (Rules.Save) -> number): () -> { [number]: Rules.R
 		local ranks: { [number]: Rules.Rank } = {}
 		for player, session in sessions do
 			local points = score(session.save)
-			if points > 0 then
+			if points > 0 and not Owner.is(player) then
 				ranks[player.UserId] = { userId = player.UserId, score = points, name = player.DisplayName }
 			end
 		end
@@ -1112,7 +1160,7 @@ task.spawn(function()
 		for player, session in if settled then table.clone(sessions) else {} do
 			local contest = session.save.contest
 			local ok, place = false, nil :: number?
-			if contest then
+			if contest and not Owner.is(player) then
 				ok, place = pcall(Board.final, contest.week, player.UserId)
 			end
 			if ok and sessions[player] == session and session.save.contest == contest then

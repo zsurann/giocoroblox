@@ -17,7 +17,7 @@ function Paradox.open(save: Rules.Save)
 	local config, need = Config.paradox, Rules.paradoxNeed(save.paradoxes)
 	local ready = save.rebirths >= need
 	local sky = Rules.sky(save.paradoxes + 1)
-	local panel, close = Ui.panel("ParadoxPanel", "PARADOX", Ui.PURPLE, "icon_rebirth", "♾️")
+	local panel, close = Ui.panel("ParadoxPanel", "PARADOX", Ui.PURPLE, "icon_paradox", "♾️")
 	local card: Frame = Ui.make("Frame", {
 		Name = "Sky",
 		Position = UDim2.fromScale(0.04, 0.19),

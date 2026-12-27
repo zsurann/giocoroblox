@@ -9,6 +9,7 @@ local UserService = game:GetService("UserService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Net = require(game:GetService("ReplicatedStorage").Shared.Net)
+local Owner = require(script.Parent.Owner)
 local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules)
 
 local SEEN = Config.board.world + 1 -- una in più: chi guarda può scendere
@@ -51,7 +52,7 @@ local function read(name: string): { Rules.Rank }
 	local ranks: { Rules.Rank } = {}
 	for _, entry in open(name):GetSortedAsync(false, Config.board.size):GetCurrentPage() do
 		local userId = tonumber(string.match(entry.key, "^User_(%-?%d+)$"))
-		if userId then
+		if userId and not Owner.is({ UserId = userId }) then
 			table.insert(ranks, { userId = userId, score = entry.value, name = "Explorer" })
 		end
 	end
@@ -97,7 +98,7 @@ local function new(kind: string, storeName: () -> string): Board
 	end
 
 	local function write(userId: number, score: number)
-		if score > 0 and written[userId] ~= score then
+		if score > 0 and written[userId] ~= score and not Owner.is({ UserId = userId }) then
 			local name = current
 			local ok, problem = pcall(function()
 				open(name):SetAsync(`User_{userId}`, score)
@@ -120,6 +121,7 @@ local function new(kind: string, storeName: () -> string): Board
 						and rank.store == current
 						and type(rank.userId) == "number"
 						and type(rank.score) == "number"
+						and not Owner.is({ UserId = rank.userId })
 					then
 						mark({ userId = rank.userId, score = rank.score, name = tostring(rank.name) })
 					end

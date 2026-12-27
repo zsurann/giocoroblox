@@ -58,7 +58,7 @@ function BagPanel.open(first: Rules.Save)
 	-- quanti oggetti escono insieme: i primi posti con i soldi, gli ultimi due con un pass
 	local lead = title(panel, 0.022, 0.35, 0.2, 0.12)
 	lead.Text, lead.TextXAlignment = "THROW\nAT ONCE", Enum.TextXAlignment.Left
-	local places: { { button: TextButton, name: TextLabel, price: TextLabel } } = {}
+	local places: { { button: TextButton, name: TextLabel, price: TextLabel, crown: Frame? } } = {}
 	for index = 1, Config.hands.most do
 		local sold = index <= #Config.hands.prices + 1 -- con i soldi
 		local button = Ui.button(
@@ -71,7 +71,8 @@ function BagPanel.open(first: Rules.Save)
 		)
 		local label, price = title(button, 0.05, 0.06, 0.9, 0.48), text(button, 0.05, 0.56, 0.9, 0.34)
 		label.Text = if sold then `x{index}` else "+1"
-		places[index] = { button = button, name = label, price = price }
+		local crown = if sold then nil else Ui.sticker(button, "icon_crown", "👑", 0.16, 0.73, 0.42)
+		places[index] = { button = button, name = label, price = price, crown = crown }
 		button.Activated:Connect(function()
 			if not sold then
 				if BagPanel.onShop then
@@ -139,7 +140,12 @@ function BagPanel.open(first: Rules.Save)
 				owned = index - #Config.hands.prices - 1 <= count
 				place.button.Visible = owned or Players.LocalPlayer:GetAttribute("CanBuyThrows") == true
 				place.button.BackgroundColor3 = if owned then Ui.GREEN else Ui.PURPLE
-				place.price.Text = if owned then "✔" else "👑 SHOP"
+				if place.crown then
+					place.crown.Visible = not owned
+				end
+				place.price.Position = UDim2.fromScale(if owned then 0.05 else 0.28, 0.56)
+				place.price.Size = UDim2.fromScale(if owned then 0.9 else 0.67, 0.34)
+				place.price.Text = if owned then "✔" else "SHOP"
 				continue
 			end
 			local ready = not owned and index == save.hands + 1 and save.cash >= price

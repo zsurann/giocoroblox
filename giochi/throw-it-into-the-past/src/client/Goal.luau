@@ -40,7 +40,8 @@ local function card(parent: Instance, wide: number): Card
 	lead.TextXAlignment, lead.TextColor3 = Enum.TextXAlignment.Left, Color3.fromHex("C9C2EA")
 	local place = title(frame, 0.19, 0.29, wide, 0.36)
 	place.TextXAlignment = Enum.TextXAlignment.Left
-	local fill = Ui.bar(frame, 0.19, 0.7, wide, 0.23, Ui.GREEN)
+	Ui.sticker(frame, "icon_power", "💪", 0.21, 0.815, 0.27)
+	local fill = Ui.bar(frame, 0.24, 0.7, wide - 0.05, 0.23, Ui.GREEN)
 	local shown = ""
 	return {
 		frame = frame,
@@ -59,10 +60,7 @@ local function card(parent: Instance, wide: number): Card
 				shown = name
 			end
 			local goal, _, _, share = Rules.nextStage(power, ahead)
-			fill(
-				share,
-				if goal then `💪 {format(power)} / {format(goal)}` else `💪 {format(power)}  THE END OF TIME`
-			)
+			fill(share, if goal then `{format(power)} / {format(goal)}` else `{format(power)}  THE END OF TIME`)
 			return aim.era, aim.stage
 		end,
 	}

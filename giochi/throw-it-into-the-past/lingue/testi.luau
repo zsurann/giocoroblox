@@ -1,6 +1,12 @@
 --!strict
 -- Le frasi scritte nel codice (non nella configurazione), una per riga.
 return [==[
+[OWNER]
+THE OWNER JOINED THE GAME!
+THE CREATOR
+SERVER RESTART · {1}
+Removed by the owner.
+Banned by the owner.
 NEXT UPDATE
 WHAT'S NEW
 WELCOME GIFT
@@ -14,12 +20,11 @@ A new object always comes out first!
 {1}: its creatures earn +{2}% cash
 {1} more throws for star {2}. Stars stay forever!
 All stars earned: MASTER!
-👑 SHOP
 {1}  LV {2}
 +{1}% cash from the bag
 LV {1}
-🏆 WORLD TOP · LIVE
-💎 RAREST FINDS
+WORLD TOP · LIVE
+RAREST FINDS
 YOU
 1 in {1}
 1 IN {1}
@@ -39,7 +44,7 @@ Each throw rolls a luck level, a size and a mark. Golden throw, or {1} NORMAL in
 TIME BOOK
 Cash x{1}
 Cash x{1}   ({2} more: x{3})
-🔒 Find all {1}: {2}
+Find all {1}: {2}
 {1}  1 in {2}
 {1}  1 IN {2}
 in the pen
@@ -61,7 +66,7 @@ No stop
 {1} missing
 BRAKE ON: YOU STOP AT
 A PERFECT REACHES
-💪 {1}  THE END OF TIME
+{1}  THE END OF TIME
 Stop near the top for bigger finds!
 Stop at the very top for bigger finds!
 THROW!
@@ -120,8 +125,8 @@ CASH FOREVER, and your museum becomes a {1}!
 CASH FOREVER.  {1} more rebirths: {2}!
 You start over: cash, force, hourglass, bag and finds go away. Trails, stars and Book powers stay! Sand x{1} and 1 🌱
 {1}/{2} finds
-🌳 TREE
-🌳 TREE ({1})
+TREE
+TREE ({1})
 REBIRTH NOW
 NOT YET
 New quests and {1} golden throws in {2}h {3}m
@@ -160,8 +165,8 @@ CREATURE PEN: {1} creature
 CREATURE PEN: {1} creatures
 HERE
 GO!
-🌀 WALK THROUGH TIME
-🚂 TIME TRAIN
+WALK THROUGH TIME
+TIME TRAIN
 Choose a floor
 Museum lift
 REBIRTH!
@@ -208,7 +213,7 @@ Find 1 in {1}
 PORTAL
 TRAIL
 PARTY
-👑 In the SHOP
+In the SHOP
 ${1}: x{2} sand
 Equip (x{1} sand)
 Equip
@@ -292,10 +297,10 @@ SAND RUSH x{1}
 x{1} SAND!
 NEW AGE! {1}
 TIME TREE
-🌱 GROW!
+GROW!
 NO SEEDS
-🌱 {1} seed
-🌱 {1} seeds
+{1} seed
+{1} seeds
 GOT IT!
 TICK-TOCK!
 RIGHT ON TIME!
@@ -489,7 +494,7 @@ Weekly
 Achievements
 Fill a row: cash forever
 ✔ +{1}% cash forever
-🎯 MOST PERFECTS THIS WEEK
+MOST PERFECTS THIS WEEK
 +{1} GOLDEN
 New weekly quests in {1}d {2}h
 LAST WEEK YOU FINISHED #{1}! +{2} GOLDEN THROWS
@@ -502,8 +507,8 @@ FOREVER
 BOOSTS
 CASH
 GIFT  {1}
-🎁 FOR ME
-🎁 FOR {1}
+FOR ME
+FOR {1}
 {1} left
 +${1}  •  {2}
 Luck boost

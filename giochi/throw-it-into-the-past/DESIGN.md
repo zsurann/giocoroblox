@@ -159,6 +159,13 @@
 - **Visitatori**: ogni due minuti e mezzo un personaggio di un'epoca fa il giro del recinto con un desiderio nel fumetto (un oggetto, un'epoca, una taglia, un segno o un PERFECT). Se un lancio lo esaudisce paga 60 secondi di guadagno e un lancio d'oro; se no saluta e lascia comunque 20 secondi.
 - Decide tutto il server (`Rules.fuse`, `bury`, `digUp`, `wish`, `granted`); niente di questo si compra.
 
+## Il creatore
+
+- Solo il proprietario personale del gioco, riconosciuto dal server. All’ingresso: fanfara, avviso in alto e riga in chat, solo qui. Targa [OWNER], aureola e schegge orbitanti al posto della corona VIP. In piazza, davanti alla bancarella, il suo avatar saluta dal piedistallo.
+- MENU → OWNER: regali e moderazione (PLAYERS), eventi e annunci filtrati (WORLD), volo e aspetto (ME), presenze e avviso di riavvio (SERVER). In volo si guarda in alto o in basso per cambiare quota. L’evento scelto prende il posto di quello in corso per la sua durata, poi torna l’orario normale.
+- I soldi partono da un secondo di guadagno senza potenziamenti, almeno 2.000. La Forza vale 100 giri. Le epoche aperte così restano fino alla rinascita, le scie per sempre. Il reset conserva acquisti, ricevute e storico degli scambi.
+- Il creatore resta fuori dalle classifiche globale e settimanale e non riceve premi di classifica.
+
 ## Classifica globale
 
 - Contano prima i Paradossi, poi le rinascite, poi le scoperte del museo di adesso. A pari merito resta davanti chi c'era.

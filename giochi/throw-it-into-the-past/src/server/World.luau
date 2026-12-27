@@ -2,9 +2,12 @@
 -- Costruisce la mappa: lo squarcio al centro e un museo per giocatore tutto intorno.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local UserService = game:GetService("UserService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Owner = require(script.Parent.Owner)
 local Hall = require(ReplicatedStorage.Shared.Hall)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -531,6 +534,74 @@ local function buildSkyland(map: Instance, info: Config.Era, around: CFrame, sce
 	end
 end
 
+function World.avatar(id: number): Model
+	return Players:CreateHumanoidModelFromUserIdAsync(id)
+end
+
+function World.monument(map: Instance, frame: CFrame, id: number)
+	local avatar: Model?
+	for attempt = 1, 3 do
+		local ok, model = pcall(World.avatar, id)
+		if ok and model then
+			avatar = model
+			break
+		end
+		if attempt < 3 then
+			task.wait(attempt * 2)
+		end
+	end
+	if not avatar then
+		return
+	end
+	local statue = avatar
+	statue.Name = "Creator"
+	for _, item in statue:GetDescendants() do
+		if item:IsA("LuaSourceContainer") or item:IsA("Sound") or item:IsA("BodyMover") then
+			item:Destroy()
+		elseif item:IsA("BasePart") then
+			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
+			item.Anchored = item.Name == "HumanoidRootPart"
+		elseif item:IsA("Humanoid") then
+			item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			item.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			item.EvaluateStateMachine = false
+		elseif item:IsA("Motor6D") and (item.Name == "Right Shoulder" or item.Name == "RightShoulder") then
+			item.C0 = CFrame.new(item.C0.Position) * CFrame.Angles(0.4, 0, 2.45) * item.C0.Rotation
+		end
+	end
+	-- Solo in Workspace si assestano le saldature degli accessori.
+	statue:PivotTo(frame * CFrame.new(0, -100, 0))
+	statue.Parent = map
+	task.wait(0.3)
+	for _, item in statue:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Anchored = true
+			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
+		end
+	end
+	statue:ScaleTo(statue:GetScale() * 11 / statue:GetExtentsSize().Y)
+	local center, size = statue:GetBoundingBox()
+	local feet = statue:GetPivot().Y - center.Y + size.Y / 2
+	statue:PivotTo(frame * CFrame.new(0, 2.6 + feet, 0))
+	if not prop(map, "owner_plinth", frame * CFrame.Angles(0, math.pi, 0), 1) then
+		disc(map, "Base", 6.5, 2.4, frame * CFrame.new(0, 1.2, 0), NIGHT)
+		disc(map, "Rim", 6.5, 0.2, frame * CFrame.new(0, 2.5, 0), GOLD)
+	end
+	local plate =
+		decorative(part(map, "CreatorPlate", Vector3.new(8, 2, 0.25), frame * CFrame.new(0, 1.3, -6.55), NIGHT))
+	local gui = surface(plate, Enum.NormalId.Front, 160)
+	gui.PixelsPerStud = 60
+	label(gui, "THE CREATOR", 0.06, 0.36).TextColor3 = Color3.fromHex(GOLD)
+	local name = label(gui, "", 0.42, 0.52)
+	name.AutoLocalize = false
+	local ok, infos = pcall(function()
+		return UserService:GetUserInfosByUserIdsAsync({ id })
+	end)
+	if ok and infos[1] then
+		name.Text = infos[1].DisplayName
+	end
+end
+
 -- La piazza viva: tra un sentiero e l'altro torri, bancarelle e fontane; lampioni e lucine sui sentieri, alberi tra i musei.
 local LEAVES = { "2FB344", "FF7EC3", "46C93A", "FFB02E", "9B6BFF", "1FBF8F" }
 local SQUARE = { -- uno spiazzo sì e uno no la classifica globale, grande e a due facce: ogni museo ne ha una accanto
@@ -564,6 +635,9 @@ local function buildSquare(map: Instance)
 		local path = CFrame.Angles(0, (index - 1) * 2 * math.pi / spots, 0)
 		local between = CFrame.Angles(0, (index - 0.5) * 2 * math.pi / spots, 0)
 		local star = SQUARE[(index - 1) % #SQUARE + 1]
+		if star.name == "stall" and game.CreatorId > 0 and Owner.is({ UserId = game.CreatorId }) then
+			task.spawn(World.monument, map, between * CFrame.new(10, 0.1, 77), game.CreatorId)
+		end
 		if star.name == "clocktower" and #Config.updates > 0 then -- senza aggiornamenti in elenco, niente tabellone
 			ranking(map, between * CFrame.new(0, 0, 77) * inward, 1.5, "updates")
 		end

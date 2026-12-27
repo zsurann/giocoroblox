@@ -161,8 +161,9 @@ local function controls(page: Frame, options: Rules.Settings)
 			draw()
 		end)
 	end
-	local guide = Ui.button(page, "HowToPlay", scale(0.025, 0.02), scale(0.954, 0.285), Ui.PURPLE, 0.3)
-	Ui.title(guide, 0.1, 0.16, 0.8, 0.66).Text = "HOW TO PLAY"
+	local guide = Ui.button(page, "HowToPlay", scale(0.79, 0.02), scale(0.185, 0.285), Ui.PURPLE, 0.3) -- alla sua sinistra i codici (Hud)
+	local words = Ui.title(guide, 0.08, 0.12, 0.84, 0.72)
+	words.Text, words.TextWrapped = "HOW TO PLAY", true
 	guide.Activated:Connect(function()
 		if Ui.back then
 			Ui.back()
@@ -279,6 +280,10 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 			local name, sub = Ui.title(cell, 0.04, 0.44, 0.92, 0.27), Ui.text(cell, 0.04, 0.72, 0.92, 0.2)
 			name.Text = item.name
 			local need = if item.need then Config.byId[item.need] else nil
+			local badge = if item.pass
+				then Ui.sticker(cell, "icon_crown", "👑", 0.085, 0.82, 0.25)
+				elseif need then Ui.sticker(cell, "icon_lock", "🔒", 0.085, 0.82, 0.25)
+				else nil
 			local owned: boolean?
 			cell.Activated:Connect(function()
 				if not owned and item.pass then
@@ -299,13 +304,18 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 				cell.BackgroundColor3 = if worn then Ui.GREEN elseif open then Ui.PURPLE else Ui.SLATE
 				swatch.BackgroundTransparency = if open then 0 else 0.55
 				name.TextColor3 = if open then Ui.WHITE else Ui.GREY
+				if badge then
+					badge.Visible = not open
+					sub.Position = scale(if open then 0.04 else 0.15, 0.72)
+					sub.Size = scale(if open then 0.92 else 0.81, 0.2)
+				end
 				sub.Text = if worn
 					then "✔ Equipped"
-					elseif item.pass and not open then "👑 In the SHOP"
+					elseif item.pass and not open then "In the SHOP"
 					elseif item.price and not open then `${format(item.price)}: x{item.sand} sand`
 					elseif item.sand and item.sand > 1 then `Equip (x{item.sand} sand)`
 					elseif open or not need then "Equip"
-					else `🔒 {need.name}: {format(math.min(Rules.progress(current, need), need.goal))}/{format(
+					else `{need.name}: {format(math.min(Rules.progress(current, need), need.goal))}/{format(
 						need.goal
 					)}`
 			end)
@@ -375,34 +385,41 @@ local function pals(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	end
 end
 
-local function records(page: Frame, save: Rules.Save)
+local function records(page: Frame): (Rules.Save) -> ()
+	local tiles: { [string]: { row: Frame, number: TextLabel, label: TextLabel } } = {}
 	local index = 0
-	local function tile(icon: string, value: string, label: string)
-		local row = card(page, 0.024 + index % 4 * 0.241, 0.025 + index // 4 * 0.33, 0.228, 0.29)
-		index += 1
-		Ui.text(row, 0.03, 0.09, 0.23, 0.49).Text = icon
-		local number = Ui.title(row, 0.27, 0.08, 0.69, 0.5)
-		number.Text, number.TextColor3 = value, Ui.GOLD
-		Ui.text(row, 0.035, 0.61, 0.93, 0.29).Text = label
+	local function tile(icon: string, value: string?, label: string)
+		local item = tiles[icon]
+		if not item then
+			local row = card(page, 0.024 + index % 4 * 0.241, 0.025 + index // 4 * 0.33, 0.228, 0.29)
+			index += 1
+			Ui.sticker(row, icon, "", 0.15, 0.33, 0.63)
+			local number = Ui.title(row, 0.27, 0.08, 0.69, 0.5)
+			number.TextColor3 = Ui.GOLD
+			item = { row = row, number = number, label = Ui.text(row, 0.035, 0.61, 0.93, 0.29) }
+			tiles[icon] = item
+		end
+		item.row.Visible = value ~= nil
+		item.number.Text, item.label.Text = value or "", label
 	end
-	local stats = save.lifetime
-	tile("🚀", format(stats.throws), "Throws")
-	tile("🎯", format(stats.perfect), "PERFECT throws")
-	tile("🔥", format(stats.streak), "Best streak")
-	tile("🔮", format(stats.orbs), "Time orbs")
-	tile(
-		"💎",
-		if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
-		if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
-	)
-	tile("📖", `{stats.discoveries}/{#Config.objects * #Config.eras}`, "Discoveries")
-	tile("⚡", `${format(stats.income)}`, "Best cash / sec")
-	tile("💵", `${format(stats.cash)}`, "Lifetime cash")
-	tile("🤝", format(stats.trades), "Trades")
-	tile("🌀", format(Rules.progress(save, Config.byId.rebirths_1)), "Rebirths")
-	tile("💚", format(stats.visitors), "Happy visitors")
-	if rank then
-		tile("🏆", `#{rank}`, "World rank")
+	return function(save)
+		local stats = save.lifetime
+		tile("icon_rocket", format(stats.throws), "Throws")
+		tile("icon_target", format(stats.perfect), "PERFECT throws")
+		tile("icon_fire", format(stats.streak), "Best streak")
+		tile("orb", format(stats.orbs), "Time orbs")
+		tile(
+			"icon_gem",
+			if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
+			if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
+		)
+		tile("icon_book", `{stats.discoveries}/{#Config.objects * #Config.eras}`, "Discoveries")
+		tile("icon_bolt", `${format(stats.income)}`, "Best cash / sec")
+		tile("icon_cash", `${format(stats.cash)}`, "Lifetime cash")
+		tile("icon_trade", format(stats.trades), "Trades")
+		tile("icon_rebirth", format(Rules.progress(save, Config.byId.rebirths_1)), "Rebirths")
+		tile("icon_heart", format(stats.visitors), "Happy visitors")
+		tile("icon_top", if rank then `#{rank}` else nil, "World rank")
 	end
 end
 
@@ -411,13 +428,13 @@ function Profile.open(save: Rules.Save): Frame
 	local pages = Profile.tabs(panel, { "Settings", "Pals", "Styles", "Titles", "Records" }, Ui.TEAL)
 	controls(pages[1], settings :: Rules.Settings)
 	local drawPals = pals(pages[2], save)
+	local drawRecords = records(pages[5])
 	local drawStyles, drawTitles = styles(pages[3], save), titles(pages[4], save)
 	refresh = function(current)
 		drawPals(current)
 		drawStyles(current)
 		drawTitles(current)
-		pages[5]:ClearAllChildren()
-		records(pages[5], current)
+		drawRecords(current)
 	end
 	refresh(save)
 	return pages[1]
@@ -431,7 +448,7 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 	local draws: { (Rules.Save, number) -> () } = {}
 	for index, item in Config.achievements do
 		local row = card(shelf, 0.015, 0, 0.95, 0.88 / count)
-		Ui.text(row, 0.01, 0.15, 0.075, 0.7).Text = item.icon
+		Ui.sticker(row, item.icon, "", 0.05, 0.5, 0.91)
 		local name = Ui.text(row, 0.1, 0.06, 0.41, 0.45)
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.Text = item.name

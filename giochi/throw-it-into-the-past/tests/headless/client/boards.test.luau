@@ -1,6 +1,7 @@
---!nocheck
+--!strict
 -- I tabelloni della classifica in piazza: grandi, a due facce, e le righe si scambiano di posto appena cambia qualcosa.
 local Players = game:GetService("Players")
+headless.viewport = Vector2.new(844, 390)
 require("./ready")
 task.wait(2)
 local a = Players:GetPlayers()[1]
@@ -25,8 +26,9 @@ headless.client(
 		for _, part in game:GetService("CollectionService"):GetTagged("Ranking") do
 			if part.Size.X > 30 and part:GetAttribute("Kind") == "global" then
 				local back = Instance.new("Frame")
-				back.Size, back.BackgroundColor3, back.ClipsDescendants = UDim2.fromOffset(845, 566), part.Color, true
-				back.Parent = screen
+				back.Size, back.BackgroundColor3, back.ClipsDescendants = UDim2.fromScale(0.69, 1), part.Color, true
+				back.Position = UDim2.fromScale(0.155, 0)
+ back.Parent = screen
 				for _, row in part:WaitForChild("Ranking", 5):GetChildren() do row:Clone().Parent = back end
 				return
 			end

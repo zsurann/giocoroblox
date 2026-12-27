@@ -13,13 +13,12 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Ui = require(script.Parent.Ui)
 
 local ROWS = Config.board.world
-local MEDALS = { "🥇", "🥈", "🥉" }
 local WHITE = Color3.new(1, 1, 1)
 local PODIUM = { Color3.fromHex("E8A317"), Color3.fromHex("8E9BB8"), Color3.fromHex("B8683A") } -- oro, argento, bronzo
 local HEADS = {
-	global = { title = "🏆 WORLD TOP · LIVE", color = Color3.fromHex("FFC629") },
-	week = { title = "🎯 MOST PERFECTS THIS WEEK", color = Color3.fromHex("2FE0C0") },
-	rarest = { title = "💎 RAREST FINDS", color = Color3.fromHex("FF6AD0") },
+	global = { icon = "icon_top", title = "WORLD TOP · LIVE", color = Color3.fromHex("FFC629") },
+	week = { icon = "icon_target", title = "MOST PERFECTS THIS WEEK", color = Color3.fromHex("2FE0C0") },
+	rarest = { icon = "icon_gem", title = "RAREST FINDS", color = Color3.fromHex("FF6AD0") },
 }
 
 type Line = { userId: number, place: string, name: string, value: string, color: Color3, mine: boolean }
@@ -29,6 +28,7 @@ type Row = {
 	glow: Frame,
 	face: ImageLabel,
 	place: TextLabel,
+	medal: Frame?,
 	name: TextLabel,
 	value: TextLabel,
 }
@@ -101,7 +101,11 @@ local function draw(kind: string)
 						row.face.Image = face
 					end
 					row.name.AutoLocalize = line.name == "YOU" -- i nomi delle persone non si traducono
-					row.place.Text, row.name.Text, row.value.Text = line.place, line.name, line.value
+					if row.medal then
+						row.medal.Visible = line.place == tostring(index)
+					end
+					row.place.Text = if row.medal and row.medal.Visible then "" else line.place
+					row.name.Text, row.value.Text = line.name, line.value
 					row.value.TextColor3 = line.color
 				end
 			end
@@ -112,7 +116,7 @@ end
 
 local function open(screen: Instance)
 	local kind = screen:GetAttribute("Kind") :: string
-	local head = HEADS[kind] or { title = "", color = Ui.GOLD }
+	local head = HEADS[kind] or { icon = "", title = "", color = Ui.GOLD }
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Ranking"
 	gui.Face = Enum.NormalId.Back
@@ -124,7 +128,11 @@ local function open(screen: Instance)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.LightInfluence = 0
 	local top = fill(gui, 0.025, 0.16, head.color)
-	local title = text(top, 0.03, 0.94, 0.1, 0.8)
+	local left = if head.icon == "" then 0.03 else 0.13
+	if head.icon ~= "" then
+		Ui.sticker(top, head.icon, "", 0.069, 0.5, 1.05)
+	end
+	local title = text(top, left, 0.97 - left, 0.1, 0.8)
 	title.Text, title.TextColor3 = head.title, Color3.fromHex("231C52")
 	if kind == "updates" then
 		gui.Name = "Updates"
@@ -182,6 +190,7 @@ local function open(screen: Instance)
 			rim = rim,
 			glow = glow,
 			face = face,
+			medal = if PODIUM[index] then Ui.sticker(frame, `icon_medal_{index}`, "", 0.05, 0.5, 1.12) else nil,
 			place = text(frame, 0.005, 0.09, 0.08, 0.84),
 			name = name,
 			value = text(frame, 0.63, 0.35, 0.12, 0.76),
@@ -209,12 +218,12 @@ local function worldLine(kind: string, place: string, rank: Rules.Rank, mine: bo
 	}
 end
 
-function Boards.show(kind: string, ranks: { Rules.Rank }, place: number?, me: Rules.Rank)
+function Boards.show(kind: string, ranks: { Rules.Rank }, place: number?, me: Rules.Rank?)
 	local new: { Line } = {}
 	for index = 1, math.min(ROWS, #ranks) do
-		new[index] = worldLine(kind, MEDALS[index] or tostring(index), ranks[index], index == place)
+		new[index] = worldLine(kind, tostring(index), ranks[index], index == place)
 	end
-	if not place or place > ROWS then
+	if me and (not place or place > ROWS) then
 		table.insert(new, worldLine(kind, if place then `#{place}` else `{Config.board.size}+`, me, true))
 	end
 	lines[kind] = new
@@ -233,7 +242,7 @@ local function rarest()
 			local _, color = Crowd.title(best)
 			new[index] = {
 				userId = player.UserId,
-				place = MEDALS[index] or tostring(index),
+				place = tostring(index),
 				name = player.DisplayName,
 				value = `1 in {EconomyMath.formatNumber(math.round(best))}`,
 				color = color,

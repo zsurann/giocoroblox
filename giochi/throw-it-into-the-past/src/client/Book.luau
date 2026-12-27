@@ -294,9 +294,10 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			Ui.gloss(chip, 0.3)
 			Ui.sweep(chip, 0.3)()
 		end
-		text(chip, 0.03, 0.1, 0.94, 0.8).Text = if owned
-			then `⚡ {Rules.powerText(info.id)}`
-			else `🔒 Find all {#Config.objects}: {Rules.powerText(info.id)}`
+		Ui.sticker(chip, if owned then "icon_bolt" else "icon_lock", if owned then "⚡" else "🔒", 0.09, 0.5, 0.93)
+		text(chip, 0.17, 0.1, 0.8, 0.8).Text = if owned
+			then Rules.powerText(info.id)
+			else `Find all {#Config.objects}: {Rules.powerText(info.id)}`
 
 		-- Il dettaglio di ciò che si tocca
 		local detail: Frame = make("Frame", {
@@ -408,7 +409,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	local start = Rules.farthest(save)
 	swap = Ui.button(panel, "Versions", UDim2.fromScale(0.779, 0.17), UDim2.fromScale(0.1, 0.155), Ui.TEAL)
 	swap.ZIndex = 2 -- il bollino passa sopra al tasto accanto
-	text(swap, 0.06, 0.08, 0.88, 0.42).Text = "🎨"
+	Ui.sticker(swap, "icon_style", "🎨", 0.5, 0.26, 0.56)
 	text(swap, 0.05, 0.5, 0.9, 0.36).Text = "VERSIONS"
 	Ui.badge(swap)(if Book.fresh > 0 then tostring(Book.fresh) else "")
 	Book.fresh = 0

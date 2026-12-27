@@ -31,15 +31,15 @@ local function rain()
 	local sky = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, Ui.gui)
 	local random = Random.new()
 	for _ = 1, STARS do
-		local star: TextLabel = make("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(random:NextNumber(), random:NextNumber(-0.7, -0.15)),
-			Size = UDim2.fromScale(0.05, random:NextNumber(0.05, 0.11)),
-			Rotation = random:NextNumber(-60, 60),
-			TextScaled = true,
-			Text = "⭐",
-		}, sky)
+		local star = Ui.sticker(
+			sky,
+			"icon_star",
+			"⭐",
+			random:NextNumber(),
+			random:NextNumber(-0.7, -0.15),
+			random:NextNumber(0.05, 0.11)
+		)
+		star.Rotation = random:NextNumber(-60, 60)
 		Ui.tween(star, random:NextNumber(1.8, 3.4), Enum.EasingStyle.Sine, {
 			Position = star.Position + UDim2.fromScale(random:NextNumber(-0.08, 0.08), 2),
 			Rotation = star.Rotation + random:NextNumber(-260, 260),

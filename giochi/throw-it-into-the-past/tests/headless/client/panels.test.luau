@@ -21,15 +21,54 @@ local function press(player, name)
 	headless.tap(player, center)
 end
 
+local function icons(page: string, model: string)
+	task.wait(0.5)
+	headless.client(
+		phone,
+		[[
+		local page, model = ...
+		local hud = game.Players.LocalPlayer.PlayerGui.Hud
+		local root = if page == "Hud" then hud else assert(hud:FindFirstChild(page, true), page)
+		local found = false
+		for _, item in root:GetDescendants() do
+			if item:IsA("ViewportFrame") and item:GetAttribute("Model") == model then
+				found = true
+			elseif item:IsA("TextLabel") then
+				local words = string.gsub(item.Text, utf8.char(0xFE0F), "")
+				if utf8.len(words) == 1 then
+					local emoji = utf8.codepoint(words) >= 0x1F000 or string.find("♾⚡✨⭐⏳☄⚙⚒⏪", words, 1, true)
+					assert(not emoji, item:GetFullName() .. " " .. words)
+				end
+			end
+		end
+		assert(found, "manca " .. model)
+	]],
+		page,
+		model
+	)
+	headless.screenshot(phone, { Path = "icone-" .. page })
+end
+
 -- Missioni e lanci d'oro compaiono dopo la prima scoperta: la prima si lancia senza interfaccia.
 headless.client(phone, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
 task.wait(Rules.show(2, true).total + 1)
+icons("Hud", "icon_train")
+press(phone, "Menu")
+icons("Drawer", "icon_season")
+press(phone, "Season")
+icons("SeasonPanel", "icon_lock")
+press(phone, "Close")
+task.wait(0.3)
+press(phone, "PassShop")
+icons("ShopPanel", "icon_vip")
+press(phone, "Close")
+task.wait(0.3)
 press(phone, "Menu")
 press(phone, "Missions")
 task.wait(0.4)
 headless.screenshot(phone, { Path = "4-missioni", Scale = 2 })
 press(phone, "Tab_Achievements")
-task.wait(0.2)
+icons("Achievements", "icon_rocket")
 press(phone, "Claim_throws_1")
 task.wait(0.3)
 assert(gui(phone, [[return not hud:FindFirstChild("Claim_throws_1",true).Visible]]))
@@ -37,7 +76,11 @@ press(phone, "Close")
 task.wait(0.2)
 press(phone, "Menu")
 press(phone, "Settings")
-task.wait(0.4)
+icons("SettingsPanel", "icon_settings")
+press(phone, "Tab_Records")
+icons("Records", "icon_fire")
+press(phone, "Tab_Settings")
+task.wait(0.3)
 for _, name in { "musicMinus", "effectsMinus", "light", "trades" } do
 	press(phone, name)
 	task.wait(0.2)
@@ -47,6 +90,15 @@ assert(
 		phone,
 		[[return math.abs(game.SoundService.Music.Volume-0.18)<0.001 and math.abs(game.SoundService.Effects.Volume-0.9)<0.001 and not game.Lighting.GlobalShadows]]
 	)
+)
+assert(
+	gui(
+		phone,
+		[[local box, guide = hud:FindFirstChild("CodeBox", true), hud:FindFirstChild("HowToPlay", true)
+		return hud:FindFirstChild("Result", true).AbsolutePosition.X >= box.AbsolutePosition.X + box.AbsoluteSize.X
+			and guide.AbsolutePosition.X >= hud:FindFirstChild("Result", true).AbsolutePosition.X + hud:FindFirstChild("Result", true).AbsoluteSize.X]]
+	),
+	"i codici coprono HOW TO PLAY"
 )
 gui(phone, [[hud:FindFirstChild("CodeBox", true).Text = "quack"]])
 press(phone, "Redeem")

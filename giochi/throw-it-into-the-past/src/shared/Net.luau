@@ -93,6 +93,7 @@ end
 return {
 	TRADED = "Trade complete!", -- la Notice di uno scambio riuscito
 	Loaded = remote("Loaded"),
+	Owner = remote("Owner"),
 	Throw = remote("Throw"),
 	BuyHourglass = remote("BuyHourglass"),
 	BuyTrail = remote("BuyTrail"),

@@ -272,9 +272,16 @@ local forceLabel = title(force, 0, 0.16, 1, 0.36)
 forceLabel.Name, forceLabel.TextXAlignment, forceLabel.TextColor3 = "Power", Enum.TextXAlignment.Left, GOLD
 local flipLabel = text(force, 0, 0.53, 1, 0.16)
 flipLabel.TextXAlignment, flipLabel.TextColor3 = Enum.TextXAlignment.Left, Ui.LIME
-local whyLabel = text(force, 0, 0.7, 1, 0.14)
-whyLabel.TextXAlignment = Enum.TextXAlignment.Left
-local cashLabel = text(force, 0, 0.86, 1, 0.16)
+local bonuses = {}
+for index, icon in { "icon_train", "icon_comet", "icon_rebirth", "icon_tree" } do
+	local row = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(0.25, 0.14) }, force)
+	Ui.sticker(row, icon, "", 0.15, 0.5, 1)
+	local value = text(row, 0.32, 0, 0.68, 1)
+	value.TextXAlignment = Enum.TextXAlignment.Left
+	bonuses[index] = { row = row, value = value }
+end
+Ui.sticker(force, "icon_cash", "💵", 0.05, 0.94, 0.18)
+local cashLabel = text(force, 0.11, 0.86, 0.89, 0.16)
 cashLabel.TextXAlignment, cashLabel.TextColor3 = Enum.TextXAlignment.Left, GOLD
 
 local dock = slide(
@@ -300,24 +307,24 @@ local rushBar = Ui.bar(rushSpot, 0, 0, 1, 1, PURPLE)
 
 local shownForce = 0
 
-local function sandWords(current: Rules.Save): string
-	local words = { `⏳ x{format(Config.hourglasses[current.hourglass].sand)}` }
-	local trail = Config.styles.trail[Rules.bestTrail(current)].sand or 1
-	if trail > 1 then
-		table.insert(words, `☄️ x{trail}`)
-	end
-	if current.rebirths > 0 then
-		table.insert(words, `🌀 x{1 + Config.rebirth.sandBonus * current.rebirths}`)
-	end
-	if Rules.branch(current, "sprout") > 0 then
-		table.insert(words, `🌳 x{1 + Rules.branch(current, "sprout")}`)
-	end
-	return table.concat(words, "  ")
-end
-
 local function drawForce(current: Rules.Save)
 	flipLabel.Text = `+{format(Rules.sand(current))} every flip`
-	whyLabel.Text = sandWords(current)
+	local factors = {
+		Config.hourglasses[current.hourglass].sand,
+		Config.styles.trail[Rules.bestTrail(current)].sand or 1,
+		1 + Config.rebirth.sandBonus * current.rebirths,
+		1 + Rules.branch(current, "sprout"),
+	}
+	local x = 0
+	for index, factor in factors do
+		local bonus = bonuses[index]
+		bonus.row.Visible = index == 1 or factor > 1
+		if bonus.row.Visible then
+			bonus.row.Position = UDim2.fromScale(x, 0.7)
+			bonus.value.Text = if index == 1 then `x{format(factor)}` else `x{factor}`
+			x += 0.25
+		end
+	end
 end
 
 local function announce(words: string, color: Color3)
@@ -666,7 +673,7 @@ function Training.start()
 		end
 		if now > nextSlow then
 			nextSlow = now + 0.25
-			cashLabel.Text = `💵 ${format(Hud.cash())}`
+			cashLabel.Text = `${format(Hud.cash())}`
 		end
 	end)
 end

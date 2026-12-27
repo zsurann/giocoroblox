@@ -503,38 +503,38 @@ local function ladder(stat: string, name: string, icon: string, goals: { number 
 	end
 end
 
-ladder("throws", "Throws", "🚀", { 1, 100, 1000 }, "PORTAL PRO")
-ladder("flips", "Hourglass flips", "⏳", { 100, 1000, 10000 }, "SAND MASTER")
-ladder("perfect", "PERFECT throws", "🎯", { 100, 500 }, "SHARPSHOOTER")
-ladder("streak", "PERFECT in a row", "🔥", { 12, 25 }, "UNSTOPPABLE")
-ladder("orbs", "Time orbs caught", "🔮", { 200, 1000 }, "ORB CHASER")
-ladder("discoveries", "Different finds", "📖", { 48, 80, 128 }, "MASTER CURATOR")
-ladder("ages", "Complete ages", "🏛️", { 1, 8 }, "AGE ARCHITECT")
-ladder("best", "Rarity (1 in N)", "💎", { 10000, 100000 }, "LUCKY STAR")
+ladder("throws", "Throws", "icon_rocket", { 1, 100, 1000 }, "PORTAL PRO")
+ladder("flips", "Hourglass flips", "icon_train", { 100, 1000, 10000 }, "SAND MASTER")
+ladder("perfect", "PERFECT throws", "icon_target", { 100, 500 }, "SHARPSHOOTER")
+ladder("streak", "PERFECT in a row", "icon_fire", { 12, 25 }, "UNSTOPPABLE")
+ladder("orbs", "Time orbs caught", "orb", { 200, 1000 }, "ORB CHASER")
+ladder("discoveries", "Different finds", "icon_book", { 48, 80, 128 }, "MASTER CURATOR")
+ladder("ages", "Complete ages", "icon_museum", { 1, 8 }, "AGE ARCHITECT")
+ladder("best", "Rarity (1 in N)", "icon_gem", { 10000, 100000 }, "LUCKY STAR")
 for _, mark in Config.marks do
 	ladder(
 		mark.id,
 		`Find {if mark.id == "Amber" or mark.id == "Eclipse" then "an" else "a"} {mark.id} relic`,
-		"✨",
+		"icon_star",
 		{ 1 },
 		`{string.upper(mark.id)} SCOUT`
 	)
 end
-ladder("versions", "Different versions", "🎨", { 100, 500, 1440 }, "TIME COLLECTOR")
-ladder("pages", "Version pages complete", "📚", { 1, 10, 60 }, "PAGE KEEPER")
-ladder("podiums", "Weeks in the top 10", "🏅", { 1, 5 }, "WEEK HERO")
-ladder("fused", "Copies fused", "⚒️", { 10, 100 }, "RELIC SMITH")
-ladder("capsules", "Capsules opened", "🎁", { 1, 10 }, "TIME DIGGER")
-ladder("voyages", "Expeditions back home", "🎈", { 1, 20 }, "EXPLORER")
-ladder("visitors", "Happy visitors", "💚", { 10, 50 }, "STAR HOST")
-ladder("shards", "Time shards found", "🔷", { 5, 25, 45 }, "TIME EXPLORER")
-ladder("guardians", "Time Guardians beaten", "🗿", { 1, 10 }, "GUARDIAN SLAYER")
-ladder("touched", "Creatures touched by the 13th hour", "🕐", { 1, 30 }, "HOUR KEEPER")
-ladder("cracks", "Time cracks closed", "⚡", { 1, 10 }, "TIME MENDER")
-ladder("trades", "Trades completed", "🤝", { 1, 25 }, "DEAL MAKER")
-ladder("rebirths", "Rebirths", "🌀", { 1, 5 }, "TIME LORD")
-ladder("paradoxes", "Paradoxes", "♾️", { 1, 4 }, "PARADOX MASTER")
-ladder("cash", "Lifetime cash", "💵", { 1e11, 1e15 }, "MUSEUM TYCOON")
+ladder("versions", "Different versions", "icon_style", { 100, 500, 1440 }, "TIME COLLECTOR")
+ladder("pages", "Version pages complete", "icon_book", { 1, 10, 60 }, "PAGE KEEPER")
+ladder("podiums", "Weeks in the top 10", "icon_medal_1", { 1, 5 }, "WEEK HERO")
+ladder("fused", "Copies fused", "icon_forge", { 10, 100 }, "RELIC SMITH")
+ladder("capsules", "Capsules opened", "icon_capsule", { 1, 10 }, "TIME DIGGER")
+ladder("voyages", "Expeditions back home", "icon_voyage", { 1, 20 }, "EXPLORER")
+ladder("visitors", "Happy visitors", "icon_heart", { 10, 50 }, "STAR HOST")
+ladder("shards", "Time shards found", "icon_gem", { 5, 25, 45 }, "TIME EXPLORER")
+ladder("guardians", "Time Guardians beaten", "icon_statue", { 1, 10 }, "GUARDIAN SLAYER")
+ladder("touched", "Creatures touched by the 13th hour", "icon_clock", { 1, 30 }, "HOUR KEEPER")
+ladder("cracks", "Time cracks closed", "icon_bolt", { 1, 10 }, "TIME MENDER")
+ladder("trades", "Trades completed", "icon_trade", { 1, 25 }, "DEAL MAKER")
+ladder("rebirths", "Rebirths", "icon_rebirth", { 1, 5 }, "TIME LORD")
+ladder("paradoxes", "Paradoxes", "icon_infinity", { 1, 4 }, "PARADOX MASTER")
+ladder("cash", "Lifetime cash", "icon_cash", { 1e11, 1e15 }, "MUSEUM TYCOON")
 
 -- Gli stili: solo bellezza, si sbloccano giocando. `need` è il traguardo da raggiungere; il primo di ogni tipo è di tutti.
 -- Il portale colora lo squarcio per chi lo sceglie, la scia si vede dietro di lui da tutti, la festa scoppia sui suoi reperti nuovi.
@@ -1087,13 +1087,13 @@ Config.hands = { prices = { 5e5, 1e13 }, most = 5 }
 -- vendita, e il negozio lo mostra come "SOON". `price` vale solo finché Roblox non dice quello vero.
 export type Pass = { id: string, name: string, price: number, asset: number, icon: string, emoji: string, text: string }
 Config.passes = {
-	{ id = "vip", name = "VIP", price = 299, asset = 0, icon = "bag_6", emoji = "👑", text = "" },
+	{ id = "vip", name = "VIP", price = 299, asset = 0, icon = "icon_vip", emoji = "👑", text = "" },
 	{
 		id = "cash2",
 		name = "x2 CASH",
 		price = 149,
 		asset = 0,
-		icon = "crown",
+		icon = "icon_potion_cash",
 		emoji = "💰",
 		text = "Double cash, forever",
 	},
@@ -1102,7 +1102,7 @@ Config.passes = {
 		name = "STARTER PACK",
 		price = 79,
 		asset = 0,
-		icon = "bag_3",
+		icon = "icon_gift",
 		emoji = "🎁",
 		text = "Cash now, SPARK trail, +1 pen slot",
 	},
@@ -1111,7 +1111,7 @@ Config.passes = {
 		name = "+1 THROW",
 		price = 149,
 		asset = 0,
-		icon = "lotus",
+		icon = "icon_rocket",
 		emoji = "🚀",
 		text = "One more object per throw",
 	},
@@ -1120,7 +1120,7 @@ Config.passes = {
 		name = "+1 MORE THROW",
 		price = 249,
 		asset = 0,
-		icon = "butterfly",
+		icon = "icon_rocket",
 		emoji = "🚀",
 		text = "And one more on top",
 	},
@@ -1129,7 +1129,7 @@ Config.passes = {
 		name = "+2 THROWS",
 		price = 349,
 		asset = 0,
-		icon = "balloon",
+		icon = "icon_rocket",
 		emoji = "🚀",
 		text = "Both extra throws together",
 	},
@@ -1160,7 +1160,7 @@ Config.products = {
 		name = "x2 CASH, 15 MIN",
 		price = 39,
 		asset = 0,
-		icon = "icon_cash",
+		icon = "icon_potion_cash",
 		emoji = "💵",
 		text = "Stops while you are away",
 		boost = "cash",
@@ -1170,7 +1170,7 @@ Config.products = {
 		name = "x2 LUCK, 15 MIN",
 		price = 59,
 		asset = 0,
-		icon = "icon_luck",
+		icon = "icon_potion_luck",
 		emoji = "🍀",
 		text = "Stops while you are away",
 		boost = "luck",
@@ -1180,7 +1180,7 @@ Config.products = {
 		name = "BAG OF CASH",
 		price = 49,
 		asset = 0,
-		icon = "bag_1",
+		icon = "icon_cash_1",
 		emoji = "💵",
 		text = "30 minutes of cash",
 		income = 30 * 60,
@@ -1190,7 +1190,7 @@ Config.products = {
 		name = "CHEST OF CASH",
 		price = 129,
 		asset = 0,
-		icon = "bag_3",
+		icon = "icon_cash_2",
 		emoji = "💰",
 		text = "2 hours of cash",
 		income = 2 * 3600,
@@ -1200,7 +1200,7 @@ Config.products = {
 		name = "VAULT OF CASH",
 		price = 399,
 		asset = 0,
-		icon = "bag_5",
+		icon = "icon_cash_3",
 		emoji = "🏦",
 		text = "8 hours of cash",
 		income = 8 * 3600,
@@ -1210,7 +1210,7 @@ Config.products = {
 		name = "x2 LUCK FOR ALL",
 		price = 199,
 		asset = 0,
-		icon = "icon_luck",
+		icon = "icon_world_luck",
 		emoji = "🍀",
 		text = "15 minutes, everyone here",
 		everyone = true,
@@ -1220,7 +1220,7 @@ Config.products = {
 		name = "SEASON PREMIUM",
 		price = 399,
 		asset = 0,
-		icon = "crown",
+		icon = "icon_season",
 		emoji = "👑",
 		text = "10 more prizes this month",
 		season = true,

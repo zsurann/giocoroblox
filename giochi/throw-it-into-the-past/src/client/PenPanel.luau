@@ -36,7 +36,7 @@ end
 
 function PenPanel.open(first: Rules.Save, firstFriends: number)
 	local save, friends = first, firstFriends
-	local panel = Ui.panel("PenPanel", "TIME CREATURES", Ui.GREEN, "pal_ticktock", "🐾")
+	local panel = Ui.panel("PenPanel", "TIME CREATURES", Ui.GREEN, "icon_pets", "🐾")
 
 	local count = title(panel, 0.02, 0.175, 0.2, 0.075)
 	count.TextXAlignment = Enum.TextXAlignment.Left

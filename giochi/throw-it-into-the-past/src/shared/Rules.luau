@@ -45,6 +45,8 @@ export type Save = {
 	force: number, -- la sabbia versata finora: Forza del Tempo
 	hourglass: number, -- la clessidra più grande comprata, per numero
 	trails: { [string]: boolean }, -- le scie comprate
+	allAges: boolean,
+	allTrails: boolean,
 	forward: boolean, -- si lancia dal Portale del Futuro
 	timeline: string, -- le epoche che c'erano al momento del salvataggio, nell'ordine
 	bag: number, -- il livello della Sacca del Tempo
@@ -149,6 +151,8 @@ function Rules.newSave(): Save
 		force = 0,
 		hourglass = 1,
 		trails = {},
+		allAges = false,
+		allTrails = false,
 		forward = false,
 		timeline = "",
 		bag = 1,
@@ -329,7 +333,9 @@ end
 
 -- Le scie si comprano; gli altri stili si aprono appena raggiunto il traguardo, anche prima di ritirarne il premio.
 function Rules.styleOpen(save: Save, item: Config.Style): boolean
-	if item.season then
+	if save.allTrails and Rules.style("trail", item.id) == item then
+		return true
+	elseif item.season then
 		return save.souvenirs[Rules.souvenir(item)] == true
 	elseif item.pass then
 		return Rules.owns(save, item.pass)
@@ -709,6 +715,8 @@ end
 
 -- Ripara un salvataggio caricato, senza mai dare errore. Toglie ciò che non esiste più.
 function Rules.repair(save: Save)
+	save.allAges = save.allAges == true
+	save.allTrails = save.allTrails == true
 	local owned, gifts, powers = save.owned, save.gifts, save.powers
 	save.owned, save.gifts, save.powers = {}, {}, {}
 	for id in Config.powers do
@@ -917,7 +925,7 @@ function Rules.opened(save: Save, rebirths: number): boolean
 end
 
 function Rules.canLeap(save: Save): boolean
-	return Rules.opened(save, Config.leap.rebirths)
+	return save.allAges or Rules.opened(save, Config.leap.rebirths)
 end
 
 -- Il Portale del Futuro è sveglio: basta la forza per la sua prima epoca.
@@ -1180,7 +1188,28 @@ function Rules.hotEra(unixTime: number): number
 end
 
 -- L'evento in corso o il prossimo, se è attivo, e i secondi che mancano alla fine o all'inizio.
+-- La stessa coppia id e ora di partenza arriva anche a chi entra a evento iniziato.
+local special: Config.Event?
+local from, untilTime = 0, 0
+function Rules.startEvent(id: unknown, now: number): boolean
+	local event: Config.Event? = if id == Config.guardianEvent.id then Config.guardianEvent else nil
+	for _, item in Config.events do
+		if item.id == id then
+			event = item
+		end
+	end
+	if not event then
+		return false
+	end
+	special, from = event, now
+	untilTime = now + (if event == Config.guardianEvent then Config.guardian.stay else Config.eventTiming.seconds)
+	return true
+end
+
 function Rules.eventAt(unixTime: number): (Config.Event, boolean, number)
+	if special and unixTime >= from and unixTime < untilTime then
+		return special, true, untilTime - unixTime
+	end
 	local timing = Config.eventTiming
 	local event = Config.events[math.floor(unixTime / timing.every) % #Config.events + 1]
 	local untilEnd = timing.every - unixTime % timing.every
@@ -1237,6 +1266,9 @@ end
 
 -- Il Guardiano del Tempo: "here" se è qui, "soon" se sta per arrivare, e i secondi che mancano alla fine o all'arrivo.
 function Rules.guardianAt(unixTime: number): ("here" | "soon" | nil, number)
+	if special and unixTime >= from and unixTime < untilTime then
+		return if special == Config.guardianEvent then "here" else nil, untilTime - unixTime
+	end
 	local guardian = Config.guardian
 	local since = (unixTime - guardian.from) % guardian.every
 	if since < guardian.stay then
@@ -1285,7 +1317,7 @@ end
 
 -- Un'epoca si può visitare quando nel museo c'è almeno un suo reperto.
 function Rules.landOpen(save: Save, era: number): boolean
-	return Rules.eraFinds(save, era) > 0
+	return save.allAges or Rules.eraFinds(save, era) > 0
 end
 
 function Rules.hasShard(save: Save, era: number, index: number): boolean
@@ -2069,6 +2101,95 @@ function Rules.recordBest(save: Save, key: string, rarity: number)
 	end
 end
 
+-- Il reset conserva acquisti, ricevute e registri: nessun premio si può incassare due volte.
+local function resetProgress(save: Save, now: number)
+	local fresh = Rules.newSave()
+	fresh.owned, fresh.given, fresh.gifts = save.owned, save.given, save.gifts
+	fresh.receipts, fresh.intents, fresh.boosts = save.receipts, save.intents, save.boosts
+	fresh.souvenirs, fresh.season = save.souvenirs, save.season
+	fresh.season.base = {}
+	fresh.settings, fresh.history, fresh.codes = save.settings, save.history, save.codes
+	fresh.guests, fresh.inviter = save.guests, save.inviter
+	fresh.daily.day = save.daily.day
+	fresh.week.week, fresh.week.paid = save.week.week, save.week.paid
+	fresh.lastSeen, fresh.nextVisit = now, now + Config.visitor.first
+	Rules.repair(fresh)
+	table.clear(save)
+	for key, value in fresh :: any do
+		(save :: any)[key] = value
+	end
+end
+
+local function indexOf(value: unknown, count: number): number?
+	return if type(value) == "number" and value >= 1 and value <= count and value % 1 == 0 then value else nil
+end
+
+-- Solo scelte di catalogo: importi e limiti dipendono dal museo di chi riceve.
+function Rules.grant(
+	save: Save,
+	now: number,
+	friends: number,
+	action: string,
+	a: unknown?,
+	b: unknown?,
+	c: unknown?
+): (boolean, string?)
+	if save.pending or action ~= "find" and (b ~= nil or c ~= nil) then
+		return false, nil
+	end
+	local key: string?
+	if action == "find" then
+		local object, era, mark = indexOf(a, #Config.objects), indexOf(b, #Config.eras), indexOf(c, #Config.marks)
+		if not object or not era or not mark then
+			return false, nil
+		end
+		key = Rules.key(Config.objects[object].id, Config.eras[era].id)
+	elseif action == "cash" then
+		if a ~= 10 and a ~= 1000 and a ~= 1e6 then
+			return false, nil
+		end
+	elseif
+		a ~= nil
+		or not (
+			action == "golden"
+			or action == "force"
+			or action == "ages"
+			or action == "trails"
+			or action == "glasses"
+			or action == "reset"
+		)
+	then
+		return false, nil
+	end
+	Rules.settle(save, now, friends)
+	if key then
+		Rules.record(save, key, 1, c :: number, 1)
+		Rules.recordBest(save, key, Rules.rarity(1, c :: number))
+	elseif action == "cash" then
+		local cash = EconomyMath.sanitizeAmount(Rules.packCash(save, 1) * (a :: number))
+		if save.cash + cash < math.huge and save.lifetime.cash + cash < math.huge then
+			Rules.earn(save, cash)
+		end
+	elseif action == "golden" then
+		save.golden += 10
+	elseif action == "force" or action == "ages" then
+		local most = math.max(Config.force.past, Config.force.ahead) - Config.force.start
+		local gain = if action == "ages" then most else math.ceil(100 * Rules.sand(save))
+		save.force = math.max(save.force, math.min(most, save.force + gain))
+		save.allAges = save.allAges or action == "ages"
+	elseif action == "glasses" then
+		save.hourglass = #Config.hourglasses
+	elseif action == "trails" then
+		save.allTrails = true
+		for _, item in Config.styles.trail do
+			save.trails[item.id] = true
+		end
+	else
+		resetProgress(save, now)
+	end
+	return true, key
+end
+
 -- Accredita il tempo passato dall'ultima chiamata. Chiamala prima di ogni modifica al salvataggio.
 function Rules.settle(save: Save, now: number, friends: number)
 	Rules.earn(save, math.max(0, now - save.lastSeen) * Rules.income(save, friends))
@@ -2376,6 +2497,7 @@ end
 
 -- Da capo: resta solo ciò che è per sempre.
 local function startOver(save: Save)
+	save.allAges = false
 	save.cash, save.force, save.hourglass, save.forward = 0, 0, 1, false
 	save.finds, save.pen = {}, {}
 	fillBag(save, 1)

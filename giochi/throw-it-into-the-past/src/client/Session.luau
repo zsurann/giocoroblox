@@ -13,6 +13,15 @@ end
 ReplicatedStorage:GetAttributeChangedSignal("Tuning"):Connect(tune)
 tune()
 
+local function updateEvent()
+	local id, at = string.match(tostring(workspace:GetAttribute("OwnerEvent")), "^(%a+),([%d.]+)$")
+	if id and tonumber(at) then
+		Rules.startEvent(id, tonumber(at) :: number)
+	end
+end
+workspace:GetAttributeChangedSignal("OwnerEvent"):Connect(updateEvent)
+updateEvent()
+
 local player = Players.LocalPlayer
 task.spawn(function()
 	while not player:GetAttribute("Loaded") do

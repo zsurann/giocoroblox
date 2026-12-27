@@ -1,0 +1,22 @@
+# Modelli 3D per "Throw It Into The Past" (Roblox): le creature delle Linee del Tempo
+
+Il gioco: lanci un oggetto prezioso in un portale del tempo e riemerge nel tuo museo trasformato. Pubblico: bambini, colori accesi e saturi (oro, viola, blu notte, ciano, rosa), mai spenti. Standard dell'utente: **stupendi, curati nei minimi dettagli, effetto wow**. Alla qualità dei tuoi modelli migliori (`art/plaza.mjs`, `art/hall.mjs`, `art/gate.mjs`; fogli `sheets/plaza.png`, `sheets/hall.png`, `sheets/gate.png`). Tutti insieme devono sembrare della stessa mano.
+
+## Compito
+Crea il file nuovo `art/beyond.mjs` (esporta `beyond`: `{ nome: [tag, draw] }`, come `wonders`). Importa solo da ./kit.mjs e three. Sono gli oggetti di scena delle due schiuse più rare di tutto il gioco, più rare dell'eclisse: devono lasciare a bocca aperta.
+GENESIS (1 su 1 milione, nascita di un mondo): `genesis_seed` seme di stella intarsiato, a sei spicchi che si aprono come petali; `genesis_root` radice d'oro e smeraldo che cresce a spirale (alta 10, da ripetere in cerchio); `genesis_leaf` foglia-ala luminosa; `genesis_isle` isoletta con alberi, cascata e casetta che emerge dalle radici; `genesis_moon` lunetta con anello.
+INFINITY (1 su 20 milioni, il tempo che si annoda): `infinity_loop` nastro a forma di otto sdraiato, largo 14, fatto di sabbia di stelle e lame di cristallo, in 8 tratti che si montano uno alla volta; `infinity_door` porta ad arco che si apre a due ante e ripete se stessa in piccolo; `infinity_mask` tre ritratti-camei vuoti (cornici) che orbitano; `infinity_crown` corona-aureola di 12 lancette che si compone; `infinity_shard` scheggia di specchio in tre forme.
+Il numero della rarità ("1 IN 1,000,000") ha la sua animazione insieme alla schiusa, più bella quanto più è alto: aggiungi `rarity_plinth`, il gioiello lungo 16 e alto 1,2 su cui si posano le cifre giganti (due estremità a lancetta, gemme che si accendono, due nastri che si svolgono), e `rarity_star`, stella-diadema larga 3 che si apre in otto raggi mobili.
+Più `timeline_gate`: l'anello con cui si entra in un mondo parallelo (diametro 16, bordo a doppio nastro intrecciato, quattro gemme, tre ghiere che girano in versi diversi), che cambia colore col mondo.
+
+## Vincoli
+- Guarda come sono fatti e usati i pezzi delle schiuse di adesso (`art/wonders.mjs` e `Wonders.luau`, `Births.luau`, `Reveals.luau` in `/tmp/claude-0/s/381273285968/scratchpad/g14/src/client`, sola lettura): scala, origini, perni e nomi dei gruppi `move` nello stesso stile, un movimento per ogni pezzo che si apre, gira o si allunga. La creatura appare al centro, larga circa 5 studs: i pezzi le stanno attorno e non la coprono.
+- Al massimo 6.000 triangoli e 14 mesh per voce. Colori accesi e saturi, mai bianco abbagliante: la luce la fa il gioco.
+- La tinta `Era:FFFFFF` (LIGHT in kit) viene ricolorata dal gioco: usala per i dettagli luminosi.
+- Niente ingranaggi, scritte, simboli religiosi reali. Niente facce coincidenti (stacca di almeno 0.02).
+- Niente rete, niente git, non leggere ~/.codex.
+
+## Guardare e rifare
+Foto: scrivi `req/NOME.txt` nella radice di questa copia con una riga `beyond:ESPORTATO:COLONNE` (es. `plaza:plaza:3`), aspetta `req/NOME.done` (con gli eventuali errori), poi apri `sheets/ESPORTATO.png` con lo strumento immagini. Guarda allo stesso modo i compagni di adesso. Almeno due giri di revisione severa, uno anche di tre quarti e da dietro (con un gruppo di prova che contiene i modelli girati, da togliere alla fine).
+Misure, mesh e triangoli: `cd art && node -e "import('./build.mjs').then(async b=>{const f=await import('./beyond.mjs');for(const [k,s] of Object.entries(f))for(const [n,[,d]] of Object.entries(s)){const p=b.pieces(d,1);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of p){const x=q.geometry.boundingBox;['x','y','z'].forEach((a,i)=>{lo[i]=Math.min(lo[i],x.min[a]);hi[i]=Math.max(hi[i],x.max[a])})}console.log(k,n,p.length+'m',p.reduce((a,q)=>a+q.triangles,0)+'t',lo.map(v=>v.toFixed(2)).join(),hi.map(v=>v.toFixed(2)).join())}})"`
+Alla fine lascia i fogli aggiornati. Risposta finale in massimo 6 righe.

@@ -207,7 +207,8 @@ function Lift.open(plot: Instance)
 		UDim2.fromScale(0.56, height - 0.014),
 		Ui.PURPLE
 	)
-	Ui.title(travel, 0.05, 0.14, 0.9, 0.72).Text = "🌀 WALK THROUGH TIME"
+	Ui.sticker(travel, "icon_rebirth", "🌀", 0.08, 0.5, 0.9)
+	Ui.title(travel, 0.16, 0.14, 0.8, 0.72).Text = "WALK THROUGH TIME"
 	travel.Activated:Connect(Visit.open)
 	local train = Ui.button(
 		panel,
@@ -216,7 +217,8 @@ function Lift.open(plot: Instance)
 		UDim2.fromScale(0.375, height - 0.014),
 		Ui.TEAL
 	)
-	Ui.title(train, 0.05, 0.14, 0.9, 0.72).Text = "🚂 TIME TRAIN"
+	Ui.sticker(train, "icon_train_car", "🚂", 0.12, 0.5, 0.9)
+	Ui.title(train, 0.23, 0.14, 0.73, 0.72).Text = "TIME TRAIN"
 	train.Activated:Connect(function()
 		close()
 		Train.ride()

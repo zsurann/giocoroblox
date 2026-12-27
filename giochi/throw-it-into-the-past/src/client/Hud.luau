@@ -4,11 +4,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(script.Parent.Aim)
 local Boards = require(script.Parent.Boards)
 local BagPanel = require(script.Parent.BagPanel)
+local OwnerPanel = require(script.Parent.OwnerPanel)
 local Offers = require(script.Parent.Offers)
 local SeasonPanel = require(script.Parent.SeasonPanel)
 local ShopPanel = require(script.Parent.ShopPanel)
@@ -194,7 +196,7 @@ local function square(
 	label.ZIndex = 4
 	return { button = instance, icon = holder, caption = label }
 end
-local train = square(dock, "Train", 0, 0, 0.133, 0.97, GREEN, "hourglass", "⏳", "TRAIN")
+local train = square(dock, "Train", 0, 0, 0.133, 0.97, GREEN, "icon_train", "⏳", "TRAIN")
 local auto = square(dock, "Auto", 0.722, 0, 0.133, 0.97, Ui.RED, "icon_auto", "🔄", "AUTO")
 local golden = square(dock, "Golden", 0.867, 0, 0.133, 0.97, PURPLE, "icon_golden", "⭐", "GOLDEN")
 -- Da che parte si lancia: compare quando il Portale del Futuro si può aprire, e THROW gli fa posto
@@ -286,22 +288,10 @@ local function side(place: number, name: string, color: Color3, picture: string,
 	return square(column, name, 0, (place - 1) * 0.255, 1, 0.235, color, picture, emoji, caption)
 end
 local book = side(1, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
-local penButton = side(2, "PenButton", GREEN, "pal_ticktock", "🐾", "PETS")
-local shop = side(3, "PassShop", PURPLE, "crown", "👑", "SHOP")
-local menu = side(4, "Menu", Ui.ORANGE, "", "", "MENU")
+local penButton = side(2, "PenButton", GREEN, "icon_pets", "🐾", "PETS")
+local shop = side(3, "PassShop", PURPLE, "icon_shop", "👑", "SHOP")
+local menu = side(4, "Menu", Ui.ORANGE, "icon_menu", "☰", "MENU")
 Offers.start(column)
-for line = 0, 2 do
-	round(
-		make("Frame", {
-			Position = UDim2.fromScale(0.24, 0.14 + line * 0.17),
-			Size = UDim2.fromScale(0.52, 0.1),
-			BackgroundColor3 = WHITE,
-		}, menu.button),
-		0.5,
-		2
-	)
-end
-
 local over: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 25 }, gui) -- sopra anche alla carta del reperto
 Ui.screen(over)
 local drawer: Frame = make("Frame", {
@@ -313,13 +303,13 @@ local drawer: Frame = make("Frame", {
 	ZIndex = 20,
 }, over)
 round(drawer, 0.08, 3)
-make("UIAspectRatioConstraint", { AspectRatio = 1.9 }, drawer)
+local drawerShape: UIAspectRatioConstraint = make("UIAspectRatioConstraint", { AspectRatio = 1.9 }, drawer)
 local shelf: Frame = make("Frame", {
 	BackgroundTransparency = 1,
 	Position = UDim2.fromScale(0.03, 0.06),
 	Size = UDim2.fromScale(0.94, 0.9),
 }, drawer)
-make("UIGridLayout", {
+local grid: UIGridLayout = make("UIGridLayout", {
 	CellSize = UDim2.fromScale(0.232, 0.46),
 	CellPadding = UDim2.fromScale(0.024, 0.07),
 	SortOrder = Enum.SortOrder.LayoutOrder,
@@ -330,6 +320,16 @@ local function setDrawer(open: boolean)
 	end
 	drawer.Visible = open
 	if open then
+		if player:GetAttribute("Owner") then
+			local count = 0
+			for _, item in shelf:GetChildren() do
+				if item:IsA("GuiButton") and item.Visible then
+					count += 1
+				end
+			end
+			drawerShape.AspectRatio = if count <= 4 then 3.8 else 1.9
+			grid.CellSize = UDim2.fromScale(if count > 8 then 0.18 else 0.232, if count <= 4 then 0.94 else 0.46)
+		end
 		Ui.pop(drawer, 0.6, 0.3)
 		Ui.window, Ui.back =
 			drawer, function() -- con il controller è una finestra: ci si resta dentro e B la chiude
@@ -359,10 +359,20 @@ local missions = inside("Missions", Ui.ORANGE, "icon_missions", "🎯", "QUESTS"
 local floors = inside("Floors", Color3.fromHex("5B6CFF"), "icon_lift", "🛗", "FLOORS")
 local workshop = inside("Workshop", Color3.fromHex("E07A1F"), "icon_forge", "⚒️", "FORGE")
 local voyage = inside("Voyage", Color3.fromHex("12B5A6"), "icon_voyage", "🎈", "EXPLORE")
-local season = inside("Season", Ui.RED, "crown", "🏆", "SEASON")
+local season = inside("Season", Ui.RED, "icon_season", "🏆", "SEASON")
 for _, later in { penButton, missions, floors, workshop, voyage, season } do
 	later.button.Visible = false
 end
+local function showOwner()
+	if player:GetAttribute("Owner") and not shelf:FindFirstChild("Owner") then
+		menu.button.Visible = true
+		local entry = inside("Owner", GOLD, "icon_owner", "👑", "OWNER")
+		entry.button.AutoLocalize = false
+		entry.button.Activated:Connect(OwnerPanel.open)
+	end
+end
+player:GetAttributeChangedSignal("Owner"):Connect(showOwner)
+showOwner()
 Hud.tradeButton = trade.button
 local setBookBadge, setPenBadge, setMenuBadge = Ui.badge(book.button), Ui.badge(penButton.button), Ui.badge(menu.button)
 local calls: { [string]: boolean } = {} -- chi aspetta nel cassetto si annuncia anche fuori
@@ -400,7 +410,11 @@ local brakeButton: TextButton = make("TextButton", {
 	ZIndex = 5,
 }, goalSpot)
 round(brakeButton, 0.3, 0)
-local brakeMark = title(goalSpot, 0.87, 0.18, 0.1, 0.64)
+local brakeMark = {
+	arrow = title(goalSpot, 0.87, 0.18, 0.1, 0.64),
+	stop = Ui.sticker(goalSpot, "icon_stop", "🛑", 0.92, 0.5, 0.92),
+}
+brakeMark.arrow.Text = "▲"
 
 -- Accanto alla sacca il visitatore del proprio museo: solo la faccia e il tempo che resta. Cosa vorrebbe si legge toccandolo.
 local GUEST_DOTS = 12
@@ -475,7 +489,7 @@ end
 local cashLabel = stat(0, 0.4, "icon_cash", "💵", GOLD)
 local incomeLabel = left(text(stats, 0.24, 0.41, 0.76, 0.24))
 incomeLabel.TextColor3 = Ui.LIME
-local forceLabel = stat(0.7, 0.28, "icon_reach", "💪", Color3.fromHex("FFB25C"))
+local forceLabel = stat(0.7, 0.28, "icon_power", "💪", Color3.fromHex("FFB25C"))
 -- Una cifra che cambia salta
 local function change(label: TextLabel, words: string)
 	if label.Text ~= words then
@@ -511,32 +525,88 @@ function Hud.pulled(): (string, number, boolean, { string })
 end
 
 -- Gli avvisi compaiono uno alla volta e solo a casa: la mira e lo spettacolo restano puliti.
-local toasts: { string } = {}
-local toasting = false
+type Toast = { message: string, kind: string? }
+local toasts: { Toast } = {}
+local toasting, waitingToast = false, false
+local banner: Frame =
+	make("Frame", { Position = UDim2.fromScale(0.24, 0.099), Size = UDim2.fromScale(0.52, 0.096) }, gui)
+banner.Name, banner.Visible, banner.ZIndex = "OwnerBanner", false, 10
+banner.BackgroundColor3, banner.BackgroundTransparency = Ui.NIGHT, 0
+Ui.round(banner, 0.42, 3)
+local border = banner:FindFirstChildOfClass("UIStroke") :: UIStroke
+border.Color = GOLD
+Ui.ramp(banner)
+Ui.sticker(banner, "icon_owner", "👑", 0.054, 0.44, 1.16).Rotation = -12
+local bannerText = title(banner, 0.12, 0.13, 0.82, 0.74)
+bannerText.TextColor3, bannerText.ZIndex = GOLD, 3
+local sweep = Ui.sweep(banner, 0.42)
+local bannerScale: UIScale = make("UIScale", {}, banner)
 local function nextToast()
 	if toasting or mode ~= "home" or #toasts == 0 then
 		return
 	end
+	local item = toasts[1]
+	if item.kind and (not player:GetAttribute("Loaded") or player.PlayerGui:FindFirstChild("Loading") or Ui.window) then
+		if not waitingToast then
+			waitingToast = true
+			task.delay(0.3, function()
+				waitingToast = false
+				nextToast()
+			end)
+		end
+		return
+	end
+	table.remove(toasts, 1)
 	toasting = true
-	toastLabel.Text = table.remove(toasts, 1) :: string
-	toastPill.Visible = true
-	Ui.pop(toastPill, 0.2, 0.4)
-	Ui.letters(toastLabel, "unfold")
-	toastSweep()
-	task.delay(2.2, function()
-		toasting, toastPill.Visible = false, false
+	if item.kind then
+		bannerText.AutoLocalize = item.kind ~= "banner"
+		bannerText.Text = item.message
+		banner.Visible = true
+		if not Ui.calm() then
+			Ui.pop(banner, 0.65, 0.38)
+			task.delay(0.45, sweep)
+			task.delay(3.8, function()
+				Ui.tween(bannerScale, 0.18, Enum.EasingStyle.Quad, { Scale = 0 })
+			end)
+		end
+		Sound.play("event")
+		if item.kind == "arrival" then
+			task.delay(0.45, Sound.play, "jackpot", 1.12, 0.75)
+			local channels = TextChatService:FindFirstChild("TextChannels")
+			local channel = channels and channels:FindFirstChild("RBXGeneral")
+			if channel and channel:IsA("TextChannel") then
+				channel:DisplaySystemMessage(`<font color="#FFC61A">{Ui.translate(item.message)}</font>`)
+			end
+		end
+	else
+		toastLabel.Text = item.message
+		toastPill.Visible = true
+		Ui.pop(toastPill, 0.2, 0.4)
+		Ui.letters(toastLabel, "unfold")
+		toastSweep()
+	end
+	task.delay(if item.kind then 4 else 2.2, function()
+		toasting, toastPill.Visible, banner.Visible = false, false, false
+		bannerScale.Scale = 1
 		nextToast()
 	end)
 end
 
-function Hud.toast(message: string)
-	if toastLabel.Text == message and toasting or table.find(toasts, message) then
-		return
+function Hud.toast(message: string, kind: string?)
+	if not kind then
+		if toastLabel.Text == message and toasting then
+			return
+		end
+		for index, item in toasts do
+			if item.message == message then
+				return
+			elseif #toasts >= 4 and not item.kind then
+				table.remove(toasts, index)
+				break
+			end
+		end
 	end
-	table.insert(toasts, message)
-	if #toasts > 4 then
-		table.remove(toasts, 1)
-	end
+	table.insert(toasts, { message = message, kind = kind })
 	nextToast()
 end
 
@@ -705,7 +775,9 @@ end
 
 -- I tasti compaiono uno alla volta (Config.unlocks), e chi arriva si fa notare. "AllButtons": la versione di confronto, tutti subito.
 function Hud.shows(current: Rules.Save, name: string): boolean
-	return player:GetAttribute("AllButtons") == true or Rules.open(current, name)
+	return name == "menu" and (current.allAges or player:GetAttribute("Owner") == true)
+		or player:GetAttribute("AllButtons") == true
+		or Rules.open(current, name)
 end
 local drawOpen: (Rules.Save) -> ()
 do
@@ -791,6 +863,10 @@ local announced: number? -- l'ultimo posto annunciato
 -- La gara della settimana: a che posto sono, nil fuori dalla classifica.
 local function drawWeek(current: Rules.Save): number?
 	local me = { userId = player.UserId, score = Rules.weekCount(current, "perfect"), name = player.DisplayName }
+	if player:GetAttribute("Owner") then
+		Boards.show("week", weekRanks, nil, nil)
+		return nil
+	end
 	local list, place = Rules.ranking(weekRanks, me)
 	Boards.show("week", list, place, me)
 	return place
@@ -799,6 +875,10 @@ end
 local function drawRank(current: Rules.Save): number?
 	drawWeek(current)
 	local me = { userId = player.UserId, score = Rules.score(current), name = player.DisplayName }
+	if player:GetAttribute("Owner") then
+		Boards.show("global", ranks or {}, nil, nil)
+		return nil
+	end
 	local list, place = Rules.ranking(ranks or {}, me)
 	Boards.show("global", list, place, me)
 	if not ranks then
@@ -871,7 +951,7 @@ local function drawBadges(current: Rules.Save)
 	setPenBadge(if PenPanel.better(current) then "!" else "")
 	local settled = current.rebirths >= 1 or Rules.discoveries(current) >= 4
 	workshop.button.Visible = settled or current.capsule ~= nil
-	floors.button.Visible = settled
+	floors.button.Visible = settled or current.allAges
 	voyage.button.Visible = settled or #current.voyages > 0
 	local back = Voyage.ready(current)
 	setVoyageBadge(if back > 0 then tostring(back) else "")
@@ -908,8 +988,8 @@ local function drawWay(current: Rules.Save)
 	drawGoal(power, Hud.forward, Hud.brake)
 	goalSpot.Visible = Rules.discoveries(current) >= 1 and Hud.shows(current, "goal")
 	brakeButton.Visible = farthest > Rules.before(Hud.forward) + 1
-	brakeMark.Visible = brakeButton.Visible
-	brakeMark.Text = if Hud.brake then "🛑" else "▲"
+	brakeMark.arrow.Visible = brakeButton.Visible and not Hud.brake
+	brakeMark.stop.Visible = brakeButton.Visible and Hud.brake ~= nil
 	change(forceLabel, format(power))
 end
 
@@ -1185,12 +1265,12 @@ rebirth.button.Activated:Connect(function()
 	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
 	local seeds = Rules.seeds(current)
 	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.205, 0.165), Ui.TEAL)
-	title(grove, 0.06, 0.12, 0.88, 0.72).Text = `🌳 TREE{if seeds > 0 then ` ({seeds})` else ""}`
+	Ui.sticker(grove, "icon_tree", "🌳", 0.17, 0.5, 0.79)
+	title(grove, 0.32, 0.12, 0.64, 0.72).Text = `TREE{if seeds > 0 then ` ({seeds})` else ""}`
 	local twist = button(panel, "Paradox", UDim2.fromScale(0.275, 0.8), UDim2.fromScale(0.205, 0.165), Ui.PURPLE)
-	title(twist, 0.06, 0.12, 0.88, 0.72).Text = `♾️ {math.min(
-		current.rebirths,
-		Rules.paradoxNeed(current.paradoxes)
-	)}/{Rules.paradoxNeed(current.paradoxes)}`
+	Ui.sticker(twist, "icon_infinity", "♾️", 0.17, 0.5, 0.79)
+	title(twist, 0.32, 0.12, 0.64, 0.72).Text =
+		`{math.min(current.rebirths, Rules.paradoxNeed(current.paradoxes))}/{Rules.paradoxNeed(current.paradoxes)}`
 	twist.Activated:Connect(function()
 		Paradox.open(save or current)
 	end)
@@ -1291,8 +1371,8 @@ settings.button.Activated:Connect(function()
 	local panel = Profile.open(save)
 	local field: TextBox = make("TextBox", { -- in alto: sul telefono la tastiera copre la metà di sotto
 		Name = "CodeBox",
-		Position = UDim2.fromScale(0.03, 0.05),
-		Size = UDim2.fromScale(0.36, 0.25),
+		Position = UDim2.fromScale(0.03, 0.035),
+		Size = UDim2.fromScale(0.3, 0.255),
 		BackgroundColor3 = WHITE,
 		Font = Enum.Font.FredokaOne,
 		TextScaled = true,
@@ -1312,9 +1392,9 @@ settings.button.Activated:Connect(function()
 	field:GetPropertyChangedSignal("Text"):Connect(function()
 		field.Text = string.upper(string.sub(field.Text, 1, Config.codes.maxLength))
 	end)
-	local redeem = button(panel, "Redeem", UDim2.fromScale(0.41, 0.05), UDim2.fromScale(0.19, 0.25), GREEN)
+	local redeem = button(panel, "Redeem", UDim2.fromScale(0.345, 0.02), UDim2.fromScale(0.16, 0.285), GREEN)
 	title(redeem, 0.06, 0.16, 0.88, 0.66).Text = "REDEEM"
-	local result = title(panel, 0.62, 0.04, 0.35, 0.26)
+	local result = title(panel, 0.52, 0.03, 0.255, 0.265)
 	result.Name = "Result"
 	result.Text = "Every code works once. New codes come with updates!"
 	local function send()
@@ -1382,7 +1462,9 @@ workshop.button.Activated:Connect(function()
 	Workshop.open()
 end)
 voyage.button.Activated:Connect(Voyage.open)
-Voyage.onBack = Hud.toast
+Voyage.onBack = function(message)
+	Hud.toast(message)
+end
 floors.button.Activated:Connect(function()
 	local plot = Effects.plotOf(player.UserId)
 	if plot then
@@ -1445,7 +1527,7 @@ function Hud.setMode(new: "home" | "aim" | "show")
 	aimPanel.Visible = new == "aim"
 	autoStop.Visible = Hud.auto and new ~= "home"
 	News.setHome(new == "home")
-	toastPill.Visible = toasting and new == "home"
+	toastPill.Visible = toasting and not banner.Visible and new == "home"
 	nextToast()
 	if new == "home" then
 		main.Visible = true
@@ -1604,9 +1686,7 @@ local function slowDraw(current: Rules.Save, cash: number)
 	end
 	hintTarget = if target and target.Visible and not Hud.coached and Ui.seen(target) then target else nil
 	-- un messaggio alla volta, e solo per un po': dopo basta la freccia
-	hintLabel.Visible = not Hud.coached
-		and not toastPill.Visible
-		and (now < hintTill or Rules.discoveries(current) == 0)
+	hintLabel.Visible = not Hud.coached and not toasting and (now < hintTill or Rules.discoveries(current) == 0)
 	if visit and visit.state == "walk" then
 		local left = math.max(visit.till - now, 0)
 		guestClock.Text = string.format("%d:%02d", left // 60, left % 60)
@@ -1667,7 +1747,7 @@ RunService.RenderStepped:Connect(function(step)
 		turnBag()
 	end
 	bagIcon.Rotation = if ready then math.sin(time * 9) * 6 * math.max(0, math.sin(time * 1.6)) else 0 -- chiama, non insiste
-	train.icon.Rotation = if time % 4 < 0.7 then 180 * (time % 4 / 0.7) ^ 2 * (3 - 2 * (time % 4 / 0.7)) else 0 -- si capovolge
+	train.icon.Rotation = math.sin(time * 10) * 10 * math.max(0, math.sin(time * 2))
 	throwIcon.Rotation = math.sin(time * 2.6) * 9
 	throwIcon.Position = UDim2.fromScale(0.13, 0.4 + math.sin(time * 5.2) * 0.04)
 	throwText.Rotation = math.sin(time * 2.6 + 1) * 1.2
