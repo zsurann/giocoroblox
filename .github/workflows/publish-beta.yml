@@ -6,6 +6,10 @@ name: Publish beta
 #   ROBLOX_API_KEY  chiave Open Cloud con scope universe:publish
 #   PLACE_ID        numero del posto beta (130249087637231)
 on:
+  # GitHub elenca i workflow solo da quel branch: su push al branch
+  # isolato gira solo il check (la pubblicazione e' solo workflow_dispatch).
+  push:
+    branches: [motor/lavoro-isolato]
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +31,7 @@ jobs:
       - name: Controlli (formato, tipi, test, build)
         run: bash scripts/check.sh giochi/throw-it-into-the-past
       - name: Pubblica sulla beta
-        if: inputs.mode == 'publish'
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           PLACE_ID: ${{ secrets.PLACE_ID }}
