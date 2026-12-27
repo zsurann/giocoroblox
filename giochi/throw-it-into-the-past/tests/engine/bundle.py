@@ -88,6 +88,7 @@ def body(p):
     s=re.sub(r'([A-Za-z_.\[\]]+)\.Activated:Connect\(',r'ACT(\1, ',s)
     s=s.replace('IsDescendantOf(game)','IsDescendantOf(workspace)')
     s=s.replace('playerGui.SelectionImageObject = ','local _ = ') # qui PlayerGui è una cartella, che non ha questa proprietà
+    s=s.replace('TextChatService.OnIncomingMessage = ','local _ = ') # solo un client vero può impostarla
     return s
 for n in names: out.append(f'sources["{n}"] = function(game, script, require)\n{body(R+n+".luau")}\nend\n')
 out.append(f'local function start() task.spawn(function(game, script, require)\n{body(R+"init.client.luau")}\nend, fake, fakeScript, load) end\n')
