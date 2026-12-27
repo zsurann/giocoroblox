@@ -1,0 +1,34 @@
+name: Publish beta
+
+# Avviabile a mano (anche dall'app GitHub sul telefono): Actions >
+# "Publish beta" > Run workflow > scegli il branch motor/lavoro-isolato.
+# Secrets richiesti (Settings > Secrets and variables > Actions):
+#   ROBLOX_API_KEY  chiave Open Cloud con scope universe:publish
+#   PLACE_ID        numero del posto beta (130249087637231)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = solo build e test; publish = anche pubblicazione sulla beta"
+        type: choice
+        options: [check, publish]
+        default: check
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installa toolchain (Rojo, Lune, StyLua, Luau-LSP, rbx-headless)
+        run: bash scripts/setup.sh
+      - name: Controlli (formato, tipi, test, build)
+        run: bash scripts/check.sh giochi/throw-it-into-the-past
+      - name: Pubblica sulla beta
+        if: inputs.mode == 'publish'
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          PLACE_ID: ${{ secrets.PLACE_ID }}
+        run: bash scripts/publish-beta.sh giochi/throw-it-into-the-past
