@@ -1,5 +1,6 @@
 .tools/
 build/
+.env
 Packages/
 ServerPackages/
 sourcemap.json
