@@ -101,7 +101,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		local key, size, matter = hero.key, hero.size, hero.mark
 		local level, clicks = Rules.rollLevel(luck, golden or Rules.luckyIn(save) == 0, false, math.random)
 		save.dry = if level == 1 then save.dry + 1 else 0
-		local full = hero.isNew or hero.rarity >= Config.show.rare or level > 1
+		local full = hero.isNew or math.round(hero.rarity) >= Config.show.rare or level > 1
 		clicks = if full then clicks else 0
 		if clicks > 0 then -- le sfere prese in viaggio
 			local caught = 0
@@ -114,7 +114,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			Rules.record(save, key, size, matter, 0)
 		end
 		times.veloci = (times.veloci or 0) + (if full then 0 else 60)
-		now += Rules.show(aim.era, full, Rules.reveal(key, size, matter, full), Rules.rank(size, matter), clicks).total
+		now += Rules.throwShow(aim.era, full, key, size, matter, clicks, rolls).total
 		Rules.advance(save, streak, size, matter)
 		Rules.recordBest(save, key, Rules.rarity(size, matter))
 		for _, roll in rolls do -- l'officina, appena ci sono le copie

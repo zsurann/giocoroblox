@@ -107,6 +107,7 @@ local function press()
 	if Training.on then
 		Training.grab()
 	elseif revealing then
+		Cinematic.skip()
 		TripHud.grab()
 	else
 		throw()
@@ -131,6 +132,10 @@ end
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or Visit.at or Train.riding then
 		return
+	elseif
+		input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
+	then
+		Cinematic.skip()
 	elseif input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		press()
 	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
@@ -196,9 +201,10 @@ Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
 end)
 
 -- Una sfera presa in viaggio può aver migliorato il reperto: lo si scopre solo sul palco.
-Net.Orb.OnClientEvent:Connect(function(better: { size: number, mark: number, rarity: number })
+Net.Orb.OnClientEvent:Connect(function(better: { size: number, mark: number, rarity: number, featured: number? })
 	if flying then
 		flying.size, flying.mark, flying.rarity = better.size, better.mark, better.rarity
+		flying.featured = better.featured
 	end
 end)
 

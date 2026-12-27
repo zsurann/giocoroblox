@@ -1257,12 +1257,25 @@ Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60
 Config.offline = { maxHours = 8, efficiency = 0.5, rootHours = 2, rootEfficiency = 0.1 } -- `root`: per livello di DEEP ROOTS
 
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
+-- Il numero ha il suo ritmo, anche quando la stessa schiusa racconta due rarità diverse.
+Config.odds = {
+	{ from = 1, roll = 0.23, glow = 0.21, color = "FFEAC4" },
+	{ from = 100, roll = 0.82, glow = 0.58, color = "70FF91" },
+	{ from = 1e3, roll = 1.32, glow = 1, color = "47DDFF" },
+	{ from = 1e4, roll = 1.85, glow = 1.55, color = "FFAC38" },
+	{ from = 1e5, roll = 2.45, glow = 2.05, color = "CC81FF" },
+	{ from = 1e6, roll = 3.1, glow = 2.8, color = "FFCF32" },
+	{ from = 1e7, roll = 3.65, glow = 3.15, color = "FF599E" },
+	{ from = 1e8, roll = 4.4, glow = 3.55, color = "57FFF2" },
+	{ from = 1e9, roll = 5, glow = 4, color = "FFD654" },
+}
 -- Lo spettacolo di un lancio, in secondi: caricamento, volo, viaggio (più lungo per le epoche lontane), caduta nel museo.
 -- In mezzo c'è la rivelazione, che cambia con la rarità (Config.reveals).
 -- Per le copie è breve: si lancia spesso e non deve stancare. Una copia rara (1 su `rare`) ha lo spettacolo intero.
 Config.show = {
+	skip = 0.55,
 	windup = 0.4,
-	rare = 100,
+	rare = Config.odds[2].from,
 	hatch = { 1.8, 2.6, 3, 3.6, 4.2, 5.5 }, -- la schiusa, solo per scoperte e rarità: una scena per ogni rarità (Births)
 	-- Il falso finale, dalla rarità `from` in su, prima della schiusa vera: nasce una creatura qualunque (`born`), sembra finita, il
 	-- tempo si ferma (`stop`), si riavvolge (`back`) e ricomincia. È solo scena: la fortuna è già decisa.

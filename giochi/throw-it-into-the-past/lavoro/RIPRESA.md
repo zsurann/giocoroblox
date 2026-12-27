@@ -1,6 +1,6 @@
 # Da dove ripartire (aggiornato 26/12/2026, 22:45 UTC)
 
-Autorizzazioni dell'utente (25/12/2026): ripartire da solo quando si azzera il limite di 5 ore di Claude, far ripartire Codex a ogni suo azzeramento e gestirlo senza chiedere, sempre fino al 95% settimanale e mai oltre. Pubblicare e fare il merge a ogni modifica finita e provata. Al risveglio l'utente vuole un riassunto: cosa è online e a che punto è Codex.
+Autorizzazioni dell'utente (25/12/2026): ripartire da solo quando si azzera il limite di 5 ore di Claude, far ripartire Codex a ogni suo azzeramento e gestirlo senza chiedere, fino al 100% settimanale e di 5 ore (alzato dall'utente il 27/12). Pubblicare e fare il merge a ogni modifica finita e provata. Al risveglio l'utente vuole un riassunto: cosa è online e a che punto è Codex.
 
 Online: vedi `git log` (ultima revisione nel messaggio di `publish.sh`).
 
@@ -36,7 +36,7 @@ Tutto il progetto approvato: E1 Vichinghi, E2 Samurai, E3 Atlantide (rev. 14), E
    - **Rev. 27 in corso**: cose dell'Owner (codice di Codex, unito e rivisto; piedistallo e avatar provati nel motore vero) e 37 icone nuove (`art/marks2.mjs`, famiglia `icons2`, già caricate) al posto delle emoji. Mancano: unione delle icone nel codice, traduzioni delle frasi nuove, tutte le prove, pubblicazione.
 1. Da provare con le mani sul telefono: animazioni nuove (rev. 20), luci nuove e tempo della schermata di caricamento (rev. 18).
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
-3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Sempre fino al 95% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
+3. **Codex, dopo**: restano miei, in ordine di vista: `props` (insegna, scenografia del lancio), `life` e `people`, `icons`, `signs`, `works`, `wonders`. Fino al 100% settimanale (si azzera il 28/12 alle 02:54 UTC). Dopo un riavvio della macchina: `bash $S/codex/start.sh`.
 4. **Alla fine**, prima di rendere pubblico il gioco: questionario sui contenuti (risposte in DESIGN.md).
 
 ## Foto vere
@@ -74,3 +74,7 @@ Conti nostri con `strumenti/lungo.luau` e `strumenti/strategie.luau` (si copiano
 - Il limite settimanale di Codex si azzera il 2/1 alle 17:06 UTC.
 
 **Texture (chieste il 27/12, le fa Codex)**: oggi il gioco non ne ha nessuna. `t_maps` (circa 25 materiali PBR senza giunte, fatti in Python, visti sui modelli veri), poi `t_wire` (MaterialVariant nel file del gioco, `src/shared/Textures.luau`) e `t_fx` (particelle, nastri, finestre, cielo), tutti nella copia `$S/cx28e` con il suo `render-loop.sh`. I modelli non si ricaricano: le texture si proiettano. **Caricamento autorizzato dall'utente il 27/12 ("puoi caricare tutto, ti do la piena autorizzazione"): si carica quando è finito e controllato, poi gli si mandano le foto prima/dopo.**
+
+**Coda Codex dopo un riavvio della macchina**: `bash $S/codex/avvia.sh`. Risposte all'utente in stile caveman ultra.
+
+**Interfaccia nuova e premi gratis (chiesti il 27/12 con 6 foto, `$S/codex/rif30`)**: `u_stile` poi `u_premi`, con `$S/codex/r30.sh` in una copia nuova `$S/cx30` dopo aver unito la rev. 28 (toccano Ui e Hud, come gli altri). Esclusi: Godzilla (marchio altrui), creatura esclusiva a numero limitato (rifiutata dall'utente).

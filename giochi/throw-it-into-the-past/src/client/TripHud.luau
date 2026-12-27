@@ -10,6 +10,7 @@ local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Parent.Effects)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Odds = require(script.Parent.Odds)
 local Overlay = require(script.Parent.Overlay)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -40,6 +41,7 @@ local TIERS: { Tier } = {
 }
 
 local TripHud = {}
+local decoy: Frame?
 
 local function layer(name: string): Frame
 	local frame: Frame = make("Frame", { Name = name, BackgroundTransparency = 1, Visible = false }, Ui.gui)
@@ -413,47 +415,35 @@ end
 
 -- Il palco: prima il conto delle probabilità, poi il reperto
 local stage = layer("Stage")
-local function sticker(y: number, height: number): { TextLabel } -- scritta da adesivo, con i bordi sfasati ciano e rosa
-	local labels = {}
-	for index, color in { Color3.fromHex("35F0FF"), Color3.fromHex("FF2E7E"), WHITE } do
-		local shift = if index == 1 then 0.004 elseif index == 2 then -0.004 else 0
-		local label = title(stage, 0.1 + shift, y + math.abs(shift), 0.8, height)
-		label.ZIndex = index
-		if index < 3 then
-			label.TextColor3 = color
-			local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
-			stroke.Color = color
-			Ui.thickness(stroke, 5)
-		end
-		labels[index] = label
-	end
-	return labels
-end
-local odds = sticker(0.02, 0.135)
-local tierLabel = title(stage, 0.15, 0.16, 0.7, 0.11)
-local nameLabel = title(stage, 0.1, 0.02, 0.8, 0.12)
-nameLabel.ZIndex = 4
-local oddsBelow = sticker(0.142, 0.12)
+local counter: Odds.Counter?
+local tierLabel = title(stage, 0.16, 0.73, 0.68, 0.1)
+local nameLabel = title(stage, 0.19, 0.708, 0.62, 0.095)
+nameLabel.Name, nameLabel.ZIndex = "Creature", 4
+local oddsBelow = title(stage, 0.19, 0.811, 0.35, 0.074)
+oddsBelow.Name = "Matter"
 local tag: Frame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.31),
-	Size = UDim2.fromScale(0.26, 0.075),
-	Rotation = -3,
+	Position = UDim2.fromScale(0.68, 0.848),
+	Size = UDim2.fromScale(0.24, 0.063),
+	Rotation = -1,
 	ZIndex = 5,
 }, stage)
 round(tag, 0.35, 3)
 Ui.gloss(tag, 0.35)
 local tagText = text(tag, 0.06, 0.12, 0.88, 0.76)
-local gainLabel = title(stage, 0.15, 0.87, 0.7, 0.1)
+local gainLabel = title(stage, 0.19, 0.9, 0.62, 0.076)
 gainLabel.TextColor3 = Color3.fromHex("7CFF6B")
+for _, item in { tierLabel, nameLabel, oddsBelow, tag, gainLabel } do
+	make("UIScale", {}, item)
+end
 
 -- Gli altri oggetti dello stesso lancio: una colonna di cartoline a destra del protagonista, una dopo l'altra.
 local pile: Frame = make("Frame", {
 	Name = "Rest",
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.fromScale(0.995, 0.66), -- sotto il titolo e il numero, che sul tablet arrivano fino al bordo
-	Size = UDim2.fromScale(0.2, 0.62),
+	Position = UDim2.fromScale(0.995, 0.685), -- sotto il titolo e il numero, che sul tablet arrivano fino al bordo
+	Size = UDim2.fromScale(0.183, 0.57),
 	ZIndex = 5,
 }, stage)
 make("UIAspectRatioConstraint", { AspectRatio = 0.42 }, pile)
@@ -470,10 +460,18 @@ local function clearRest()
 		end
 	end
 end
+local function quick(parent: Frame, n: number, color: Color3)
+	local item = Odds.new(parent, n, color, true)
+	local roll = Config.odds[1].roll
+	task.spawn(Effects.animate, roll + Config.odds[1].glow, function(_, time: number)
+		item.step(time - roll, 1)
+	end)
+end
+
 local function showRest(throw: Net.Throw)
 	clearRest()
 	for index, extra in throw.rest or {} do
-		task.delay(0.1 + index * 0.11, function()
+		task.delay((index - 1) * 0.03, function()
 			if flown ~= throw or not stage.Visible then
 				return
 			end
@@ -484,9 +482,15 @@ local function showRest(throw: Net.Throw)
 			}, pile)
 			round(card, 0.14, 3)
 			local key = Rules.key(extra.object, Config.eras[throw.era].id)
-			Ui.find(card, key, extra.size, extra.mark, 0.72, 0.25)
+			Ui.find(card, key, extra.size, extra.mark, 0.46, 0.21)
+			local foot: Frame = make("Frame", {
+				Position = UDim2.fromScale(0.02, 0.69),
+				Size = UDim2.fromScale(0.96, 0.3),
+				BackgroundTransparency = 1,
+			}, card)
+			quick(foot, extra.rarity, Color3.fromHex(Rules.color(extra.size, extra.mark)))
 			if extra.isNew then
-				local new = title(card, 0.42, -0.08, 0.62, 0.32)
+				local new = title(card, 0.48, 0, 0.5, 0.29)
 				new.Text, new.TextColor3, new.Rotation, new.ZIndex = "NEW!", PINK, 8, 4
 			end
 			Ui.pop(card, 0.1, 0.45)
@@ -511,18 +515,6 @@ local whisper = title(stage, 0.1, 0.44, 0.8, 0.1)
 whisper.Font, whisper.ZIndex, whisper.Visible = Enum.Font.SpecialElite, 7, false
 local WHISPER = "TIME CHANGED ITS MIND."
 
-local function write(labels: { TextLabel }, message: string, color: Color3)
-	for _, label in labels do
-		label.Text = message
-	end
-	labels[3].TextColor3 = color
-end
-local function show(labels: { TextLabel }, visible: boolean)
-	for _, label in labels do
-		label.Visible = visible
-	end
-end
-
 local function tierOf(rarity: number): number
 	local found = 1
 	for index, tier in TIERS do
@@ -533,27 +525,25 @@ local function tierOf(rarity: number): number
 	return found
 end
 
--- Il viaggio è finito: se il reperto è raro la fortuna sale di grado in grado fino alla nascita, fra `seconds`.
--- Quanto è raro lo dice solo il numero che cade alla fine: prima lo si intuisce dalla schiusa.
-local function climb(throw: Net.Throw, seconds: number)
-	local reached = 1
-	Effects.animate(seconds, function(progress)
-		if tag.Visible then -- il nome è già arrivato
-			return
-		end
+-- Anche le parole seguono il tempo del palco, così un riavvolgimento non lascia animazioni in corsa.
+local reached = 1
+local driven, standalone = false, false
+function TripHud.count(throw: Net.Throw, progress: number, after: number, remaining: number): number
+	driven = true
+	if progress >= 0 and veil.Visible then
+		veil.Visible, whisper.Visible = false, false
+	end
+	if throw.full and progress >= 0 and after < 0 then
 		local tier = tierOf(throw.rarity ^ math.min(progress / 0.92, 1) ^ 0.85)
 		if tier > reached then
 			reached = tier
 			tierLabel.Text = TIERS[tier].word
 			tierLabel.TextColor3 = TIERS[tier].color
 			tierLabel.Visible = true
-			Ui.letters(tierLabel, "slam")
-			Overlay.flash(TIERS[tier].color, 0.35, 0.3)
-			Effects.shake = math.max(Effects.shake, 0.3 + tier * 0.2)
-			Sound.play("era", 0.7 + tier * 0.18, 1.3)
-			Sound.buzz("hit")
+			Ui.pop(tierLabel, 0.7, 0.35)
 		end
-	end)
+	end
+	return if counter then counter.step(after, remaining) else 0
 end
 
 -- `twist`: prima c'è un falso finale, la fortuna sale solo dopo.
@@ -563,13 +553,28 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 		remove(orb)
 	end
 	nameLabel.Visible, tag.Visible, gainLabel.Visible, tierLabel.Visible = false, false, false, false
-	show(odds, false)
-	show(oddsBelow, false)
+	if counter then
+		counter.root:Destroy()
+	end
+	local current = Odds.new(stage, throw.rarity, Color3.fromHex(Rules.color(throw.size, throw.mark)))
+	counter = current
+	reached, oddsBelow.Visible = 1, false
 	stage.Visible = true
 	clearRest()
 	veil.Visible, whisper.Visible = false, false
-	if throw.full and not twist and tierOf(throw.rarity) > 1 then
-		task.spawn(climb, throw, seconds)
+	driven, standalone = false, false
+	if not twist then
+		-- L'anteprima del solo cartellino non ha la cinepresa a darle il tempo.
+		task.defer(function()
+			if not driven and counter == current then
+				standalone = true
+				Effects.animate(seconds, function(progress, time)
+					if counter == current and not tag.Visible then
+						TripHud.count(throw, progress, time - seconds, 1)
+					end
+				end)
+			end
+		end)
 	end
 end
 
@@ -578,9 +583,15 @@ function TripHud.twist(throw: Net.Throw, phase: "card" | "stop" | "back")
 	if phase == "card" then -- il cartellino di una creatura qualunque
 		nameLabel.Text = string.upper(Rules.creatureName(Rules.key(throw.object, Config.eras[throw.era].id)))
 		nameLabel.TextColor3 = WHITE
-		write(oddsBelow, `ORDINARY  1 IN {math.round(Rules.rarity(1, 1))}`, WHITE)
+		oddsBelow.Text, oddsBelow.TextColor3 = "ORDINARY", WHITE
+		decoy = make("Frame", {
+			Position = UDim2.fromScale(0.56, 0.81),
+			Size = UDim2.fromScale(0.17, 0.076),
+			BackgroundTransparency = 1,
+		}, stage)
+		quick(decoy :: Frame, Rules.rarity(1, 1), WHITE)
 		nameLabel.Visible = true
-		show(oddsBelow, true)
+		oddsBelow.Visible = true
 		Ui.letters(nameLabel, "drop")
 	elseif phase == "stop" then
 		veil.BackgroundTransparency, veil.Visible = 1, true
@@ -599,7 +610,11 @@ function TripHud.twist(throw: Net.Throw, phase: "card" | "stop" | "back")
 		end)
 	else -- tutto torna indietro: la frase si cancella, il cartellino sparisce, il buio si apre
 		nameLabel.Visible = false
-		show(oddsBelow, false)
+		oddsBelow.Visible = false
+		if decoy then
+			decoy:Destroy()
+			decoy = nil
+		end
 		TweenService
 			:Create(veil, TweenInfo.new(T.length - T.back, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
 			:Play()
@@ -608,7 +623,6 @@ function TripHud.twist(throw: Net.Throw, phase: "card" | "stop" | "back")
 				whisper.MaxVisibleGraphemes = math.floor(#WHISPER * (1 - math.min(progress * 1.6, 1)))
 			end)
 			veil.Visible, whisper.Visible = false, false
-			climb(throw, Config.show.hatch[Rules.rank(throw.size, throw.mark)])
 		end)
 	end
 end
@@ -618,22 +632,22 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 	local key = Rules.key(throw.object, Config.eras[throw.era].id)
 	local rare = Rules.title(throw.size, throw.mark)
 	local color = Color3.fromHex(Rules.color(throw.size, throw.mark))
-	show(odds, false)
+	if counter and (not driven or standalone) then
+		local current = counter
+		task.spawn(Effects.animate, Config.odds[Rules.grade(math.round(throw.rarity))].glow, function(_, time)
+			current.step(time, 1)
+		end)
+	end
 	tierLabel.Visible = false
 	tagText.Text = if throw.isNew
 		then "NEW DISCOVERY!"
-		elseif throw.rarity >= Config.show.rare then "RARE!"
+		elseif math.round(throw.rarity) >= Config.show.rare then "RARE!"
 		else `COPY x{throw.copies}`
 	tag.BackgroundColor3 = if throw.isNew then PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
 	nameLabel.Text = string.upper(if throw.full then Rules.creatureName(key) else Meshes.names[key])
 	nameLabel.TextColor3 = color:Lerp(WHITE, 0.25)
-	write(
-		oddsBelow,
-		if rare == ""
-			then Rules.stageName(throw.era, throw.stage)
-			else `{rare}  1 IN {TripHud.commas(math.round(throw.rarity))}`,
-		color
-	)
+	oddsBelow.Text = if rare == "" then Rules.stageName(throw.era, throw.stage) else rare
+	oddsBelow.TextColor3 = color
 	local gain = if old
 		then math.max(Config.sizes[throw.size].income / Config.sizes[old.size].income, 1) * math.max(
 			Config.marks[throw.mark].income / Config.marks[old.mark].income,
@@ -645,11 +659,9 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 		elseif gain > 1 then `UPGRADE! This find now earns x{EconomyMath.formatNumber(gain)}`
 		else `+{Config.copyBonus * 100}% for this find`
 	nameLabel.Visible, tag.Visible, gainLabel.Visible = true, true, true
-	show(oddsBelow, true)
-	Ui.letters(nameLabel, "drop")
-	for _, label in oddsBelow do
-		Ui.pop(label, 0.2, 0.55)
-	end
+	oddsBelow.Visible = true
+	Ui.pop(nameLabel, 0.5, 0.36)
+	Ui.pop(oddsBelow, 0.6, 0.4)
 	Ui.pop(tag, 0.1, 0.7)
 	Ui.pop(gainLabel, 0.2, 0.8)
 	showRest(throw)
@@ -657,6 +669,16 @@ end
 
 function TripHud.hide()
 	trip.Visible, stage.Visible = false, false
+	if counter then
+		counter.root:Destroy()
+		counter = nil
+	end
+	if decoy then
+		decoy:Destroy()
+		decoy = nil
+	end
+	clearRest()
+	flown = nil
 end
 
 return TripHud

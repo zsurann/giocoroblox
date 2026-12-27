@@ -98,6 +98,10 @@ export type Show = {
 	back: number, -- il ritorno, dopo l'anello
 	open: number,
 	twist: number, -- quanto dura il falso finale; 0 se non c'è
+	featured: number?, -- se la schiusa spetta a uno degli altri oggetti
+	grade: number,
+	rollAt: number,
+	hatch: number,
 	born: number,
 	reveal: number,
 	landAt: number,
@@ -1078,9 +1082,77 @@ function Rules.rank(size: number, mark: number): number
 	return math.max(size, mark)
 end
 
+function Rules.grade(n: unknown): number
+	if type(n) == "number" and n < math.huge then
+		for index = #Config.odds, 2, -1 do
+			if n >= Config.odds[index].from then
+				return index
+			end
+		end
+	end
+	return 1
+end
+
+-- Il cricchetto si incastra appena prima dell'ultima soglia. Anche il palco segue questa pausa.
+local STOP, GO = 0.48, 0.94
+
+function Rules.counter(n: number, grade: number, progress: number): (number, number)
+	if progress >= 1 then
+		return n, 0
+	end
+	local step = math.max(progress, 0) * grade
+	local index = math.min(math.floor(step) + 1, grade)
+	local part = step - index + 1
+	-- Se il premio è sulla soglia, ci si arriva al colpo. Prima c'è spazio per il dieci.
+	local close = grade > 1 and n < Config.odds[grade].from * 1.12
+	local level = if close then index - 1 else index
+	local from = if level == 0 then 1 elseif close and level == 1 then 10 else Config.odds[level].from
+	local to = if index == grade then n elseif level == 0 then 10 else Config.odds[level + 1].from
+	if grade >= 5 and index == grade - 1 then
+		part = 0.97 * math.min(part / STOP, 1) + 0.03 * math.max((part - GO) / (1 - GO), 0)
+	end
+	local turn = part * part * (3 - 2 * part)
+	local climb = from * (to / from) ^ (if index == grade then turn * 0.93 else turn)
+	return math.max(1, math.min(math.floor(climb), n - 1)), turn
+end
+
+-- Il montaggio cambia velocità senza spostare i segnali interni delle schiuse.
+function Rules.stageTime(show: Show, real: number): number
+	local start = show.open + show.twist
+	local birth = start + show.hatch
+	if real >= show.born then
+		return birth + (real - show.born)
+	end
+	if show.hatch == 0 then
+		return real * show.open / show.born
+	end
+	local time = real
+	if real >= start then
+		local run = show.born - start
+		if show.grade >= 8 then
+			local beat = Config.odds[show.grade].roll / show.grade
+			local stop = show.born - (2 - STOP) * beat
+			local pause = (GO - STOP) * beat
+			time -= math.clamp(real - stop, 0, pause)
+			run -= pause
+		end
+		time = start + (time - start) * show.hatch / run
+	end
+	local at = time / show.open
+	if at < 0.7 then
+		return time * 1.14
+	elseif at < 0.92 then
+		return show.open * (0.798 + (at - 0.7) * 0.5)
+	elseif at < 1 then
+		return show.open * (0.908 + (at - 0.92) * 1.15)
+	end
+	local after = time - show.open
+	return time - 0.14 * math.clamp((after - 0.12) / 0.16, 0, 1) * math.clamp((1.6 - after) / 1.32, 0, 1)
+end
+
 -- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte, rarità e viaggi fortunati; con tante sfere
 -- (`clicks`) un viaggio corto si allunga quanto basta a toccarle una per una.
-function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, clicks: number?): Show
+function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, clicks: number?, rarity: number?): Show
 	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
 	local scene = reveals[reveal or if full then "sand" else "copy"]
 	local timing = if full then Config.show.new else Config.show.copy
@@ -1093,8 +1165,11 @@ function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, 
 		back = math.max(back, (homeward - 1) * orb.gap + orb.seconds)
 	end
 	local twist = if full and (rank or 1) >= Config.show.twist.from then Config.show.twist.length else 0
-	local born = scene.open + twist + (if full then Config.show.hatch[rank or 1] else 0)
-	local done = born + scene.hold
+	local grade = Rules.grade(math.round(rarity or 1))
+	local odds = Config.odds[grade]
+	local hatch = if full then Config.show.hatch[rank or 1] else 0
+	local born = math.max(scene.open + twist + hatch, (if full then scene.open + twist else 0) + odds.roll)
+	local done = born + math.max(scene.hold, odds.glow)
 	local omen = Config.orb.levels[Rules.levelOf(clicks or 0)].omen
 	local landAt = Config.show.windup + timing.flight + omen + tunnel + timing.breach + back + done
 	return {
@@ -1105,11 +1180,37 @@ function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, 
 		back = back,
 		open = scene.open,
 		twist = twist,
+		grade = grade,
+		rollAt = born - odds.roll,
+		hatch = hatch,
 		born = born,
 		reveal = done,
 		landAt = landAt,
 		total = landAt + timing.land,
 	}
+end
+
+-- Solo la regia segue il più raro. Le sfere e le missioni restano al primo oggetto.
+function Rules.throwShow(
+	era: number,
+	full: boolean,
+	key: string,
+	size: number,
+	mark: number,
+	clicks: number,
+	rest: { Roll }
+): Show
+	local rarity = Rules.rarity(size, mark)
+	local featured: number?
+	for index, extra in rest do
+		if extra.rarity > rarity then
+			featured = index
+			key, size, mark, rarity = extra.key, extra.size, extra.mark, extra.rarity
+		end
+	end
+	local show = Rules.show(era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark), clicks, rarity)
+	show.featured = featured
+	return show
 end
 
 -- I livelli di fortuna di un lancio con i loro pesi: la stessa lista serve al sorteggio e alle probabilità mostrate.
@@ -2333,7 +2434,7 @@ function Rules.buyHand(save: Save): boolean
 end
 
 -- Lancia tutto ciò che è uscito dalla sacca nell'epoca `era` e prepara il giro dopo. Il primo della lista è il
--- protagonista: una scoperta, e fra le scoperte la più rara.
+-- destinatario delle sfere: una scoperta, e fra le scoperte la più rara.
 function Rules.release(save: Save, era: number, luck: number, copies: number, roll: () -> number): { Roll }
 	local rolls: { Roll } = {}
 	local hero = 1

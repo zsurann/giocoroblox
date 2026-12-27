@@ -8,6 +8,7 @@
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
 --   Pal(id): il compagno che segue, "" per nessuno
+--   Skip(): chiudi la festa dopo la nascita
 --   Orb(numero, secondi): presa una sfera del tempo durante il viaggio, tanti secondi dopo che è comparsa
 --   Pen(azione, chiave?): "equip" mette o toglie una creatura dal recinto, "best" sceglie le migliori, "slot" compra un posto,
 --     "sell" vende le copie in più (di una, o di tutte quelle fuori dal recinto)
@@ -18,7 +19,7 @@
 --   State(Rules.Save, amici, soldi da spento?): al proprietario, dopo ogni cambiamento
 --   Train(Sand): a chi si allena, a ogni giro della Clessidra; con `grain` è comparso un granello d'oro
 --   Threw(Throw): a tutti, a ogni lancio valido
---   Orb({ size, mark, rarity }): il reperto dopo una sfera: uguale o migliore
+--   Orb({ size, mark, rarity, featured }): il reperto dopo una sfera: uguale o migliore
 --   News(News): a tutti all'atterraggio di una rarità, solo al proprietario per una scoperta
 --   Code(riuscito, messaggio): la risposta a un codice
 --   Workshop(azione, chiave, taglia, segno): fatto; il reperto com'è adesso
@@ -33,7 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 -- Un oggetto lanciato insieme al protagonista.
-export type Extra = { object: string, size: number, mark: number, rarity: number, isNew: boolean }
+export type Extra = { object: string, size: number, mark: number, rarity: number, isNew: boolean, copies: number }
 
 export type Throw = {
 	userId: number,
@@ -52,6 +53,7 @@ export type Throw = {
 	rarity: number, -- 1 su `rarity`
 	luck: number, -- prima delle sfere
 	clicks: number, -- quante sfere escono: dicono anche il livello di fortuna (Rules.levelOf)
+	featured: number?, -- chi si schiude, se diverso da chi prende le sfere
 	rest: { Extra }?, -- gli altri oggetti dello stesso lancio
 }
 
@@ -118,6 +120,7 @@ return {
 	State = remote("State"),
 	Threw = remote("Threw"),
 	Orb = remote("Orb"),
+	Skip = remote("Skip"),
 	News = remote("News"),
 	Notice = remote("Notice"),
 	History = remote("History"),

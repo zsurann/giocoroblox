@@ -315,9 +315,16 @@ local function land(player: Player, session: Session)
 			Net.News:FireClient(player, news)
 		end
 	end
-	tell(trip.key, trip.size, trip.mark, trip.isNew, trip.full)
-	for _, extra in trip.rest do -- gli altri si sono già visti accanto al protagonista: fanno notizia solo per tutti
-		tell(extra.key, extra.size, extra.mark, extra.isNew, false)
+	local featured = trip.show.featured
+	if featured then
+		local first = trip.rest[featured]
+		tell(first.key, first.size, first.mark, first.isNew, trip.full)
+	end
+	tell(trip.key, trip.size, trip.mark, trip.isNew, trip.full and not featured)
+	for index, extra in trip.rest do
+		if index ~= featured then
+			tell(extra.key, extra.size, extra.mark, extra.isNew, false)
+		end
 	end
 end
 
@@ -675,9 +682,9 @@ Net.Throw.OnServerEvent:Connect(
 		local sure = golden or Rules.luckyIn(save) == 0
 		local level, clicks = Rules.rollLevel(luck, sure, paidLuck(player, save), roll)
 		save.dry = if level == 1 then math.min(save.dry + 1, Config.orb.pity) else 0
-		local full = isNew or rarity >= Config.show.rare or level > 1
+		local full = isNew or math.round(rarity) >= Config.show.rare or level > 1
 		clicks = if full then clicks else 0
-		local show = Rules.show(aim.era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark), clicks)
+		local show = Rules.throwShow(aim.era, full, key, size, mark, clicks, rolls)
 		local trip: Trip = {
 			startedAt = os.clock(),
 			show = show,
@@ -708,6 +715,7 @@ Net.Throw.OnServerEvent:Connect(
 				mark = extra.mark,
 				rarity = extra.rarity,
 				isNew = extra.isNew,
+				copies = save.finds[extra.key].copies,
 			}
 		end
 		Net.Threw:FireAllClients({
@@ -727,6 +735,7 @@ Net.Throw.OnServerEvent:Connect(
 			rarity = rarity,
 			luck = luck,
 			clicks = clicks,
+			featured = show.featured,
 			rest = if #rest > 0 then rest else nil,
 		} :: Net.Throw)
 		sync(player, session)
@@ -775,11 +784,13 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
 		Rules.recordBest(save, trip.key, Rules.rarity(size, mark))
-		local reveal = Rules.reveal(trip.key, size, mark, true)
-		trip.show = Rules.show(trip.era, true, reveal, Rules.rank(size, mark), trip.clicks)
+		trip.show = Rules.throwShow(trip.era, true, trip.key, size, mark, trip.clicks, trip.rest)
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
-	Net.Orb:FireClient(player, { size = size, mark = mark, rarity = Rules.rarity(size, mark) })
+	Net.Orb:FireClient(
+		player,
+		{ size = size, mark = mark, rarity = Rules.rarity(size, mark), featured = trip.show.featured }
+	)
 end)
 
 local function onBuy(remote: RemoteEvent, sku: string, buy: (Rules.Save, unknown) -> boolean)
@@ -836,6 +847,24 @@ local function action(player: Player, remote: RemoteEvent): Session?
 	Rules.settle(session.save, os.time(), session.friends)
 	return session
 end
+
+-- Il tocco può accorciare solo la coda, una volta nata la creatura.
+Net.Skip.OnServerEvent:Connect(function(player: Player, ...: unknown)
+	if select("#", ...) ~= 0 then
+		return
+	end
+	local session = action(player, Net.Skip)
+	local trip = session and session.trip
+	if not session or not trip or not trip.full then
+		return
+	end
+	local show, now = trip.show, os.clock()
+	local born = trip.startedAt + show.landAt - show.reveal + show.born
+	if now >= born + Config.show.skip then
+		session.nextThrow = math.min(session.nextThrow, now + show.total - show.landAt - Config.cooldownSlack)
+		land(player, session)
+	end
+end)
 
 Owner.start({
 	ready = function(player)

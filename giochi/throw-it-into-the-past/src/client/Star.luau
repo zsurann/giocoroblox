@@ -7,8 +7,39 @@ local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Hall = require(ReplicatedStorage.Shared.Hall)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Odds = require(script.Parent.Odds)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Ui = require(script.Parent.Ui)
+local glow = require(ReplicatedStorage.Shared.Glow)
+
+-- La schiusa è privata. In piazza arriva solo il rintocco del reperto più raro.
+local function announce(plot: Instance, stand: Instance, home: CFrame, news: Net.News)
+	local grade = Rules.grade(math.round(news.rarity))
+	if grade < 6 or stand:FindFirstChild("Beacon") or plot:GetAttribute("Owner") ~= news.userId then
+		return
+	end
+	local color = Color3.fromHex(Config.odds[grade].color)
+	local column = Hall.decorative(Hall.disc(stand, "Beacon", 4, 30, home * CFrame.new(0, 15, 0), color))
+	column.Material, column.Color = Enum.Material.Neon, glow(color)
+	local sign: BillboardGui = Ui.make("BillboardGui", {
+		Size = UDim2.fromScale(30, 4),
+		StudsOffsetWorldSpace = Vector3.new(0, 15, 0),
+		LightInfluence = 0,
+	}, column)
+	local host: Frame = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, sign)
+	local counter = Odds.new(host, news.rarity, color, true)
+	local start, duration = os.clock(), Config.odds[grade].glow
+	while plot:GetAttribute("Owner") == news.userId and os.clock() - start < duration do
+		local time = os.clock() - start
+		local light = math.min(time * 4, 1, (duration - time) * 2)
+		column.Transparency = 1 - light * 0.24
+		sign.Size = UDim2.fromScale(30 * light, 4 * light)
+		counter.step(time - Config.odds[1].roll, duration - time)
+		RunService.RenderStepped:Wait()
+	end
+	column:Destroy()
+end
 
 local function watch(index: number)
 	local plot = workspace:WaitForChild("Map"):WaitForChild(`Plot{index}`)
@@ -29,6 +60,9 @@ local function watch(index: number)
 	ring(3, 6, 0.4, Hall.GOLD, Enum.Material.Metal)
 	local top = ring(3.35, 5.6, 0.3, "443578", Enum.Material.Slate)
 	local home = at * CFrame.new(0, 3.5, 0)
+	Net.News.OnClientEvent:Connect(function(news: Net.News)
+		announce(plot, stand, home, news)
+	end)
 	local sign = Instance.new("BillboardGui")
 	sign.Name = "StarLabel"
 	sign.Enabled = false

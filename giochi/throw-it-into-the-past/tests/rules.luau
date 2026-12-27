@@ -491,6 +491,67 @@ for era = 1, #Config.eras do
 			or new.total > Rules.show(era - 1, true).total
 	)
 end
+do
+	for _, bad in { false, "100", {}, 0 / 0, math.huge, -math.huge, -5000, 0 } do
+		assert(Rules.grade(bad) == 1)
+	end
+	assert(Rules.grade(nil) == 1)
+	local length, previous = 0, 0
+	for grade, n in { 1, 100, 1000, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9 } do
+		assert(Rules.grade(n - 1) == math.max(1, grade - 1))
+		assert(Rules.grade(n) == grade and Rules.grade(n + 1) == grade)
+		local odds = Config.odds[grade]
+		assert(odds.roll + odds.glow > length)
+		length = odds.roll + odds.glow
+		local reference = Rules.show(1, true, "sand", 1, 0, n)
+		assert(reference.reveal - reference.rollAt > previous)
+		previous = reference.reveal - reference.rollAt
+		if grade == 1 then
+			assert(length < 0.5)
+		elseif grade == 9 then
+			assert(length == 9)
+		end
+		for _, value in { n, n + 1, n * 3 + 1 } do
+			local last = 1
+			for frame = 0, 999 do
+				local count = Rules.counter(value, grade, frame / 1000)
+				assert(count >= last and (count < value or value == 1))
+				assert(frame > 0 or count == 1)
+				last = count
+			end
+			assert(Rules.counter(value, grade, 1) == value)
+			for beat = 1, grade - 1 do
+				local threshold = if value == n or value == n + 1
+					then (if beat == 1 then 10 else Config.odds[beat].from)
+					else Config.odds[beat + 1].from
+				assert(Rules.counter(value, grade, beat / grade) == threshold)
+			end
+			if grade >= 5 then
+				local before = Rules.counter(value, grade, 1 - 1.4 / grade)
+				assert(before == Rules.counter(value, grade, 1 - 1.1 / grade))
+			end
+		end
+		for rank in Config.marks do
+			local scene = Rules.reveal("lotus_pirate", 1, rank, true)
+			local show = Rules.show(2, true, scene, rank, 3, n)
+			local start = Config.show.windup + show.flight + show.omen + show.tunnel + show.breach + show.back
+			assert(math.abs(show.landAt - start - show.reveal) < 1e-6)
+			assert(show.grade == grade and math.abs(show.born - show.rollAt - odds.roll) < 1e-6)
+			assert(show.rollAt >= show.open + show.twist - 1e-6 and show.reveal >= show.born + odds.glow)
+			if grade >= 8 then
+				local beat = odds.roll / grade
+				local still = Rules.stageTime(show, show.born - 1.4 * beat)
+				assert(math.abs(Rules.stageTime(show, show.born - 1.1 * beat) - still) < 1e-6)
+			end
+			local birth = show.open + show.twist + Config.show.hatch[rank]
+			assert(Rules.stageTime(show, show.born - 0.001) < birth and Rules.stageTime(show, show.born) == birth)
+			assert(math.abs(Rules.stageTime(show, show.reveal) - birth - (show.reveal - show.born)) < 1e-6)
+		end
+	end
+	assert(Rules.show(2, false, "copy", 1, 0, 99).total == Rules.show(2, false).total)
+	assert(Rules.show(2, false, "copy", 1, 0, 1e9).reveal >= 9)
+end
+
 -- Ogni rarità ha la sua rivelazione, più lunga di quella comune; i colossi cadono dal cielo.
 assert(Rules.reveal("lotus_pirate", 4, 5, false) == "copy" and Rules.reveal("lotus_pirate", 4, 3, true) == "giant")
 assert(Rules.reveal("lotus_pirate", 4, 4, true) ~= "giant")
@@ -1105,16 +1166,26 @@ do
 		for _, id in out do
 			throws += (save.mastery[id] or 0)
 		end
-		local rolls = Rules.release(save, math.random(1, Config.past), 3, 1, math.random)
+		local era = math.random(1, Config.past)
+		local rolls = Rules.release(save, era, 3, 1, math.random)
 		assert(#rolls == #out)
 		local hero = rolls[1]
+		local rest = table.clone(rolls)
+		table.remove(rest, 1)
+		local show = Rules.throwShow(era, true, hero.key, hero.size, hero.mark, 2, rest)
+		local featured = if show.featured then rest[show.featured] else hero
+		local reveal = Rules.reveal(featured.key, featured.size, featured.mark, true)
+		local client = Rules.show(era, true, reveal, Rules.rank(featured.size, featured.mark), 2, featured.rarity)
+		assert(client.total == show.total and client.born == show.born and client.grade == show.grade)
 		for _, roll in rolls do
 			local at = table.find(out, roll.object)
 			assert(at, "è partito un oggetto che non era uscito dalla sacca")
 			table.remove(out, at)
 			assert(not roll.isNew or not before[roll.key], "una copia non è una scoperta")
 			assert(hero.isNew or not roll.isNew)
-			assert(hero.isNew ~= roll.isNew or hero.rarity >= roll.rarity, "il protagonista è il migliore")
+			assert(hero.isNew ~= roll.isNew or hero.rarity >= roll.rarity)
+			assert(featured.rarity >= roll.rarity, "la schiusa spetta al più raro")
+			assert(featured.rarity > roll.rarity or featured.isNew or not roll.isNew)
 		end
 	end
 	save.finds, save.pen = {}, {}
