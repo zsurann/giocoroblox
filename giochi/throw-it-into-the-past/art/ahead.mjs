@@ -295,5 +295,4 @@ export const ahead={
   ahead_a:['',frame],ahead_b:['',shards],ahead_c:['',arrows],ahead_disc:['',disc],ahead_swirl:['',vortex],
   grow_neon:['',lamps],grow_robot:['',machine],grow_mars:['',terrarium],grow_end:['',eternity],
   nook_neon:['',noodles],nook_robot:['',workshop],nook_mars:['',rover],nook_end:['',bench],
-  icon_way:['',turn]
 }

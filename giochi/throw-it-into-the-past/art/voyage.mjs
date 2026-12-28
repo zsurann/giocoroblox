@@ -60,13 +60,4 @@ export const voyage = {
   }],
   voyage_chest: ['', chest],
   voyage_lid: ['', lidOf],
-  icon_voyage: ['', g => {
-    // Balloon 1st: pallone viola con cesto intrecciato e corde.
-    add(g, lathe([[0,-1],[.7,-.9],[.95,-.45],[1,0],[.8,.55],[.45,.9],[0,1]], 18), VIOLET, 0, .35, 0);
-    add(g, torus(1.02, .08, 24, 6), GOLD, 0, .35, 0, PI / 2);
-    add(g, cyl(.35, .45, .6, 12), WICKER, 0, -.85, 0);
-    add(g, torus(.45, .07, 18, 6), DARK, 0, -.55, 0, PI / 2);
-    for (const a of [0, PI/2, PI, 3*PI/2]) add(g, cyl(.03, .03, .9, 5), ROPE, cos(a)*.55, -.2, sin(a)*.55);
-    add(g, star(.22, .08, 5, .5), SUN, 0, 1.45, 0);
-  }],
 };

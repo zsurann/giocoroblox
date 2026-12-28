@@ -74,8 +74,15 @@ local SOLIDS: { [string]: Vector3 } = {
 local part, disc, decorative, solid = Hall.part, Hall.disc, Hall.decorative, Hall.solid
 local label, surface = Hall.label, Hall.surface
 
-local function ball(parent: Instance, name: string, size: number, frame: CFrame, color: string): Part
-	local block = part(parent, name, Vector3.one * size, frame, color)
+local function ball(
+	parent: Instance,
+	name: string,
+	size: number,
+	frame: CFrame,
+	color: string,
+	material: Enum.Material?
+): Part
+	local block = part(parent, name, Vector3.one * size, frame, color, material)
 	block.Shape = Enum.PartType.Ball
 	return block
 end
@@ -133,7 +140,7 @@ local function buildGate(model: Instance, origin: CFrame): ({ TextLabel }, { Tex
 	decorative(part(model, "GateFrame", Vector3.new(50, 14, 1.6), gate, GOLD))
 	local board = part(model, "Sign", Vector3.new(47.6, 11.6, 2.4), gate, "6A3DF0")
 	for _, x in { -25, 25 } do
-		decorative(ball(model, "GateCap", 5, gate * CFrame.new(x, 7, 0), GOLD))
+		decorative(ball(model, "GateCap", 5, gate * CFrame.new(x, 7, 0), GOLD, Enum.Material.Metal))
 	end
 	local names, incomes = {}, {}
 	for index, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
@@ -165,12 +172,28 @@ local function buildPen(model: Instance, origin: CFrame)
 			if (column + row) % 2 == 0 and not hidden then
 				local info = Config.eras[row]
 				local pale = Color3.fromHex("FFE9B0"):Lerp(Color3.fromHex(info.color), 0.75)
-				decorative(part(model, "Tile", Vector3.new(13.6, 0.12, PITCH), origin * CFrame.new(x, 1, z), "FFFFFF")).Color =
+				decorative(
+					part(
+						model,
+						"Tile",
+						Vector3.new(13.6, 0.12, PITCH),
+						origin * CFrame.new(x, 1, z),
+						"FFFFFF",
+						if row % 2 == 0 then Enum.Material.Cobblestone else Enum.Material.Slate
+					)
+				).Color =
 					pale
 			end
 		end
 	end
-	part(model, "PenEdge", Vector3.new(wide * 2 + 3, 1, deep * 2 + 3), origin * CFrame.new(0, top - 0.7, 0), GOLD)
+	part(
+		model,
+		"PenEdge",
+		Vector3.new(wide * 2 + 3, 1, deep * 2 + 3),
+		origin * CFrame.new(0, top - 0.7, 0),
+		GOLD,
+		Enum.Material.Metal
+	)
 	part(
 		model,
 		"Grass",
@@ -192,23 +215,31 @@ local function buildPen(model: Instance, origin: CFrame)
 			)
 		)
 	end
-	local function flat(name: string, x: number, z: number, radius: number, up: number, color: string)
-		decorative(disc(model, name, radius, 0.3, origin * CFrame.new(x, top - 0.15 + up, z), color))
+	local function flat(
+		name: string,
+		x: number,
+		z: number,
+		radius: number,
+		up: number,
+		color: string,
+		material: Enum.Material?
+	)
+		decorative(disc(model, name, radius, 0.3, origin * CFrame.new(x, top - 0.15 + up, z), color, material))
 	end
 	for step = 0, 5 do -- il sentiero dal nido alla clessidra
 		flat("Trail", math.sin(step * 1.3) * 3.4, 15 - step * 6.6, 3.6 - step % 2 * 0.7, 0.05, SAND)
 	end
 	local nest = Hall.NEST.Position
-	flat("NestRim", nest.X, nest.Z, 8.4, 0.28, GOLD)
-	flat("Nest", nest.X, nest.Z, 7.6, 0.4, SAND)
+	flat("NestRim", nest.X, nest.Z, 8.4, 0.28, GOLD, Enum.Material.Metal)
+	flat("Nest", nest.X, nest.Z, 7.6, 0.4, SAND, Enum.Material.Sand)
 	local pond = Hall.NOOKS[2]
-	flat("PondRim", pond.X, pond.Y, 10.4, 0.22, "FFF3D6")
-	flat("Pond", pond.X, pond.Y, 9.2, 0.3, "35C6FF")
-	flat("PondDeep", pond.X + 1.4, pond.Y - 0.8, 6, 0.33, "1E9BF0")
+	flat("PondRim", pond.X, pond.Y, 10.4, 0.22, "FFF3D6", Enum.Material.Marble)
+	flat("Pond", pond.X, pond.Y, 9.2, 0.3, "35C6FF", Enum.Material.Glass)
+	flat("PondDeep", pond.X + 1.4, pond.Y - 0.8, 6, 0.33, "1E9BF0", Enum.Material.Glass)
 	local ground = origin * CFrame.new(0, top, 0)
 	local statue = Hall.NOOKS[1]
 	disc(model, "Plinth", 6.4, 1, ground * CFrame.new(statue.X, 0.5, statue.Y), MARBLE)
-	disc(model, "PlinthRim", 5.2, 1.3, ground * CFrame.new(statue.X, 0.65, statue.Y), GOLD)
+	disc(model, "PlinthRim", 5.2, 1.3, ground * CFrame.new(statue.X, 0.65, statue.Y), GOLD, Enum.Material.Metal)
 	build("hourglass", ground * CFrame.new(statue.X, 8.8, statue.Y), 5).Parent = model
 	local function plant(name: string, x: number, z: number, scale: number, turn: number, tint: string?)
 		local info = if tint then Color3.fromHex(tint) else nil
@@ -249,17 +280,33 @@ local function buildPlot(parent: Instance, index: number): Plot
 
 	-- Pedana di lancio, con le frecce verso lo squarcio
 	local deck = CFrame.new(0, 0.5, DEPTH / 2 + DECK / 2)
-	part(model, "DeckEdge", Vector3.new(WIDTH + 10, 1, DECK + 2), origin * deck * CFrame.new(0, -0.3, 0), GOLD)
+	part(
+		model,
+		"DeckEdge",
+		Vector3.new(WIDTH + 10, 1, DECK + 2),
+		origin * deck * CFrame.new(0, -0.3, 0),
+		GOLD,
+		Enum.Material.Metal
+	)
 	part(model, "Deck", Vector3.new(WIDTH + 6, 1.2, DECK - 1), origin * deck, "7B4DFF", Enum.Material.Slate)
 	for column = -4, 4 do -- pedana a scacchi
 		for row = 0, 1 do
 			if (column + row) % 2 == 0 then
 				local tile = CFrame.new(column * 13, 0.62, (row - 0.5) * 12.5)
-				decorative(part(model, "DeckTile", Vector3.new(13, 0.1, 12.5), origin * deck * tile, "9B78FF"))
+				decorative(
+					part(
+						model,
+						"DeckTile",
+						Vector3.new(13, 0.1, 12.5),
+						origin * deck * tile,
+						"9B78FF",
+						Enum.Material.DiamondPlate
+					)
+				)
 			end
 		end
 	end
-	disc(model, "LaunchRim", 7.4, 1, origin * deck * CFrame.new(0, 0.35, 2), GOLD)
+	disc(model, "LaunchRim", 7.4, 1, origin * deck * CFrame.new(0, 0.35, 2), GOLD, Enum.Material.Metal)
 	disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "1FB6E0") -- non Neon: sotto i piedi abbaglia
 	for step = 0, 2 do
 		for _, side in { -1, 1 } do
@@ -276,10 +323,24 @@ local function buildPlot(parent: Instance, index: number): Plot
 	spawn.Duration = 0
 	spawn.Parent = model
 
-	part(model, "Base", Vector3.new(WIDTH + 16, 1, DEPTH + 6), origin * CFrame.new(0, 0.2, 0), GOLD)
+	part(
+		model,
+		"Base",
+		Vector3.new(WIDTH + 16, 1, DEPTH + 6),
+		origin * CFrame.new(0, 0.2, 0),
+		GOLD,
+		Enum.Material.Metal
+	)
 	buildPen(model, origin)
 	-- Il cortile dietro la pedana: ascensore, officina, capsula del tempo. Ciò che si muove lo aggiunge ogni client.
-	part(model, "YardEdge", Vector3.new(WIDTH + 2, 1, 32), origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17), GOLD)
+	part(
+		model,
+		"YardEdge",
+		Vector3.new(WIDTH + 2, 1, 32),
+		origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17),
+		GOLD,
+		Enum.Material.Metal
+	)
 	part(
 		model,
 		"Yard",
@@ -288,7 +349,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		"FFD98A",
 		Enum.Material.Sand
 	)
-	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD)
+	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD, Enum.Material.Metal)
 	disc(model, "ShaftHole", 5.9, 1, origin * Hall.LIFT * CFrame.new(0, 0.24, 0), "17102E")
 	local yard: { [string]: CFrame } = {
 		lift_gate = Hall.LIFT,
@@ -428,10 +489,10 @@ end
 -- Una piazza a forma di orologio; al centro il Portale del Tempo. Il client lo gira verso chi guarda e fa scorrere gli anelli.
 local function buildRift(parent: Instance)
 	local ground = CFrame.identity
-	disc(parent, "ClockRim", 70, 1, ground * CFrame.new(0, 0.1, 0), GOLD)
-	disc(parent, "ClockFace", 65, 1, ground * CFrame.new(0, 0.3, 0), CREAM)
-	disc(parent, "ClockInner", 42, 1, ground * CFrame.new(0, 0.5, 0), "8E6BFF")
-	disc(parent, "ClockCenter", 38, 1, ground * CFrame.new(0, 0.7, 0), "6A3DF0")
+	disc(parent, "ClockRim", 70, 1, ground * CFrame.new(0, 0.1, 0), GOLD, Enum.Material.Metal)
+	disc(parent, "ClockFace", 65, 1, ground * CFrame.new(0, 0.3, 0), CREAM, Enum.Material.Marble)
+	disc(parent, "ClockInner", 42, 1, ground * CFrame.new(0, 0.5, 0), "8E6BFF", Enum.Material.Slate)
+	disc(parent, "ClockCenter", 38, 1, ground * CFrame.new(0, 0.7, 0), "6A3DF0", Enum.Material.Slate)
 	for hour = 1, 12 do
 		local long = hour % 3 == 0
 		local mark = CFrame.Angles(0, hour * math.pi / 6, 0) * CFrame.new(0, 0.9, 53)
@@ -450,14 +511,24 @@ local function buildRift(parent: Instance)
 	base:SetAttribute("Always", true)
 	base.Parent = parent
 	for step = 0, 4 do
-		solid(disc(parent, "Step", 30 - step * 3.6, 2, ground * CFrame.new(0, 1.6 + step * 2, 0), MARBLE))
+		solid(
+			disc(
+				parent,
+				"Step",
+				30 - step * 3.6,
+				2,
+				ground * CFrame.new(0, 1.6 + step * 2, 0),
+				MARBLE,
+				Enum.Material.Granite
+			)
+		)
 	end
-	solid(disc(parent, "Stem", 12, 19, ground * CFrame.new(0, 20, 0), MARBLE))
+	solid(disc(parent, "Stem", 12, 19, ground * CFrame.new(0, 20, 0), MARBLE, Enum.Material.Concrete))
 	for corner = 1, 6 do
 		local spot = CFrame.Angles(0, corner * math.pi / 3, 0)
 			* CFrame.new(36, 12, 0)
 			* CFrame.Angles(0, math.pi / 4, 0)
-		solid(part(parent, "Obelisk", Vector3.new(6, 24, 6), ground * spot, MARBLE))
+		solid(part(parent, "Obelisk", Vector3.new(6, 24, 6), ground * spot, MARBLE, Enum.Material.Granite))
 	end
 	local center = CFrame.new(0, RIFT_HEIGHT, 0)
 	for _, name in { "portal_a", "portal_b", "portal_c", "portal_disc", "portal_swirl" } do
@@ -549,10 +620,28 @@ local function buildSkyland(map: Instance, info: Config.Era, around: CFrame, sce
 	local color = Color3.fromHex(info.color)
 	for step = 0, 4 do -- si restringe verso il basso
 		local shade = color:Lerp(Color3.new(), 0.15 + step * 0.12)
-		local slab = disc(map, "Skyland", 112 - step * 22, 12, ground * CFrame.new(0, -6 - step * 11, 0), shade)
+		local slab = disc(
+			map,
+			"Skyland",
+			112 - step * 22,
+			12,
+			ground * CFrame.new(0, -6 - step * 11, 0),
+			shade,
+			if step % 2 == 0 then Enum.Material.Granite else Enum.Material.Marble
+		)
 		decorative(slab)
 	end
-	decorative(disc(map, "Skyland", 104, 2, ground * CFrame.new(0, 1, 0), color:Lerp(Color3.new(1, 1, 1), 0.3)))
+	decorative(
+		disc(
+			map,
+			"Skyland",
+			104,
+			2,
+			ground * CFrame.new(0, 1, 0),
+			color:Lerp(Color3.new(1, 1, 1), 0.3),
+			Enum.Material.Marble
+		)
+	)
 	if scene then
 		local view = build(`era_{info.id}`, ground * CFrame.new(0, 2, 0), SCENE_SCALE)
 		for _, piece in view:GetChildren() do
@@ -692,7 +781,7 @@ local function buildSquare(map: Instance)
 end
 
 local function buildScenery(map: Instance)
-	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "3FBF1F")
+	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "3FBF1F", Enum.Material.Grass)
 	for row = -1.5, 1.5 do -- prato a scacchi: una mesh ogni 392 caselle
 		for column = -1.5, 1.5 do
 			local lawn = build("lawn", CFrame.new(column * 280, 0.06, row * 280), 1)
@@ -716,8 +805,25 @@ local function buildScenery(map: Instance)
 		local radius, center =
 			if scene then math.min(138, math.pi * SCENES / count - 1) else 82,
 			base * CFrame.new(0, 0, if scene then ISLANDS - SCENES else 0)
-		disc(map, "Island", radius, 5, center * CFrame.new(0, 2.5, 0), color:Lerp(Color3.new(), 0.2)).CastShadow = false
-		disc(map, "Island", radius - 8, 7, center * CFrame.new(0, 3.5, 0), color:Lerp(Color3.new(1, 1, 1), 0.25)).CastShadow =
+		disc(
+			map,
+			"Island",
+			radius,
+			5,
+			center * CFrame.new(0, 2.5, 0),
+			color:Lerp(Color3.new(), 0.2),
+			Enum.Material.Sand
+		).CastShadow =
+			false
+		disc(
+			map,
+			"Island",
+			radius - 8,
+			7,
+			center * CFrame.new(0, 3.5, 0),
+			color:Lerp(Color3.new(1, 1, 1), 0.25),
+			Enum.Material.Grass
+		).CastShadow =
 			false
 		if scene then
 			local view = build(`era_{info.id}`, center * CFrame.new(0, 7, 0), SCENE_SCALE)
@@ -742,14 +848,14 @@ local function buildScenery(map: Instance)
 	end
 	for index = 1, Config.maxPlayers do -- un sentiero dalla piazza a ogni museo
 		local path = CFrame.Angles(0, (index - 1) * 2 * math.pi / Config.maxPlayers, 0)
-		part(map, "Path", Vector3.new(24, 0.6, 56), path * CFrame.new(0, 0.1, 92), GOLD)
-		part(map, "Path", Vector3.new(20, 0.8, 56), path * CFrame.new(0, 0.1, 92), CREAM)
+		part(map, "Path", Vector3.new(24, 0.6, 56), path * CFrame.new(0, 0.1, 92), GOLD, Enum.Material.Cobblestone)
+		part(map, "Path", Vector3.new(20, 0.8, 56), path * CFrame.new(0, 0.1, 92), CREAM, Enum.Material.Sand)
 	end
 	buildSquare(map)
 	for step = 1, 24 do -- colline oltre i monumenti
 		local size = 130 + step % 4 * 40
 		local hill = CFrame.Angles(0, step * math.pi / 12, 0) * CFrame.new(0, -size * 0.22, ISLANDS + 230)
-		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "4FBF3A" else "63D047"))
+		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "4FBF3A" else "63D047", Enum.Material.Grass))
 	end
 	for step = 1, 14 do -- nuvole paffute
 		local cloud = CFrame.Angles(0, step * 2.4, 0) * CFrame.new(0, 170 + step % 5 * 22, 190 + step % 4 * 70)

@@ -4,7 +4,7 @@
 export type Piece = { any }
 local Meshes = {
 	mark = 10,
-	assets = { { id = 111518042025967, models = { "lotus", "lotus_grandpa", "lotus_pirate", "lotus_castle", "lotus_pharaoh", "lotus_ice", "lotus_dino", "lotus_lava", "lotus_space" } }, { id = 109654706709063, models = { "hourglass", "hourglass_grandpa", "hourglass_pirate", "hourglass_castle", "hourglass_pharaoh", "hourglass_ice", "hourglass_dino", "hourglass_lava", "hourglass_space" } }, { id = 127038509978249, models = { "crown", "crown_grandpa", "crown_pirate", "crown_castle", "crown_pharaoh", "crown_ice", "crown_dino", "crown_lava", "crown_space" } }, { id = 138791027141814, models = { "butterfly", "butterfly_grandpa", "butterfly_pirate", "butterfly_castle", "butterfly_pharaoh", "butterfly_ice", "butterfly_dino", "butterfly_lava", "butterfly_space" } }, { id = 93801214128557, models = { "sword", "sword_grandpa", "sword_pirate", "sword_castle", "sword_pharaoh", "sword_ice", "sword_dino", "sword_lava", "sword_space" } }, { id = 87201184876812, models = { "world", "world_grandpa", "world_pirate", "world_castle", "world_pharaoh", "world_ice", "world_dino", "world_lava", "world_space" } }, { id = 81580148853703, models = { "carousel", "carousel_grandpa", "carousel_pirate", "carousel_castle", "carousel_pharaoh", "carousel_ice", "carousel_dino", "carousel_lava", "carousel_space" } }, { id = 109860853747654, models = { "orrery", "orrery_grandpa", "orrery_pirate", "orrery_castle", "orrery_pharaoh", "orrery_ice", "orrery_dino", "orrery_lava", "orrery_space" } }, { id = 130006634706098, models = { "musicbox", "musicbox_grandpa", "musicbox_pirate", "musicbox_castle", "musicbox_pharaoh", "musicbox_ice", "musicbox_dino", "musicbox_lava", "musicbox_space" } }, { id = 89855151938560, models = { "genie", "genie_grandpa", "genie_pirate", "genie_castle", "genie_pharaoh", "genie_ice", "genie_dino", "genie_lava", "genie_space" } }, { id = 116824255426594, models = { "dragon", "dragon_grandpa", "dragon_pirate", "dragon_castle", "dragon_pharaoh", "dragon_ice", "dragon_dino", "dragon_lava", "dragon_space" } }, { id = 134892949842749, models = { "mask", "mask_grandpa", "mask_pirate", "mask_castle", "mask_pharaoh", "mask_ice", "mask_dino", "mask_lava", "mask_space" } }, { id = 138025670899683, models = { "balloon", "balloon_grandpa", "balloon_pirate", "balloon_castle", "balloon_pharaoh", "balloon_ice", "balloon_dino", "balloon_lava", "balloon_space" } }, { id = 80060117193149, models = { "train", "train_grandpa", "train_pirate", "train_castle", "train_pharaoh", "train_ice", "train_dino", "train_lava", "train_space" } }, { id = 77757821448445, models = { "lighthouse", "lighthouse_grandpa", "lighthouse_pirate", "lighthouse_castle", "lighthouse_pharaoh", "lighthouse_ice", "lighthouse_dino", "lighthouse_lava", "lighthouse_space" } }, { id = 77702685028624, models = { "ship", "ship_grandpa", "ship_pirate", "ship_castle", "ship_pharaoh", "ship_ice", "ship_dino", "ship_lava", "ship_space" } }, { id = 100007398073013, models = { "lotus_viking", "sword_viking", "carousel_viking", "dragon_viking", "hourglass_viking", "musicbox_viking", "crown_viking", "lighthouse_viking", "butterfly_viking", "balloon_viking", "mask_viking", "world_viking", "train_viking", "ship_viking", "orrery_viking", "genie_viking" } }, { id = 104734720360634, models = { "lotus_samurai", "sword_samurai", "carousel_samurai", "dragon_samurai", "hourglass_samurai", "musicbox_samurai", "crown_samurai", "lighthouse_samurai", "butterfly_samurai", "balloon_samurai", "mask_samurai", "world_samurai", "train_samurai", "ship_samurai", "orrery_samurai", "genie_samurai" } }, { id = 97082863540403, models = { "lotus_atlantis", "sword_atlantis", "carousel_atlantis", "dragon_atlantis", "hourglass_atlantis", "musicbox_atlantis", "crown_atlantis", "lighthouse_atlantis", "butterfly_atlantis", "balloon_atlantis", "mask_atlantis", "world_atlantis", "train_atlantis", "ship_atlantis", "orrery_atlantis", "genie_atlantis" } }, { id = 82617242434400, models = { "lotus_neon", "sword_neon", "carousel_neon", "dragon_neon", "hourglass_neon", "musicbox_neon", "crown_neon", "lighthouse_neon", "butterfly_neon", "balloon_neon", "mask_neon", "world_neon", "train_neon", "ship_neon", "orrery_neon", "genie_neon" } }, { id = 87121819094371, models = { "lotus_robot", "sword_robot", "carousel_robot", "dragon_robot", "hourglass_robot", "musicbox_robot", "crown_robot", "lighthouse_robot", "butterfly_robot", "balloon_robot", "mask_robot", "world_robot", "train_robot", "ship_robot", "orrery_robot", "genie_robot" } }, { id = 79402016809939, models = { "lotus_mars", "sword_mars", "carousel_mars", "dragon_mars", "hourglass_mars", "musicbox_mars", "crown_mars", "lighthouse_mars", "butterfly_mars", "balloon_mars", "mask_mars", "world_mars", "train_mars", "ship_mars", "orrery_mars", "genie_mars" } }, { id = 85634960947368, models = { "lotus_end", "sword_end", "carousel_end", "dragon_end", "hourglass_end", "musicbox_end", "crown_end", "lighthouse_end", "butterfly_end", "balloon_end", "mask_end", "world_end", "train_end", "ship_end", "orrery_end", "genie_end" } }, { id = 122548350306172, models = { "lawn", "crater", "arch" } }, { id = 129393460011799, models = { "plinth", "egg", "egg_cracks", "drop", "thread", "crystal", "crystal_deep", "shard", "chunk", "kite", "star", "spark", "accretion", "dial", "hand_long", "hand_short", "pane", "cracks_1", "cracks_2", "cracks_3", "house", "tower", "pine", "town", "fissures" } }, { id = 82602129940272, models = { "era_grandpa", "era_pirate", "era_castle", "era_pharaoh", "era_ice", "era_dino", "era_lava", "era_space", "gate_ring" } }, { id = 140699554278148, models = { "icon_book", "icon_trade", "icon_codes", "icon_missions", "icon_top", "icon_rebirth", "icon_golden", "icon_reach", "icon_luck", "icon_cash", "icon_auto", "icon_gift", "icon_friends", "icon_museum" } }, { id = 78675169369760, models = { "sun_core", "sun_flames", "sun_rays", "moon", "corona_a", "corona_b", "corona_c", "flare", "trilith", "glyphs", "halo_ring", "tile", "crane", "crane_wing", "fold_peak", "fold_snow", "fan", "leaf_fold", "bill", "phoenix", "phoenix_tail", "wing_in_r", "wing_in_l", "wing_mid_r", "wing_mid_l", "wing_out_r", "wing_out_l", "feather", "blaze", "ash", "embers", "chalet", "door_l", "door_r", "bird", "bird_jaw", "bird_wing", "spring", "bell", "cog", "cart", "cart_wheel", "rails", "cloche", "pinecone", "great_wave", "waterline", "shaft", "swirl", "foam_ring", "shell_half", "fish", "fish_tail", "whale", "whale_tail", "coral", "ruin" } }, { id = 113428369920552, models = { "visitor_grandpa", "visitor_pirate", "visitor_castle", "visitor_pharaoh", "visitor_ice", "visitor_dino", "visitor_lava", "visitor_space", "visitor_samurai", "visitor_viking", "visitor_atlantis", "visitor_neon", "visitor_robot", "visitor_mars", "visitor_end" } }, { id = 98654789104058, models = { "pedestal_eclipse", "lift_cab", "lift_gate", "lift_rail", "forge", "capsule_pit", "capsule_pod", "capsule_lid", "stratum", "cave_lamp", "rope_stand", "gift_shop" } }, { id = 133185648878436, models = { "icon_forge", "icon_capsule", "icon_lift", "icon_visitor", "icon_heart", "icon_companion", "icon_style", "icon_tree" } }, { id = 106301554718181, models = { "era_viking", "era_samurai", "era_atlantis", "era_neon", "era_robot", "era_mars", "era_end" } }, { id = 76529930726167, models = { "land_isle", "land_step", "land_islet", "land_ledge", "land_bounce", "land_gate", "time_shard", "grow_grandpa", "grow_castle", "grow_samurai", "grow_atlantis", "grow_lava", "grow_space", "grow_pirate", "grow_pharaoh", "grow_viking", "grow_ice", "grow_dino", "nook_grandpa", "nook_pirate", "nook_castle", "nook_viking", "nook_samurai", "nook_pharaoh", "nook_atlantis", "nook_ice", "nook_dino", "nook_lava", "nook_space" } }, { id = 105768964751779, models = { "pal_ticktock", "pal_parrot", "pal_dragonet", "pal_raven", "pal_scarab", "pal_mammoth", "pal_raptor", "pal_nebula", "train_engine", "train_car", "train_station", "giant_longneck", "giant_mammoth", "giant_starwhale" } }, { id = 90885774205874, models = { "pal_kitsune", "pal_seahorse", "pal_salamander" } }, { id = 135460752387556, models = { "pal_hologato", "pal_boltpup", "pal_martian", "pal_eternal" } }, { id = 88348727242477, models = { "ahead_a", "ahead_b", "ahead_c", "ahead_disc", "ahead_swirl", "grow_neon", "grow_robot", "grow_mars", "grow_end", "nook_neon", "nook_robot", "nook_mars", "nook_end", "icon_way" } }, { id = 123357385793613, models = { "stall", "lamp", "festoon", "tree", "board", "clocktower", "bench", "fountain", "orb" } }, { id = 78326236280364, models = { "pedestal_plain", "pedestal_amber", "pedestal_crystal", "pedestal_cosmic", "pedestal_paradox", "column", "banner", "finial", "beam", "rotunda" } }, { id = 86046134085015, models = { "portal_base", "portal_a", "portal_b", "portal_c", "portal_swirl", "portal_disc" } }, { id = 102532585448002, models = { "bag_1", "bag_2", "bag_3", "bag_4", "bag_5" } }, { id = 103637744499432, models = { "bag_6" } }, { id = 133437443933168, models = { "tent_pole", "tent_awning", "tent_top", "tent_flags" } }, { id = 103852167702145, models = { "voyage_ship", "voyage_dock", "voyage_chest", "voyage_lid", "icon_voyage" } }, { id = 117600539258341, models = { "guardian_face", "guardian_eyes", "guardian_brow", "guardian_jaw", "guardian_left", "guardian_right" } }, { id = 124450546704442, models = { "time_hand" } }, { id = 82246573037677, models = { "sky_1", "sky_2", "sky_3", "sky_4" } }, { id = 97012780648034, models = { "owner_halo", "owner_dial", "owner_shard_1", "owner_shard_2", "owner_shard_3", "owner_plinth", "icon_owner" } }, { id = 111539749728398, models = { "icon_shop", "icon_menu", "icon_pets", "icon_season", "icon_train", "icon_bag", "icon_settings", "icon_lock", "icon_check", "icon_fire", "icon_rocket", "icon_gem", "icon_star", "icon_crown", "icon_power", "icon_bolt", "icon_infinity", "icon_paradox", "icon_potion_cash", "icon_potion_luck", "icon_world_luck", "icon_trail", "icon_cash_1", "icon_cash_2", "icon_cash_3", "icon_medal_1", "icon_medal_2", "icon_medal_3", "icon_comet", "icon_statue", "icon_clock", "icon_vase", "icon_train_car", "icon_stop", "icon_sprout", "icon_target", "icon_vip" } } } :: { { id: number, models: { string } } },
+	assets = { { id = 111518042025967, models = { "lotus", "lotus_grandpa", "lotus_pirate", "lotus_castle", "lotus_pharaoh", "lotus_ice", "lotus_dino", "lotus_lava", "lotus_space" } }, { id = 109654706709063, models = { "hourglass", "hourglass_grandpa", "hourglass_pirate", "hourglass_castle", "hourglass_pharaoh", "hourglass_ice", "hourglass_dino", "hourglass_lava", "hourglass_space" } }, { id = 127038509978249, models = { "crown", "crown_grandpa", "crown_pirate", "crown_castle", "crown_pharaoh", "crown_ice", "crown_dino", "crown_lava", "crown_space" } }, { id = 138791027141814, models = { "butterfly", "butterfly_grandpa", "butterfly_pirate", "butterfly_castle", "butterfly_pharaoh", "butterfly_ice", "butterfly_dino", "butterfly_lava", "butterfly_space" } }, { id = 93801214128557, models = { "sword", "sword_grandpa", "sword_pirate", "sword_castle", "sword_pharaoh", "sword_ice", "sword_dino", "sword_lava", "sword_space" } }, { id = 87201184876812, models = { "world", "world_grandpa", "world_pirate", "world_castle", "world_pharaoh", "world_ice", "world_dino", "world_lava", "world_space" } }, { id = 81580148853703, models = { "carousel", "carousel_grandpa", "carousel_pirate", "carousel_castle", "carousel_pharaoh", "carousel_ice", "carousel_dino", "carousel_lava", "carousel_space" } }, { id = 109860853747654, models = { "orrery", "orrery_grandpa", "orrery_pirate", "orrery_castle", "orrery_pharaoh", "orrery_ice", "orrery_dino", "orrery_lava", "orrery_space" } }, { id = 130006634706098, models = { "musicbox", "musicbox_grandpa", "musicbox_pirate", "musicbox_castle", "musicbox_pharaoh", "musicbox_ice", "musicbox_dino", "musicbox_lava", "musicbox_space" } }, { id = 89855151938560, models = { "genie", "genie_grandpa", "genie_pirate", "genie_castle", "genie_pharaoh", "genie_ice", "genie_dino", "genie_lava", "genie_space" } }, { id = 116824255426594, models = { "dragon", "dragon_grandpa", "dragon_pirate", "dragon_castle", "dragon_pharaoh", "dragon_ice", "dragon_dino", "dragon_lava", "dragon_space" } }, { id = 134892949842749, models = { "mask", "mask_grandpa", "mask_pirate", "mask_castle", "mask_pharaoh", "mask_ice", "mask_dino", "mask_lava", "mask_space" } }, { id = 138025670899683, models = { "balloon", "balloon_grandpa", "balloon_pirate", "balloon_castle", "balloon_pharaoh", "balloon_ice", "balloon_dino", "balloon_lava", "balloon_space" } }, { id = 80060117193149, models = { "train", "train_grandpa", "train_pirate", "train_castle", "train_pharaoh", "train_ice", "train_dino", "train_lava", "train_space" } }, { id = 77757821448445, models = { "lighthouse", "lighthouse_grandpa", "lighthouse_pirate", "lighthouse_castle", "lighthouse_pharaoh", "lighthouse_ice", "lighthouse_dino", "lighthouse_lava", "lighthouse_space" } }, { id = 77702685028624, models = { "ship", "ship_grandpa", "ship_pirate", "ship_castle", "ship_pharaoh", "ship_ice", "ship_dino", "ship_lava", "ship_space" } }, { id = 100007398073013, models = { "lotus_viking", "sword_viking", "carousel_viking", "dragon_viking", "hourglass_viking", "musicbox_viking", "crown_viking", "lighthouse_viking", "butterfly_viking", "balloon_viking", "mask_viking", "world_viking", "train_viking", "ship_viking", "orrery_viking", "genie_viking" } }, { id = 104734720360634, models = { "lotus_samurai", "sword_samurai", "carousel_samurai", "dragon_samurai", "hourglass_samurai", "musicbox_samurai", "crown_samurai", "lighthouse_samurai", "butterfly_samurai", "balloon_samurai", "mask_samurai", "world_samurai", "train_samurai", "ship_samurai", "orrery_samurai", "genie_samurai" } }, { id = 97082863540403, models = { "lotus_atlantis", "sword_atlantis", "carousel_atlantis", "dragon_atlantis", "hourglass_atlantis", "musicbox_atlantis", "crown_atlantis", "lighthouse_atlantis", "butterfly_atlantis", "balloon_atlantis", "mask_atlantis", "world_atlantis", "train_atlantis", "ship_atlantis", "orrery_atlantis", "genie_atlantis" } }, { id = 82617242434400, models = { "lotus_neon", "sword_neon", "carousel_neon", "dragon_neon", "hourglass_neon", "musicbox_neon", "crown_neon", "lighthouse_neon", "butterfly_neon", "balloon_neon", "mask_neon", "world_neon", "train_neon", "ship_neon", "orrery_neon", "genie_neon" } }, { id = 87121819094371, models = { "lotus_robot", "sword_robot", "carousel_robot", "dragon_robot", "hourglass_robot", "musicbox_robot", "crown_robot", "lighthouse_robot", "butterfly_robot", "balloon_robot", "mask_robot", "world_robot", "train_robot", "ship_robot", "orrery_robot", "genie_robot" } }, { id = 79402016809939, models = { "lotus_mars", "sword_mars", "carousel_mars", "dragon_mars", "hourglass_mars", "musicbox_mars", "crown_mars", "lighthouse_mars", "butterfly_mars", "balloon_mars", "mask_mars", "world_mars", "train_mars", "ship_mars", "orrery_mars", "genie_mars" } }, { id = 85634960947368, models = { "lotus_end", "sword_end", "carousel_end", "dragon_end", "hourglass_end", "musicbox_end", "crown_end", "lighthouse_end", "butterfly_end", "balloon_end", "mask_end", "world_end", "train_end", "ship_end", "orrery_end", "genie_end" } }, { id = 122548350306172, models = { "lawn", "crater", "arch" } }, { id = 129393460011799, models = { "plinth", "egg", "egg_cracks", "drop", "thread", "crystal", "crystal_deep", "shard", "chunk", "kite", "star", "spark", "accretion", "dial", "hand_long", "hand_short", "pane", "cracks_1", "cracks_2", "cracks_3", "house", "tower", "pine", "town", "fissures" } }, { id = 82602129940272, models = { "era_grandpa", "era_pirate", "era_castle", "era_pharaoh", "era_ice", "era_dino", "era_lava", "era_space", "gate_ring" } }, { id = 78675169369760, models = { "sun_core", "sun_flames", "sun_rays", "moon", "corona_a", "corona_b", "corona_c", "flare", "trilith", "glyphs", "halo_ring", "tile", "crane", "crane_wing", "fold_peak", "fold_snow", "fan", "leaf_fold", "bill", "phoenix", "phoenix_tail", "wing_in_r", "wing_in_l", "wing_mid_r", "wing_mid_l", "wing_out_r", "wing_out_l", "feather", "blaze", "ash", "embers", "chalet", "door_l", "door_r", "bird", "bird_jaw", "bird_wing", "spring", "bell", "cog", "cart", "cart_wheel", "rails", "cloche", "pinecone", "great_wave", "waterline", "shaft", "swirl", "foam_ring", "shell_half", "fish", "fish_tail", "whale", "whale_tail", "coral", "ruin" } }, { id = 113428369920552, models = { "visitor_grandpa", "visitor_pirate", "visitor_castle", "visitor_pharaoh", "visitor_ice", "visitor_dino", "visitor_lava", "visitor_space", "visitor_samurai", "visitor_viking", "visitor_atlantis", "visitor_neon", "visitor_robot", "visitor_mars", "visitor_end" } }, { id = 98654789104058, models = { "pedestal_eclipse", "lift_cab", "lift_gate", "lift_rail", "forge", "capsule_pit", "capsule_pod", "capsule_lid", "stratum", "cave_lamp", "rope_stand", "gift_shop" } }, { id = 106301554718181, models = { "era_viking", "era_samurai", "era_atlantis", "era_neon", "era_robot", "era_mars", "era_end" } }, { id = 76529930726167, models = { "land_isle", "land_step", "land_islet", "land_ledge", "land_bounce", "land_gate", "time_shard", "grow_grandpa", "grow_castle", "grow_samurai", "grow_atlantis", "grow_lava", "grow_space", "grow_pirate", "grow_pharaoh", "grow_viking", "grow_ice", "grow_dino", "nook_grandpa", "nook_pirate", "nook_castle", "nook_viking", "nook_samurai", "nook_pharaoh", "nook_atlantis", "nook_ice", "nook_dino", "nook_lava", "nook_space" } }, { id = 105768964751779, models = { "pal_ticktock", "pal_parrot", "pal_dragonet", "pal_raven", "pal_scarab", "pal_mammoth", "pal_raptor", "pal_nebula", "train_engine", "train_car", "train_station", "giant_longneck", "giant_mammoth", "giant_starwhale" } }, { id = 90885774205874, models = { "pal_kitsune", "pal_seahorse", "pal_salamander" } }, { id = 135460752387556, models = { "pal_hologato", "pal_boltpup", "pal_martian", "pal_eternal" } }, { id = 88348727242477, models = { "ahead_a", "ahead_b", "ahead_c", "ahead_disc", "ahead_swirl", "grow_neon", "grow_robot", "grow_mars", "grow_end", "nook_neon", "nook_robot", "nook_mars", "nook_end" } }, { id = 123357385793613, models = { "stall", "lamp", "festoon", "tree", "board", "clocktower", "bench", "fountain", "orb" } }, { id = 78326236280364, models = { "pedestal_plain", "pedestal_amber", "pedestal_crystal", "pedestal_cosmic", "pedestal_paradox", "column", "banner", "finial", "beam", "rotunda" } }, { id = 86046134085015, models = { "portal_base", "portal_a", "portal_b", "portal_c", "portal_swirl", "portal_disc" } }, { id = 102532585448002, models = { "bag_1", "bag_2", "bag_3", "bag_4", "bag_5" } }, { id = 103637744499432, models = { "bag_6" } }, { id = 133437443933168, models = { "tent_pole", "tent_awning", "tent_top", "tent_flags" } }, { id = 103852167702145, models = { "voyage_ship", "voyage_dock", "voyage_chest", "voyage_lid" } }, { id = 117600539258341, models = { "guardian_face", "guardian_eyes", "guardian_brow", "guardian_jaw", "guardian_left", "guardian_right" } }, { id = 124450546704442, models = { "time_hand" } }, { id = 82246573037677, models = { "sky_1", "sky_2", "sky_3", "sky_4" } }, { id = 97012780648034, models = { "owner_halo", "owner_dial", "owner_shard_1", "owner_shard_2", "owner_shard_3", "owner_plinth" } } } :: { { id: number, models: { string } } },
 	names = {
 		lotus_grandpa = "Ticktock Nectar",
 		lotus_pirate = "Pearl Buccaneer",
@@ -4338,92 +4338,6 @@ M.gate_ring = {
 {"Metal:C4622D",11.653,0,0,16.993,8.997,2.36,{{"still",1,0,0,18,0,0,0,0,0}}},
 {"Metal:FFB52E",0,0,0,9.6,9.492,1.84,{{"still",1,0,0,0,0,0,0,0,0}}},
 }
-M.icon_book = {
-{"Paint:2755F6",0.04,-0.005,0.005,1.52,1.99,1.209},
-{"Paint:FFFAE6",-0.016,-0.026,0.181,1.251,1.772,0.999},
-{"Metal:FFB52E",-0.165,0.633,0.369,1.033,0.605,0.46},
-{"Paint:FFDC36",-0.371,0.46,0.328,0.113,0.064,0.092},
-{"Gem:22DCFF",-0.054,-0.22,0.268,0.832,1.222,0.669},
-}
-M.icon_trade = {
-{"Paint:48F554",-0.072,0.344,0.11,1.736,1.072,0.919},
-{"Paint:FF7816",0.072,-0.344,-0.11,1.736,1.072,0.919},
-{"Paint:FFFAE6",0.007,-0.01,0.007,1.241,0.711,0.311},
-}
-M.icon_codes = {
-{"Paint:FF7816",0,0,-0.041,1.98,1.48,0.798},
-{"Paint:FFDC36",-0.029,-0.01,0.039,1.444,1.068,0.657},
-{"Paint:FFFAE6",-0.041,-0.014,-0.073,1.17,1.237,0.67},
-{"Paint:FF2657",0.272,0.04,0.257,0.488,0.75,0.366},
-}
-M.icon_missions = {
-{"Paint:FFFAE6",0.021,0.008,-0.272,1.443,1.547,0.757},
-{"Paint:FFDC36",0,0,-0.216,1.638,1.94,1.028},
-{"Metal:FFB52E",0,0,-0.216,1.82,1.805,0.887},
-{"Paint:FF2657",-0.022,-0.008,-0.16,1.139,1.095,0.486},
-{"Paint:A34A24",0.112,0.147,0.308,0.385,0.38,0.784},
-{"Gem:22DCFF",0.236,0.272,0.624,0.424,0.232,0.332},
-}
-M.icon_top = {
-{"Paint:8C39FF",0,-0.749,-0.127,1.101,0.362,1.165},
-{"Metal:FFB52E",0,0.05,0.1,1.74,1.739,1.361},
-{"Paint:FFFAE6",-0.109,0.428,0.334,0.643,0.637,0.42},
-}
-M.icon_rebirth = {
-{"Paint:FFDC36",-0.04,-0.015,0.133,1.174,1.565,0.692},
-{"Paint:231C52",0.011,0.002,-0.05,1.797,1.936,0.86},
-{"Paint:FF2657",-0.03,-0.538,0.056,1.759,0.865,0.769},
-{"Paint:FFFAE6",-0.053,-0.02,0.179,1.447,1.664,0.583},
-{"Paint:48F554",-0.018,0.517,0.096,1.759,0.865,0.769},
-}
-M.icon_golden = {
-{"Metal:FFB52E",-0.009,-0.07,0.001,1.759,1.82,0.801},
-{"Paint:FFDC36",-0.009,-0.108,-0.007,1.087,1.049,0.733},
-{"Paint:FFFAE6",-0.053,-0.17,0.112,1.775,1.58,0.617},
-{"Neon:FFFFFF",0.498,0.024,0.294,0.13,0.147,0.085},
-}
-M.icon_reach = {
-{"Metal:FFB52E",0.104,0.17,0,1.551,1.319,1.099},
-{"Gem:22DCFF",0.069,0.178,-0.095,1.211,1.029,0.758},
-{"Paint:FFFAE6",-0.389,-0.131,0.203,0.72,1.115,0.32},
-{"Paint:8C39FF",-0.487,-0.481,0.192,0.886,0.717,0.817},
-}
-M.icon_luck = {
-{"Paint:48F554",0,0.129,-0.015,1.66,1.502,0.83},
-{"Paint:00A96A",0.032,-0.276,0.061,0.803,1.387,0.431},
-{"Paint:FFDC36",-0.051,0.115,0.146,0.256,0.235,0.186},
-}
-M.icon_cash = {
-{"Paint:48F554",-0.03,0.054,-0.258,1.68,1.032,0.824},
-{"Paint:00A96A",-0.049,0.043,-0.194,1.467,0.816,0.699},
-{"Paint:FFDC36",0.111,-0.091,0.192,1.15,0.957,0.931},
-{"Metal:FFB52E",0.264,-0.213,0.231,1.019,0.714,1.037},
-{"Paint:FFFAE6",-0.068,0.067,-0.129,1.488,0.755,0.689},
-}
-M.icon_auto = {
-{"Paint:231C52",0.016,0.003,-0.053,1.808,1.914,0.974},
-{"Paint:2755F6",-0.062,-0.517,0.048,1.715,0.886,0.854},
-{"Paint:FFFAE6",-0.07,-0.025,0.189,1.357,1.539,0.64},
-{"Gem:22DCFF",0,0.492,0.113,1.715,0.886,0.854},
-{"Paint:FFDC36",0.042,-0.003,0.111,0.788,0.843,0.674},
-}
-M.icon_gift = {
-{"Paint:FF2657",0,-0.178,0,1.82,1.563,1.9},
-{"Paint:FFDC36",0,-0.043,-0.018,1.354,1.766,1.542},
-{"Paint:FF7816",-0.017,0.455,0.178,0.254,0.268,0.198},
-}
-M.icon_friends = {
-{"Paint:FFDC36",-0.005,-0.106,-0.027,1.79,1.187,1.726},
-{"Paint:231C52",-0.065,-0.218,0.59,1.273,0.595,0.64},
-{"Paint:FFFAE6",-0.308,-0.069,0.621,0.741,0.201,0.436},
-{"Paint:FF2657",-0.074,0.13,0.407,1.477,1.26,0.809},
-}
-M.icon_museum = {
-{"Paint:FFFAE6",0,-0.025,-0.045,1.98,1.93,1.65},
-{"Metal:FFB52E",0,0.002,0.062,1.811,1.346,1.456},
-{"Paint:8C39FF",0.046,-0.196,-0.132,1.339,0.861,0.943},
-{"Paint:231C52",-0.145,0.501,0.542,0.358,0.369,0.22},
-}
 M.sun_core = {
 {"Neon:FFD45A",0,0,0.046,25.2,25.2,0.591},
 {"Neon:FFE68C",0,0,0.15,22.8,22.8,0.5},
@@ -5064,60 +4978,6 @@ M.gift_shop = {
 {"Paint:FF66AE",-0.153,5.853,0.754,9.589,5.17,5.395},
 {"Paint:00D8C7",-1.443,4.094,0.188,6.959,1.648,4.331},
 }
-M.icon_forge = {
-{"Paint:FF7816",-0.079,0.422,-0.006,1.761,1.097,1.148},
-{"Paint:2755F6",-0.194,0.386,0.389,0.767,0.601,0.33},
-{"Paint:FFFAE6",0.181,0.515,0.487,1.47,0.452,0.307},
-{"Paint:A34A24",0.445,-0.364,0.05,1.009,1.253,0.37},
-{"Paint:FFDC36",-0.761,0.591,0.038,0.225,0.315,0.175},
-}
-M.icon_capsule = {
-{"Paint:FFFAE6",0.005,0.005,0.036,1.473,1.79,1.15},
-{"Metal:FFB52E",0.005,0.184,0.052,1.67,0.323,1.436},
-{"Paint:2755F6",0.005,-0.443,-0.004,1.596,0.315,1.373},
-{"Paint:231C52",-0.221,-0.006,0.544,0.327,0.964,0.166},
-{"Paint:FFDC36",0.228,0.391,0.635,0.277,0.277,0.136},
-}
-M.icon_lift = {
-{"Metal:FFB52E",0,-0.005,-0.005,1.98,1.29,0.87},
-{"Gem:22DCFF",0,-0.04,-0.009,1.457,0.894,0.614},
-{"Paint:231C52",-0.057,-0.217,0.097,1.252,0.849,0.374},
-{"Paint:FFDC36",-0.119,0.108,0.211,1.02,0.527,0.238},
-}
-M.icon_visitor = {
-{"Paint:FFDC36",0.06,-0.031,-0.022,1.691,1.741,1.301},
-{"Paint:231C52",-0.157,-0.212,0.491,0.797,0.761,0.268},
-{"Paint:FFFAE6",-0.204,0.029,0.545,0.655,0.12,0.185},
-{"Paint:FF2657",-0.129,-0.36,0.409,1.142,0.411,0.318},
-{"Paint:8C39FF",0.06,0.633,-0.015,1.86,0.714,1.41},
-{"Paint:2755F6",0.06,-0.595,-0.09,1.578,0.789,1.196},
-}
-M.icon_heart = {
-{"Paint:BF1148",-0.005,0.02,0.035,1.95,1.94,1.03},
-{"Paint:FF2657",-0.017,0.018,0.075,1.794,1.785,0.948},
-{"Paint:FFFAE6",-0.57,0.595,0.143,0.707,0.391,0.675},
-{"Paint:FFDC36",0.734,0.651,0.434,0.209,0.394,0.175},
-}
-M.icon_companion = {
-{"Paint:8C39FF",0.186,0.535,0.194,1.448,0.449,0.487},
-{"Paint:FFDC36",-0.015,-0.011,0.023,1.611,1.211,1.266},
-{"Paint:231C52",-0.218,-0.171,0.595,0.807,0.634,0.306},
-{"Paint:FFFAE6",-0.274,0.047,0.655,0.667,0.088,0.211},
-{"Paint:FF2657",-0.091,-0.076,0.248,0.971,1.488,0.432},
-}
-M.icon_style = {
-{"Paint:2755F6",-0.04,-0.013,-0.015,1.346,1.094,0.806},
-{"Paint:A34A24",0.537,0.534,0.253,0.8,0.631,0.613},
-{"Paint:231C52",0.688,0.664,0.309,0.504,0.373,0.522},
-{"Paint:FF2657",-0.554,-0.482,-0.236,0.679,0.481,0.538},
-{"Metal:FFB52E",-0.696,-0.612,-0.296,0.608,0.416,0.507},
-}
-M.icon_tree = {
-{"Paint:48F554",0,0.127,-0.038,1.66,1.608,0.965},
-{"Paint:00A96A",-0.031,-0.015,-0.023,0.356,1.95,0.92},
-{"Paint:FFFAE6",-0.383,0.29,0.148,0.166,0.121,0.146},
-{"Paint:FFDC36",0.494,0.587,0.47,0.671,0.289,0.26},
-}
 M.era_viking = {
 {"Paint:089DB9",-0.268,15.75,0.04,56.645,31.5,34.995},
 {"Paint:F4FAFF",-0.169,19.013,-1.859,57.409,37.025,28.761},
@@ -5688,11 +5548,6 @@ M.nook_end = {
 {"Paint:F4FAFF",0,2.352,-0.022,7.93,1.975,2.695},
 {"Gem:12E5FF",0,6.14,-0.94,6.368,6.368,0.68},
 }
-M.icon_way = {
-{"Neon:5FE8FF",0,0,0,2.08,2.08,0.3},
-{"Metal:FFB52E",0,0,0.078,2.62,2.62,0.395},
-{"Neon:FFD04A",0.126,0,0.1,1.076,1.6,0.35},
-}
 M.stall = {
 {"Paint:914427",0,5.03,0.025,13,10.06,8.05},
 {"Metal:FFB52E",0,6.997,0.195,15.18,12.585,9.89},
@@ -6054,14 +5909,6 @@ M.voyage_lid = {
 {"Metal:FFB52E",0,0.216,1.84,5.46,2.132,3.8},
 {"Neon:FFD04A",0,0.536,3.149,1.346,2.096,1.563},
 }
-M.icon_voyage = {
-{"Paint:7A3BFF",0,0.35,0,1.97,2,2},
-{"Metal:FFB52E",0,0.35,0,2.2,0.139,2.2},
-{"Paint:C98438",0,-0.85,0,0.9,0.6,0.9},
-{"Paint:8A5320",0,-0.55,0,1.04,0.121,1.024},
-{"Paint:D9A65B",0,-0.2,0.003,1.157,0.9,1.154},
-{"Neon:FFD04A",0,1.474,0,0.478,0.454,0.124},
-}
 M.guardian_face = {
 {"Paint:6A46E8",0,0.633,-0.321,9.396,9.864,6.756},
 {"Paint:160F3C",0.001,0.139,2.039,6.695,9.269,3.271},
@@ -6237,230 +6084,6 @@ M.owner_plinth = {
 {"Gem:FF389E",0,7.762,-1.382,11.844,13.338,9.08},
 {"Gem:9850FF",0,5.79,1.191,10.787,1.281,1.422},
 {"Paint:A1FAFF",0,6.15,1.502,9.64,1.12,0.224},
-}
-M.icon_owner = {
-{"Metal:FFB52E",0.096,0,-0.082,1.787,1.792,0.897},
-{"Paint:6433CD",0.05,-0.275,0.001,1.007,0.482,0.482},
-{"Gem:FF389E",0.05,0.211,0.069,1.37,0.426,0.415},
-{"Gem:28E8FF",0.315,0.019,0.128,1.371,0.986,0.805},
-{"Paint:231C52",0.02,-0.265,0.229,0.471,0.471,0.141},
-{"Paint:FFE463",-0.844,0.45,0.261,0.312,0.311,0.119},
-}
-M.icon_shop = {
-{"Metal:FFB52E",0,0.178,-0.012,1.96,1.368,0.838},
-{"Paint:FFDC36",0.037,0.03,0.089,1.752,0.779,0.687},
-{"Paint:231C52",0.08,-0.613,-0.152,1.437,0.499,0.559},
-}
-M.icon_menu = {
-{"Paint:2755F6",0,0,-0.058,1.96,1.663,1.024},
-{"Gem:22DCFF",-0.046,-0.018,0.09,1.507,1.525,0.72},
-{"Paint:FFDC36",0.774,-0.059,0.429,0.179,1.426,0.282},
-}
-M.icon_pets = {
-{"Gem:22DCFF",0.153,0.693,0.139,1.526,0.574,0.6},
-{"Paint:8C39FF",-0.042,0.007,-0.065,1.747,1.674,1.595},
-{"Paint:231C52",-0.263,-0.214,0.655,0.875,0.876,0.385},
-{"Paint:FFFAE6",-0.324,0.087,0.73,0.723,0.122,0.265},
-{"Paint:FF2657",-0.255,-0.201,0.605,1.268,0.162,0.459},
-{"Paint:FFDC36",-0.123,-0.797,0.079,0.36,0.366,0.188},
-}
-M.icon_season = {
-{"Metal:FFB52E",0,-0.202,-0.051,1.786,1.557,1.025},
-{"Paint:FFFAE6",-0.058,-0.273,0.129,1.526,1.135,0.699},
-{"Paint:FF2657",0,0.647,0.051,1.792,0.39,0.907},
-{"Paint:231C52",-0.044,0.757,0.206,1.116,0.445,0.503},
-{"Paint:2755F6",-0.083,-0.411,0.209,1.173,0.722,0.483},
-{"Gem:22DCFF",-0.083,-0.411,0.209,1.173,0.175,0.417},
-{"Paint:FFDC36",0.411,0.38,0.483,0.272,0.283,0.162},
-}
-M.icon_train = {
-{"Paint:FF2657",0.07,-0.12,-0.072,0.936,1.319,0.948},
-{"Metal:FFB52E",0.005,-0.037,0.047,1.101,1.698,0.985},
-{"Paint:231C52",0,0,0.106,1.24,1.96,0.486},
-{"Paint:FFFAE6",0.019,0.012,0.43,0.66,0.587,0.232},
-{"Paint:FFDC36",-0.312,0.266,0.174,0.117,0.206,0.085},
-}
-M.icon_bag = {
-{"Paint:FFDC36",0,0,0.018,1.758,1.96,1.366},
-{"Paint:FF7816",0.093,0.007,-0.058,1.49,1.773,1.531},
-{"Metal:FFB52E",-0.135,0.573,0.526,1.378,0.541,0.594},
-{"Paint:2755F6",-0.16,-0.17,0.52,1.079,1.454,0.6},
-{"Paint:FFFAE6",-0.19,-0.407,0.556,0.33,0.332,0.186},
-}
-M.icon_settings = {
-{"Metal:FFB52E",0,0,0,1.922,1.96,0.907},
-{"Paint:231C52",-0.047,-0.018,0.15,0.964,0.975,0.438},
-{"Paint:FFDC36",-0.067,-0.026,0.217,0.529,0.533,0.25},
-{"Paint:FFFAE6",-0.047,0.461,0.208,1.073,0.191,0.395},
-}
-M.icon_lock = {
-{"Metal:FFB52E",0,0,-0.032,1.748,1.96,1.11},
-{"Paint:FFDC36",-0.096,-0.408,0.278,1.438,0.978,0.618},
-{"Paint:231C52",-0.121,-0.449,0.364,0.249,0.506,0.195},
-{"Paint:FFFAE6",-0.65,-0.257,0.192,0.139,0.244,0.101},
-}
-M.icon_check = {
-{"Paint:48F554",0.014,0.005,-0.067,1.907,1.949,0.843},
-{"Paint:00A96A",-0.024,-0.009,0.052,1.887,1.942,0.778},
-{"Paint:FFFAE6",-0.045,0.019,0.197,1.271,1.352,0.583},
-{"Paint:FFDC36",-0.705,0.578,0.033,0.166,0.173,0.123},
-}
-M.icon_fire = {
-{"Paint:FF2657",0,0,0,1.164,1.96,1.156},
-{"Paint:FF7816",0,-0.162,0.005,0.832,1.606,0.826},
-{"Paint:FFDC36",0,-0.218,0.003,0.532,1.464,0.542},
-{"Paint:FFFAE6",-0.282,0.255,0.128,0.127,0.224,0.092},
-}
-M.icon_rocket = {
-{"Paint:FFFAE6",-0.078,0.133,-0.01,0.771,1.387,0.884},
-{"Paint:FF2657",0.023,0.195,0.026,0.882,1.57,0.688},
-{"Gem:22DCFF",-0.197,0.165,0.363,0.373,0.376,0.176},
-{"Paint:FF7816",-0.078,-0.749,-0.125,0.464,0.461,0.441},
-}
-M.icon_gem = {
-{"Gem:22DCFF",0,0,-0.068,1.738,1.96,1.734},
-{"Gem:7DFAFF",-0.078,-0.03,0.184,1.298,1.683,1.503},
-{"Paint:FFFAE6",-0.546,0.329,0.305,0.205,0.361,0.149},
-}
-M.icon_star = {
-{"Metal:FFB52E",0,0,0,1.96,1.89,1.006},
-{"Paint:FFDC36",-0.059,-0.053,0.179,1.17,1.146,0.526},
-{"Paint:FFFAE6",-0.044,-0.055,0.124,1.699,1.453,0.692},
-}
-M.icon_crown = {
-{"Metal:FFB52E",0.021,-0.668,-0.118,1.903,0.625,1.205},
-{"Paint:FFDC36",-0.009,0.231,0.04,1.927,1.498,0.966},
-{"Gem:22DCFF",-0.082,0.383,0.345,1.679,0.406,0.751},
-{"Paint:FF2657",-0.082,0.63,0.375,0.382,0.396,0.379},
-{"Paint:FFFAE6",-0.091,-0.711,0.242,0.705,0.16,0.275},
-}
-M.icon_power = {
-{"Metal:FFB52E",0.012,0.025,-0.112,1.722,1.755,0.715},
-{"Paint:FF7816",-0.017,0.014,-0.021,1.711,1.751,0.682},
-{"Paint:FFDC36",0.021,0,0.079,1.045,1.96,0.782},
-{"Paint:FFFAE6",-0.609,0.535,0.032,0.13,0.229,0.094},
-}
-M.icon_bolt = {
-{"Paint:FF7816",0,0,-0.037,1.072,1.96,0.771},
-{"Paint:FFDC36",-0.031,-0.012,0.062,0.924,1.797,0.72},
-{"Paint:FFFAE6",-0.3,0.538,0.182,0.122,0.127,0.091},
-}
-M.icon_infinity = {
-{"Metal:FFB52E",0,0,0,1.96,1.194,0.917},
-{"Paint:FFDC36",-0.805,-0.003,-0.098,0.128,0.226,0.093},
-}
-M.icon_paradox = {
-{"Paint:8C39FF",0,0,0,1.96,1.194,0.917},
-{"Metal:FFB52E",-0.063,-0.029,0.168,0.725,0.755,0.307},
-{"Gem:22DCFF",-0.089,-0.038,0.25,0.164,0.171,0.122},
-}
-M.icon_potion_cash = {
-{"Paint:2755F6",0,-0.123,-0.088,1.437,1.714,1.427},
-{"Paint:A34A24",0,0.831,0.069,0.253,0.298,0.272},
-{"Metal:FFB52E",-0.219,-0.418,0.63,0.756,0.765,0.343},
-{"Paint:FFFAE6",-0.413,-0.375,0.651,0.138,0.143,0.102},
-}
-M.icon_potion_luck = {
-{"Paint:48F554",0,-0.123,-0.084,1.437,1.714,1.427},
-{"Paint:A34A24",0,0.831,0.073,0.253,0.298,0.272},
-{"Paint:00A96A",-0.219,-0.418,0.635,0.589,0.626,0.324},
-{"Paint:FFDC36",-0.235,-0.424,0.686,0.206,0.215,0.153},
-}
-M.icon_world_luck = {
-{"Paint:2755F6",0,0,-0.105,1.596,1.59,1.577},
-{"Paint:48F554",-0.201,0.134,0.56,1.286,0.662,0.667},
-{"Metal:FFB52E",0,0,-0.032,1.96,1.776,1.294},
-{"Paint:FFFAE6",-0.581,0.558,-0.062,0.119,0.21,0.087},
-}
-M.icon_trail = {
-{"Paint:2755F6",0,0,0.038,1.96,1.718,0.861},
-{"Gem:22DCFF",-0.001,-0.013,-0.025,1.784,1.412,0.888},
-{"Paint:FFDC36",0.728,0.761,0.406,0.157,0.163,0.116},
-}
-M.icon_cash_1 = {
-{"Paint:48F554",0,0,0,1.96,1.256,1.1},
-{"Paint:00A96A",-0.029,-0.011,0.094,1.641,0.933,0.911},
-{"Paint:FFDC36",-0.046,-0.036,0.151,0.766,0.789,0.339},
-{"Metal:FFB52E",-0.07,-0.045,0.226,0.336,0.35,0.249},
-}
-M.icon_cash_2 = {
-{"Metal:FFB52E",0.014,0.005,0,1.921,1.949,1.372},
-{"Paint:FFDC36",-0.024,-0.009,0.029,1.901,1.942,1.127},
-{"Paint:FFFAE6",-0.393,0.273,-0.065,0.166,0.173,0.123},
-}
-M.icon_cash_3 = {
-{"Paint:FF7816",0,0.112,0,1.778,1.736,1.259},
-{"Metal:FFB52E",0,-0.277,-0.01,1.723,1.406,1.224},
-{"Paint:231C52",-0.138,-0.33,0.433,0.127,0.132,0.094},
-}
-M.icon_medal_1 = {
-{"Paint:FF2657",0.023,0.61,0.015,0.811,0.74,0.415},
-{"Metal:FFB52E",0,-0.145,0,1.644,1.671,0.763},
-{"Paint:FFDC36",-0.054,-0.144,0.117,0.577,0.596,0.265},
-}
-M.icon_medal_2 = {
-{"Paint:2755F6",0.024,0.592,0.016,0.851,0.776,0.435},
-{"Metal:DCE4F2",0,-0.199,0,1.736,1.562,0.761},
-{"Gem:22DCFF",-0.053,-0.2,0.122,0.521,0.536,0.245},
-}
-M.icon_medal_3 = {
-{"Paint:8C39FF",0.026,0.57,-0.001,0.9,0.821,0.461},
-{"Metal:FF8939",0,-0.195,0,1.61,1.57,0.785},
-{"Paint:FFFAE6",-0.039,-0.282,0.108,0.251,0.261,0.186},
-}
-M.icon_comet = {
-{"Paint:2755F6",0.305,-0.177,0,1.351,1.368,1.279},
-{"Gem:22DCFF",-0.122,0.081,0.174,1.716,1.56,0.903},
-{"Paint:FFFAE6",-0.262,0.173,0.131,0.851,0.906,0.557},
-{"Paint:FFDC36",-0.869,0.719,-0.141,0.137,0.241,0.099},
-}
-M.icon_statue = {
-{"Paint:9CB8EF",0,-0.104,0,1.279,1.752,1.168},
-{"Paint:231C52",-0.098,0.34,0.425,0.379,0.168,0.18},
-{"Paint:FF2657",-0.094,0.224,0.396,0.576,0.096,0.223},
-{"Metal:FFB52E",0,0.812,0.161,0.19,0.337,0.219},
-}
-M.icon_clock = {
-{"Paint:231C52",0.034,0.013,0,1.795,1.817,1.009},
-{"Metal:FFB52E",0,0,0.063,1.886,1.96,0.836},
-{"Paint:FFFAE6",-0.036,-0.014,0.122,1.37,1.393,0.583},
-}
-M.icon_vase = {
-{"Paint:2755F6",0,-0.035,0,1.288,1.89,1.287},
-{"Metal:FFB52E",0,0.518,0.143,1.719,0.923,0.769},
-{"Paint:FFFAE6",-0.362,-0.394,0.238,0.141,0.147,0.105},
-}
-M.icon_train_car = {
-{"Paint:FF2657",0,0.112,-0.019,1.95,0.966,1.245},
-{"Paint:2755F6",0,0.572,0.036,1.96,0.386,1.21},
-{"Gem:22DCFF",-0.104,0.113,0.321,1.454,0.472,0.547},
-{"Paint:231C52",-0.075,-0.502,0.15,1.68,0.526,0.629},
-{"Metal:FFB52E",-0.104,-0.513,0.246,1.155,0.137,0.451},
-}
-M.icon_stop = {
-{"Paint:FF2657",0,0,0,1.911,1.96,0.98},
-{"Paint:FFFAE6",-0.047,-0.018,0.151,1.089,0.322,0.44},
-{"Metal:FFB52E",0.014,-0.786,-0.14,0.235,0.354,0.272},
-}
-M.icon_sprout = {
-{"Paint:2755F6",0,-0.579,0,1.509,0.803,1.486},
-{"Metal:FFB52E",0,-0.244,0.045,1.587,0.323,1.209},
-{"Paint:48F554",-0.028,0.371,0.241,1.153,1.217,0.571},
-{"Paint:00A96A",0,-0.528,-0.002,0.163,0.674,0.214},
-{"Paint:FFDC36",-0.056,0.297,0.293,0.162,0.169,0.12},
-}
-M.icon_target = {
-{"Paint:231C52",0.007,0.003,-0.445,1.921,1.954,0.888},
-{"Metal:FFB52E",-0.027,-0.011,-0.335,1.881,1.939,0.76},
-{"Paint:FF2657",-0.05,-0.019,-0.261,1.421,1.454,0.566},
-{"Paint:FFFAE6",0.027,0.12,-0.027,1.132,1.264,0.758},
-{"Paint:2755F6",0.425,0.511,0.484,0.402,0.42,0.811},
-}
-M.icon_vip = {
-{"Metal:FFB52E",0.007,0.05,0,1.199,0.397,0.746},
-{"Paint:FFDC36",-0.003,0.555,0.064,1.207,0.85,0.603},
-{"Gem:22DCFF",-0.014,-0.7,-0.022,0.492,0.559,0.48},
-{"Paint:FFFAE6",-0.158,-0.713,0.082,0.108,0.113,0.081},
 }
 
 return Meshes
