@@ -60,5 +60,4 @@ export const voyage = {
   }],
   voyage_chest: ['', chest],
   voyage_lid: ['', lidOf],
-  icon_voyage: ['', g => { const k = node(g, 0, 0, 0, 0, 0, 0, .2); basket(k); envelope(k, 5.4); const f = node(k, 0, 4.3, 0); add(f, cyl(.42, .3, .5, 12), GOLD, 0, .1); add(f, lathe([[0, 0], [.32, .2], [.36, .5], [.16, .95], [0, 1.4]], 12), SUN, 0, .3); }],
 };

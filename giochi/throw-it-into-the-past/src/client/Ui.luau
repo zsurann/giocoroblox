@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
+local Icons = require(script.Parent.Icons)
 local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local build, creature = Builder.build, Builder.creature
 
@@ -524,14 +525,25 @@ end
 -- Un modello 3D nella parte alta di un elemento (`height`), e la funzione che lo fa girare di un passo.
 -- Sempre quadrato: in una casella stretta la camera taglierebbe i fianchi.
 -- Con `dark` si vede solo la sagoma nera: un reperto ancora da scoprire.
-function Ui.icon(
-	parent: Instance,
-	name: string,
-	mark: number?,
-	height: number?,
-	dark: boolean?
-): (ViewportFrame, () -> ())
+function Ui.icon(parent: Instance, name: string, mark: number?, height: number?, dark: boolean?): (GuiObject, () -> ())
 	local share = height or 1
+	if Icons.has(name) then
+		-- Icona esatta del pack, come PNG: mai il modello 3D, mai l'emoji se la decodifica riesce.
+		local label = Ui.make("ImageLabel", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, share / 2),
+			Size = UDim2.fromScale(1, share),
+			ScaleType = Enum.ScaleType.Fit,
+			ImageColor3 = if dark then Color3.new() else Color3.new(1, 1, 1),
+		}, parent)
+		Ui.make("UIAspectRatioConstraint", {}, label)
+		local content = Icons.content(name)
+		if content then
+			label.ImageContent = content
+		end
+		return label, function() end
+	end
 	local viewport = Ui.make("ViewportFrame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -596,7 +608,9 @@ local STICKERS = {
 	["✔"] = "icon_check",
 }
 
--- Un'icona 3D quadrata, alta `h` volte chi la contiene e libera di sporgere. Finché il modello non c'è, un'emoji.
+-- Un'icona quadrata, alta `h` volte chi la contiene e libera di sporgere.
+-- Prima il PNG esatto del pack (per nome e per emoji), poi il modello 3D
+-- per i nomi che non sono icone, e solo alla fine l'emoji.
 function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y: number, h: number): Frame
 	local holder: Frame = Ui.make("Frame", {
 		BackgroundTransparency = 1,
@@ -606,9 +620,19 @@ function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y:
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		ZIndex = 3,
 	}, parent)
-	local model = if Meshes.models[name] then name else STICKERS[emoji]
-	if model and Meshes.models[model] then
-		Ui.icon(holder, model)
+	local pack = if Icons.has(name) then name else STICKERS[emoji]
+	local content = pack and Icons.content(pack) or nil
+	if content then
+		Ui.make("ImageLabel", {
+			BackgroundTransparency = 1,
+			Position = UDim2.fromScale(0, 0),
+			Size = UDim2.fromScale(1, 1),
+			ScaleType = Enum.ScaleType.Fit,
+			ImageContent = content,
+			ZIndex = 3,
+		}, holder)
+	elseif Meshes.models[name] then
+		Ui.icon(holder, name)
 	else
 		Ui.text(holder, 0.08, 0.08, 0.84, 0.84).Text = emoji
 	end

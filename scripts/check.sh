@@ -15,19 +15,30 @@ for t in tests/*.luau; do lune run "$t"; done
 mkdir -p build
 rojo build -o build/game.rbxl
 
-if command -v rbx-headless >/dev/null; then
+if [ -n "${SKIP_HEADLESS:-}" ]; then
+	echo "SALTATO: partita simulata (SKIP_HEADLESS impostato)"
+elif command -v rbx-headless >/dev/null; then
 	# In parallelo: avvio completo, test del server (senza client, veloci), test dei client.
 	# tests/assets: modelli finti al posto di quelli caricati su Roblox, se il gioco ne ha.
 	assets=()
 	[ ! -d tests/assets ] || assets=(--assets tests/assets)
-	play() { rbx-headless --play -p build/game.rbxl --players 2 --timeout 900 ${assets[@]+"${assets[@]}"} "$@"; }
+	# timeout esterno sopra quello interno (1200): --timeout da solo
+	# non basta, una simulazione appesa non usciva e 'wait' restava
+	# bloccato; 1260 lascia che scatti prima il limite di rbx-headless.
+	# 1200 e non 900: in parallelo l'avvio completo ha colpito il limite
+	# di 900s (run 7, 02:10:25 CET) pur non essendo in errore.
+	play() { timeout 1260 rbx-headless --play -p build/game.rbxl --players 2 --timeout 1200 ${assets[@]+"${assets[@]}"} "$@"; }
 	sim() { play --fail-on-warn "$@"; }
 	sim & pids=($!)
 	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }
 	[ ! -d tests/headless/client ] || { sim --heap-mib 512 --screenshots build/screenshots tests/headless/client & pids+=($!); }
 	# Guasti simulati: qui gli avvisi sono voluti.
 	[ ! -d tests/headless/faults ] || { play --heap-mib 2048 --server-only tests/headless/faults & pids+=($!); }
-	for pid in "${pids[@]}"; do wait "$pid"; done
+	# Aspetta tutte: con set -e il primo 'wait' fallito tagliava i log
+	# delle altre e nascondeva quale simulazione era lenta o in errore.
+	rc=0
+	for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
+	exit "$rc"
 else
 	echo "SALTATO: partita simulata (rbx-headless non installato)" >&2
 fi

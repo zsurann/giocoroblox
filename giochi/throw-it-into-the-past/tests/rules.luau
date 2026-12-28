@@ -1033,26 +1033,28 @@ do
 	for index = 1, 5 do
 		assert(Rules.takeShard(save, 1, index, 0) == math.floor(income * Config.shard.seconds), "premio della scheggia")
 		assert(Rules.takeShard(save, 1, index, 0) == nil, "scheggia presa due volte")
-		income = Rules.income(save, 0) -- l'ultima porta il compagno, che alza i guadagni
+		income = Rules.income(save, 0)
 	end
 	assert(save.golden == before + Config.shard.golden and Rules.shards(save, 1) == 5 and save.lifetime.shards == 5)
-	assert(save.pal == Config.pals[1].id, "il primo compagno segue subito")
-	assert(not Rules.call(save, "parrot") and not Rules.call(save, {}) and Rules.call(save, "") and save.pal == "")
-	assert(not Rules.stepPal(save, true) and Rules.palBonus(save, "cash") == 0)
-	assert(Rules.call(save, "ticktock") and Rules.palBonus(save, "cash") == 0.05 and Rules.palBonus(save, "luck") == 0)
-	local ups = 0
-	for _ = 1, 700 do
-		ups += if Rules.stepPal(save, false) then 1 else 0
-	end
-	assert(ups == Config.palLevels - 1, `livelli {ups}`)
-	assert(math.abs(Rules.palBonus(save, "cash") - 0.14) < 1e-9)
-	local steps = save.pals.ticktock
+	local key = Rules.key("lotus", Config.eras[1].id)
+	local legacy: any = save
+	legacy.pal = "ticktock"
 	Rules.repair(save)
-	assert(save.pal == "ticktock" and save.pals.ticktock == steps and save.lifetime.shards == 5, "riparare non toglie")
+	save.pen = {}
+	assert(legacy.pal == nil and Rules.petBonus(save, "cash") == 0)
+	save.pen = { key }
+	assert(Rules.petBonus(save, "cash") == 0.05 and Rules.petBonus(save, "luck") == 0)
+	Rules.trainPen(save, true)
+	assert(save.pals.ticktock == 2)
+	save.pen = {}
+	Rules.trainPen(save, false)
+	assert(save.pals.ticktock == 2 and Rules.petBonus(save, "cash") == 0)
+	Rules.repair(save)
+	assert(save.pals.ticktock == 2 and save.lifetime.shards == 5)
 	save.shards = { grandpa = 3, pirate = 99, castle = 0 / 0, boh = 31 } :: any
 	save.pals.parrot = 10
 	Rules.repair(save)
-	assert(save.pal == "" and next(save.pals) == nil == (save.shards.pirate ~= 31), "compagni senza schegge")
+	assert(not save.pals.ticktock, "compagni senza schegge")
 	assert(save.shards.grandpa == 3 and save.shards.castle == nil and (save.shards :: any).boh == nil)
 	for _, pal in Config.pals do
 		local found = false
@@ -1481,18 +1483,15 @@ do -- la stagione
 	Rules.startSeason(save, jan + 30 * 86400) -- a febbraio, senza aver visto gli ultimi premi
 	assert(save.souvenirs.pal_jan and save.souvenirs.pal_janroyal, "gli ultimi premi si perdono a fine mese")
 	assert(save.season.free == 0 and not save.season.premium and Rules.seasonPoints(save) == 0, "febbraio non riparte")
-	assert(
-		save.pal == "janroyal" and Rules.palBonus(save, "cash") == Config.season.bonus.premium.base,
-		"la creatura non rende"
-	)
+	assert(Rules.petBonus(save, "cash") == 0, "bonus senza recinto")
 	Rules.repair(save)
 	assert(
-		save.pal == "janroyal" and save.style.trail == "jan" and save.season.id > 0,
+		save.souvenirs.pal_janroyal and save.style.trail == "jan" and save.season.id > 0,
 		"la riparazione toglie i ricordi"
 	)
 	save.souvenirs, save.season = { pal_jan = 5 } :: any, 7 :: any
 	Rules.repair(save)
-	assert(next(save.souvenirs) == nil and save.pal == "" and save.season.id == 0, "stagione rotta non riparata")
+	assert(next(save.souvenirs) == nil and save.season.id == 0, "stagione rotta non riparata")
 	assert(
 		Rules.serverLuck(10, 9) == 2 and Rules.serverLuck(10, 10) == 1 and Rules.serverLuck(nil, 1) == 1,
 		"fortuna per tutti"
@@ -1608,6 +1607,41 @@ do
 	for _, action in { "golden", "ages", "glasses", "trails" } do
 		assert(Rules.grant(save, 100, 0, action))
 	end
+	do
+		-- Recinto: tutti i pet al massimo, i migliori in recinto e rifiuti.
+		local pets = Rules.newSave()
+		assert(not Rules.grant(pets, 100, 0, "pen", 1))
+		assert(not Rules.grant(pets, 100, 0, "pet", 1))
+		assert(not Rules.grant(pets, 100, 0, "pets"))
+		assert(Rules.grant(pets, 100, 0, "pen"))
+		for _, object in Config.objects do
+			for _, era in Config.eras do
+				local find = pets.finds[Rules.key(object.id, era.id)]
+				assert(find and find.size == #Config.sizes and find.mark == #Config.marks, "pet non al massimo")
+			end
+		end
+		assert(pets.slots == Config.pen.most and #pets.pen == Rules.slots(pets))
+		assert(pets.pen[1] == "dragon_end", "il migliore nel recinto è dragon_end")
+		local throws = Rules.newSave()
+		local rolls = Rules.release(throws, 1, 1, 1, function()
+			return 0
+		end, true)
+		assert(rolls[1].object == "dragon" and rolls[1].size == #Config.sizes and rolls[1].mark == #Config.marks)
+		assert(rolls[1].units[1] == 1 and rolls[1].units[2] == 1)
+		throws.hands = 2
+		local multi = Rules.release(throws, 1, 1, 1, function()
+			return 0
+		end, true)
+		assert(#multi == 2 and multi[1].object == "dragon", "THROW perso con due oggetti")
+		-- Fortuna personale: solo durate ammesse, si accumula e ha un tetto.
+		assert(not Rules.grant(pets, 100, 0, "luck", 60))
+		assert(not Rules.grant(pets, 100, 0, "luck"))
+		assert(not Rules.grant(pets, 100, 0, "luck", 900, 1))
+		assert(Rules.grant(pets, 100, 0, "luck", 900) and pets.boosts["luck"] == 900)
+		assert(Rules.grant(pets, 100, 0, "luck", 14400) and pets.boosts["luck"] == 900 + 14400)
+		pets.boosts["luck"] = 604800
+		assert(Rules.grant(pets, 100, 0, "luck", 900) and pets.boosts["luck"] == 604800)
+	end
 	Rules.repair(save)
 	assert(
 		save.golden == 10 and save.hourglass == #Config.hourglasses and save.finds.lotus_grandpa.mark == #Config.marks
@@ -1628,6 +1662,14 @@ do
 	Rules.repair(save)
 	assert(save.force == 0 and save.cash == 0 and not save.allTrails and not save.allAges and not next(save.finds))
 	assert(save.owned.vip and save.receipts[1] == "receipt" and save.lastSeen == 100)
+	-- DATA RESET: resta solo il registro anti-duplicazione.
+	assert(Rules.grant(save, 200, 0, "wipe"))
+	Rules.repair(save)
+	assert(save.force == 0 and save.cash == 0 and save.lastSeen == 200 and not next(save.finds) and #save.pen == 0)
+	assert(
+		not save.owned.vip and save.receipts[1] == "receipt" and not save.allTrails and save.slots == Config.pen.free
+	)
+	assert(not Rules.grant(save, 300, 0, "wipe", 1))
 	local now = 100000
 	for _, event in Config.events do
 		assert(Rules.startEvent(event.id, now))

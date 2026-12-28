@@ -70,6 +70,7 @@ type Session = {
 	nextAward: number?,
 	visit: Rules.Visit?, -- chi sta girando per il museo
 	passes: number, -- quante volte la lancetta della Tredicesima Ora è già passata di qui
+	bestNext: boolean, -- il prossimo lancio è quello dell'Owner (sezione THROW)
 }
 
 ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Config.autosave) -- 6 scritture al minuto a testa: Roblox ne concede 20
@@ -126,8 +127,6 @@ local function sync(player: Player, session: Session, offline: number?)
 	local vip = Rules.owns(session.save, "vip")
 	player:SetAttribute("Vip", vip or nil)
 	World.setRoyal(session.plot, vip)
-	local pal = session.save.pal
-	player:SetAttribute("Pal", if pal ~= "" then `{pal},{Rules.palLevel(session.save.pals[pal] or 0)}` else nil)
 	session.income.Value = `${EconomyMath.formatNumber(income)}`
 	World.setIncome(session.plot, `{session.income.Value}/s`)
 	local state = table.clone(session.save)
@@ -495,6 +494,7 @@ local function onPlayerAdded(player: Player)
 		lastCode = -math.huge,
 		lastAction = {},
 		passes = 0,
+		bestNext = false,
 	}
 	local now = workspace:GetServerTimeNow()
 	save.nextVisit = math.clamp(save.nextVisit, now + Config.visitor.first, now + Config.visitor.every)
@@ -656,6 +656,8 @@ Net.Throw.OnServerEvent:Connect(
 		if not Rules.face(session.save, forward == true) then
 			return -- il Portale del Futuro è ancora chiuso
 		end
+		local bestNext = session.bestNext
+		session.bestNext = false
 		stopTraining(player, session)
 
 		-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
@@ -673,16 +675,25 @@ Net.Throw.OnServerEvent:Connect(
 		local aim = Rules.aim(Rules.power(save), Rules.cursor(at), save.forward, limit)
 		local luck, streak = Rules.throwLuck(save, aim, at, golden, workspace:GetAttribute("ServerLuck"))
 		save.streak = streak
-		Rules.stepPal(save, aim.perfect)
+		Rules.trainPen(save, aim.perfect)
 		save.golden -= if golden then 1 else 0
+		-- THROW dell'Owner: fortuna infinita, oggetto più forte al massimo, JACKPOT e spettacolo completo.
+		if bestNext then
+			luck = 1e9
+		end
 		-- gli oggetti li ha scelti la sacca, mai il client
-		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, roll)
+		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, roll, bestNext)
 		local hero = table.remove(rolls, 1) :: Rules.Roll
 		local key, size, mark, rarity, isNew = hero.key, hero.size, hero.mark, hero.rarity, hero.isNew
 		local sure = golden or Rules.luckyIn(save) == 0
-		local level, clicks = Rules.rollLevel(luck, sure, paidLuck(player, save), roll)
+		local level, clicks
+		if bestNext then
+			level, clicks = #Config.orb.levels, Config.orb.levels[#Config.orb.levels].clicks[2]
+		else
+			level, clicks = Rules.rollLevel(luck, sure, paidLuck(player, save), roll)
+		end
 		save.dry = if level == 1 then math.min(save.dry + 1, Config.orb.pity) else 0
-		local full = isNew or math.round(rarity) >= Config.show.rare or level > 1
+		local full = bestNext or isNew or math.round(rarity) >= Config.show.rare or level > 1
 		clicks = if full then clicks else 0
 		local show = Rules.throwShow(aim.era, full, key, size, mark, clicks, rolls)
 		local trip: Trip = {
@@ -882,16 +893,32 @@ Owner.start({
 	end,
 	grant = function(player, what, a, b, c)
 		local session = sessions[player]
-		if not session or Trade.isTrading(player) or session.trip and what == "reset" then
+		if not session or Trade.isTrading(player) or session.trip and (what == "reset" or what == "wipe") then
 			return false
+		end
+		if what == "throw" then -- il prossimo lancio del giocatore: il migliore in assoluto, solo per questa sessione
+			if a ~= nil or b ~= nil or c ~= nil then
+				return false
+			end
+			session.bestNext = true
+			return true
 		end
 		local changed, key = Rules.grant(session.save, os.time(), session.friends, what, a, b, c)
 		if changed then
 			if key then
 				refresh(session, key)
-			elseif what == "reset" then
+			elseif what == "pen" then
+				-- Il recinto e il museo leggono gli attributi Finds: senza refresh il
+				-- grant riempirebbe il salvataggio ma le creature 3D resterebbero vecchie.
+				for _, object in Config.objects do
+					for _, era in Config.eras do
+						refresh(session, Rules.key(object.id, era.id))
+					end
+				end
+			elseif what == "reset" or what == "wipe" then
 				stopTraining(player, session)
 				session.visit = nil
+				session.bestNext = false
 				World.setVisit(session.plot, nil)
 				World.clear(session.plot)
 				World.setOwner(session.plot, player, 0, 0)
@@ -1020,13 +1047,6 @@ Net.Shard.OnServerEvent:Connect(function(player: Player, era: unknown, index: un
 		return
 	end
 	if Rules.takeShard(session.save, era :: number, index :: number, session.friends) then
-		sync(player, session)
-	end
-end)
-
-Net.Pal.OnServerEvent:Connect(function(player: Player, id: unknown)
-	local session = action(player, Net.Pal)
-	if session and Rules.call(session.save, id) then
 		sync(player, session)
 	end
 end)

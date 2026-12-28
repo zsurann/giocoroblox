@@ -39,7 +39,7 @@ assert(not client("return gui:FindFirstChild('Way', true).Visible"), "il tasto P
 client([[Net.Throw:FireServer(workspace:GetServerTimeNow(), false, true)]])
 task.wait(0.4)
 assert(a.leaderstats.Finds.Value == 0, "un lancio dal Portale chiuso è passato")
-client([[Net.Pal:FireServer("")]]) -- fa arrivare uno stato nuovo
+client([[Net.Title:FireServer("auto")]]) -- fa arrivare uno stato nuovo
 task.wait(0.5)
 assert(client("return gui:FindFirstChild('Way', true).Visible"), "il tasto PAST non compare")
 local core = client("local c = Effects.target(#Config.eras).Color return c.R + c.G * 2")

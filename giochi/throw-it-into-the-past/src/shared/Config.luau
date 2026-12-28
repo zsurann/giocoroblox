@@ -869,7 +869,7 @@ export type Pal = {
 	look: string?, -- compagno di stagione: il modello (`pal_<look>`) e la materia di cui è fatto
 	mark: number?,
 }
--- I Compagni del tempo: uno alla volta segue il giocatore. Crescono a ogni lancio fatto insieme.
+-- Specie del recinto: i bonus sbloccati crescono a ogni lancio con la specie nel recinto.
 Config.pals = {
 	{
 		id = "ticktock",

@@ -28,16 +28,17 @@
 		},
 		"Lighting": {
 			"$properties": {
-				"ClockTime": 14.4,
+				"ClockTime": 15.7,
 				"GeographicLatitude": 25,
-				"Brightness": 1.7,
+				"Brightness": 2,
 				"ExposureCompensation": -0.1,
-				"Ambient": [0.34, 0.31, 0.46],
-				"OutdoorAmbient": [0.42, 0.42, 0.5]
+				"LightingStyle": "Soft",
+				"Ambient": [0.670588, 0.701961, 0.839216],
+				"OutdoorAmbient": [0.690196, 0.74902, 0.901961]
 			},
 			"Atmosphere": {
 				"$className": "Atmosphere",
-				"$properties": { "Density": 0.14, "Haze": 0.2, "Color": [0.62, 0.82, 1] }
+				"$properties": { "Density": 0.2, "Haze": 0.2, "Color": [0.62, 0.82, 1] }
 			},
 			"Bloom": {
 				"$className": "BloomEffect",
@@ -45,7 +46,7 @@
 			},
 			"Grade": {
 				"$className": "ColorCorrectionEffect",
-				"$properties": { "Saturation": 0.4, "Contrast": 0.12 }
+				"$properties": { "Saturation": 0.12, "Contrast": 0.07 }
 			},
 			"SunRays": {
 				"$className": "SunRaysEffect",

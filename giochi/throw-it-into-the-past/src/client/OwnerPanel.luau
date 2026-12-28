@@ -149,7 +149,7 @@ function OwnerPanel.open()
 			Net.Owner:FireServer(name, id, a, b, c)
 		end
 		cell(name .. tostring(a or ""), words, row, column, count, color, function()
-			if id == 0 or name == "kick" or name == "ban" or name == "reset" then
+			if id == 0 or name == "kick" or name == "ban" or name == "reset" or name == "wipe" then
 				pending = send
 				question = `{words}  ·  {targetName(id)}?`
 				draw()
@@ -192,6 +192,34 @@ function OwnerPanel.open()
 			else
 				label("No bans in this server", 5, 0.1, 0.8)
 			end
+		elseif section == "pen" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			label("All finds at max size and mark, best 24 in the pen", 3, 0.1, 0.8)
+			Ui.sticker(page, "dragon_end", "🧺", 0.84, 0.575, 0.27)
+			action("pen", "BEST PEN", 4, 1, 1, Ui.GREEN)
+			action("luck", "LUCK x2 · 15 MIN", 5, 1, 3, Ui.GOLD, 900)
+			action("luck", "LUCK x2 · 1 HOUR", 5, 2, 3, Ui.GOLD, 3600)
+			action("luck", "LUCK x2 · 4 HOURS", 5, 3, 3, Ui.GOLD, 14400)
+		elseif section == "throw" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			label("Next throw: max luck, JACKPOT, strongest pet", 3, 0.1, 0.8)
+			action("throw", "BEST THROW", 4, 1, 1, Ui.GOLD)
+		elseif section == "wipe" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			label(
+				"DATA RESET: the chosen player returns as if entering for the first time. Everything is wiped. Pick one player, never EVERYONE.",
+				3,
+				0.1,
+				0.8
+			)
+			action("wipe", "WIPE SAVE", 4, 1, 1, Ui.RED)
+			label("Irreversible. Passes, boosts and season progress go too.", 5, 0.1, 0.8)
 		elseif section == "find" then
 			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
 				choose("")
@@ -208,20 +236,29 @@ function OwnerPanel.open()
 			Ui.sticker(page, Config.objects[object].id .. "_" .. Config.eras[era].id, "🎁", 0.82, 0.565, 0.29)
 			action("find", "GIVE FIND", 5, 3, 3, Ui.GREEN, object, era, mark)
 		else
-			key("ChooseFind", "GIVE FIND", 2, 0.518, 0.22, Ui.PURPLE, function()
+			key("ChooseFind", "GIVE FIND", 2, 0.518, 0.112, Ui.PURPLE, function()
 				choose("find")
 			end)
-			key("Moderate", "MODERATE", 2, 0.752, 0.226, Ui.PINK, function()
+			key("ChooseThrow", "THROW", 2, 0.634, 0.112, Ui.GOLD, function()
+				choose("throw")
+			end)
+			key("Moderate", "MODERATE", 2, 0.75, 0.112, Ui.PINK, function()
 				choose("moderate")
+			end)
+			key("ChooseWipe", "DATA RESET", 2, 0.866, 0.112, Ui.RED, function()
+				choose("wipe")
 			end)
 			action("cash", "CASH x10", 3, 1, 5, Ui.GREEN, 10)
 			action("cash", "CASH x1K", 3, 2, 5, Ui.GREEN, 1000)
 			action("cash", "CASH x1M", 3, 3, 5, Ui.GREEN, 1e6)
 			action("golden", "+10 GOLDEN", 3, 4, 5, Ui.GOLD)
 			action("force", "+100 FLIPS", 3, 5, 5, Ui.ORANGE)
-			action("ages", "ALL AGES", 4, 1, 3, Ui.PURPLE)
-			action("glasses", "ALL HOURGLASSES", 4, 2, 3, Ui.PURPLE)
-			action("trails", "ALL TRAILS", 4, 3, 3, Ui.PURPLE)
+			action("ages", "ALL AGES", 4, 1, 4, Ui.PURPLE)
+			action("glasses", "ALL HOURGLASSES", 4, 2, 4, Ui.PURPLE)
+			action("trails", "ALL TRAILS", 4, 3, 4, Ui.PURPLE)
+			key("ChoosePen", "PEN", 4, 0.75, 0.228, Ui.PURPLE, function()
+				choose("pen")
+			end)
 			action("go", "GO TO", 5, 1, 4, Ui.BLUE)
 			action("bring", "BRING HERE", 5, 2, 4, Ui.BLUE)
 			action("freeze", "FREEZE", 5, 3, 4, Ui.TEAL)

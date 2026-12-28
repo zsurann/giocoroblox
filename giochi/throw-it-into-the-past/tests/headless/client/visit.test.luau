@@ -99,26 +99,7 @@ client([[task.spawn(Visit.leave)]])
 assert(until_(8, [[return Hud.atHome() and Visit.at == nil]]), "non si torna")
 task.wait(0.8)
 shot("57-casa")
-local pal = a:GetAttribute("Pal") -- la quinta scheggia porta il compagno dell'epoca, che segue subito
-local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
-local mine
-for _, info in Config.pals do
-	if info.era == Config.eras[era].id then
-		mine = info.id
-	end
-end
-assert(pal == `{mine},1`, `compagno {pal}, non {mine}`)
-assert(
-	client([[
-	local look = "pal_" .. game.Players.LocalPlayer:GetAttribute("Pal"):split(",")[1]
-	for _, model in workspace:GetChildren() do
-		if model:GetAttribute("Look") == look then
-			return (model:GetPivot().Position - character:GetPivot().Position).Magnitude < 12
-		end
-	end
-]]),
-	"il compagno non segue"
-)
+assert(a:GetAttribute("Pal") == nil)
 assert(
 	client([[return character:GetPivot().Position.Y < 20 and workspace:FindFirstChild("Land") == nil]]),
 	"resti dell'isola"

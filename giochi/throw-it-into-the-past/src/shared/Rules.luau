@@ -60,7 +60,6 @@ export type Save = {
 	slots: number, -- i posti del recinto; 0 finché il salvataggio non è passato da repair
 	rebirths: number,
 	paradoxes: number,
-	pal: string, -- il compagno che segue, o ""
 	pals: { [string]: number }, -- passi fatti da ogni compagno
 	shards: { [string]: number }, -- schegge trovate in ogni epoca: un bit ciascuna
 	tree: { [string]: number }, -- livelli dei rami dell'Albero del Tempo
@@ -170,7 +169,6 @@ function Rules.newSave(): Save
 		slots = 0,
 		rebirths = 0,
 		paradoxes = 0,
-		pal = "",
 		pals = {},
 		shards = {},
 		tree = {},
@@ -800,8 +798,7 @@ function Rules.repair(save: Save)
 		local steps = if type(pals) == "table" then EconomyMath.sanitizeAmount(pals[pal.id]) else 0
 		save.pals[pal.id] = if steps > 0 and Rules.hasPal(save, pal) then steps else nil
 	end
-	local worn = Rules.pal(save.pal)
-	save.pal = if worn and Rules.hasPal(save, worn) then worn.id else ""
+	(save :: any).pal = nil -- migrazione: nessun compagno equipaggiato
 	save.golden = EconomyMath.sanitizeAmount(save.golden)
 	save.streak = EconomyMath.sanitizeLevel(save.streak, Config.maxStreak)
 	save.dry = EconomyMath.sanitizeLevel(save.dry, Config.orb.pity)
@@ -1445,27 +1442,11 @@ function Rules.takeShard(save: Save, era: number, index: number, friends: number
 	Rules.earn(save, cash)
 	if Rules.shards(save, era) == 5 then
 		save.golden += Config.shard.golden
-		for _, pal in Config.pals do
-			if pal.era == id and save.pal == "" then
-				save.pal = pal.id -- il primo compagno segue subito
-			end
-		end
 	end
 	return cash
 end
 
-function Rules.pal(id: unknown): Config.Pal?
-	for _, list in { Config.pals, Config.seasonPals } do
-		for _, pal in list do
-			if pal.id == id then
-				return pal
-			end
-		end
-	end
-	return nil
-end
-
--- Un compagno arriva con tutte le schegge della sua epoca, e resta per sempre.
+-- Le schegge e i premi stagionali sbloccano bonus per le specie nel recinto.
 function Rules.hasPal(save: Save, pal: Config.Pal): boolean
 	if pal.look then
 		return save.souvenirs[Rules.souvenir(pal)] == true
@@ -1487,31 +1468,48 @@ function Rules.palWorth(pal: Config.Pal, level: number): number
 	return pal.base + pal.step * (level - 1)
 end
 
--- Il bonus del compagno che segue, se è di questo tipo.
-function Rules.palBonus(save: Save, kind: "cash" | "luck" | "gift"): number
-	local pal = Rules.pal(save.pal)
-	return if pal and pal.kind == kind then Rules.palWorth(pal, (Rules.palLevel(save.pals[pal.id] or 0))) else 0
+-- Una specie conta una sola volta, anche con più reperti nel recinto.
+local byEra: { [number]: { Config.Pal } } = {}
+for i, species in Config.pals do
+	byEra[i] = { species }
+	for _, prize in Config.seasonPals do
+		if prize.era == species.era then
+			table.insert(byEra[i], prize)
+		end
+	end
 end
 
--- Sceglie chi segue, o nessuno con "".
-function Rules.call(save: Save, id: unknown): boolean
-	local pal = Rules.pal(id)
-	if id ~= "" and not (pal and Rules.hasPal(save, pal)) then
-		return false
+local function activePets(save: Save): { Config.Pal }
+	local active, seen = {}, {}
+	for _, key in save.pen do
+		local _, era = Rules.parse(key)
+		if era and save.finds[key] and not seen[era] then
+			seen[era] = true
+			for _, pet in byEra[era] do
+				if Rules.hasPal(save, pet) then
+					table.insert(active, pet)
+				end
+			end
+		end
 	end
-	save.pal = if pal then pal.id else ""
-	return true
+	return active
 end
 
--- Dopo un lancio il compagno fa un passo, due con un PERFECT. Vero se è salito di livello.
-function Rules.stepPal(save: Save, perfect: boolean): boolean
-	local pal = Rules.pal(save.pal)
-	if not pal then
-		return false
+-- Solo il bonus migliore per categoria, per mantenere il limite originale.
+function Rules.petBonus(save: Save, kind: "cash" | "luck" | "gift"): number
+	local best = 0
+	for _, pet in activePets(save) do
+		if pet.kind == kind then
+			best = math.max(best, Rules.palWorth(pet, (Rules.palLevel(save.pals[pet.id] or 0))))
+		end
 	end
-	local before = save.pals[pal.id] or 0
-	save.pals[pal.id] = before + (if perfect then 2 else 1)
-	return Rules.palLevel(save.pals[pal.id]) > Rules.palLevel(before)
+	return best
+end
+
+function Rules.trainPen(save: Save, perfect: boolean)
+	for _, pet in activePets(save) do
+		save.pals[pet.id] = (save.pals[pet.id] or 0) + (if perfect then 2 else 1)
+	end
 end
 
 -- Dove si trova il cursore, da 0 (in basso) a 1. Dipende solo dall'ora, così server e client vedono lo stesso.
@@ -1532,7 +1530,7 @@ function Rules.throwLuck(save: Save, aim: Aim, unixTime: number, golden: boolean
 	local hot = Rules.hotEra(unixTime) == aim.era
 	return Rules.luck(streak, hot, if active then event.luck else 1, golden) * Rules.stageLuck(aim) * (if aim.frame
 		then Config.bar.luck
-		else 1) * Rules.boost(save, "luck") * Rules.serverLuck(everyone, unixTime) * (1 + Rules.branch(save, "luck")) * (1 + Rules.palBonus(
+		else 1) * Rules.boost(save, "luck") * Rules.serverLuck(everyone, unixTime) * (1 + Rules.branch(save, "luck")) * (1 + Rules.petBonus(
 		save,
 		"luck"
 	)) * (1 + Rules.bookPower(save, "luck")),
@@ -1884,7 +1882,6 @@ local function givePrize(save: Save, prize: Config.Prize, month: string, royal: 
 	if prize.pal then
 		local id = if royal then `{month}royal` else month
 		save.souvenirs[`pal_{id}`] = true
-		save.pal = id -- segue subito
 	end
 	if prize.trail then
 		save.souvenirs[`trail_{month}`] = true
@@ -1987,7 +1984,7 @@ end
 
 function Rules.multiplier(save: Save, friends: number): number
 	return (1 + Config.discoveryBonus * Rules.discoveries(save))
-		* (1 + Rules.palBonus(save, "cash"))
+		* (1 + Rules.petBonus(save, "cash"))
 		* (1 + Rules.bookPower(save, "cash"))
 		* (1 + save.pageCash)
 		* (1 + Config.friendBonus * friends)
@@ -2221,6 +2218,18 @@ local function resetProgress(save: Save, now: number)
 	end
 end
 
+-- Reset completo dell'Owner (DATA RESET): il salvataggio diventa quello di chi entra per la prima volta.
+local function wipeProgress(save: Save, now: number)
+	local fresh = Rules.newSave()
+	fresh.receipts = save.receipts -- Roblox può ripetere una ricevuta già consegnata
+	fresh.lastSeen, fresh.nextVisit = now, now + Config.visitor.first
+	Rules.repair(fresh)
+	table.clear(save)
+	for key, value in fresh :: any do
+		(save :: any)[key] = value
+	end
+end
+
 local function indexOf(value: unknown, count: number): number?
 	return if type(value) == "number" and value >= 1 and value <= count and value % 1 == 0 then value else nil
 end
@@ -2239,6 +2248,10 @@ function Rules.grant(
 		return false, nil
 	end
 	local key: string?
+	-- La fortuna personale dura secondi di gioco, come i potenziamenti comprati.
+	if action == "luck" and a ~= 900 and a ~= 3600 and a ~= 14400 then
+		return false, nil
+	end
 	if action == "find" then
 		local object, era, mark = indexOf(a, #Config.objects), indexOf(b, #Config.eras), indexOf(c, #Config.marks)
 		if not object or not era or not mark then
@@ -2250,7 +2263,7 @@ function Rules.grant(
 			return false, nil
 		end
 	elseif
-		a ~= nil
+		(a ~= nil and action ~= "luck")
 		or not (
 			action == "golden"
 			or action == "force"
@@ -2258,6 +2271,9 @@ function Rules.grant(
 			or action == "trails"
 			or action == "glasses"
 			or action == "reset"
+			or action == "wipe"
+			or action == "pen"
+			or action == "luck"
 		)
 	then
 		return false, nil
@@ -2285,6 +2301,22 @@ function Rules.grant(
 		for _, item in Config.styles.trail do
 			save.trails[item.id] = true
 		end
+	elseif action == "pen" then
+		-- Tutti i pet del gioco, al massimo: ogni oggetto in ogni epoca, taglia e segno massimi.
+		-- Poi si aprono tutti i posti del recinto e si scelgono le migliori.
+		for _, object in Config.objects do
+			for _, era in Config.eras do
+				local findKey = Rules.key(object.id, era.id)
+				Rules.record(save, findKey, #Config.sizes, #Config.marks, if save.finds[findKey] then 0 else 1)
+				Rules.recordBest(save, findKey, Rules.rarity(#Config.sizes, #Config.marks))
+			end
+		end
+		save.slots = math.max(save.slots, Config.pen.most)
+		Rules.equipBest(save)
+	elseif action == "luck" then
+		save.boosts["luck"] = math.min(604800, (save.boosts["luck"] or 0) + (a :: number))
+	elseif action == "wipe" then
+		wipeProgress(save, now)
 	else
 		resetProgress(save, now)
 	end
@@ -2435,7 +2467,14 @@ end
 
 -- Lancia tutto ciò che è uscito dalla sacca nell'epoca `era` e prepara il giro dopo. Il primo della lista è il
 -- destinatario delle sfere: una scoperta, e fra le scoperte la più rara.
-function Rules.release(save: Save, era: number, luck: number, copies: number, roll: () -> number): { Roll }
+function Rules.release(
+	save: Save,
+	era: number,
+	luck: number,
+	copies: number,
+	roll: () -> number,
+	best: boolean?
+): { Roll }
 	local rolls: { Roll } = {}
 	local hero = 1
 	Rules.fill(save, roll)
@@ -2444,15 +2483,23 @@ function Rules.release(save: Save, era: number, luck: number, copies: number, ro
 		if index == 1 and save.lifetime.throws == 0 and save.rebirths + save.paradoxes == 0 then
 			units[2] = Rules.sureUnit(luck, units[2], Config.firstMark)
 		end
+		-- Tiro dell'Owner (sezione THROW): il primo oggetto è il più forte del gioco, tutti al massimo.
+		if best then
+			units = { 1, 1 } -- le sfere ri-sorteggiano con gli stessi numeri: restano al massimo
+		end
+		local objectId = if best and index == 1 then Config.objects[#Config.objects].id else object
 		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
-		local key, rarity = Rules.key(object, Config.eras[era].id), Rules.rarity(size, mark)
-		save.mastery[object] = (save.mastery[object] or 0) + 1
+		if best then
+			size, mark = #Config.sizes, #Config.marks
+		end
+		local key, rarity = Rules.key(objectId, Config.eras[era].id), Rules.rarity(size, mark)
+		save.mastery[objectId] = (save.mastery[objectId] or 0) + 1
 		Rules.recordBest(save, key, rarity)
 		local isNew = Rules.record(save, key, size, mark, copies)
 		rolls[index] =
-			{ object = object, key = key, size = size, mark = mark, rarity = rarity, isNew = isNew, units = units }
-		local best = rolls[hero]
-		if isNew and not best.isNew or isNew == best.isNew and rarity > best.rarity then
+			{ object = objectId, key = key, size = size, mark = mark, rarity = rarity, isNew = isNew, units = units }
+		local current = rolls[hero]
+		if not best and (isNew and not current.isNew or isNew == current.isNew and rarity > current.rarity) then
 			hero = index
 		end
 	end
@@ -2468,7 +2515,7 @@ end
 
 -- Quanto valgono in più i regali dei visitatori.
 function Rules.giftBonus(save: Save): number
-	return 1 + Rules.branch(save, "shade") + Rules.palBonus(save, "gift") + Rules.bookPower(save, "gift")
+	return 1 + Rules.branch(save, "shade") + Rules.petBonus(save, "gift") + Rules.bookPower(save, "gift")
 end
 
 -- Se è un giorno nuovo: missioni da capo e lanci d'oro in regalo.

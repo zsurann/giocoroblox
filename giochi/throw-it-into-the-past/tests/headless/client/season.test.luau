@@ -92,13 +92,5 @@ assert(
 )
 shot("fortuna")
 
--- La creatura della stagione segue il giocatore, con la sua materia
-local _, month = Rules.month(os.time())
-a:SetAttribute("Pal", `{month.id}royal,1`)
-task.wait(2)
-assert(
-	headless.client(a, "return workspace:FindFirstChild(..., true) ~= nil", `pal_{month.look}`),
-	"la creatura non segue"
-)
-shot("creatura")
+assert(a:GetAttribute("Pal") == nil)
 print("stagione ok")

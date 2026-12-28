@@ -410,11 +410,6 @@ local function collect(now: Land, index: number)
 		Effects.party(item.home + Vector3.new(0, 4, 0), 1)
 		Sound.play("jackpot")
 		Effects.popup(item.home + Vector3.new(0, 5, 0), `AGE EXPLORED! +{Config.shard.golden} GOLDEN THROWS`)
-		for _, pal in Config.pals do
-			if pal.era == Config.eras[now.era].id then
-				Effects.popup(item.home + Vector3.new(0, 8, 0), `{pal.name} JOINS YOU!`)
-			end
-		end
 	else
 		Effects.popup(item.home + Vector3.new(0, 4, 0), `TIME SHARD {count}/{Lands.COUNT}`)
 	end

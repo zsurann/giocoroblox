@@ -96,10 +96,10 @@
 ## Stagione del mese (UTC)
 
 - Un tema per ogni mese dell'anno (`Config.season.months`). 10 tappe da 50 a 5.500 punti; i punti si fanno giocando come sempre (lancio 1, PERFECT 2, visitatore 10, spedizione 25, Guardiano 40). Chi gioca un'oretta al giorno arriva in fondo in circa tre settimane.
-- Fila per tutti: lanci d'oro, soldi (in minuti del proprio guadagno), un potenziamento e, alla decima, **la creatura del mese** come compagno. Si trova solo in quel mese e torna dopo un anno.
+- Fila per tutti: lanci d'oro, soldi (in minuti del proprio guadagno), un potenziamento e, alla decima, **la creatura del mese** come bonus per il recinto. Si trova solo in quel mese e torna dopo un anno.
 - **Season Premium 399**, ogni mese: altri 10 premi, comprese le tappe già passate: la scia del mese subito, la versione reale della creatura alla fine. Contiene lanci d'oro, quindi vale come fortuna a pagamento: tasto ODDS accanto al prezzo e niente vendita dove è vietata. Mostra sempre quanto manca davvero alla fine.
 - I premi arrivano da soli, e chi non è entrato a fine mese trova quelli raggiunti la volta dopo (`Rules.startSeason`). Creature e scie restano per sempre in `souvenirs`.
-- Le creature usano il corpo di un compagno e una materia che gli altri compagni non hanno; quando Codex riparte si possono fare modelli apposta.
+- I bonus delle schegge e della stagione richiedono la specie corrispondente nel recinto. Ogni lancio allena ogni specie presente una volta, due con PERFECT. Vale il bonus più alto per categoria (soldi, fortuna, regali). Nessuna creatura segue il giocatore.
 
 ## Rinascita
 

@@ -15,8 +15,8 @@ local SHADOW = 3.5 -- sotto questa misura un pezzo non fa ombra: su telefono con
 type Finish = { material: Enum.Material, reflectance: number, transparency: number }
 local FINISHES: { [string]: Finish } = {
 	Paint = { material = Enum.Material.SmoothPlastic, reflectance = 0, transparency = 0 },
-	Metal = { material = Enum.Material.SmoothPlastic, reflectance = 0.18, transparency = 0 },
-	Gem = { material = Enum.Material.Glass, reflectance = 0.12, transparency = 0 },
+	Metal = { material = Enum.Material.Metal, reflectance = 0.25, transparency = 0 },
+	Gem = { material = Enum.Material.Glass, reflectance = 0.25, transparency = 0 },
 	Glass = { material = Enum.Material.Glass, reflectance = 0.1, transparency = 0.6 },
 	Neon = { material = Enum.Material.Neon, reflectance = 0, transparency = 0 },
 }
@@ -136,7 +136,28 @@ local function assemble(
 				color, kind = look(color, index, kind)
 			end
 		end
+		local hash = index * 2654435761 % 2147483647
+		for position = 1, #hex do
+			hash = (hash * 31 + string.byte(hex, position)) % 2147483647
+		end
+		if kind == "Paint" or kind == "Metal" or kind == "Era" then
+			-- Variazione tonale deterministica per pezzo (±12%): senza texture
+			-- caricate, le superfici piatte non si leggono come una lastra unica.
+			local factor = 0.88 + (hash % 13) * 0.02
+			color =
+				Color3.new(math.min(1, color.R * factor), math.min(1, color.G * factor), math.min(1, color.B * factor))
+		end
 		Builder.finish(part, kind, color)
+		if kind == "Paint" or kind == "Era" then
+			-- Stessa tinta, materia diversa a rotazione deterministica: le lastre
+			-- grandi (tetti, corpi) smettono di essere uniforme plastica.
+			part.Material = if index % 3 == 0
+				then Enum.Material.Slate
+				elseif index % 3 == 1 then Enum.Material.Concrete
+				else Enum.Material.SmoothPlastic
+		elseif kind == "Metal" then
+			part.Reflectance = 0.15 + (hash % 3) * 0.1
+		end
 		local rest = part.CFrame
 		part.Size *= scale
 		part.CFrame = origin * (CFrame.new(rest.Position * scale) * rest.Rotation)

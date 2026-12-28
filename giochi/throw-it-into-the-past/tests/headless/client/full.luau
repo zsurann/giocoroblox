@@ -23,7 +23,6 @@ save.streak = Config.maxStreak
 for index, info in Config.eras do
 	save.shards[info.id] = if index % 3 == 0 then 21 else 31
 end
-save.pal = "ticktock"
 save.pals = { ticktock = 700, parrot = 20 }
 save.capsule = { key = "crown_ice", at = os.time() - 40000, size = 3, mark = 4, copies = 3 }
 
@@ -242,7 +241,7 @@ return function(size: Vector2)
 			check(`viaggi {size.X}`)
 		end
 		if name == "Settings" or name == "Missions" then
-			for _, tab in if name == "Settings" then { "Pals", "Styles", "Titles", "Records" } else { "Achievements" } do
+			for _, tab in if name == "Settings" then { "Styles", "Titles", "Records" } else { "Achievements" } do
 				press("Tab_" .. tab)
 				shot(tab)
 				check(`{tab} {size.X}`)

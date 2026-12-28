@@ -182,7 +182,7 @@ assert(not get(a, "view") and get(a, "save").finds.hourglass_grandpa, "l'uscita 
 b = headless.join(id, name)
 task.wait(3)
 listen(b)
-send(b, "Pal", "") -- fa arrivare lo stato aggiornato
+send(b, "Title", "auto") -- fa arrivare lo stato aggiornato
 assert(get(b, "save").finds.lotus_grandpa.copies == kept, "scambio non salvato")
 
 -- Rinascita: serve il museo richiesto, poi riparte da zero con il bonus.

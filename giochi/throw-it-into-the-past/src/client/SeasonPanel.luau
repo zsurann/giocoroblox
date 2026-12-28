@@ -34,7 +34,7 @@ local function show(prize: Config.Prize, look: string): (string, string, string)
 	elseif prize.trail then
 		return "icon_trail", "🌈", "TRAIL"
 	end
-	return `pal_{look}`, "🐾", "PET"
+	return `pal_{look}`, "🐾", "PEN BOOST"
 end
 
 function SeasonPanel.open(first: Rules.Save)

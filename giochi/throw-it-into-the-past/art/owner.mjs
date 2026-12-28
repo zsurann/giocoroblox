@@ -235,11 +235,4 @@ function plinth(g){
 export const owner={
   owner_halo:['',halo], owner_dial:['',dial], owner_shard_1:['',hourglass],
   owner_shard_2:['',nova], owner_shard_3:['',g=>crown(node(g,0,-.022),false)], owner_plinth:['',plinth],
-  icon_owner:['',g=>{
-    const fit=node(g), n=node(fit,0,0,0,.1,-.13)
-    crown(n,true)
-    const bounds=new Box3().setFromObject(n,true), size=bounds.getSize(new Vector3())
-    fit.scale.setScalar(2/Math.max(size.x,size.y,size.z))
-    n.position.copy(bounds.getCenter(new Vector3())).negate()
-  }]
 }

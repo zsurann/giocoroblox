@@ -94,7 +94,7 @@ local function drawOdds(page: Frame, save: Rules.Save)
 		{ "Time storm", Config.events[1].luck, Ui.PINK },
 		{ "All JACKPOT clicks", Rules.orbLuck(#levels, jackpot.clicks[2]), Ui.BLUE },
 		{ "Time tree", 1 + Config.treeLevels * Config.tree[1].step, Ui.PURPLE },
-		{ "Companion", 1 + bestPal(), Color3.fromHex("5B6CFF") },
+		{ "Pet pen", 1 + bestPal(), Color3.fromHex("5B6CFF") },
 		{ "Book powers", 1 + bookLuck(), Ui.RED },
 	}
 	if Players.LocalPlayer:GetAttribute("CanBuyThrows") == true then
