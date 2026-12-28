@@ -2656,6 +2656,12 @@ end
 -- Da capo: resta solo ciò che è per sempre.
 local function startOver(save: Save)
 	save.allAges = false
+	-- Il bonus dipende dalla scia migliore posseduta, non solo da quella visibile.
+	-- Rimuovi anche lo sblocco di prova dell'Owner. Pass e ricordi restano validi.
+	save.trails, save.allTrails = {}, false
+	if not Rules.wear(save, "trail", save.style.trail) then
+		save.style.trail = "auto"
+	end
 	save.cash, save.force, save.hourglass, save.forward = 0, 0, 1, false
 	save.finds, save.pen = {}, {}
 	fillBag(save, 1)

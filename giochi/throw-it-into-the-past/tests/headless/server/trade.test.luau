@@ -196,8 +196,11 @@ for era = 1, 4 do
 	end
 end
 assert(a.leaderstats.Finds.Value >= Config.rebirth.firstFinds, `reperti: {a.leaderstats.Finds.Value}`)
+send(a, "BuyTrail", "berry")
+assert(a:GetAttribute("Trail") == "berry")
 send(a, "Rebirth")
 local reborn = get(a, "save")
+assert(a:GetAttribute("Trail") == "auto" and not next(reborn.trails))
 assert(a.leaderstats.Rebirths.Value == 1 and reborn.rebirths == 1 and a.leaderstats.Finds.Value == 0)
 assert(
 	reborn.cash == 0

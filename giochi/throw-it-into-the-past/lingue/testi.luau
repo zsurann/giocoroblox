@@ -123,7 +123,8 @@ NEW PARTY: {1}! Wear it in SETTINGS > STYLES
 CASH FOREVER
 CASH FOREVER, and your museum becomes a {1}!
 CASH FOREVER.  {1} more rebirths: {2}!
-You start over: cash, force, hourglass, bag and finds go away. Trails, stars and Book powers stay! Sand x{1} and 1 🌱
+You start over: cash, force, hourglass, bag and finds go away. Stars and Book powers stay! Sand x{1} and 1 🌱
+❌ Cash trails   ✅ Pass and season trails
 {1}/{2} finds
 TREE
 TREE ({1})
@@ -179,7 +180,7 @@ LEVEL {1}
 MAX LEVEL
 CASH FOREVER, and sand x{1}!
 ❌ rebirths, Time Tree, cash, force, bag, finds
-✅ trails, stars, Book powers, pen slots, throws
+✅ stars, Book powers, pen slots, throws
 {1}/{2} rebirths
 BREAK TIME!
 TIME CREATURES

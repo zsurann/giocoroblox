@@ -103,14 +103,14 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, Sacca e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Restano scie, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, Sacca e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
-- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a 16 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
+- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a circa 18 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
 ## Paradosso
 
 - La seconda rinascita (`Config.paradox`), dal tasto ♾️ nella finestra REBIRTH. Serve arrivare a 10 rinascite, poi 15, 20 e così via.
-- Si perdono anche le rinascite e l'Albero del Tempo. Restano scie, stelle di Maestria, poteri del Libro, posti nel recinto, lanci multipli, traguardi e acquisti. Ciò che si apre con le rinascite (Portale del Futuro, moli delle Spedizioni) resta aperto.
+- Si perdono anche le rinascite e l'Albero del Tempo. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, poteri del Libro, posti nel recinto, lanci multipli, traguardi e acquisti. Ciò che si apre con le rinascite (Portale del Futuro, moli delle Spedizioni) resta aperto.
 - Ogni Paradosso dà +900% soldi (x10, x19, x28...) e +200% sabbia per sempre, e un cielo nuovo che si alza dietro al museo e che vedono tutti: ENDLESS SUNSET, AURORA NIGHT, CANDY GALAXY, GOLDEN ETERNITY. Dal quarto in poi resta l'ultimo.
 - Scena (`Moments`, 8 secondi): si apre una porta, ne esce l'altro sé, ci si viene incontro con le mani tese, il tempo si rompe come uno specchio e dietro a chi l'ha rotto sorge il cielo.
 - In classifica un Paradosso vale più di qualunque numero di rinascite: `paradossi * 1000000 + rinascite * 1000 + scoperte`.
@@ -163,7 +163,7 @@
 
 - Solo il proprietario personale del gioco, riconosciuto dal server. All’ingresso: fanfara, avviso in alto e riga in chat, solo qui. Targa [OWNER], aureola e schegge orbitanti al posto della corona VIP. In piazza, davanti alla bancarella, il suo avatar saluta dal piedistallo.
 - MENU → OWNER: regali e moderazione (PLAYERS), eventi e annunci filtrati (WORLD), volo e aspetto (ME), presenze e avviso di riavvio (SERVER). In volo si guarda in alto o in basso per cambiare quota. L’evento scelto prende il posto di quello in corso per la sua durata, poi torna l’orario normale.
-- I soldi partono da un secondo di guadagno senza potenziamenti, almeno 2.000. La Forza vale 100 giri. Le epoche aperte così restano fino alla rinascita, le scie per sempre. Il reset conserva acquisti, ricevute e storico degli scambi.
+- I soldi partono da un secondo di guadagno senza potenziamenti, almeno 2.000. La Forza vale 100 giri. Le epoche aperte così restano fino alla rinascita, come le scie di prova. Il reset conserva acquisti, ricevute e storico degli scambi.
 - Il creatore resta fuori dalle classifiche globale e settimanale e non riceve premi di classifica.
 
 ## Classifica globale

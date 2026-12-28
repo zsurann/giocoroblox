@@ -1083,6 +1083,8 @@ local function startOver(player: Player, again: (Rules.Save) -> boolean, news: (
 	if not session or Trade.isTrading(player) or not again(session.save) then
 		return
 	end
+	-- Un lancio ancora in volo non deve assegnare premi nella nuova vita.
+	session.trip = nil
 	stopTraining(player, session)
 	session.save.lastSeen = os.time()
 	World.clear(session.plot)

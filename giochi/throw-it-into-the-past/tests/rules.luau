@@ -359,10 +359,17 @@ end
 reborn.cash, reborn.force, reborn.lastSeen, reborn.bag, reborn.mastery.lotus = 5e9, 20, 77, 9, 40
 Rules.repair(reborn)
 assert(reborn.objects.crown == nil and reborn.objects.musicbox)
-reborn.hourglass, reborn.trails.berry = 5, true
+reborn.hourglass = 5
+assert(Rules.buyTrail(reborn, "magma") and Rules.buyTrail(reborn, "berry"))
+assert(Rules.bestTrail(reborn) == 4 and reborn.style.trail == "berry")
 assert(Rules.rebirth(reborn) and not Rules.rebirth(reborn))
 assert(reborn.rebirths == 1 and reborn.cash == 0 and reborn.force == 0 and reborn.lastSeen == 77)
-assert(reborn.hourglass == 1 and reborn.trails.berry, "la rinascita porta via le scie")
+assert(reborn.hourglass == 1 and not next(reborn.trails) and reborn.style.trail == "auto")
+assert(Rules.bestTrail(reborn) == 1 and not Rules.wear(reborn, "trail", "magma"))
+assert(Rules.seeds(reborn) == 1 and not next(reborn.pen))
+Rules.repair(reborn)
+assert(not next(reborn.trails) and Rules.bestTrail(reborn) == 1, "il rientro restituisce le scie")
+assert(not Rules.buyTrail(reborn, "berry"), "scia gratis dopo il reset")
 assert(reborn.bag == 1 and reborn.next == "lotus" and reborn.mastery.lotus == 40, "la rinascita porta via le stelle")
 assert(reborn.objects.lotus and not reborn.objects.hourglass and next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
@@ -381,7 +388,7 @@ do
 	local before, cash, sand = Rules.score(save), Rules.multiplier(Rules.newSave(), 0), Rules.sand(Rules.newSave())
 	assert(Rules.paradox(save) and not Rules.paradox(save))
 	assert(save.paradoxes == 1 and save.rebirths == 0 and next(save.tree) == nil and save.cash == 0)
-	assert(save.trails.berry and save.mastery.lotus == 40 and #save.voyages == 1)
+	assert(not next(save.trails) and save.mastery.lotus == 40 and #save.voyages == 1)
 	assert(not Rules.exploring(save, "lotus_grandpa"), "la creatura nuova è bloccata da un viaggio vecchio")
 	assert(Rules.multiplier(save, 0) == cash * 10 and Rules.sand(save) >= sand * 3)
 	assert(Rules.canLeap(save) and Rules.posts(save) == #Config.voyages.posts)

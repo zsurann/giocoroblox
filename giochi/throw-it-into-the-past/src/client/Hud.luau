@@ -1251,12 +1251,12 @@ rebirth.button.Activated:Connect(function()
 	local found, needed = Rules.discoveries(current), Rules.rebirthFinds(current.rebirths)
 	local bonus = 1 + Config.rebirth.cashBonus * current.rebirths
 	local panel, close = Ui.panel("RebirthPanel", "REBIRTH", Ui.PINK, "icon_rebirth", "🌀")
-	local now = title(panel, 0.05, 0.2, 0.38, 0.25)
+	local now = title(panel, 0.05, 0.18, 0.38, 0.21)
 	now.Text = `x{bonus}`
-	Ui.symbol(title(panel, 0.43, 0.23, 0.14, 0.18), "▶")
-	local later = title(panel, 0.57, 0.17, 0.38, 0.31)
+	Ui.symbol(title(panel, 0.43, 0.2, 0.14, 0.16), "▶")
+	local later = title(panel, 0.57, 0.16, 0.38, 0.25)
 	later.Text, later.TextColor3 = `x{bonus + Config.rebirth.cashBonus}`, GOLD
-	local forever = text(panel, 0.05, 0.46, 0.9, 0.1)
+	local forever = text(panel, 0.05, 0.405, 0.9, 0.07)
 	local _, coming = Rules.museum(current.rebirths)
 	local left = if coming then coming.from - current.rebirths else 0
 	forever.Text = if coming == nil
@@ -1264,8 +1264,9 @@ rebirth.button.Activated:Connect(function()
 		elseif left == 1 then `CASH FOREVER, and your museum becomes a {coming.name}!`
 		else `CASH FOREVER.  {left} more rebirths: {coming.name}!`
 	forever.TextColor3 = Ui.LIME
-	text(panel, 0.05, 0.57, 0.9, 0.08).Text =
-		`You start over: cash, force, hourglass, bag and finds go away. Trails, stars and Book powers stay! Sand x{1 + Config.rebirth.sandBonus * (current.rebirths + 1)} and 1 🌱`
+	text(panel, 0.05, 0.48, 0.9, 0.096).Text =
+		`You start over: cash, force, hourglass, bag and finds go away. Stars and Book powers stay! Sand x{1 + Config.rebirth.sandBonus * (current.rebirths + 1)} and 1 🌱`
+	Ui.trailResetNotice(panel, 0.05, 0.58, 0.9, 0.07)
 	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
 	local seeds = Rules.seeds(current)
 	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.205, 0.165), Ui.TEAL)

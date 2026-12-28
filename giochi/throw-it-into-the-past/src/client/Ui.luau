@@ -117,6 +117,13 @@ function Ui.text(parent: Instance, x: number, y: number, w: number, h: number): 
 	return label
 end
 
+function Ui.trailResetNotice(panel: Instance, x: number, y: number, w: number, h: number)
+	local notice = Ui.text(panel, x, y, w, h)
+	notice.Name = "TrailReset"
+	notice.TextColor3 = Ui.GOLD
+	notice.Text = "❌ Cash trails   ✅ Pass and season trails"
+end
+
 -- Le parole grosse: un carattere da fumetto con bordo spesso e sfumatura.
 function Ui.title(parent: Instance, x: number, y: number, w: number, h: number): TextLabel
 	local label = Ui.text(parent, x, y, w, h)
