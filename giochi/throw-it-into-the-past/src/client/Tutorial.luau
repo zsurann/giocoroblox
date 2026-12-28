@@ -150,7 +150,7 @@ local function story(objectId: string, onEnd: () -> ())
 	for index = 1, 6 do
 		coins[index] = disc(sheet, 0, 0, 0.085, GOLD, 9)
 		round(coins[index], 0.5, 2)
-		title(coins[index], 0.15, 0.1, 0.7, 0.8).Text = "$"
+		Ui.symbol(title(coins[index], 0.15, 0.1, 0.7, 0.8), "$")
 	end
 
 	local go: TextButton =

@@ -110,7 +110,7 @@ local function drawPick(page: Frame, save: Rules.Save, turns: { () -> () })
 				UDim2.fromScale(0.19, 0.18),
 				if #eras > 1 then TEAL else Ui.GREY
 			)
-			title(button, 0.1, 0.15, 0.8, 0.7).Text = sign
+			Ui.symbol(title(button, 0.1, 0.15, 0.8, 0.7), sign)
 			return button, step
 		end
 		local sky: Frame = make("Frame", {

@@ -110,8 +110,11 @@ local function controls(page: Frame, options: Rules.Settings)
 		local row = card(page, 0.025, y, 0.49, 0.29)
 		local value = if key == "music" then options.music else options.effects
 		local bar = Ui.bar(row, 0.22, 0.58, 0.56, 0.3, Ui.BLUE)
-		local label = Ui.title(row, 0.21, 0.08, 0.58, 0.43)
+		local label = Ui.title(row, 0.315, 0.08, 0.47, 0.43)
+		local status = Ui.text(row, 0.205, 0.06, 0.105, 0.46)
 		local function draw()
+			local prefix = if key == "music" then "icon_music_" else "icon_sound_"
+			Ui.symbol(status, if value > 0 then "♪" else "×", prefix .. (if value > 0 then "on" else "off"))
 			label.Text = `{string.upper(key)}  {value}%`
 			bar(value / 100)
 		end
@@ -125,7 +128,7 @@ local function controls(page: Frame, options: Rules.Settings)
 				scale(0.16, 0.89),
 				Ui.BLUE
 			)
-			Ui.title(button, 0.1, 0.12, 0.8, 0.75).Text = if minus then "−" else "+"
+			Ui.symbol(Ui.title(button, 0.1, 0.12, 0.8, 0.75), if minus then "−" else "+")
 			button.Activated:Connect(function()
 				value = math.clamp(value + step, 0, 100)
 				if key == "music" then
@@ -406,7 +409,7 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			Net.Claim:FireServer(item.id)
 		end)
 		local check = Ui.title(row, 0.8, 0.18, 0.185, 0.64)
-		check.Text, check.TextColor3 = "✔", Ui.LIME
+		Ui.symbol(check, "✔")
 		draws[index] = function(current: Rules.Save, position: number)
 			local value = math.min(Rules.progress(current, item), item.goal)
 			local countText = string.format("%.0f/%.0f", value, item.goal)

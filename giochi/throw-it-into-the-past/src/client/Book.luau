@@ -198,7 +198,7 @@ local function drawVersions(page: Frame, save: Rules.Save, era: number)
 			round(cell, 0.22, 1.5)
 			if owned then
 				Ui.gloss(cell, 0.22)
-				text(cell, 0.1, 0.14, 0.8, 0.72).Text = "✔"
+				Ui.symbol(text(cell, 0.1, 0.14, 0.8, 0.72), "✔")
 			end
 		end
 		local prize, done = Config.pages[mark], count == #Config.objects

@@ -401,6 +401,51 @@ function Ui.bar(parent: Instance, x: number, y: number, w: number, h: number, co
 	end
 end
 
+-- Sostituisce un simbolo isolato mantenendo dimensioni e interazioni della sua etichetta.
+-- Quando lo stato cambia (prezzo, spunta, volume) riutilizza la stessa immagine.
+local symbols = {
+	["X"] = "icon_close",
+	["✔"] = "icon_check",
+	["!"] = "icon_alert",
+	["+"] = "icon_plus",
+	["−"] = "icon_minus",
+	["▶"] = "icon_next",
+	["◀"] = "icon_next",
+	["▲"] = "icon_up",
+	["▼"] = "icon_up",
+	["★"] = "icon_star",
+	["◆"] = "icon_shard",
+	["$"] = "icon_golden",
+}
+function Ui.symbol(label: TextLabel, words: string, icon: string?): ImageLabel?
+	local name = icon or symbols[words]
+	local picture = label:FindFirstChild("Symbol") :: ImageLabel?
+	if not name then
+		if picture then
+			picture.Visible = false
+		end
+		label.Text = words
+		return nil
+	end
+	label.Text = ""
+	local image: ImageLabel = picture
+		or Ui.make("ImageLabel", {
+			Name = "Symbol",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = label.ZIndex,
+		}, label)
+	if not Icons.draw(image, name) then
+		image.Visible = false
+		label.Text = words
+		return nil
+	end
+	image.Rotation = if words == "◀" or words == "▼" then 180 else 0
+	image.Visible = true
+	return image
+end
+
 -- Il bollino rosso: qui c'è qualcosa di nuovo. La funzione lo scrive, o lo toglie con "".
 function Ui.badge(parent: Instance): (string) -> ()
 	local dot = Ui.make("Frame", {
@@ -415,13 +460,14 @@ function Ui.badge(parent: Instance): (string) -> ()
 	Ui.round(dot, 0.35, 2)
 	local label = Ui.text(dot, 0.08, 0.1, 0.84, 0.8)
 	return function(words)
-		if words ~= "" and label.Text ~= words then
+		if words ~= "" and (not dot.Visible or label:GetAttribute("Badge") ~= words) then
 			dot.Visible = true
 			dot.Size = UDim2.fromScale(if #words > 1 then 0.56 else 0.4, 0.4)
 			Ui.pop(dot, 0.2)
 		end
 		dot.Visible = words ~= ""
-		label.Text = words
+		label:SetAttribute("Badge", words)
+		Ui.symbol(label, words)
 	end
 end
 
@@ -538,9 +584,8 @@ function Ui.icon(parent: Instance, name: string, mark: number?, height: number?,
 			ImageColor3 = if dark then Color3.new() else Color3.new(1, 1, 1),
 		}, parent)
 		Ui.make("UIAspectRatioConstraint", {}, label)
-		local content = Icons.content(name)
-		if content then
-			label.ImageContent = content
+		if not Icons.draw(label, name) then
+			Ui.text(label, 0, 0, 1, 1).Text = if name == "icon_cash" then "$" else "★"
 		end
 		return label, function() end
 	end
@@ -621,17 +666,19 @@ function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y:
 		ZIndex = 3,
 	}, parent)
 	local pack = if Icons.has(name) then name else STICKERS[emoji]
-	local content = pack and Icons.content(pack) or nil
-	if content then
-		Ui.make("ImageLabel", {
+	if pack then
+		local image = Ui.make("ImageLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(0, 0),
 			Size = UDim2.fromScale(1, 1),
 			ScaleType = Enum.ScaleType.Fit,
-			ImageContent = content,
 			ZIndex = 3,
 		}, holder)
-	elseif Meshes.models[name] then
+		if Icons.draw(image, pack) then
+			return holder
+		end
+		image:Destroy()
+	end
+	if Meshes.models[name] then
 		Ui.icon(holder, name)
 	else
 		Ui.text(holder, 0.08, 0.08, 0.84, 0.84).Text = emoji
@@ -846,7 +893,7 @@ function Ui.panel(
 	words.TextXAlignment = Enum.TextXAlignment.Left
 	local cross = Ui.button(panel, "Close", UDim2.fromScale(0.96, 0), UDim2.fromScale(0.064, 0.15), Ui.RED)
 	cross.ZIndex = 3
-	Ui.title(cross, 0.1, 0.16, 0.8, 0.66).Text = "X"
+	Ui.symbol(Ui.title(cross, 0.1, 0.16, 0.8, 0.66), "X")
 	cross.SelectionOrder = 1 -- il controller non parte da qui
 	Ui.keycap(cross, 1, 0.02, 0.55, Enum.KeyCode.ButtonB)
 	panel.SelectionGroup = true -- le frecce non escono dalla finestra

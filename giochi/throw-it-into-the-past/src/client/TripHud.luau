@@ -123,10 +123,7 @@ local luckIcon: Frame = make("Frame", {
 	Size = UDim2.fromScale(1.15, 1.15),
 	SizeConstraint = Enum.SizeConstraint.RelativeYY,
 }, luckCard)
-local turnLuck: (() -> ())?
-if Meshes.models.icon_luck then
-	turnLuck = select(2, Ui.icon(luckIcon, "icon_luck"))
-end
+Ui.sticker(luckIcon, "icon_luck", "🍀", 0.5, 0.5, 1)
 local levelLabel = title(luckCard, 0.3, 0.05, 0.66, 0.34) -- il livello di questo lancio e quante sfere restano
 local luckLabel = title(luckCard, 0.32, 0.36, 0.62, 0.58)
 
@@ -388,9 +385,6 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 			orb.button.Rotation = math.sin(time * 9 + orb.index) * 6
 			orb.turn()
 		end
-	end
-	if turnLuck then
-		turnLuck()
 	end
 	luckIcon.Rotation = math.sin(time * 5) * 10
 end

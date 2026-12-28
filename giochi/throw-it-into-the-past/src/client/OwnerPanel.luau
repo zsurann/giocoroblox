@@ -76,7 +76,7 @@ function OwnerPanel.open()
 			UDim2.fromScale(w, 0.151),
 			color
 		)
-		Ui.title(button, 0.063, 0.21, 0.874, 0.59).Text = words
+		Ui.symbol(Ui.title(button, 0.063, 0.21, 0.874, 0.59), words)
 		button.Activated:Connect(function()
 			press()
 		end)

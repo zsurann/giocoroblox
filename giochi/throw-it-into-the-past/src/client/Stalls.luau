@@ -134,7 +134,7 @@ function Stalls.open(kind: Kind, first: Rules.Save)
 		"StallPanel",
 		if glass then "HOURGLASSES" else "TRAILS",
 		if glass then Ui.ORANGE else Ui.PINK,
-		if glass then "hourglass" else "icon_star",
+		if glass then "icon_train" else "icon_trail",
 		if glass then "⏳" else "☄️"
 	)
 	closePanel = close
@@ -190,7 +190,7 @@ function Stalls.open(kind: Kind, first: Rules.Save)
 		for index, cell in cells do
 			local has, info = owned(save, kind, index), ware(kind, index)
 			cell.button.BackgroundColor3 = if has then Ui.GREEN elseif cash >= info.price then Ui.BLUE else Ui.SLATE
-			cell.price.Text = if has then "✔" else `${format(info.price)}`
+			Ui.symbol(cell.price, if has then "✔" else `${format(info.price)}`)
 			cell.price.TextColor3 = if has then Ui.WHITE else Ui.GOLD
 			cell.rim.Color = if index == chosen then Ui.GOLD else Ui.DARK
 		end

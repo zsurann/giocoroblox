@@ -145,12 +145,12 @@ function BagPanel.open(first: Rules.Save)
 				end
 				place.price.Position = UDim2.fromScale(if owned then 0.05 else 0.28, 0.56)
 				place.price.Size = UDim2.fromScale(if owned then 0.9 else 0.67, 0.34)
-				place.price.Text = if owned then "✔" else "SHOP"
+				Ui.symbol(place.price, if owned then "✔" else "SHOP")
 				continue
 			end
 			local ready = not owned and index == save.hands + 1 and save.cash >= price
 			place.button.BackgroundColor3 = if owned then Ui.GREEN elseif ready then Ui.GOLD else Ui.GREY
-			place.price.Text = if owned then "✔" else `${EconomyMath.formatNumber(price)}`
+			Ui.symbol(place.price, if owned then "✔" else `${EconomyMath.formatNumber(price)}`)
 		end
 		if save.hands > held then
 			held = save.hands

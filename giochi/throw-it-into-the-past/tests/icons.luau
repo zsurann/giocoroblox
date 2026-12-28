@@ -14,16 +14,19 @@ do
 	assert(Base64.decode("!!!") == nil, "Base64: rifiuta caratteri fuori alfabeto")
 end
 
--- IconPack: le 62 icone della UI, nessuna di piu', nessuna di meno.
+-- IconPack: le 73 icone della UI, nessuna di piu', nessuna di meno.
 do
 	local count = 0
 	for _ in IconPack.data do
 		count += 1
 	end
-	assert(count == 62, `IconPack: attese 62 icone, trovate {count}`)
+	assert(count == 73, `IconPack: attese 73 icone, trovate {count}`)
 	for _, name in
 		{
 			"icon_auto",
+			"icon_close",
+			"icon_next",
+			"icon_shard",
 			"icon_bag",
 			"icon_bolt",
 			"icon_cash",

@@ -162,7 +162,7 @@ function Lift.open(plot: Instance)
 			if floor == here then Ui.GREEN else Ui.SLATE
 		)
 		local number = Ui.title(go, 0.01, 0.1, 0.12, 0.8)
-		number.Text = if floor == 1 then "★" else `-{floor - 1}`
+		Ui.symbol(number, if floor == 1 then "★" else `-{floor - 1}`)
 		number.TextColor3 = Ui.GOLD
 		if floor == 1 then -- a terra non ci sono epoche: c'è il recinto
 			local inside = plot:FindFirstChild("Pen")

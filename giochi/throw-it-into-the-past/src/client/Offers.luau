@@ -100,7 +100,7 @@ local function offer(id: string, why: string, name: string, what: string, icon: 
 	Ui.text(frame, 0.32, 0.4, 0.62, 0.15).Text = what
 	ShopPanel.buyButton(frame, id, 0.05, 0.57, 0.9, 0.38)(false)
 	local cross = Ui.button(frame, "OfferClose", UDim2.fromScale(0.77, -0.08), UDim2.fromScale(0.26, 0.42), Ui.RED)
-	Ui.title(cross, 0.1, 0.16, 0.8, 0.66).Text = "X"
+	Ui.symbol(Ui.title(cross, 0.1, 0.16, 0.8, 0.66), "X")
 	cross.Activated:Connect(close)
 	Ui.pop(frame, 0.3, 0.4)
 	Sound.play("click", 1.3)

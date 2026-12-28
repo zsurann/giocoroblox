@@ -30,7 +30,7 @@ function Paradox.open(save: Rules.Save)
 	name.Text = `NEW SKY: {config.skies[sky].name}`
 	name.TextColor3 = Color3.fromHex(config.skies[sky].color)
 	title(panel, 0.47, 0.19, 0.17, 0.2).Text = `x{1 + config.cashBonus * save.paradoxes}`
-	title(panel, 0.64, 0.215, 0.09, 0.15).Text = "▶"
+	Ui.symbol(title(panel, 0.64, 0.215, 0.09, 0.15), "▶")
 	local later = title(panel, 0.73, 0.16, 0.24, 0.26)
 	later.Text, later.TextColor3 = `x{1 + config.cashBonus * (save.paradoxes + 1)}`, Ui.GOLD
 	local forever = text(panel, 0.47, 0.41, 0.49, 0.075)

@@ -227,7 +227,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 					ZIndex = 5,
 				}, cell)
 				round(tick, 0.5, 2.5)
-				title(tick, 0.12, 0.12, 0.76, 0.76).Text = "✔"
+				Ui.symbol(title(tick, 0.12, 0.12, 0.76, 0.76), "✔")
 			end
 			cell.Activated:Connect(function()
 				pick(key)
@@ -235,7 +235,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		end
 		local function arrow(name: string, x: number, sign_: string, step: number)
 			local button = Ui.button(grid, name, UDim2.fromScale(x, 0.765), UDim2.fromScale(0.24, 0.235), Ui.PURPLE)
-			title(button, 0.1, 0.08, 0.8, 0.84).Text = sign_
+			Ui.symbol(title(button, 0.1, 0.08, 0.8, 0.84), sign_)
 			button.Activated:Connect(function()
 				PenPanel.turn(step)
 			end)

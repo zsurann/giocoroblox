@@ -116,7 +116,7 @@ local function compare(parent: Frame, key: string, size: number, mark: number, t
 		words.Text = markName(mark + step)
 		words.TextColor3 = Color3.fromHex(Config.marks[mark + step].color)
 	end
-	title(parent, 0.42, 0.12, 0.16, 0.2).Text = "▶"
+	Ui.symbol(title(parent, 0.42, 0.12, 0.16, 0.2), "▶")
 end
 
 local function clear(page: Frame, turns: { () -> () })

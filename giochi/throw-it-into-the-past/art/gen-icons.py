@@ -5,16 +5,12 @@ Le icone sono quelle del pack, senza rigenerazioni: si prendono i file 64px
 (64px/64w) cosi' come sono, si codificano in Base64 e si includono nel gioco.
 A runtime Icons.luau le decodifica in EditableImage: niente upload, niente
 asset ID. Per cambiare un'icona si cambia la mappa qui sotto e si rilancia:
-python3 art/gen-icons.py
+python3 art/gen-icons.py "Free Icon Pack v3.1 _Basic_.zip"
 """
 import base64
-import os
+from pathlib import Path, PurePosixPath
 import sys
-
-PACK = os.environ.get(
-    "ICON_PACK",
-    "/tmp/opencode/icone/extract/Free Icon Pack v3.1 (Basic)",
-)
+import zipfile
 
 # Nome icon_* usato dalla UI -> nome del file nel pack (senza dimensione/suffisso).
 # Preferiti: varianti "1st" colorate; dove il pack non ha una variante neutra
@@ -22,7 +18,7 @@ PACK = os.environ.get(
 MAPPING = {
     "icon_auto": "Auto Open 1st",
     "icon_bag": "Backpack 1st",
-    "icon_bolt": "Thunderstorm 1st",
+    "icon_bolt": "Lighting 1st",
     "icon_book": "Blue Book 1st",
     "icon_capsule": "Egg 1st",
     "icon_cash": "Golden Cash 1st",
@@ -50,7 +46,7 @@ MAPPING = {
     "icon_medal_2": "Silver Medal 1st",
     "icon_medal_3": "Bronze Medal 1st",
     "icon_menu": "Stats 1st",
-    "icon_missions": "Target 1st",
+    "icon_missions": "Scroll 1st",
     "icon_museum": "Blue House 1st",
     "icon_owner": "Crown 1st",
     "icon_paradox": "Purple Magical Teleport 1st",
@@ -82,40 +78,44 @@ MAPPING = {
     "icon_voyage": "Balloon 1st",
     "icon_way": "Location Pin 1st",
     "icon_world_luck": "Lucky Block 1st",
+    "icon_close": "Close Button 1st",
+    "icon_plus": "Plus 1st",
+    "icon_minus": "Minus 1st",
+    "icon_alert": "Exclamation Mark 1st",
+    "icon_next": "Skip 1st",
+    "icon_up": "Green Upgrade 1st",
+    "icon_shard": "Blue Diamond 1st",
+    "icon_music_on": "Music ON 1st",
+    "icon_music_off": "Music OFF 1st",
+    "icon_sound_on": "Sound ON",
+    "icon_sound_off": "Sound OFF",
 }
 
 
-def find_pack_file(name):
-    wanted = {f"{name} 64px.png"}
-    for dirpath, _dirs, files in os.walk(PACK):
-        if os.path.basename(dirpath) not in ("64px", "64w"):
-            continue
-        for wanted_name in wanted:
-            if wanted_name in files:
-                return os.path.join(dirpath, wanted_name)
-    return None
-
-
 def main():
-    out_path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "src/shared/IconPack.luau",
-    )
+    if len(sys.argv) != 2:
+        sys.exit("Uso: python3 art/gen-icons.py file.zip")
+    out_path = Path(__file__).resolve().parents[1] / "src/shared/IconPack.luau"
     entries = []
-    missing = []
-    for icon, pack_name in MAPPING.items():
-        path = find_pack_file(pack_name)
-        if path is None:
-            missing.append((icon, pack_name))
-            continue
-        encoded = base64.b64encode(open(path, "rb").read()).decode("ascii")
-        entries.append(f'\t["{icon}"] = "{encoded}",')
-    if missing:
-        print("MANCANO:", missing, file=sys.stderr)
-        sys.exit(1)
+    with zipfile.ZipFile(sys.argv[1]) as pack:
+        files = {}
+        for member in pack.namelist():
+            path = PurePosixPath(member)
+            if path.parent.name not in ("64px", "64w") or {"animal", "social"}.intersection(member.lower().split("/")):
+                continue
+            files.setdefault(path.name, []).append(member)
+        for icon, name in sorted(MAPPING.items()):
+            # La zampa dei pet resta invariata. Le altre icone hanno il contorno scuro.
+            variant = "" if icon == "icon_pets" else " Outline"
+            filename = f"{name}{variant} 64px.png"
+            paths = files.get(filename, [])
+            if len(paths) != 1:
+                sys.exit(f"{icon}: atteso un solo {filename}, trovati {paths}")
+            encoded = base64.b64encode(pack.read(paths[0])).decode("ascii")
+            entries.append(f'\t\t["{icon}"] = "{encoded}",')
     with open(out_path, "w") as handle:
         handle.write("--!strict\n")
-        handle.write("-- I PNG originali del Free Icon Pack v3.1, codificati in Base64.\n")
+        handle.write("-- I PNG originali del Free Icon Pack v3.1 di @gvesster, codificati in Base64.\n")
         handle.write("-- Generato da art/gen-icons.py: NON modificare a mano.\n")
         handle.write("-- Chiavi: i nomi icon_* usati dalla UI. Valori: PNG 64px intatti.\n\n")
         handle.write("local IconPack = {\n")

@@ -98,7 +98,7 @@ Ui.round(row, 0.5)
 local gems: { TextLabel } = {}
 for index = 1, Lands.COUNT do
 	gems[index] = Ui.text(row, 0.04 + (index - 1) * 0.187, 0.04, 0.172, 0.92)
-	gems[index].Text = "◆"
+	Ui.symbol(gems[index], "◆")
 end
 local exit = Ui.button(hud, "Leave", UDim2.fromScale(0.008, 0.02), UDim2.fromScale(0.115, 0.2), Ui.ORANGE)
 Ui.make("UIAspectRatioConstraint", {}, exit)
@@ -117,6 +117,18 @@ local function drawGems()
 		local color = if mine then ICE else Color3.fromHex("5A5480")
 		if gem.TextColor3 ~= color then
 			gem.TextColor3 = color
+			local image = gem:FindFirstChild("Symbol") :: ImageLabel?
+			if image then
+				image.ImageColor3 = if mine then Ui.WHITE else color
+				local preview = image:FindFirstChild("Preview")
+				if preview then
+					for _, strip in preview:GetChildren() do
+						if strip:IsA("Frame") then
+							strip.BackgroundColor3 = image.ImageColor3
+						end
+					end
+				end
+			end
 			if mine then
 				Ui.pop(gem, 2.4, 0.5)
 			end

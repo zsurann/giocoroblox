@@ -147,7 +147,7 @@ local launchLabel = title(aimPanel, 0.12, 0.875, 0.56, 0.12)
 launchLabel.TextColor3 = GOLD
 local backButton = button(aimPanel, "Back", UDim2.fromScale(0.008, 0.02), UDim2.fromScale(0.09, 0.16), Ui.RED)
 make("UIAspectRatioConstraint", {}, backButton)
-title(backButton, 0.2, 0.15, 0.6, 0.68).Text = "X"
+Ui.symbol(title(backButton, 0.2, 0.15, 0.6, 0.68), "X")
 PowerBar.mount(aimPanel)
 
 -- In basso al centro il lancio: la Clessidra, THROW con l'oggetto scelto che sporge, AUTO, lancio d'oro.
@@ -217,7 +217,7 @@ autoStopText.Text, autoStopText.ZIndex = "STOP", 4
 -- La guida: cosa fare adesso, grande, con una freccia che rimbalza verso il tasto giusto
 local hintLabel = title(top, -0.1, 1.2, 1.2, 0.9)
 local arrow = title(main, 0, 0, 0.08, 0.11)
-arrow.Text = "▼"
+Ui.symbol(arrow, "▼")
 arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 arrow.ZIndex = 8
 
@@ -414,7 +414,7 @@ local brakeMark = {
 	arrow = title(goalSpot, 0.87, 0.18, 0.1, 0.64),
 	stop = Ui.sticker(goalSpot, "icon_stop", "🛑", 0.92, 0.5, 0.92),
 }
-brakeMark.arrow.Text = "▲"
+Ui.symbol(brakeMark.arrow, "▲")
 
 -- Accanto alla sacca il visitatore del proprio museo: solo la faccia e il tempo che resta. Cosa vorrebbe si legge toccandolo.
 local GUEST_DOTS = 12
@@ -1249,7 +1249,7 @@ rebirth.button.Activated:Connect(function()
 	local panel, close = Ui.panel("RebirthPanel", "REBIRTH", Ui.PINK, "icon_rebirth", "🌀")
 	local now = title(panel, 0.05, 0.2, 0.38, 0.25)
 	now.Text = `x{bonus}`
-	title(panel, 0.43, 0.23, 0.14, 0.18).Text = "▶"
+	Ui.symbol(title(panel, 0.43, 0.23, 0.14, 0.18), "▶")
 	local later = title(panel, 0.57, 0.17, 0.38, 0.31)
 	later.Text, later.TextColor3 = `x{bonus + Config.rebirth.cashBonus}`, GOLD
 	local forever = text(panel, 0.05, 0.46, 0.9, 0.1)
@@ -1323,7 +1323,7 @@ local function questRow(panel: Instance, index: number, quest: Config.Mission, c
 		if done then "DONE!" else `{count}/{quest.goal}`
 	)
 	local reward = title(row, 0.7, 0.18, 0.27, 0.64)
-	reward.Text = if done then "✔" else `+{prize} GOLDEN`
+	Ui.symbol(reward, if done then "✔" else `+{prize} GOLDEN`)
 	reward.TextColor3 = if done then Ui.LIME else GOLD
 end
 
