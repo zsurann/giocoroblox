@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Genera src/shared/IconPack.luau dai PNG originali del Free Icon Pack v3.1.
-
-Le icone sono quelle del pack, senza rigenerazioni: si prendono i file 64px
-(64px/64w) cosi' come sono, si codificano in Base64 e si includono nel gioco.
-A runtime Icons.luau le decodifica in EditableImage: niente upload, niente
-asset ID. Per cambiare un'icona si cambia la mappa qui sotto e si rilancia:
-python3 art/gen-icons.py "Free Icon Pack v3.1 _Basic_.zip"
+"""Genera il foglio trasparente da 1024 px e stampa gli indici per Icons.luau.
+Richiede ImageMagick 7. Usa i PNG 256px del Free Icon Pack v3.1 di @gvesster.
+Dopo una modifica del foglio serve il nuovo ID Image di Roblox.
 """
-import base64
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
+import subprocess
 import sys
 import zipfile
 
@@ -95,39 +92,28 @@ MAPPING = {
 def main():
     if len(sys.argv) != 2:
         sys.exit("Uso: python3 art/gen-icons.py file.zip")
-    out_path = Path(__file__).resolve().parents[1] / "src/shared/IconPack.luau"
-    entries = []
-    with zipfile.ZipFile(sys.argv[1]) as pack:
-        files = {}
-        for member in pack.namelist():
-            path = PurePosixPath(member)
-            if path.parent.name not in ("64px", "64w") or {"animal", "social"}.intersection(member.lower().split("/")):
-                continue
-            files.setdefault(path.name, []).append(member)
-        for icon, name in sorted(MAPPING.items()):
-            filename = f"{name} 64px.png"
-            paths = files.get(filename, [])
+    names = sorted(set(MAPPING.values()))
+    if len(names) > 81:
+        sys.exit("Il foglio 9x9 non ha abbastanza celle")
+    out = Path(__file__).resolve().parent / "ui-atlas.png"
+    with zipfile.ZipFile(sys.argv[1]) as pack, TemporaryDirectory() as work:
+        sources = []
+        for i, name in enumerate(names):
+            paths = [p for p in pack.namelist()
+                     if PurePosixPath(p).name == f"{name} 256px.png"
+                     and not {"animal","social"}.intersection(p.lower().split("/"))]
             if len(paths) != 1:
-                sys.exit(f"{icon}: atteso un solo {filename}, trovati {paths}")
-            encoded = base64.b64encode(pack.read(paths[0])).decode("ascii")
-            entries.append(f'\t\t["{icon}"] = "{encoded}",')
-    with open(out_path, "w") as handle:
-        handle.write("--!strict\n")
-        handle.write("-- I PNG originali del Free Icon Pack v3.1 di @gvesster, codificati in Base64.\n")
-        handle.write("-- Generato da art/gen-icons.py: NON modificare a mano.\n")
-        handle.write("-- Chiavi: i nomi icon_* usati dalla UI. Valori: PNG 64px intatti.\n\n")
-        handle.write("local IconPack = {\n")
-        handle.write("\tdata = {\n")
-        handle.write("\n".join(entries))
-        handle.write("\n\t},\n}\n\n")
-        handle.write("function IconPack.has(name: string): boolean\n")
-        handle.write("\treturn IconPack.data[name] ~= nil\n")
-        handle.write("end\n\n")
-        handle.write("function IconPack.encoded(name: string): string?\n")
-        handle.write("\treturn IconPack.data[name]\n")
-        handle.write("end\n\n")
-        handle.write("return IconPack\n")
-    print(f"scritte {len(entries)} icone in {out_path}")
+                sys.exit(f"Icona non univoca: {name}")
+            source = Path(work) / f"{i:02}.png"
+            source.write_bytes(pack.read(paths[0]))
+            sources.append(source)
+        sheet = Path(work) / "sheet.png"
+        subprocess.run(["magick", "montage", *sources, "-background", "none", "-tile", "9x9",
+                        "-geometry", "108x108+2+2", "-gravity", "center", f"PNG32:{sheet}"], check=True)
+        subprocess.run(["magick", sheet, "-background", "none", "-gravity", "northwest",
+                        "-extent", "1024x1024", f"PNG32:{out}"], check=True)
+    for key, name in sorted(MAPPING.items()):
+        print(f"\t{key} = {names.index(name)},")
 
 
 if __name__ == "__main__":

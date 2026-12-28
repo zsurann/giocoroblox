@@ -1,67 +1,39 @@
 --!strict
--- Le icone del pack sono PNG veri, non approssimazioni: Base64 + decodifica
--- PNG devono restituire esattamente i 64x64 RGBA dei file originali.
-local Base64 = require("../src/shared/Base64")
-local IconPack = require("../src/shared/IconPack")
-local PngDecode = require("../src/shared/PngDecode")
-
--- Base64: campioni noti (inclusi i byte di un PNG) e rifiuto del testo non Base64.
-do
-	assert(Base64.decode("TWFu") == "Man", "Base64: campione noto")
-	assert(Base64.decode("TWE=") == "Ma", "Base64: padding")
-	assert(Base64.decode("aGVsbG8=") == "hello", "Base64: parola nota")
-	assert(Base64.decode("iVBORw0KGgo=") == "\137PNG\r\n\26\n", "Base64: firma PNG")
-	assert(Base64.decode("!!!") == nil, "Base64: rifiuta caratteri fuori alfabeto")
+local fs = require("@lune/fs")
+local source = fs.readFile("src/client/Icons.luau")
+local loader = require("@lune/luau").load(source, { environment = { Vector2 = require("@lune/roblox").Vector2 } })
+local icons = loader()
+local names, cells = {}, {}
+for name in string.gmatch(source, "(icon_[%w_]+)%s*=%s*%d+") do
+	local label = {}
+	assert(icons.draw(label, name) and icons.has(name))
+	assert(string.match(label.Image, "^rbxassetid://%d+$"))
+	assert(label.ImageRectSize.X == 108 and label.ImageRectSize.Y == 108)
+	local x, y = label.ImageRectOffset.X, label.ImageRectOffset.Y
+	assert(x >= 2 and y >= 2 and x + 108 <= 1024 and y + 108 <= 1024)
+	assert((x - 2) % 112 == 0 and (y - 2) % 112 == 0)
+	cells[x + y * 1024] = true
+	table.insert(names, name)
 end
-
--- IconPack: le 73 icone della UI, nessuna di piu', nessuna di meno.
-do
-	local count = 0
-	for _ in IconPack.data do
-		count += 1
-	end
-	assert(count == 73, `IconPack: attese 73 icone, trovate {count}`)
-	for _, name in
-		{
-			"icon_auto",
-			"icon_close",
-			"icon_next",
-			"icon_shard",
-			"icon_bag",
-			"icon_bolt",
-			"icon_cash",
-			"icon_crown",
-			"icon_golden",
-			"icon_museum",
-			"icon_owner",
-			"icon_voyage",
-			"icon_way",
-		}
-	do
-		assert(IconPack.has(name), `IconPack: manca {name}`)
-		local encoded = IconPack.encoded(name)
-		assert(encoded and #encoded > 1000, `IconPack: {name} troppo corta per essere un PNG`)
-	end
-	assert(not IconPack.has("icon_inesistente"), "IconPack: nomi sconosciuti rifiutati")
-	assert(IconPack.encoded("icon_inesistente") == nil, "IconPack: encoded di sconosciuto e' nil")
+local used = 0
+for _ in cells do
+	used += 1
 end
-
--- PNG: ogni icona decodifica a 64x64 e ha almeno un pixel opaco.
-for name, _ in IconPack.data do
-	local encoded = IconPack.encoded(name) or error(`manca {name}`)
-	local bytes = Base64.decode(encoded) or error(`Base64 fallita per {name}`)
-	assert(string.sub(bytes, 1, 8) == "\137PNG\r\n\26\n", `{name}: firma PNG assente`)
-	local width, height, pixels = PngDecode.decode(bytes)
-	assert(width == 64 and height == 64, `{name}: dimensioni {width}x{height}, attese 64x64`)
-	assert(buffer.len(pixels) == 64 * 64 * 4, `{name}: buffer RGBA della misura sbagliata`)
-	local opaque = false
-	for offset = 3, buffer.len(pixels) - 1, 4 do
-		if buffer.readu8(pixels, offset) > 0 then
-			opaque = true
-			break
+assert(#names == 73 and used == 72)
+assert(not icons.draw({}, "beast:lotus_grandpa"))
+for _, key in
+	{ "icon_music_on", "icon_music_off", "icon_sound_on", "icon_sound_off", "icon_medal_1", "icon_medal_2", "icon_medal_3" }
+do
+	assert(icons.has(key))
+end
+for _, folder in { "src/client", "src/shared" } do
+	for _, file in fs.readDir(folder) do
+		if file:match("%.luau$") then
+			local code = fs.readFile(folder .. "/" .. file)
+			for key in code:gmatch('"(icon_[%w_]*%w)"') do
+				assert(icons.has(key), file .. " richiede " .. key)
+			end
 		end
 	end
-	assert(opaque, `{name}: tutti i pixel trasparenti`)
 end
-
-print("icone: ok")
+print("UI: 73 icone, 72 ritagli con 2px di margine")

@@ -1,132 +1,96 @@
 --!strict
--- Free Icon Pack v3.1 di @gvesster. I PNG del gioco si decodificano una sola volta.
-local AssetService = game:GetService("AssetService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Base64 = require(ReplicatedStorage.Shared.Base64)
-local IconPack = require(ReplicatedStorage.Shared.IconPack)
-local PngDecode = require(ReplicatedStorage.Shared.PngDecode)
-
+-- Free Icon Pack v3.1 di @gvesster, senza la categoria Animal.
+-- Un solo download nativo: il ritaglio esclude i 2 px trasparenti attorno a ogni cella.
 local Icons = {}
-local images: { [string]: Content } = {}
-local rasters: { [string]: Frame } = {}
-local failed: { [string]: boolean } = {}
+local SHEET = "rbxassetid://116490268945789"
+local cells: { [string]: number } = {
+	icon_alert = 21,
+	icon_auto = 2,
+	icon_bag = 3,
+	icon_bolt = 41,
+	icon_book = 5,
+	icon_capsule = 20,
+	icon_cash = 25,
+	icon_cash_1 = 6,
+	icon_cash_2 = 35,
+	icon_cash_3 = 53,
+	icon_check = 13,
+	icon_clock = 15,
+	icon_close = 16,
+	icon_codes = 18,
+	icon_comet = 30,
+	icon_companion = 24,
+	icon_crown = 19,
+	icon_fire = 22,
+	icon_forge = 38,
+	icon_friends = 23,
+	icon_gem = 28,
+	icon_gift = 54,
+	icon_golden = 27,
+	icon_heart = 39,
+	icon_infinity = 1,
+	icon_lift = 65,
+	icon_lock = 43,
+	icon_luck = 17,
+	icon_medal_1 = 29,
+	icon_medal_2 = 59,
+	icon_medal_3 = 11,
+	icon_menu = 63,
+	icon_minus = 45,
+	icon_missions = 56,
+	icon_museum = 8,
+	icon_music_off = 46,
+	icon_music_on = 47,
+	icon_next = 60,
+	icon_owner = 19,
+	icon_paradox = 51,
+	icon_pets = 48,
+	icon_plus = 50,
+	icon_potion_cash = 71,
+	icon_potion_luck = 36,
+	icon_power = 0,
+	icon_reach = 33,
+	icon_rebirth = 52,
+	icon_rocket = 55,
+	icon_season = 12,
+	icon_settings = 57,
+	icon_shard = 7,
+	icon_shop = 31,
+	icon_sound_off = 61,
+	icon_sound_on = 62,
+	icon_sprout = 68,
+	icon_star = 32,
+	icon_statue = 58,
+	icon_stop = 70,
+	icon_style = 9,
+	icon_target = 64,
+	icon_top = 34,
+	icon_trade = 66,
+	icon_trail = 10,
+	icon_train = 26,
+	icon_train_car = 69,
+	icon_tree = 40,
+	icon_up = 37,
+	icon_vase = 14,
+	icon_vip = 67,
+	icon_visitor = 49,
+	icon_voyage = 4,
+	icon_way = 42,
+	icon_world_luck = 44,
+}
 
 function Icons.has(name: string): boolean
-	return IconPack.has(name)
-end
-
--- Senza EditableImage, conserva tutte le righe e tutti i cambi di colore
--- del PNG. Una sequenza Roblox può contenere al massimo 20 punti.
-local function raster(width: number, height: number, pixels: buffer): Frame
-	local holder = Instance.new("Frame")
-	holder.Name = "Raster"
-	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.5)
-	holder.Size = UDim2.fromScale(1, 1)
-	Instance.new("UIAspectRatioConstraint").Parent = holder
-	for y = 0, height - 1 do
-		local row = y * width
-		local x = 0
-		while x < width do
-			if buffer.readu8(pixels, 4 * (row + x) + 3) == 0 then
-				x += 1
-				continue
-			end
-			local first = x
-			local samples = { x }
-			-- Estremi dei tratti uniformi, senza saltare i dettagli di un pixel.
-			while x + 1 < width and #samples < 18 do
-				local at = 4 * (row + x)
-				if buffer.readu8(pixels, at + 7) == 0 then
-					break
-				end
-				if buffer.readu32(pixels, at) ~= buffer.readu32(pixels, at + 4) then
-					if samples[#samples] ~= x then
-						table.insert(samples, x)
-					end
-					table.insert(samples, x + 1)
-				end
-				x += 1
-			end
-			if samples[#samples] ~= x then
-				table.insert(samples, x)
-			end
-			local strip = Instance.new("Frame")
-			strip.BorderSizePixel = 0
-			strip.Position = UDim2.fromScale(first / width, y / height)
-			strip.Size = UDim2.fromScale((x - first + 1) / width, 1 / height)
-			local colors, alpha = {}, {}
-			for i, column in samples do
-				local at = 4 * (row + column)
-				local c = Color3.fromRGB(
-					buffer.readu8(pixels, at),
-					buffer.readu8(pixels, at + 1),
-					buffer.readu8(pixels, at + 2)
-				)
-				local a = 1 - buffer.readu8(pixels, at + 3) / 255
-				local t = if i == 1 then 0 elseif i == #samples then 1 else (column - first + 0.5) / (x - first + 1)
-				table.insert(colors, ColorSequenceKeypoint.new(t, c))
-				table.insert(alpha, NumberSequenceKeypoint.new(t, a))
-				if #samples == 1 then
-					table.insert(colors, ColorSequenceKeypoint.new(1, c))
-					table.insert(alpha, NumberSequenceKeypoint.new(1, a))
-				end
-			end
-			local gradient = Instance.new("UIGradient")
-			gradient.Color = ColorSequence.new(colors)
-			gradient.Transparency = NumberSequence.new(alpha)
-			gradient.Parent = strip
-			strip.Parent = holder
-			x += 1
-		end
-	end
-	return holder
-end
-
-local function loadIcon(name: string)
-	local bytes = Base64.decode(IconPack.encoded(name) or "") or error(name)
-	local width, height, pixels = PngDecode.decode(bytes)
-	local ok, content = pcall(function(): Content
-		local image = AssetService:CreateEditableImage({ Size = Vector2.new(width, height) })
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(width, height), pixels)
-		return Content.fromObject(image)
-	end)
-	if ok then
-		images[name] = content
-	else
-		rasters[name] = raster(width, height, pixels)
-	end
+	return cells[name] ~= nil
 end
 
 function Icons.draw(label: ImageLabel, name: string): boolean
-	if not Icons.has(name) or failed[name] then
+	local cell = cells[name]
+	if cell == nil then
 		return false
 	end
-	if label:GetAttribute("PackIcon") == name then
-		return true
-	end
-	if not images[name] and not rasters[name] and not pcall(loadIcon, name) then
-		failed[name] = true
-		return false
-	end
-	local old = label:FindFirstChild("Raster")
-	if old then
-		old:Destroy()
-	end
-	if images[name] then
-		label.ImageContent = images[name]
-	else
-		label.Image = ""
-		local copy = rasters[name]:Clone()
-		for _, strip in copy:GetChildren() do
-			if strip:IsA("Frame") then
-				strip.BackgroundColor3 = label.ImageColor3
-			end
-		end
-		copy.Parent = label
-	end
-	label:SetAttribute("PackIcon", name)
+	label.ImageRectOffset = Vector2.new(2 + 112 * (cell % 9), 2 + 112 * (cell // 9))
+	label.ImageRectSize = Vector2.new(108, 108)
+	label.Image = SHEET
 	return true
 end
 
