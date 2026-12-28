@@ -120,9 +120,9 @@ local function drawGems()
 			local image = gem:FindFirstChild("Symbol") :: ImageLabel?
 			if image then
 				image.ImageColor3 = if mine then Ui.WHITE else color
-				local preview = image:FindFirstChild("Preview")
-				if preview then
-					for _, strip in preview:GetChildren() do
+				local raster = image:FindFirstChild("Raster")
+				if raster then
+					for _, strip in raster:GetChildren() do
 						if strip:IsA("Frame") then
 							strip.BackgroundColor3 = image.ImageColor3
 						end

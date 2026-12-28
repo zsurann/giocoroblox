@@ -109,7 +109,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 				local hit = math.random()
 				caught += if hit < ORBS_SHARP then 1 elseif hit < ORBS_CAUGHT then Config.orb.late else 0
 			end
-			local more = luck * Rules.orbLuck(level, caught)
+			local more = luck * Rules.orbLuck(level, caught, clicks)
 			size, matter = Rules.rollSize(more, hero.units[1]), Rules.rollMark(more, hero.units[2])
 			Rules.record(save, key, size, matter, 0)
 		end

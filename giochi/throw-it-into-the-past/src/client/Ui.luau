@@ -450,7 +450,7 @@ end
 function Ui.badge(parent: Instance): (string) -> ()
 	local dot = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.95, 0.06),
+		Position = UDim2.fromScale(0.91, 0.085),
 		Size = UDim2.fromScale(0.4, 0.4),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Ui.RED,
@@ -462,7 +462,7 @@ function Ui.badge(parent: Instance): (string) -> ()
 	return function(words)
 		if words ~= "" and (not dot.Visible or label:GetAttribute("Badge") ~= words) then
 			dot.Visible = true
-			dot.Size = UDim2.fromScale(if #words > 1 then 0.56 else 0.4, 0.4)
+			dot.Size = UDim2.fromScale(if #words > 1 then 0.47 else 0.31, 0.31)
 			Ui.pop(dot, 0.2)
 		end
 		dot.Visible = words ~= ""
@@ -886,8 +886,8 @@ function Ui.panel(
 	Ui.gloss(head, 0.09)
 	Ui.ramp(head)
 	local sweep = Ui.sweep(head, 0.09)
-	local badge = Ui.sticker(head, icon, emoji, 0.035, 0.42, 1.75)
-	badge.Rotation = -12
+	local badge = Ui.sticker(head, icon, emoji, 0.042, 0.5, 0.85)
+	badge.Rotation = -5
 	local words = Ui.title(head, 0.085, 0.13, 0.55, 0.72)
 	words.Text = title
 	words.TextXAlignment = Enum.TextXAlignment.Left

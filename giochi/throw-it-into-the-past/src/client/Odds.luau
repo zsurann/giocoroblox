@@ -122,7 +122,7 @@ end
 
 -- Il testo tradotto può mettere la probabilità anche prima di "1".
 local prefix, suffix = string.match(Ui.translate("1 IN 987654"), "^(.-)987654(.-)$")
-local left, right = prefix or "1 IN ", suffix or ""
+local left, right = "BASE · " .. (prefix or "1 IN "), suffix or ""
 
 export type Counter = { root: Frame, step: (number, number) -> number }
 

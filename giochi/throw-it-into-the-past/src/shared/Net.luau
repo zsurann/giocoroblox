@@ -50,6 +50,7 @@ export type Throw = {
 	golden: boolean,
 	copies: number,
 	rarity: number, -- 1 su `rarity`
+	starter: boolean?, -- prima schiusa garantita
 	luck: number, -- prima delle sfere
 	clicks: number, -- quante sfere escono: dicono anche il livello di fortuna (Rules.levelOf)
 	featured: number?, -- chi si schiude, se diverso da chi prende le sfere

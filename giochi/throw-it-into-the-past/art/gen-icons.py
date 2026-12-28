@@ -105,9 +105,7 @@ def main():
                 continue
             files.setdefault(path.name, []).append(member)
         for icon, name in sorted(MAPPING.items()):
-            # La zampa dei pet resta invariata. Le altre icone hanno il contorno scuro.
-            variant = "" if icon == "icon_pets" else " Outline"
-            filename = f"{name}{variant} 64px.png"
+            filename = f"{name} 64px.png"
             paths = files.get(filename, [])
             if len(paths) != 1:
                 sys.exit(f"{icon}: atteso un solo {filename}, trovati {paths}")

@@ -175,7 +175,7 @@ local throwIcon: Frame = make("Frame", {
 }, throwButton)
 Ui.keycap(throwButton, 0.95, 0.9, 0.4, Enum.KeyCode.ButtonR2, "E")
 
--- Un tasto quadrato: sfumatura, icona che sporge in alto, nome sul bordo in basso.
+-- Il disegno resta sopra la didascalia anche nella griglia a cinque colonne.
 type Square = { button: TextButton, icon: Frame, caption: TextLabel }
 local function square(
 	parent: Instance,
@@ -190,8 +190,8 @@ local function square(
 	caption: string
 ): Square
 	local instance = button(parent, name, UDim2.fromScale(x, y), UDim2.fromScale(w, h), color)
-	local holder = Ui.sticker(instance, picture, emoji, 0.5, 0.34, 1.02)
-	local label = title(instance, -0.03, 0.63, 1.06, 0.33)
+	local holder = Ui.sticker(instance, picture, emoji, 0.5, 0.35, 0.58)
+	local label = title(instance, 0.035, 0.665, 0.93, 0.27)
 	label.Text = caption
 	label.ZIndex = 4
 	return { button = instance, icon = holder, caption = label }
@@ -210,7 +210,7 @@ local autoStop: TextButton = button(gui, "AutoStop", UDim2.fromScale(0.902, 0.23
 make("UIAspectRatioConstraint", {}, autoStop)
 autoStop.Visible = false
 autoStop.ZIndex = 12
-local autoStopIcon = Ui.sticker(autoStop, "icon_auto", "🔄", 0.5, 0.36, 0.95)
+local autoStopIcon = Ui.sticker(autoStop, "icon_auto", "🔄", 0.5, 0.35, 0.58)
 local autoStopText = title(autoStop, -0.03, 0.63, 1.06, 0.33)
 autoStopText.Text, autoStopText.ZIndex = "STOP", 4
 
@@ -327,8 +327,8 @@ local function setDrawer(open: boolean)
 					count += 1
 				end
 			end
-			drawerShape.AspectRatio = if count <= 4 then 3.8 else 1.9
-			grid.CellSize = UDim2.fromScale(if count > 8 then 0.18 else 0.232, if count <= 4 then 0.94 else 0.46)
+			drawerShape.AspectRatio = if count <= 4 then 3.8 elseif count > 8 then 2.45 else 1.9
+			grid.CellSize = UDim2.fromScale(if count > 8 then 0.179 else 0.232, if count <= 4 then 0.94 else 0.46)
 		end
 		Ui.pop(drawer, 0.6, 0.3)
 		Ui.window, Ui.back =
@@ -480,9 +480,9 @@ local function stat(y: number, h: number, picture: string, emoji: string, color:
 		Position = UDim2.fromScale(0, y),
 		Size = UDim2.fromScale(1, h),
 	}, stats)
-	local holder = Ui.sticker(row, picture, emoji, 0, 0.5, 1.15)
+	local holder = Ui.sticker(row, picture, emoji, 0, 0.5, 0.87)
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	local label = left(text(row, 0.24, 0.04, 0.95, 0.92))
+	local label = left(text(row, 0.24, 0.04, 0.76, 0.92))
 	label.TextColor3 = color
 	return label
 end
@@ -622,15 +622,19 @@ local function refuse(target: GuiObject, price: number)
 end
 
 -- La prossima clessidra o la prossima scia, se bastano i soldi.
+Hud.route = nil :: ("hourglass" | "trail")?
 local function upgrade(current: Rules.Save, cash: number): string?
 	local glass = Config.hourglasses[current.hourglass + 1]
 	if glass and cash >= glass.price then
+		Hud.route = "hourglass"
 		return `Stall next to your pen: buy the {glass.name} HOURGLASS!`
 	end
 	local trail = Config.styles.trail[Rules.bestTrail(current) + 1]
-	return if trail and cash >= (trail.price or math.huge)
-		then `Stall next to your pen: buy the {trail.name} TRAIL!`
-		else nil
+	if trail and cash >= (trail.price or math.huge) then
+		Hud.route = "trail"
+		return `Stall next to your pen: buy the {trail.name} TRAIL!`
+	end
+	return nil
 end
 local trainedForce, trainedThrows = 0, 0 -- la forza e i lanci all'ultimo allenamento
 
@@ -1559,12 +1563,18 @@ function Hud.setMode(new: "home" | "aim" | "show")
 		PowerBar.open()
 		strikeLabel.Visible = false
 		launchLabel.Visible, backButton.Visible = true, true
-		if Rules.discoveries(save) >= 4 then -- dopo i primi lanci si sa già: quanto manca alla fortuna sicura
+		tipLabel.TextColor3 = WHITE
+		if Rules.firstThrow(save) then
+			tipLabel.Text = "FIRST THROW • BIG CRYSTAL OR BETTER!"
+			tipLabel.TextColor3 = Ui.GREEN
+		elseif Rules.discoveries(save) >= 4 then
 			local left = Rules.luckyIn(save)
 			tipLabel.Text = if left == 0 or Hud.golden
 				then "This throw is LUCKY for sure!"
-				else `LUCKY for sure in {left} {if left == 1 then "throw" else "throws"}`
+				else `LUCKY ≤ {left + 1} THROWS  •  ALL GREEN x{Config.orb.perfectSet}`
 			tipLabel.TextColor3 = if left == 0 or Hud.golden then Ui.GREEN else WHITE
+		else
+			tipLabel.Text = "Stop near the top for bigger finds!"
 		end
 		tipLabel.Visible = true
 		Ui.pop(powerLabel, 0.4)
@@ -1591,15 +1601,12 @@ function Hud.setMode(new: "home" | "aim" | "show")
 	end
 end
 
--- La fortuna che si vede mirando: quella della forza. Epoca e tappa la cambiano ancora, ma si scopre in volo.
+-- La mira usa la stessa formula del server, inclusi epoca, tappa e bonus del recinto.
 local function aimLuck(current: Rules.Save, fraction: number, now: number): (number, number)
-	local event, active = Rules.eventAt(now)
-	local streak = if fraction >= Config.bar.perfect then math.min(current.streak + 1, Config.maxStreak) else 0
-	return Rules.luck(streak, false, if active then event.luck else 1, Hud.golden) * (if fraction
-			>= Config.bar.frame
-		then Config.bar.luck
-		else 1) * Rules.boost(current, "luck") * Rules.serverLuck(workspace:GetAttribute("ServerLuck"), now),
-		streak
+	local aim = Rules.aim(Rules.power(current), fraction, Hud.forward, Hud.brake)
+	local luck, streak =
+		Rules.throwLuck(current, aim, now, Hud.golden and current.golden >= 1, workspace:GetAttribute("ServerLuck"))
+	return math.round(luck * 100) / 100, streak
 end
 
 -- Il tocco del lancio: la mira si ferma dov'è e mostra il verdetto, finché non parte il volo.
@@ -1676,6 +1683,7 @@ local function slowDraw(current: Rules.Save, cash: number)
 		end
 	end
 	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK
+	Hud.route = nil
 	local words, target = hint(current, cash)
 	words = string.upper(words)
 	if hintLabel.Text ~= words then

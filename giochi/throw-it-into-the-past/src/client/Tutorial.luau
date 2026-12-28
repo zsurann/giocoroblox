@@ -558,10 +558,44 @@ local function put(anchorY: number, y: number, x: number)
 	card.Position = UDim2.fromScale(x, y)
 end
 
+local guideOrigin: CFrame?
+local refreshAt = 0
 local function draw(step: number)
 	shownTime += step
 	local now, current = lesson, save
-	if not now or not current or now > STEPS or Tutorial.telling then
+	if not now then
+		local route = Hud.route
+		if
+			route
+			and Hud.atHome()
+			and not Tutorial.telling
+			and not Training.on
+			and not Workshop.busy
+			and not Ui.isPanelOpen()
+		then
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if shownTime >= refreshAt then
+				guideOrigin = Workshop.ground()
+				refreshAt = shownTime + 0.5
+			end
+			local home = guideOrigin
+			if root and home then
+				local goal = home
+						* (if route == "hourglass" then Hall.STALLS.hourglass else Hall.STALLS.trail)
+						* Hall.STALL_PAD
+					+ Vector3.new(0, 0.35, 0)
+				local pos = root.Position
+				if math.abs(pos.Y - goal.Y) < 8 and (pos - goal).Magnitude < 100 then
+					drawPath(Vector3.new(pos.X, goal.Y, pos.Z), goal, if Ui.calm() then 0 else shownTime)
+					return
+				end
+			end
+		end
+		path.Parent = nil
+		return
+	end
+	if not current or now > STEPS or Tutorial.telling then
 		return
 	end
 	local time = shownTime

@@ -1325,6 +1325,7 @@ Config.orb = {
 		{ id = "jackpot", name = "JACKPOT", weight = 1, clicks = { 5, 5 }, luck = 2, color = "FFC21A", omen = 3 },
 	},
 	pity = 10,
+	perfectSet = 2, -- tutte le sfere nel verde, da due in su
 	seconds = 1.5,
 	green = { 0.42, 0.9 },
 	late = 0.5,
@@ -1345,6 +1346,7 @@ Config.unlocks = {
 	shop = 5,
 	auto = 6,
 } :: { [string]: number }
+Config.firstSize = 2 -- almeno Big al primo lancio
 Config.firstMark = 3 -- la prima schiusa di tutte è almeno Crystal
 -- Il tutorial: quanti giri di Clessidra chiede, i lanci d'oro alla fine, e dopo quanti lanci si chiude comunque.
 Config.lessons = { flips = 3, golden = 3, last = 12 }

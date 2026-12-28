@@ -615,6 +615,9 @@ for era = 1, #Config.eras do
 		end
 	end
 end
+assert(Rules.orbLuck(1, 1, 1) == 1.5 and Rules.orbLuck(1, 0, 0) == 1)
+assert(Rules.orbLuck(2, 2.5, 3) == 2.875 and Rules.orbLuck(2, 3, 3) == 6.5)
+assert(Rules.orbLuck(4, 5, 5) == 22)
 assert(Rules.orbLuck(1, 0) == 1 and Rules.orbLuck(1, 2) == 2 and Rules.orbLuck(4, 5) == 11)
 assert(Rules.orbHit(0.9) == 1 and Rules.orbHit(0.2) == 0.5 and Rules.orbHit(1.45) == 0.5)
 for _ = 1, 3000 do
@@ -1523,6 +1526,7 @@ do
 		local first = Rules.release(fresh, 1, 1 + try, 1, function()
 			return try / 40.001
 		end)[1]
+		assert(first.size >= Config.firstSize and Rules.rollSize(5 + try * 2, first.units[1]) >= first.size)
 		assert(first.mark >= Config.firstMark, `prima schiusa {first.mark}`)
 		assert(Rules.rollMark(5 + try * 2, first.units[2]) >= first.mark, "una sfera la peggiora")
 	end

@@ -125,7 +125,7 @@ local luckIcon: Frame = make("Frame", {
 }, luckCard)
 Ui.sticker(luckIcon, "icon_luck", "🍀", 0.5, 0.5, 1)
 local levelLabel = title(luckCard, 0.3, 0.05, 0.66, 0.34) -- il livello di questo lancio e quante sfere restano
-local luckLabel = title(luckCard, 0.32, 0.36, 0.62, 0.58)
+local luckLabel = title(luckCard, 0.30, 0.34, 0.65, 0.51)
 
 local praise = title(trip, 0.3, 0.175, 0.4, 0.13)
 praise.Rotation = -4
@@ -164,10 +164,24 @@ local function levelColor(index: number): Color3
 	return Color3.fromHex(Config.orb.levels[index].color)
 end
 
+local pips: { Frame } = {}
+for i = 1, Config.orb.levels[#Config.orb.levels].clicks[2] do
+	local pip: Frame = make("Frame", { BackgroundColor3 = Ui.GREY, BorderSizePixel = 0, Visible = false }, luckCard)
+	round(pip, 0.5)
+	pips[i] = pip
+end
 local function showLuck()
-	luckLabel.Text = `x{math.round(baseLuck * Rules.orbLuck(level, caught) * 100) / 100}`
+	local value = baseLuck * Rules.orbLuck(level, caught, #times)
+	luckLabel.Text = "x" .. (if value >= 1000 then TripHud.commas(value) else tostring(math.round(value * 100) / 100))
+	for i, pip in pips do
+		pip.Visible = i <= #times and #times >= 2
+		if pip.Visible then
+			pip.Position = UDim2.fromScale(0.3 + (i - 1) * 0.64 / #times, 0.89)
+			pip.Size = UDim2.fromScale(0.59 / #times, 0.068)
+		end
+	end
 	luckLabel.TextColor3 = if taken > 0 then GOLD else WHITE
-	levelLabel.Text = `{Config.orb.levels[level].name} {taken}/{#times}`
+	levelLabel.Text = if #times == 0 then "LUCK" else `{Config.orb.levels[level].name} {taken}/{#times}`
 	levelLabel.TextColor3 = levelColor(level):Lerp(WHITE, 0.25)
 end
 
@@ -214,10 +228,14 @@ local function catch(orb: Orb)
 	remove(orb)
 	caught += worth
 	taken += 1
+	pips[orb.index].BackgroundColor3 = if sharp then Ui.GREEN else GOLD
 	showLuck()
 	Ui.pop(luckCard, if sharp then 1.4 else 1.15, 0.5)
 	local gain = `+{Config.orb.levels[level].luck * 100 * worth}%`
-	praise.Text = if sharp then `{PRAISE[math.min(taken, #PRAISE)]} {gain}` else `ALMOST! {gain}`
+	praise.Text = if #times >= 2 and caught == #times
+		then `ALL GREEN! x{Config.orb.perfectSet} LUCK`
+		elseif sharp then `{PRAISE[math.min(taken, #PRAISE)]} {gain}`
+		else `ALMOST! {gain}`
 	praise.TextColor3 = if sharp then Color3.fromHSV((0.13 + taken * 0.13) % 1, 0.75, 1) else WHITE
 	praise.Visible = true
 	Ui.pop(praise, if sharp then 1.9 else 1.3, 0.35)
@@ -310,8 +328,11 @@ function TripHud.start(throw: Net.Throw)
 	times = Rules.orbs(Rules.show(throw.era, throw.full, nil, nil, throw.clicks), throw.clicks)
 	level = Rules.levelOf(throw.clicks)
 	nextOrb, caught, taken, baseLuck, shownEra, shownStage = 1, 0, 0, throw.luck, 0, 0
+	for _, pip in pips do
+		pip.BackgroundColor3 = Ui.GREY
+	end
 	showLuck()
-	luckCard.Visible = throw.full
+	luckCard.Visible = true
 	praise.Visible = false
 	for _, fill in fills do
 		fill.Size = UDim2.fromScale(0, 1)
@@ -633,8 +654,9 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 		end)
 	end
 	tierLabel.Visible = false
-	tagText.Text = if throw.isNew
-		then "NEW DISCOVERY!"
+	tagText.Text = if throw.starter
+		then "STARTER GIFT"
+		elseif throw.isNew then "NEW DISCOVERY!"
 		elseif math.round(throw.rarity) >= Config.show.rare then "RARE!"
 		else `COPY x{throw.copies}`
 	tag.BackgroundColor3 = if throw.isNew then PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
@@ -648,8 +670,9 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 			1
 		)
 		else 1
-	gainLabel.Text = if throw.isNew
-		then `+{Config.discoveryBonus * 100}% cash forever`
+	gainLabel.Text = if throw.starter
+		then `BIG CRYSTAL+  •  x{Config.sizes[throw.size].income * Config.marks[throw.mark].income} BASE CASH`
+		elseif throw.isNew then `+{Config.discoveryBonus * 100}% cash forever`
 		elseif gain > 1 then `UPGRADE! This find now earns x{EconomyMath.formatNumber(gain)}`
 		else `+{Config.copyBonus * 100}% for this find`
 	nameLabel.Visible, tag.Visible, gainLabel.Visible = true, true, true

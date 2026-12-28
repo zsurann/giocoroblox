@@ -90,9 +90,11 @@ local function drawOdds(page: Frame, save: Rules.Save)
 	local parts = {
 		{ `{Config.maxStreak} PERFECTs in a row`, 1 + Config.maxStreak, Ui.GREEN },
 		{ "Lucky age", Config.hotEraLuck, Ui.TEAL },
+		{ "Frozen second", Config.bar.luck, Ui.BLUE },
+		{ "Last past stage", 1 + Config.stageLuck * (Config.past * Config.stages - 1), Ui.GREEN },
 		{ "Golden throw", Config.goldenLuck, Ui.ORANGE },
 		{ "Time storm", Config.events[1].luck, Ui.PINK },
-		{ "All JACKPOT clicks", Rules.orbLuck(#levels, jackpot.clicks[2]), Ui.BLUE },
+		{ "JACKPOT · ALL GREEN", Rules.orbLuck(#levels, jackpot.clicks[2], jackpot.clicks[2]), Ui.BLUE },
 		{ "Time tree", 1 + Config.treeLevels * Config.tree[1].step, Ui.PURPLE },
 		{ "Pet pen", 1 + bestPal(), Color3.fromHex("5B6CFF") },
 		{ "Book powers", 1 + bookLuck(), Ui.RED },
@@ -116,7 +118,7 @@ local function drawOdds(page: Frame, save: Rules.Save)
 	end
 	local total = title(page, 0.842, 0, 0.158, 0.125)
 	total.Text, total.TextColor3 = `x{format(best)}`, Ui.GOLD
-	text(page, 0.842, 0.125, 0.158, 0.07).Text = "LUCK, at most"
+	text(page, 0.842, 0.125, 0.158, 0.07).Text = "LUCK CEILING"
 
 	local cards: Frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.455),

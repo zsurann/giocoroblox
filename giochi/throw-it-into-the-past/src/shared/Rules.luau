@@ -1276,8 +1276,9 @@ function Rules.orbHit(since: number): number
 end
 
 -- Quanto le sfere prese moltiplicano la fortuna del lancio. `caught` conta mezza quella presa fuori tempo.
-function Rules.orbLuck(level: number, caught: number): number
-	return 1 + Config.orb.levels[level].luck * caught
+function Rules.orbLuck(level: number, caught: number, clicks: number?): number
+	local clean = clicks ~= nil and clicks >= 2 and caught == clicks
+	return (1 + Config.orb.levels[level].luck * caught) * (if clean then Config.orb.perfectSet else 1)
 end
 
 -- L'epoca fortunata cambia ogni giorno (UTC) ed è uguale per tutti.
@@ -1575,12 +1576,20 @@ function Rules.rollMark(luck: number, unit: number): number
 end
 
 -- Sposta un numero del sorteggio dove il segno è almeno `least`: fra quelli rimasti le proporzioni non cambiano.
-function Rules.sureUnit(luck: number, unit: number, least: number): number
-	local odds, below = EconomyMath.oddsPercent(Rules.markOutcomes(luck)), 0
+local function guaranteed(outcomes: { EconomyMath.WeightedOutcome }, unit: number, least: number): number
+	local odds, below = EconomyMath.oddsPercent(outcomes), 0
 	for index = 1, least - 1 do
-		below += odds[Config.marks[index].id] / 100
+		below += odds[outcomes[index].id] / 100
 	end
 	return below + (1 - below) * (unit * 0.999 + 0.0005) -- mai proprio sul confine
+end
+
+function Rules.sureUnit(luck: number, unit: number, least: number): number
+	return guaranteed(Rules.markOutcomes(luck), unit, least)
+end
+
+function Rules.firstThrow(save: Save): boolean
+	return save.lifetime.throws == 0 and save.rebirths + save.paradoxes == 0
 end
 
 -- "1 su quanti" escono questa taglia e questo segno insieme, senza fortuna: la rarità della cosa, uguale per tutti.
@@ -2480,7 +2489,8 @@ function Rules.release(
 	Rules.fill(save, roll)
 	for index, object in { save.next, table.unpack(save.more) } do
 		local units = { roll(), roll() }
-		if index == 1 and save.lifetime.throws == 0 and save.rebirths + save.paradoxes == 0 then
+		if index == 1 and Rules.firstThrow(save) then
+			units[1] = guaranteed(Rules.sizeOutcomes(luck), units[1], Config.firstSize)
 			units[2] = Rules.sureUnit(luck, units[2], Config.firstMark)
 		end
 		-- Tiro dell'Owner (sezione THROW): il primo oggetto è il più forte del gioco, tutti al massimo.

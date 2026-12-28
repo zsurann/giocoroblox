@@ -731,6 +731,7 @@ Net.Throw.OnServerEvent:Connect(
 		end
 		Net.Threw:FireAllClients({
 			userId = player.UserId,
+			starter = Rules.firstThrow(save) and not bestNext,
 			object = hero.object,
 			era = aim.era,
 			stage = aim.stage,
@@ -788,7 +789,7 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 	if not save.finds[trip.key] then -- scambiato o perso con una rinascita durante il viaggio
 		return
 	end
-	local luck = trip.luck * Rules.orbLuck(Rules.levelOf(trip.clicks), trip.caught)
+	local luck = trip.luck * Rules.orbLuck(Rules.levelOf(trip.clicks), trip.caught, trip.clicks)
 	local size, mark = Rules.rollSize(luck, trip.units[1]), Rules.rollMark(luck, trip.units[2])
 	if size ~= trip.size or mark ~= trip.mark then
 		Rules.settle(save, os.time(), session.friends)
