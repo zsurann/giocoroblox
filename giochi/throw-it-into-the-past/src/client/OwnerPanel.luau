@@ -54,9 +54,7 @@ function OwnerPanel.open()
 	status.TextXAlignment = Enum.TextXAlignment.Right
 	local page: Frame = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, panel)
 	local current, section, target = 1, "", player.UserId
-	local object, era, mark, banned, pet = 1, 1, 1, 1, 1
-	local allPets = table.clone(Config.pals)
-	table.move(Config.seasonPals, 1, #Config.seasonPals, #allPets + 1, allPets)
+	local object, era, mark, banned = 1, 1, 1, 1
 	local pending: (() -> ())?
 	local question = ""
 	local tabs: { TextButton } = {}
@@ -194,19 +192,22 @@ function OwnerPanel.open()
 			else
 				label("No bans in this server", 5, 0.1, 0.8)
 			end
-		elseif section == "pets" then
+		elseif section == "pen" then
 			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
 				choose("")
 			end)
-			picker("Pet", allPets[pet].name, 3, 0.65, function(step)
-				pet = (pet - 1 + step) % #allPets + 1
-			end)
-			Ui.sticker(page, `pal_{allPets[pet].look or allPets[pet].id}`, "🐾", 0.84, 0.575, 0.27)
-			action("pet", "GIVE THIS PET", 4, 1, 2, Ui.GREEN, pet)
-			action("pets", "ALL PETS", 4, 2, 2, Ui.PURPLE)
+			label("All finds at max size and mark, best 24 in the pen", 3, 0.1, 0.8)
+			Ui.sticker(page, "dragon_end", "🧺", 0.84, 0.575, 0.27)
+			action("pen", "BEST PEN", 4, 1, 1, Ui.GREEN)
 			action("luck", "LUCK x2 · 15 MIN", 5, 1, 3, Ui.GOLD, 900)
 			action("luck", "LUCK x2 · 1 HOUR", 5, 2, 3, Ui.GOLD, 3600)
 			action("luck", "LUCK x2 · 4 HOURS", 5, 3, 3, Ui.GOLD, 14400)
+		elseif section == "throw" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			label("Next throw: max luck, JACKPOT, strongest pet", 3, 0.1, 0.8)
+			action("throw", "BEST THROW", 4, 1, 1, Ui.GOLD)
 		elseif section == "find" then
 			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
 				choose("")
@@ -223,10 +224,13 @@ function OwnerPanel.open()
 			Ui.sticker(page, Config.objects[object].id .. "_" .. Config.eras[era].id, "🎁", 0.82, 0.565, 0.29)
 			action("find", "GIVE FIND", 5, 3, 3, Ui.GREEN, object, era, mark)
 		else
-			key("ChooseFind", "GIVE FIND", 2, 0.518, 0.22, Ui.PURPLE, function()
+			key("ChooseFind", "GIVE FIND", 2, 0.518, 0.145, Ui.PURPLE, function()
 				choose("find")
 			end)
-			key("Moderate", "MODERATE", 2, 0.752, 0.226, Ui.PINK, function()
+			key("ChooseThrow", "THROW", 2, 0.67, 0.145, Ui.GOLD, function()
+				choose("throw")
+			end)
+			key("Moderate", "MODERATE", 2, 0.822, 0.156, Ui.PINK, function()
 				choose("moderate")
 			end)
 			action("cash", "CASH x10", 3, 1, 5, Ui.GREEN, 10)
@@ -237,8 +241,8 @@ function OwnerPanel.open()
 			action("ages", "ALL AGES", 4, 1, 4, Ui.PURPLE)
 			action("glasses", "ALL HOURGLASSES", 4, 2, 4, Ui.PURPLE)
 			action("trails", "ALL TRAILS", 4, 3, 4, Ui.PURPLE)
-			key("ChoosePets", "PETS", 4, 0.75, 0.228, Ui.PURPLE, function()
-				choose("pets")
+			key("ChoosePen", "PEN", 4, 0.75, 0.228, Ui.PURPLE, function()
+				choose("pen")
 			end)
 			action("go", "GO TO", 5, 1, 4, Ui.BLUE)
 			action("bring", "BRING HERE", 5, 2, 4, Ui.BLUE)

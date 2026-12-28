@@ -1609,29 +1609,26 @@ do
 		assert(Rules.grant(save, 100, 0, action))
 	end
 	do
-		-- Pet specifici e tutti i pet: possesso, equip automatico e rifiuti.
+		-- Recinto: tutti i pet al massimo, i migliori in recinto e rifiuti.
 		local pets = Rules.newSave()
-		assert(not Rules.grant(pets, 100, 0, "pet", 0))
-		assert(not Rules.grant(pets, 100, 0, "pet", #Config.pals + #Config.seasonPals + 1))
-		assert(not Rules.grant(pets, 100, 0, "pet", 1.5))
-		assert(not Rules.grant(pets, 100, 0, "pet", "ticktock"))
-		assert(not Rules.grant(pets, 100, 0, "pets", 1))
-		assert(
-			Rules.grant(pets, 100, 0, "pet", 1)
-				and pets.shards[Config.pals[1].era] == 31
-				and pets.pal == Config.pals[1].id
-		)
-		assert(
-			Rules.grant(pets, 100, 0, "pet", #Config.pals + 1)
-				and pets.souvenirs[Rules.souvenir(Config.seasonPals[1])] == true
-		)
-		assert(Rules.grant(pets, 100, 0, "pets"))
-		for _, each in Config.pals do
-			assert(pets.shards[each.era] == 31 and Rules.hasPal(pets, each))
+		assert(not Rules.grant(pets, 100, 0, "pen", 1))
+		assert(not Rules.grant(pets, 100, 0, "pet", 1))
+		assert(not Rules.grant(pets, 100, 0, "pets"))
+		assert(Rules.grant(pets, 100, 0, "pen"))
+		for _, object in Config.objects do
+			for _, era in Config.eras do
+				local find = pets.finds[Rules.key(object.id, era.id)]
+				assert(find and find.size == #Config.sizes and find.mark == #Config.marks, "pet non al massimo")
+			end
 		end
-		for _, each in Config.seasonPals do
-			assert(Rules.hasPal(pets, each))
-		end
+		assert(pets.slots == Config.pen.most and #pets.pen == Rules.slots(pets))
+		assert(pets.pen[1] == "dragon_end", "il migliore nel recinto è dragon_end")
+		local throws = Rules.newSave()
+		local rolls = Rules.release(throws, 1, 1, 1, function()
+			return 0
+		end, true)
+		assert(rolls[1].object == "dragon" and rolls[1].size == #Config.sizes and rolls[1].mark == #Config.marks)
+		assert(rolls[1].units[1] == 1 and rolls[1].units[2] == 1)
 		-- Fortuna personale: solo durate ammesse, si accumula e ha un tetto.
 		assert(not Rules.grant(pets, 100, 0, "luck", 60))
 		assert(not Rules.grant(pets, 100, 0, "luck"))

@@ -7,7 +7,6 @@
 --   Train(azione): "start", "stop", "grain" quando si tocca il granello d'oro
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
---   Pal(id): il compagno che segue, "" per nessuno
 --   Skip(): chiudi la festa dopo la nascita
 --   Orb(numero, secondi): presa una sfera del tempo durante il viaggio, tanti secondi dopo che è comparsa
 --   Pen(azione, chiave?): "equip" mette o toglie una creatura dal recinto, "best" sceglie le migliori, "slot" compra un posto,
@@ -110,7 +109,6 @@ return {
 	Title = remote("Title"),
 	Style = remote("Style"),
 	Shard = remote("Shard"),
-	Pal = remote("Pal"),
 	Code = remote("Code"),
 	Board = remote("Board"),
 	Pen = remote("Pen"),

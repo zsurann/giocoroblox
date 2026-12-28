@@ -35,7 +35,6 @@ local Visit = require(script.Visit)
 local Workshop = require(script.Workshop)
 require(script.Star)
 require(script.Giants)
-require(script.Pals)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
 local AUTO_REST = 1.3

@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
-local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -329,62 +328,6 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	end
 end
 
--- I compagni: chi è già arrivato si tocca per farsi seguire, gli altri dicono dove cercarli.
-local GIFTS = { cash = "+%.0f%% cash", luck = "+%.0f%% luck", gift = "+%.0f%% visitor gifts" }
-local function pals(page: Frame, save: Rules.Save): (Rules.Save) -> ()
-	local list: { Config.Pal } = {} -- prima quelli delle stagioni che si hanno, poi quelli delle epoche
-	for _, pal in Config.seasonPals do
-		if Rules.hasPal(save, pal) then
-			table.insert(list, pal)
-		end
-	end
-	table.move(Config.pals, 1, #Config.pals, #list + 1, list)
-	local rows = math.ceil(#list / 4)
-	local shelf = Ui.shelf(page, scale(0.012, 0), scale(0.976, 1), rows / 2)
-	local draws: { (Rules.Save) -> () } = {}
-	for index, pal in list do
-		local look = `pal_{pal.look or pal.id}`
-		local owned = Rules.hasPal(save, pal)
-		local x, y = 0.014 + (index - 1) % 4 * 0.2435, ((index - 1) // 4 + 0.02) / rows
-		local cell = Ui.button(shelf, `Pal_{pal.id}`, scale(x, y), scale(0.23, 0.93 / rows), Ui.SLATE, 0.08)
-		if Meshes.models[look] then
-			Ui.icon(cell, look, pal.mark or 1, 0.52, not owned)
-		end
-		local name = Ui.title(cell, 0.04, 0.48, 0.92, 0.17)
-		name.Text, name.TextColor3 = if owned then pal.name else "???", if owned then Ui.WHITE else Ui.GREY
-		local gift = Ui.text(cell, 0.04, 0.655, 0.92, 0.13)
-		if not owned then
-			for _, info in Config.eras do
-				if info.id == pal.era then
-					gift.Text = `5 shards in {info.name}`
-				end
-			end
-			cell.Activated:Connect(function()
-				Sound.play("nope")
-			end)
-			continue
-		end
-		gift.TextColor3 = Ui.LIME
-		local bar = Ui.bar(cell, 0.06, 0.81, 0.88, 0.13, Ui.GOLD)
-		local worn = false
-		cell.Activated:Connect(function()
-			Net.Pal:FireServer(if worn then "" else pal.id)
-		end)
-		table.insert(draws, function(current)
-			worn = current.pal == pal.id
-			cell.BackgroundColor3 = if worn then Ui.GREEN else Ui.PURPLE
-			local level, share = Rules.palLevel(current.pals[pal.id] or 0)
-			gift.Text = string.format(GIFTS[pal.kind], Rules.palWorth(pal, level) * 100)
-			bar(share, if level == Config.palLevels then "MAX LEVEL" else `LEVEL {level}`)
-		end)
-	end
-	return function(current)
-		for _, draw in draws do
-			draw(current)
-		end
-	end
-end
-
 local function records(page: Frame): (Rules.Save) -> ()
 	local tiles: { [string]: { row: Frame, number: TextLabel, label: TextLabel } } = {}
 	local index = 0
@@ -425,13 +368,11 @@ end
 
 function Profile.open(save: Rules.Save): Frame
 	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_settings", "⚙️")
-	local pages = Profile.tabs(panel, { "Settings", "Pals", "Styles", "Titles", "Records" }, Ui.TEAL)
+	local pages = Profile.tabs(panel, { "Settings", "Styles", "Titles", "Records" }, Ui.TEAL)
 	controls(pages[1], settings :: Rules.Settings)
-	local drawPals = pals(pages[2], save)
-	local drawRecords = records(pages[5])
-	local drawStyles, drawTitles = styles(pages[3], save), titles(pages[4], save)
+	local drawRecords = records(pages[4])
+	local drawStyles, drawTitles = styles(pages[2], save), titles(pages[3], save)
 	refresh = function(current)
-		drawPals(current)
 		drawStyles(current)
 		drawTitles(current)
 		drawRecords(current)

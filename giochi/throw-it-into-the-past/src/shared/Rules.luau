@@ -2239,15 +2239,6 @@ function Rules.grant(
 		return false, nil
 	end
 	local key: string?
-	-- `pet` indica un compagno per posizione: prima i normali, poi quelli di stagione.
-	local pal: Config.Pal?
-	if action == "pet" then
-		local index = indexOf(a, #Config.pals + #Config.seasonPals)
-		pal = if index then (Config.pals[index] or Config.seasonPals[index - #Config.pals]) else nil
-	end
-	if action == "pet" and not pal then
-		return false, nil
-	end
 	-- La fortuna personale dura secondi di gioco, come i potenziamenti comprati.
 	if action == "luck" and a ~= 900 and a ~= 3600 and a ~= 14400 then
 		return false, nil
@@ -2263,7 +2254,7 @@ function Rules.grant(
 			return false, nil
 		end
 	elseif
-		(a ~= nil and action ~= "pet" and action ~= "luck")
+		(a ~= nil and action ~= "luck")
 		or not (
 			action == "golden"
 			or action == "force"
@@ -2271,8 +2262,7 @@ function Rules.grant(
 			or action == "trails"
 			or action == "glasses"
 			or action == "reset"
-			or action == "pets"
-			or action == "pet"
+			or action == "pen"
 			or action == "luck"
 		)
 	then
@@ -2301,26 +2291,18 @@ function Rules.grant(
 		for _, item in Config.styles.trail do
 			save.trails[item.id] = true
 		end
-	elseif action == "pets" then
-		for _, each in Config.pals do
-			save.shards[each.era] = 31
+	elseif action == "pen" then
+		-- Tutti i pet del gioco, al massimo: ogni oggetto in ogni epoca, taglia e segno massimi.
+		-- Poi si aprono tutti i posti del recinto e si scelgono le migliori.
+		for _, object in Config.objects do
+			for _, era in Config.eras do
+				local findKey = Rules.key(object.id, era.id)
+				Rules.record(save, findKey, #Config.sizes, #Config.marks, if save.finds[findKey] then 0 else 1)
+				Rules.recordBest(save, findKey, Rules.rarity(#Config.sizes, #Config.marks))
+			end
 		end
-		for _, each in Config.seasonPals do
-			save.souvenirs[Rules.souvenir(each)] = true
-		end
-		if save.pal == "" then
-			save.pal = Config.pals[1].id
-		end
-	elseif action == "pet" then
-		local each = pal :: Config.Pal
-		if each.look then
-			save.souvenirs[Rules.souvenir(each)] = true
-		else
-			save.shards[each.era] = 31
-		end
-		if save.pal == "" then
-			save.pal = each.id
-		end
+		save.slots = math.max(save.slots, Config.pen.most)
+		Rules.equipBest(save)
 	elseif action == "luck" then
 		save.boosts["luck"] = math.min(604800, (save.boosts["luck"] or 0) + (a :: number))
 	else
@@ -2473,7 +2455,14 @@ end
 
 -- Lancia tutto ciò che è uscito dalla sacca nell'epoca `era` e prepara il giro dopo. Il primo della lista è il
 -- destinatario delle sfere: una scoperta, e fra le scoperte la più rara.
-function Rules.release(save: Save, era: number, luck: number, copies: number, roll: () -> number): { Roll }
+function Rules.release(
+	save: Save,
+	era: number,
+	luck: number,
+	copies: number,
+	roll: () -> number,
+	best: boolean?
+): { Roll }
 	local rolls: { Roll } = {}
 	local hero = 1
 	Rules.fill(save, roll)
@@ -2482,15 +2471,23 @@ function Rules.release(save: Save, era: number, luck: number, copies: number, ro
 		if index == 1 and save.lifetime.throws == 0 and save.rebirths + save.paradoxes == 0 then
 			units[2] = Rules.sureUnit(luck, units[2], Config.firstMark)
 		end
+		-- Tiro dell'Owner (sezione THROW): il primo oggetto è il più forte del gioco, tutti al massimo.
+		if best then
+			units = { 1, 1 } -- le sfere ri-sorteggiano con gli stessi numeri: restano al massimo
+		end
+		local objectId = if best and index == 1 then Config.objects[#Config.objects].id else object
 		local size, mark = Rules.rollSize(luck, units[1]), Rules.rollMark(luck, units[2])
-		local key, rarity = Rules.key(object, Config.eras[era].id), Rules.rarity(size, mark)
-		save.mastery[object] = (save.mastery[object] or 0) + 1
+		if best then
+			size, mark = #Config.sizes, #Config.marks
+		end
+		local key, rarity = Rules.key(objectId, Config.eras[era].id), Rules.rarity(size, mark)
+		save.mastery[objectId] = (save.mastery[objectId] or 0) + 1
 		Rules.recordBest(save, key, rarity)
 		local isNew = Rules.record(save, key, size, mark, copies)
 		rolls[index] =
-			{ object = object, key = key, size = size, mark = mark, rarity = rarity, isNew = isNew, units = units }
-		local best = rolls[hero]
-		if isNew and not best.isNew or isNew == best.isNew and rarity > best.rarity then
+			{ object = objectId, key = key, size = size, mark = mark, rarity = rarity, isNew = isNew, units = units }
+		local current = rolls[hero]
+		if isNew and not current.isNew or isNew == current.isNew and rarity > current.rarity then
 			hero = index
 		end
 	end

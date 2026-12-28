@@ -114,200 +114,127 @@ function face(g,wink=false){
 }
 export const icons={
  icon_book:icon('book',g=>{
-  for(const i of sides){
-    slab(g,P,0,0,i*.29,1.5,1.87,.2,.16,.055)
-    for(const j of sides){
-      const n=node(g,.72,j*.89,i*.39,0,0,j===1?0:-H)
-      plate(n,GOLD,[[0,0],[-.38,0],[0,-.38]],0,.07)
-      dot(n,W,-.085,-.085,.055*i,.044)
-    }
-  }
-  slab(g,W,.04,0,0,1.32,1.64,.46,.09)
-  add(g,cyl(.4,.4,1.84,16),NIGHT,-.59,0,0,0,0,0,.62,1,1)
-  for(const y of [-.69,-.51,.51,.69])add(g,cyl(.43,.43,.09,16),GOLD,-.59,y,0,0,0,0,.63,1,1)
-  plate(g,R,[[.17,-.74],[.44,-.74],[.44,-1.22],[.305,-1.09],[.17,-1.22]],.07,.06)
-  clock(g,.13,0,.45,.49)
-  for(const i of sides) flash(g,C,.13,i*.695,.414,.128)
-  badge(g,GOLD,.1,0,-.42,.32)
- }),
+  // Blue Book 1st: copertina blu, pagine bianche, fibbia dorata e targhetta.
+  add(g,extrude(shape([[-.82,-1],[.82,-1],[.82,1],[-.82,1]]),.22,.05),B,0,0,-.1)
+  add(g,extrude(shape([[-.68,-.9],[.68,-.9],[.68,.9],[-.68,.9]]),.16,.04),W,0,0,.08)
+  block(g,GOLD,0,.55,.2,.95,.22,.06)
+  block(g,B,0,.55,.24,.55,.12,.07)
+  block(g,Y,-.35,.55,.28,.12,.06,.04)
+  add(g,extrude(shape([[-.45,-.62],[.45,-.62],[.45,.62],[-.45,.62]]),.1,.03),C,0,-.2,.2)
+  dot(g,W,0,-.2,.28,.09)
+  badge(g,GOLD,-.55,.88,.22,.16,.3)
+ },.14,-.36),
  icon_trade:icon('trade',g=>{
-  for(const i of sides){
-    const n=node(g,0,i*.524,i*.13,0,0,i>0?0:PI)
-    const p=[[-.97,-.215],[.1,-.24],[.1,-.49],[.22,-.53],[.96,-.08],[.96,.08],[.22,.53],[.1,.49],[.1,.24],[-.97,.215]]
-    puff(n,i>0?T:D,p,[[.95,-.24],[1,0]])
-    puff(n,i>0?G:Y,p,[[.988,-.03],[.98,.14],[.88,.23]])
-    plate(n,W,[[-.78,.065],[-.27,.065],[-.19,.14],[-.75,.14]],.225,.055,0)
-  }
- },.1,-.34,.16),
+  // Upgrade/Downgrade: due frecce massive incrociate, verde su, arancio giu'.
+  const up=shape([[-.95,-.25],[.15,-.25],[.15,-.55],[.95,0],[.15,.55],[.15,.25],[-.95,.25]])
+  add(g,extrude(up,.3,.06),G,0,.42,.1)
+  add(g,extrude(up,.3,.06),O,0,-.42,-.1,PI,PI,PI)
+  dot(g,W,-.55,.42,.26,.09)
+  dot(g,W,.55,-.42,-.26,.09)
+ },.1,-.3,.14),
  icon_codes:icon('codes',g=>{
-  const p=[[-.94,.52],[-.94,.24],[-.81,.17],[-.75,0],[-.81,-.17],[-.94,-.24],[-.94,-.52],[-.87,-.59],[.87,-.59],[.94,-.52],[.94,-.24],[.81,-.17],[.75,0],[.81,.17],[.94,.24],[.94,.52],[.87,.59],[-.87,.59]]
-  plate(g,D,p,-.06,.17,.052)
-  plate(g,Y,p,.065,.12,.04)
-  slab(g,P,-.23,0,.17,.98,.96,.1,.14)
-  badge(g,GOLD,-.23,0,.24,.397,-.17)
-  badge(g,W,-.23,0,.312,.285,-.17)
-  for(let j=-2;j<=2;j++)block(g,D,.36,j*.223,.17,.072,.135,.07)
-  for(const i of sides)flash(g,D,.57,i*.21,.165,.1)
-  badge(g,Y,0,0,-.22,.32)
+  // Codes 1st: biglietto arancio con tagli e stella dorata.
+  const s=shape(null,q=>{q.moveTo(-.92,.58);q.lineTo(-.92,.22);q.absarc(-.92,0,.22,PI/2,-PI/2,true);q.lineTo(-.92,-.58);q.lineTo(.92,-.58);q.lineTo(.92,-.22);q.absarc(.92,0,.22,-PI/2,PI/2,true);q.lineTo(.92,.58)})
+  add(g,extrude(s,.2,.05,8),O,0,0,0)
+  add(g,extrude(shape([[-.66,-.42],[.66,-.42],[.66,.42],[-.66,.42]]),.26,.03),Y,0,0,.1)
+  for(const d of [1,-1])add(g,star(.38,.1),W,-.2,0,d*.18)
+  for(let i=0;i<4;i++)block(g,R,.3,.34-i*.22,.22,.08,.14,.3)
+  block(g,R,.52,.1,.22,.24,.1,.3)
+  for(const y of [.55,-.55])for(const x of [-.5,0,.5])dot(g,W,x,y,.14,.05)
  },.12,-.32,.24),
  icon_missions:icon('missions',g=>{
-  slab(g,GOLD,0,0,-.055,1.47,1.72,.2)
-  slab(g,W,0,0,.035,1.39,1.65,.12)
-  for(const i of sides){
-    add(g,cyl(.17,.17,1.52,16),W,0,i*.8,.08,0,0,H)
-    for(const j of sides){
-      add(g,cyl(.205,.205,.14,12),GOLD,j*.78,i*.8,.08,0,0,H)
-      dot(g,R,j*.86,i*.8,.08,.11)
-    }
-  }
-  ;[NIGHT,R,W,R,W,R].forEach((c,i)=>disk(g,c,0,0,.12+i*.046,[.64,.6,.46,.335,.208,.117][i],.085,26))
-  const a=node(g,0,0,.35,-.88,1.13)
-  add(a,cyl(.062,.062,1,9),NIGHT,0,0,.46,H)
-  for(const z of [.13,.72,.98])add(a,cyl(.086,.086,.09,10),GOLD,0,0,z,H)
-  for(const i of sides)plate(node(a,0,0,.9,0,H,i>0?0:PI),C,[[.2,0],[.02,.235],[-.31,.235],[-.14,0]],0,.05)
-  badge(g,R,0,0,-.16,.37)
+  // Golden Scroll 1st: pergamena con bersaglio centrato e freccia.
+  slab(g,W,0,0,0,1.4,1.5,.12,.04,.02)
+  for(const y of [.78,-.78]){add(g,cyl(.17,.17,1.5,14),Y,0,y,.06,0,0,PI/2);for(const x of [.8,-.8])dot(g,GOLD,x,y,.06,.1)}
+  disk(g,R,0,0,.12,.55,.1,26);disk(g,W,0,0,.15,.39,.1,24);disk(g,R,0,0,.18,.22,.1,18)
+  const a=node(g,.02,.02,.22,-.62,.62)
+  add(a,cyl(.045,.045,.85,7),A,0,0,.42,PI/2)
+  for(const r of [0,PI/2])block(a,C,0,0,.78,.32,.04,.28,0,0,r+.78)
  },.14,-.34),
- icon_top:icon('top',root=>{
-  const g=node(root,0,0,0,0,.346)
-  add(g,lathe([[0,-1],[.56,-1],[.65,-.92],[.65,-.73],[.56,-.65],[0,-.65]],20),P)
-  add(g,cyl(.66,.66,.07,20),NIGHT,0,-.93)
-  add(g,lathe([[0,-.68],[.5,-.68],[.47,-.55],[.21,-.45],[.14,-.22],[.37,-.1],[.61,.18],[.72,.7],[.79,.76],[.78,.88],[.66,.91],[.6,.8],[.49,.26],[0,.16]],24),GOLD)
-  add(g,cyl(.72,.72,.085,24),Y,0,.66)
-  for(const i of sides){
-    add(g,horn([[i*.61,.61,0],[i*1.04,.63,0],[i*1,.21,0],[i*.51,-.02,0],[i*.366,.089,0]],u=>.087+.03*sin(u*PI),13,7),GOLD)
-    const n=node(g,0,.34,.635,i*.21,i>0?0:PI)
-    if(i<0)n.position.z=-.635
-    disk(n,P,0,0,0,.365,.16)
-    badge(n,W,0,0,.11,.295)
-  }
-  slab(g,GOLD,0,-.8,.62,.62,.195,.11,.08)
-  flash(g,C,0,-.8,.69,.097)
-  add(g,cyl(.206,.206,.115,16),P,0,-.335)
- }),
+ icon_top:icon('top',g=>{
+  // Golden Trophy 1st: coppa dorata, maniglie, base viola, stella in vetro.
+  add(g,lathe([[0,-.92],[.62,-.92],[.62,-.74],[.5,-.68],[0,-.68]],18),P,0,0,0)
+  add(g,lathe([[0,-.7],[.42,-.7],[.4,-.56],[.14,-.46],[.11,-.22],[.3,-.1],[.58,.2],[.68,.84],[.74,.92],[.6,.92],[.52,.3],[0,.3]],22),GOLD,0,0,0)
+  for(const d of [1,-1])add(g,torus(.32,.085,14,7,PI*1.25),GOLD,d*.62,.42,0,0,0,d>0?-PI*.62:PI*.37)
+  add(g,star(.33,.12),W,0,.5,.34,.2)
+  block(g,GOLD,0,-.8,0,.5,.14,.06)
+ },.14,-.34),
  icon_rebirth:icon('rebirth',g=>{
-  orbit(g,P,P,.858,.225)
-  for(const i of sides){
-    const n=node(g,0,0,0,0,0,i>0?0:PI)
-    add(n,lathe([[.065,-.027],[.09,.06],[.26,.26],[.28,.38],[0,.38]],16),C)
-    add(n,lathe([[0,.34],[.38,.34],[.41,.42],[.35,.49],[0,.49]],16),GOLD)
-    add(n,cyl(.045,.045,.74,8),GOLD,.32)
-    const grains=node(n,0,0,.067,.59)
-    plate(grains,Y,i>0?[[-.19,.269],[.19,.269],[.03,.018],[-.03,.018]]:[[-.159,.328],[.159,.328],[0,.151]],.015,.081,.012)
-    if(i<0)block(grains,Y,0,.094,.022,.044,.209,.052)
-  }
+  // Rebirth 1st: clessidra con sabbia e due frecce circolari.
+  sand(g,Y,0,0,.1,1)
+  orbit(g,G,R,.92,.2)
  },.1,-.3),
  icon_golden:icon('golden',g=>{
-  const n=node(g,.16,.14,0,0,0,-.19)
-  const p=seq(20,i=>{
-    const a=H+Math.floor(i/2)*PI/5+(i%2?.055:-.055),r=i%4<2?.86:.5
-    return [r*cos(a),r*sin(a)]
-  })
-  puff(n,O,p,[[.81,-.24],[1,-.12],[1,.085],[.9,.17]])
-  puff(n,Y,p,[[.94,.1],[.91,.217],[.72,.3],[.36,.355]])
-  badge(n,Y,0,0,-.275,.49)
-  flash(n,W,-.213,.124,.351,.144)
-  dot(n,W,-.07,.27,.332,.057)
-  for(const i of [-1,0,1]){
-    const k=i*.295
-    add(g,horn([[-.93+k+.14*Math.abs(i),-.96-k+.14*Math.abs(i),0],[-.55+k,-.51-k,0],[.08+k,.08-k,0]],u=>.018+.165*u,5,7),i?R:O)
-  }
-  flash(g,LIGHT,-.66,.69,.06,.15)
-  flash(g,LIGHT,.82,-.53,.13,.18)
+  // Golden Star 1st: stella dorata con scia di scintille.
+  add(g,star(.82,.34,5,.52),GOLD,0,0,0)
+  add(g,star(.46,.1,5,.52),Y,0,0,.22)
+  add(g,star(.46,.1,5,.52),Y,0,0,-.22)
+  for(const [x,y] of [[-.85,.55],[.85,.6],[-.8,-.6],[.85,-.55]])flash(g,W,x,y,.15,.13)
+  dot(g,LIGHT,.6,.2,.18,.07)
  },.08,-.3),
  icon_reach:icon('reach',g=>{
-  const n=node(g,0,0,0,0,0,.62)
-  const barrel=(c,x,r,l)=>add(n,cyl(r,r,l,16),c,x,0,0,0,0,-H)
-  for(const [x,r,c] of [[-.68,.215,NIGHT],[-.18,.32,C],[.46,.423,B]])barrel(c,x,r,.69)
-  for(const [x,r] of [[-1,.29],[-.48,.37],[.114,.46],[.8,.512]]){
-    barrel(GOLD,x,r,.13)
-    barrel(NIGHT,x+.087,r*.96,.058)
-  }
-  barrel(GOLD,.669,.45,.047)
-  oval(n,LIGHT,.9,0,0,.155,.424,.424,12,8)
-  badge(n,W,.41,0,.425,.199)
-  for(const x of [-.32,-.05])barrel(B,x,.329,.056)
-  for(const i of sides)flash(n,C,.4,i*.36,.24,.091)
+  // Magnifying Glass 1st: lente con vetro azzurro e manico.
+  add(g,torus(.62,.16,18,10),GOLD,0,.1,.1)
+  disk(g,C,0,.1,.02,.6,.08,24)
+  dot(g,W,-.22,.32,.08,.09)
+  add(g,cyl(.14,.18,.9,12),P,-.62,-.62,.1,0,0,PI/4)
+  dot(g,W,-.78,-.78,.1,.09)
  },.12,.42),
  icon_luck:icon('luck',g=>{
-  const n=node(g,0,.165,0,0,0,.13)
-  add(n,horn([[0,.05,0],[.035,-.67,0],[.49,-1.24,0]],u=>.092+.03*u,10,8),T)
-  oval(n,T,.49,-1.24,0,.122,.12,.12,8,5)
+  // Clover 1st: quadrifoglio verde con stelo e centro dorato.
   around(4,a=>{
-    const l=node(n,0,0,0,0,0,a+PI/4)
-    const p=heart.filter((_,i)=>!(i%2)).map(([x,y])=>[x*.46,.49+y*.5])
-    puff(l,T,p,[[.9,-.215],[1,-.115],[1,.045]])
-    puff(l,G,p,[[.975,0],[.98,.13],[.83,.215]])
-    plate(l,W,[[0,.19],[-.03,.37],[0,.604],[.035,.37]],.215,.049,0)
-    oval(l,W,.248,.729,.19,.079,.043,.046,7,4,-.6)
+    const n=node(g,0,.14,0,0,0,a+PI/4)
+    add(n,extrude(shape([[0,0],[.28,.3],[.42,.62],[.28,.82],[0,.66],[-.28,.82],[-.42,.62],[-.28,.3]]),.22,.07,4),G,0,.02,0)
+    dot(n,T,0,.4,.16,.07)
   })
-  disk(n,GOLD,0,0,.199,.222,.136,14)
-  badge(n,Y,0,0,.29,.183)
+  add(g,horn([[0,-.1,0],[.08,-.65,0],[.38,-1.1,0]],u=>.08+u*.03,8,7),T)
+  dot(g,Y,0,.14,.18,.14)
  },.1,-.3),
  icon_cash:icon('cash',g=>{
-  function coin(n,r){
-    add(n,lathe([[0,-.112],[r*.9,-.112],[r,-.065],[r,.066],[r*.92,.108],[0,.108]],16),Y)
-    add(n,cyl(r*1.01,r*1.01,.062,16),O,0,-.057)
-  }
-  for(const [x,z,k] of [[-.622,-.12,5],[.582,-.21,2]])
-    for(let i=0;i<k;i++)coin(node(g,x+.045*(i%2),-.84+i*.216,z),.556)
-  const n=node(g,.433,-.254,.352,-.16,.295,-.14)
-  coin(node(n,0,0,0,H),.7)
-  disk(n,GOLD,0,0,.118,.595,.085,22)
-  disk(n,O,0,0,.16,.533,.084,22)
-  sand(n,Y,0,0,.236,.51)
-  for(const i of sides)flash(n,W,i*.422,0,.215,.087)
-  flash(g,W,-.861,.353,.303,.159)
- },.22,-.3),
+  // Golden Cash 1st: banconota verde con moneta dorata in primo piano.
+  slab(g,G,0,0,-.12,1.9,1.1,.12,.08,.03)
+  slab(g,T,0,0,-.05,1.66,.86,.1,.06,.025)
+  disk(g,Y,0,0,.08,.42,.12,22)
+  dot(g,GOLD,0,0,.16,.16)
+  add(g,cyl(.52,.52,.18,22),GOLD,.52,-.42,.34,0,0,0)
+  add(g,cyl(.42,.42,.22,20),Y,.52,-.42,.34,0,0,0)
+  dot(g,W,-.62,.38,.02,.07)
+  for(const [x,y] of [[-.78,-.38],[.78,.38]])dot(g,W,x,y,.02,.07)
+ },.2,-.3),
  icon_auto:icon('auto',g=>{
-  orbit(g,C,B,.748,.32)
-  const p=[[-.211,-.32],[.367,-.043],[.367,.043],[-.211,.32],[-.274,.27],[-.274,-.27]]
-  plate(g,O,p,0,.29,.045)
-  plate(g,Y,p,.18,.08,.03)
-  flash(g,W,-.113,.097,.255,.076)
+  // Auto Open 1st: due frecce circolari e pulsante play dorato.
+  orbit(g,C,B,.78,.28)
+  add(g,extrude(shape([[-.24,-.34],[.38,0],[-.24,.34]]),.3,.06),Y,0,0,.1)
+  dot(g,W,0,0,.24,.1)
  },.12,-.36),
  icon_gift:icon('gift',g=>{
-  for(const [w,h,y,c] of [[1.4,1.1,-.42,R],[1.56,.17,.038,D],[1.62,.332,.242,R]]){
-    slab(g,c,0,y,0,w,h,w,Math.min(.13,h*.45),.06)
-    for(const i of [0,1])block(node(g,0,0,0,0,i*H),Y,0,y,0,.316+(w-1.4)*.45,h+.043+i*.044,w+.065)
-  }
-  const bow=node(g,0,.49,0,-.239,.724)
-  for(const i of sides){
-    const n=node(bow,i*.388,.204,0,0,i*.108,i*.48)
-    add(n,torus(.301,.097,18,8),Y,0,0,0,0,0,0,1.27,.858,1.61)
-    add(g,horn([[0,.53,.03],[i*.28,.571,.36],[i*.51,.447,.661],[i*.566,.33,.785]],u=>.096+.043*u,8,8),GOLD)
-    for(const j of sides)badge(g,W,i*.436,-.452,j*.707,.143,i*.27)
-  }
-  oval(bow,GOLD,0,.143,.111,.278,.253,.227)
-  flash(bow,C,0,.157,.327,.166)
+  // Red Gift 1st: pacco rosso, nastro giallo e fiocco.
+  slab(g,R,0,-.42,0,1.36,1.0,1.36,.1)
+  slab(g,R,0,.2,0,1.56,.36,1.56,.1)
+  block(g,Y,0,-.42,0,.32,1.02,1.38)
+  block(g,Y,0,-.42,0,1.38,1.02,.32)
+  block(g,Y,0,.2,0,.34,.38,1.58)
+  block(g,Y,0,.2,0,1.58,.38,.34)
+  for(const d of [1,-1])add(g,torus(.25,.115,14,7),Y,d*.29,.56,0,0,d*.3,d*.5,1.15,.85,1)
+  dot(g,O,0,.52,.05,.16)
  },.3,-.5),
  icon_friends:icon('friends',g=>{
-  for(const i of sides){
-    const n=node(g,i*.91,-i*.211,i*.252,-.356,.419,-i*.16,i===1?1:.942)
-    face(n,i===1)
-    const c=i>0?P:B
-    add(n,lathe([[0,-1.24],[.86,-1.24],[.88,-1.11],[.69,-.875],[.43,-.76],[0,-.76]],12),c)
-    plate(node(n,0,-1.03,.773,.54),W,[[-.26,.154],[.26,.154],[0,-.128]],0,.088)
-  }
-  love(g,R,0,1.492,.285,.351)
+  // Friend 1st: due facce sorridenti con cuore in alto.
+  const a=node(g,-.52,.02,-.1,0,0,0,.78);face(a)
+  const b=node(g,.48,-.14,.18,0,0,0,.78);face(b,true)
+  love(g,R,0,.86,.1,.4)
  },.1,-.16),
  icon_museum:icon('museum',g=>{
-  slab(g,B,0,-.91,0,2.04,.17,1.17,.08)
-  slab(g,W,0,-.78,0,1.91,.163,1.08,.071)
-  block(g,P,0,-.202,-.175,1.52,1.015,.54)
-  slab(g,NIGHT,0,-.32,.13,.56,.8,.159,.18)
-  block(g,GOLD,0,-.387,.223,.041,.612,.055)
-  for(const x of [-.729,-.33,.33,.729]){
-    add(g,cyl(.115,.14,.93,12),W,x,-.218,.333)
-    for(const y of [-.631,.18])add(g,cyl(.169,.169,.129,12),GOLD,x,y,.333)
-  }
-  slab(g,GOLD,0,.299,0,1.97,.17,1.12,.075)
-  plate(g,B,[[-.975,.423],[.975,.423],[0,1.035]],0,.91,.054)
-  plate(g,W,[[-1.043,.452],[0,1.114],[1.043,.452],[.919,.44],[0,1.009],[-.919,.44]],0,1.031)
-  clock(g,0,.64,.546,.316)
-  for(const i of sides)flash(g,GOLD,i*.494,.548,.514,.097)
-  badge(g,GOLD,0,-.233,-.467,.285)
- })
+  // Tempio con orologio nel timpano.
+  for(const [w,y] of [[1.92,-.84],[1.7,-.68]])slab(g,W,0,y,0,w,.18,1.1-(1.92-w),.04,.02)
+  for(let i=0;i<4;i++){const x=-.63+i*.42;add(g,cyl(.12,.14,.84,10),W,x,-.18,.3);for(const y of [-.55,.2])add(g,cyl(.18,.18,.1,10),GOLD,x,y,.3)}
+  slab(g,P,0,-.18,-.15,1.4,.84,.5)
+  slab(g,GOLD,0,.34,0,1.76,.2,1.0,.04,.02)
+  add(g,extrude(shape([[-.92,0],[.92,0],[0,.52]]),.84,.04),W,0,.46,0)
+  clock(g,0,.65,.5,.19)
+ },.12,-.34)
 }
+
 function orbit(g,c1,c2,r,w){
   for(const i of sides){
     const n=node(g,0,0,0,0,0,i>0?0:PI)
