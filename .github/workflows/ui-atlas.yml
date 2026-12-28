@@ -14,7 +14,7 @@ jobs:
           KEY: ${{ secrets.ROBLOX_API_KEY }}
         run: |
           set -eu
-          curl -sS -H "x-api-key: $KEY" -F 'request={"assetType":"Decal","displayName":"Time Museum Interface","description":"Interface for Throw It Into The Past. Icons by gvesster","creationContext":{"creator":{"userId":"1152196653"}}};type=application/json' -F 'fileContent=@giochi/throw-it-into-the-past/art/ui-atlas.png;type=image/png' https://apis.roblox.com/assets/v1/assets > op.json
+          curl -sS -H "x-api-key: $KEY" -F 'request={"assetType":"Image","displayName":"Time Museum Interface","description":"Interface for Throw It Into The Past. Icons by gvesster","creationContext":{"creator":{"userId":"1152196653"}}};type=application/json' -F 'fileContent=@giochi/throw-it-into-the-past/art/ui-atlas.png;type=image/png' https://apis.roblox.com/assets/v1/assets > op.json
           id=$(jq -r '.operationId // empty' op.json)
           if [[ ! "$id" =~ ^[a-zA-Z0-9-]+$ ]]; then jq '{code,message,errors,error}' op.json; exit 1; fi
           echo "Operation $id"
