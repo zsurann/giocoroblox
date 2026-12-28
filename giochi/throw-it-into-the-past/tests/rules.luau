@@ -1608,6 +1608,39 @@ do
 	for _, action in { "golden", "ages", "glasses", "trails" } do
 		assert(Rules.grant(save, 100, 0, action))
 	end
+	do
+		-- Pet specifici e tutti i pet: possesso, equip automatico e rifiuti.
+		local pets = Rules.newSave()
+		assert(not Rules.grant(pets, 100, 0, "pet", 0))
+		assert(not Rules.grant(pets, 100, 0, "pet", #Config.pals + #Config.seasonPals + 1))
+		assert(not Rules.grant(pets, 100, 0, "pet", 1.5))
+		assert(not Rules.grant(pets, 100, 0, "pet", "ticktock"))
+		assert(not Rules.grant(pets, 100, 0, "pets", 1))
+		assert(
+			Rules.grant(pets, 100, 0, "pet", 1)
+				and pets.shards[Config.pals[1].era] == 31
+				and pets.pal == Config.pals[1].id
+		)
+		assert(
+			Rules.grant(pets, 100, 0, "pet", #Config.pals + 1)
+				and pets.souvenirs[Rules.souvenir(Config.seasonPals[1])] == true
+		)
+		assert(Rules.grant(pets, 100, 0, "pets"))
+		for _, each in Config.pals do
+			assert(pets.shards[each.era] == 31 and Rules.hasPal(pets, each))
+		end
+		for _, each in Config.seasonPals do
+			assert(Rules.hasPal(pets, each))
+		end
+		-- Fortuna personale: solo durate ammesse, si accumula e ha un tetto.
+		assert(not Rules.grant(pets, 100, 0, "luck", 60))
+		assert(not Rules.grant(pets, 100, 0, "luck"))
+		assert(not Rules.grant(pets, 100, 0, "luck", 900, 1))
+		assert(Rules.grant(pets, 100, 0, "luck", 900) and pets.boosts["luck"] == 900)
+		assert(Rules.grant(pets, 100, 0, "luck", 14400) and pets.boosts["luck"] == 900 + 14400)
+		pets.boosts["luck"] = 604800
+		assert(Rules.grant(pets, 100, 0, "luck", 900) and pets.boosts["luck"] == 604800)
+	end
 	Rules.repair(save)
 	assert(
 		save.golden == 10 and save.hourglass == #Config.hourglasses and save.finds.lotus_grandpa.mark == #Config.marks

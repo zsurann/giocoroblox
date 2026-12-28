@@ -54,7 +54,9 @@ function OwnerPanel.open()
 	status.TextXAlignment = Enum.TextXAlignment.Right
 	local page: Frame = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, panel)
 	local current, section, target = 1, "", player.UserId
-	local object, era, mark, banned = 1, 1, 1, 1
+	local object, era, mark, banned, pet = 1, 1, 1, 1, 1
+	local allPets = table.clone(Config.pals)
+	table.move(Config.seasonPals, 1, #Config.seasonPals, #allPets + 1, allPets)
 	local pending: (() -> ())?
 	local question = ""
 	local tabs: { TextButton } = {}
@@ -192,6 +194,19 @@ function OwnerPanel.open()
 			else
 				label("No bans in this server", 5, 0.1, 0.8)
 			end
+		elseif section == "pets" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			picker("Pet", allPets[pet].name, 3, 0.65, function(step)
+				pet = (pet - 1 + step) % #allPets + 1
+			end)
+			Ui.sticker(page, `pal_{allPets[pet].look or allPets[pet].id}`, "🐾", 0.84, 0.575, 0.27)
+			action("pet", "GIVE THIS PET", 4, 1, 2, Ui.GREEN, pet)
+			action("pets", "ALL PETS", 4, 2, 2, Ui.PURPLE)
+			action("luck", "LUCK x2 · 15 MIN", 5, 1, 3, Ui.GOLD, 900)
+			action("luck", "LUCK x2 · 1 HOUR", 5, 2, 3, Ui.GOLD, 3600)
+			action("luck", "LUCK x2 · 4 HOURS", 5, 3, 3, Ui.GOLD, 14400)
 		elseif section == "find" then
 			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
 				choose("")
@@ -219,9 +234,12 @@ function OwnerPanel.open()
 			action("cash", "CASH x1M", 3, 3, 5, Ui.GREEN, 1e6)
 			action("golden", "+10 GOLDEN", 3, 4, 5, Ui.GOLD)
 			action("force", "+100 FLIPS", 3, 5, 5, Ui.ORANGE)
-			action("ages", "ALL AGES", 4, 1, 3, Ui.PURPLE)
-			action("glasses", "ALL HOURGLASSES", 4, 2, 3, Ui.PURPLE)
-			action("trails", "ALL TRAILS", 4, 3, 3, Ui.PURPLE)
+			action("ages", "ALL AGES", 4, 1, 4, Ui.PURPLE)
+			action("glasses", "ALL HOURGLASSES", 4, 2, 4, Ui.PURPLE)
+			action("trails", "ALL TRAILS", 4, 3, 4, Ui.PURPLE)
+			key("ChoosePets", "PETS", 4, 0.75, 0.228, Ui.PURPLE, function()
+				choose("pets")
+			end)
 			action("go", "GO TO", 5, 1, 4, Ui.BLUE)
 			action("bring", "BRING HERE", 5, 2, 4, Ui.BLUE)
 			action("freeze", "FREEZE", 5, 3, 4, Ui.TEAL)

@@ -2239,6 +2239,19 @@ function Rules.grant(
 		return false, nil
 	end
 	local key: string?
+	-- `pet` indica un compagno per posizione: prima i normali, poi quelli di stagione.
+	local pal: Config.Pal?
+	if action == "pet" then
+		local index = indexOf(a, #Config.pals + #Config.seasonPals)
+		pal = if index then (Config.pals[index] or Config.seasonPals[index - #Config.pals]) else nil
+	end
+	if action == "pet" and not pal then
+		return false, nil
+	end
+	-- La fortuna personale dura secondi di gioco, come i potenziamenti comprati.
+	if action == "luck" and a ~= 900 and a ~= 3600 and a ~= 14400 then
+		return false, nil
+	end
 	if action == "find" then
 		local object, era, mark = indexOf(a, #Config.objects), indexOf(b, #Config.eras), indexOf(c, #Config.marks)
 		if not object or not era or not mark then
@@ -2250,7 +2263,7 @@ function Rules.grant(
 			return false, nil
 		end
 	elseif
-		a ~= nil
+		(a ~= nil and action ~= "pet" and action ~= "luck")
 		or not (
 			action == "golden"
 			or action == "force"
@@ -2258,6 +2271,9 @@ function Rules.grant(
 			or action == "trails"
 			or action == "glasses"
 			or action == "reset"
+			or action == "pets"
+			or action == "pet"
+			or action == "luck"
 		)
 	then
 		return false, nil
@@ -2285,6 +2301,28 @@ function Rules.grant(
 		for _, item in Config.styles.trail do
 			save.trails[item.id] = true
 		end
+	elseif action == "pets" then
+		for _, each in Config.pals do
+			save.shards[each.era] = 31
+		end
+		for _, each in Config.seasonPals do
+			save.souvenirs[Rules.souvenir(each)] = true
+		end
+		if save.pal == "" then
+			save.pal = Config.pals[1].id
+		end
+	elseif action == "pet" then
+		local each = pal :: Config.Pal
+		if each.look then
+			save.souvenirs[Rules.souvenir(each)] = true
+		else
+			save.shards[each.era] = 31
+		end
+		if save.pal == "" then
+			save.pal = each.id
+		end
+	elseif action == "luck" then
+		save.boosts["luck"] = math.min(604800, (save.boosts["luck"] or 0) + (a :: number))
 	else
 		resetProgress(save, now)
 	end
