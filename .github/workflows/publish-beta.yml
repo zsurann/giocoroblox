@@ -21,14 +21,29 @@ on:
 permissions:
   contents: read
 
+# Un nuovo push cancella il run precedente ancora in corso su questo branch.
+concurrency:
+  group: publish-beta-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Cache della toolchain: senza, ogni run ricompila rbx-headless
+      # da sorgente (~18 min). setup.sh salta la compilazione se
+      # .tools/bin/rbx-headless esiste gia'.
+      - name: Cache toolchain
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/setup.sh') }}
       - name: Installa toolchain (Rojo, Lune, StyLua, Luau-LSP, rbx-headless)
+        timeout-minutes: 30
         run: bash scripts/setup.sh
       - name: Controlli (formato, tipi, test, build)
+        timeout-minutes: 30
         run: bash scripts/check.sh giochi/throw-it-into-the-past
       - name: Pubblica sulla beta
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
