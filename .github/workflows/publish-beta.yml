@@ -1,19 +1,18 @@
 name: Publish beta
 
-# Avviabile a mano (anche dall'app GitHub sul telefono): Actions >
-# "Publish beta" > Run workflow > scegli il branch motor/lavoro-isolato.
+# Su push al branch isolato gira solo il controllo veloce
+# (formato, tipi, test Lune, build). Le simulazioni headless e la
+# pubblicazione girano solo con workflow_dispatch mode=publish.
 # Secrets richiesti (Settings > Secrets and variables > Actions):
 #   ROBLOX_API_KEY  chiave Open Cloud con scope universe:publish
 #   PLACE_ID        numero del posto beta (130249087637231)
 on:
-  # GitHub elenca i workflow solo da quel branch: su push al branch
-  # isolato gira solo il check (la pubblicazione e' solo workflow_dispatch).
   push:
     branches: [motor/lavoro-isolato]
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = solo build e test; publish = anche pubblicazione sulla beta"
+        description: "check = solo build e test veloci; publish = anche simulazioni e pubblicazione sulla beta"
         type: choice
         options: [check, publish]
         default: check
@@ -27,26 +26,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-publish:
+  fast:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Cache della toolchain: senza, ogni run ricompila rbx-headless
-      # da sorgente (~18 min). setup.sh salta la compilazione se
-      # .tools/bin/rbx-headless esiste gia'.
-      - name: Cache toolchain
+      # Cache toolchain + registro cargo: senza, ogni run ricompila
+      # rbx-headless da sorgente (~5 min). setup.sh salta la compilazione
+      # se .tools/bin/rbx-headless esiste gia'.
+      - name: Cache toolchain e cargo
         uses: actions/cache@v4
         with:
-          path: .tools
+          path: |
+            .tools
+            ~/.cargo/registry
+            ~/.cargo/git
           key: tools-${{ runner.os }}-${{ hashFiles('scripts/setup.sh') }}
-      - name: Installa toolchain (Rojo, Lune, StyLua, Luau-LSP, rbx-headless)
+          restore-keys: tools-${{ runner.os }}-
+      - name: Installa toolchain
         timeout-minutes: 30
         run: bash scripts/setup.sh
-      - name: Controlli (formato, tipi, test, build)
+      - name: Controllo veloce (senza simulazioni headless)
+        timeout-minutes: 15
+        env:
+          SKIP_HEADLESS: "1"
+        run: bash scripts/check.sh giochi/throw-it-into-the-past
+
+  publish:
+    needs: fast
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache toolchain e cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/setup.sh') }}
+          restore-keys: tools-${{ runner.os }}-
+      - name: Installa toolchain
+        timeout-minutes: 30
+        run: bash scripts/setup.sh
+      - name: Simulazioni headless complete
         timeout-minutes: 30
         run: bash scripts/check.sh giochi/throw-it-into-the-past
       - name: Pubblica sulla beta
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           PLACE_ID: ${{ secrets.PLACE_ID }}

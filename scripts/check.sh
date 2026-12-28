@@ -15,7 +15,9 @@ for t in tests/*.luau; do lune run "$t"; done
 mkdir -p build
 rojo build -o build/game.rbxl
 
-if command -v rbx-headless >/dev/null; then
+if [ -n "${SKIP_HEADLESS:-}" ]; then
+	echo "SALTATO: partita simulata (SKIP_HEADLESS impostato)"
+elif command -v rbx-headless >/dev/null; then
 	# In parallelo: avvio completo, test del server (senza client, veloci), test dei client.
 	# tests/assets: modelli finti al posto di quelli caricati su Roblox, se il gioco ne ha.
 	assets=()
