@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+require(script.UpdateBanner)
 require(script.Session)
 local Aim = require(script.Aim)
 local Alive = require(script.Alive)

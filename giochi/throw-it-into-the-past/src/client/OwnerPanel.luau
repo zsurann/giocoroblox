@@ -35,11 +35,11 @@ RunService.PreSimulation:Connect(function()
 end)
 
 local bans: { [string]: string } = {}
-local reply: ((boolean, string) -> ())?
-Net.Owner.OnClientEvent:Connect(function(ok: boolean, list: { [string]: string }, action: string)
+local reply: ((boolean, string, string?) -> ())?
+Net.Owner.OnClientEvent:Connect(function(ok: boolean, list: { [string]: string }, action: string, result: string?)
 	bans = list
 	if reply and action ~= "info" then
-		reply(ok, action)
+		reply(ok, action, result)
 	end
 end)
 
@@ -275,7 +275,7 @@ function OwnerPanel.open()
 			TextColor3 = Ui.WHITE,
 			Font = Enum.Font.FredokaOne,
 			TextScaled = true,
-			PlaceholderText = if restart then "Restart notice" else "Announcement",
+			PlaceholderText = if restart then "Local notice only" else "Announcement",
 			PlaceholderColor3 = Ui.GREY,
 			Text = "",
 			ClearTextOnFocus = false,
@@ -384,7 +384,14 @@ function OwnerPanel.open()
 				task.wait(1)
 			end
 		end)
-		label("Send a restart notice to this server", 4, 0.08, 0.84).TextColor3 = Ui.GOLD
+		key("UpdateServers", "UPDATE OLD SERVERS  •  60s", 4, 0.022, 0.956, Ui.ORANGE, function()
+			question = "Move all outdated servers to the latest version in 60s?"
+			pending = function()
+				status.Text = "REQUESTING..."
+				Net.Owner:FireServer("update")
+			end
+			draw()
+		end)
 		message(true)
 	end
 
@@ -428,8 +435,8 @@ function OwnerPanel.open()
 	Ui.pager(tabs, function(step)
 		tab((current - 1 + step) % #TABS + 1)
 	end)
-	reply = function(ok, action)
-		status.Text = if ok then "DONE" else "NOT APPLIED"
+	reply = function(ok: boolean, action: string, result: string?)
+		status.Text = result or (if ok then "DONE" else "NOT APPLIED")
 		Sound.play(if ok then "buy" else "nope")
 		if ok and section == "moderate" then
 			draw()

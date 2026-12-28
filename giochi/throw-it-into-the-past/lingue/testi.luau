@@ -5,6 +5,7 @@ return [==[
 THE OWNER JOINED THE GAME!
 THE CREATOR
 SERVER RESTART · {1}
+Saving progress • Automatic transfer
 Removed by the owner.
 Banned by the owner.
 NEXT UPDATE

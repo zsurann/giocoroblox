@@ -9,6 +9,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 -- Sovrapponi i download dei modelli alla lettura della configurazione.
+local Update = require(script.Update)
+if not pcall(Update.listen) then
+	warn("Restart notifications unavailable")
+end
 local finishAssets = require(script.Assets).begin()
 local Tuning = require(script.Tuning)
 Tuning.start()
@@ -426,16 +430,32 @@ local function onPlayerAdded(player: Player)
 		end,
 	})
 	if not profile then
-		player:Kick("Could not load your museum. Please rejoin.")
+		if not ProfileStore.IsClosing then
+			player:Kick("Could not load your museum. Please rejoin.")
+		end
 		return
 	end
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	profile.OnLastSave:Connect(function(reason)
+		if reason == "Shutdown" and profiles[player] == profile then
+			local session = sessions[player]
+			if session then
+				land(player, session)
+				Rules.settle(session.save, os.time(), session.friends)
+			end
+		end
+	end)
 	profile.OnSessionEnd:Connect(function()
+		if profiles[player] ~= profile then
+			return
+		end
 		Trade.leave(player)
 		profiles[player] = nil
 		sessions[player] = nil
-		player:Kick("Your museum was opened on another server. Please rejoin.")
+		if player.Parent == Players and not ProfileStore.IsClosing then
+			player:Kick("Your museum was opened on another server. Please rejoin.")
+		end
 	end)
 	local save = profile.Data :: Rules.Save
 	Rules.repair(save)
@@ -448,6 +468,9 @@ local function onPlayerAdded(player: Player)
 		end
 	end
 	if player.Parent ~= Players or save.pending or not profile:IsActive() then
+		if player.Parent == Players and not ProfileStore.IsClosing then
+			player:Kick("Could not load your museum. Please rejoin.")
+		end
 		profile:EndSession()
 		return
 	end
@@ -644,7 +667,7 @@ end
 Net.Throw.OnServerEvent:Connect(
 	function(player: Player, pressedAt: unknown, wantsGolden: unknown, forward: unknown, brake: unknown)
 		local session = sessions[player]
-		if not session or Trade.isTrading(player) then
+		if Update.closing(6) or not session or Trade.isTrading(player) then
 			return
 		end
 		if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
@@ -809,7 +832,7 @@ end)
 local function onBuy(remote: RemoteEvent, sku: string, buy: (Rules.Save, unknown) -> boolean)
 	remote.OnServerEvent:Connect(function(player: Player, argument: unknown)
 		local session = sessions[player]
-		if not session or os.clock() - session.lastBuy < 0.1 then
+		if Update.closing(6) or not session or os.clock() - session.lastBuy < 0.1 then
 			return
 		end
 		session.lastBuy = os.clock()
@@ -999,7 +1022,13 @@ Net.Train.OnServerEvent:Connect(function(player: Player, what: unknown)
 		return
 	end
 	local training, now = session.training, workspace:GetServerTimeNow()
-	if what == "start" and not training and not session.trip and not Trade.isTrading(player) then
+	if
+		what == "start"
+		and not Update.closing(6)
+		and not training
+		and not session.trip
+		and not Trade.isTrading(player)
+	then
 		task.spawn(train, player, session)
 	elseif what == "stop" and training then
 		stopTraining(player, session)
@@ -1080,7 +1109,7 @@ end)
 -- Rinascita o Paradosso: `again` azzera il salvataggio se si può, `news` è l'annuncio per tutti.
 local function startOver(player: Player, again: (Rules.Save) -> boolean, news: (Rules.Save) -> string)
 	local session = sessions[player]
-	if not session or Trade.isTrading(player) or not again(session.save) then
+	if Update.closing(6) or not session or Trade.isTrading(player) or not again(session.save) then
 		return
 	end
 	-- Un lancio ancora in volo non deve assegnare premi nella nuova vita.
@@ -1235,6 +1264,15 @@ task.spawn(function()
 		local now = workspace:GetServerTimeNow()
 		watchFeats(now)
 		for player, session in table.clone(sessions) do
+			if workspace:GetAttribute("UpdateAt") then
+				Update.checkpoint(profiles[player], now, function(final)
+					if final then
+						stopTraining(player, session)
+						land(player, session)
+					end
+					Rules.settle(session.save, os.time(), session.friends)
+				end)
+			end
 			if
 				Rules.tickBoosts(session.save, passed, function()
 					Rules.settle(session.save, os.time(), session.friends)

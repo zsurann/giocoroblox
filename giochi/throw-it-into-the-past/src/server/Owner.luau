@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
+local Update = require(script.Parent.Update)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
@@ -265,10 +266,15 @@ function Owner.start(host: Host)
 				return
 			end
 			busy = true
-			local ok, done = pcall(run, host, player, action, id, a, b, c)
+			local ok, done, message
+			if action == "update" and id == nil and a == nil and b == nil and c == nil then
+				ok, done, message = pcall(Update.request)
+			else
+				ok, done = pcall(run, host, player, action, id, a, b, c)
+			end
 			busy = false
 			if player.Parent == Players then
-				Net.Owner:FireClient(player, ok and done == true, bans, action)
+				Net.Owner:FireClient(player, ok and done == true, bans, action, message)
 			end
 		end
 	)

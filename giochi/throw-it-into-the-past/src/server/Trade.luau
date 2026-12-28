@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Update = require(script.Parent.Update)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
@@ -208,6 +209,9 @@ function Trade.start(newHost: Host)
 	host = newHost
 	Net.Trade.OnServerEvent:Connect(function(player: Player, action: unknown, argument: unknown)
 		if not host.save(player) or os.clock() - (lastAction[player] or -1) < 0.08 then
+			return
+		end
+		if Update.closing(20) and action ~= "cancel" and action ~= "decline" then
 			return
 		end
 		lastAction[player] = os.clock()
