@@ -2221,6 +2221,17 @@ local function resetProgress(save: Save, now: number)
 	end
 end
 
+-- Reset completo dell'Owner (DATA RESET): il salvataggio diventa quello di chi entra per la prima volta.
+local function wipeProgress(save: Save, now: number)
+	local fresh = Rules.newSave()
+	fresh.lastSeen, fresh.nextVisit = now, now + Config.visitor.first
+	Rules.repair(fresh)
+	table.clear(save)
+	for key, value in fresh :: any do
+		(save :: any)[key] = value
+	end
+end
+
 local function indexOf(value: unknown, count: number): number?
 	return if type(value) == "number" and value >= 1 and value <= count and value % 1 == 0 then value else nil
 end
@@ -2262,6 +2273,7 @@ function Rules.grant(
 			or action == "trails"
 			or action == "glasses"
 			or action == "reset"
+			or action == "wipe"
 			or action == "pen"
 			or action == "luck"
 		)
@@ -2305,6 +2317,8 @@ function Rules.grant(
 		Rules.equipBest(save)
 	elseif action == "luck" then
 		save.boosts["luck"] = math.min(604800, (save.boosts["luck"] or 0) + (a :: number))
+	elseif action == "wipe" then
+		wipeProgress(save, now)
 	else
 		resetProgress(save, now)
 	end

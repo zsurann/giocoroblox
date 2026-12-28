@@ -1658,6 +1658,12 @@ do
 	Rules.repair(save)
 	assert(save.force == 0 and save.cash == 0 and not save.allTrails and not save.allAges and not next(save.finds))
 	assert(save.owned.vip and save.receipts[1] == "receipt" and save.lastSeen == 100)
+	-- DATA RESET: niente resta, nemmeno ciò che reset conserva.
+	assert(Rules.grant(save, 200, 0, "wipe"))
+	Rules.repair(save)
+	assert(save.force == 0 and save.cash == 0 and save.lastSeen == 200 and not next(save.finds) and #save.pen == 0)
+	assert(not save.owned.vip and not save.receipts[1] and not save.allTrails and save.slots == Config.pen.free)
+	assert(not Rules.grant(save, 300, 0, "wipe", 1))
 	local now = 100000
 	for _, event in Config.events do
 		assert(Rules.startEvent(event.id, now))

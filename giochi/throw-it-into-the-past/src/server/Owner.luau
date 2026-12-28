@@ -158,7 +158,7 @@ local function apply(
 	b: unknown,
 	c: unknown
 ): boolean
-	if (action == "kick" or action == "ban" or action == "reset") and Owner.is(target) then
+	if (action == "kick" or action == "ban" or action == "reset" or action == "wipe") and Owner.is(target) then
 		return false
 	end
 	if b == nil and c == nil then
@@ -229,6 +229,9 @@ local function run(host: Host, player: Player, action: string, id: unknown, a: u
 		return true
 	end
 	if type(id) ~= "number" or id ~= 0 and not Rules.friendId(0, id) then
+		return false
+	end
+	if action == "wipe" and id == 0 then -- DATA RESET: solo un giocatore scelto, mai tutti
 		return false
 	end
 	if action == "unban" and bans[tostring(id)] and a == nil and b == nil and c == nil then

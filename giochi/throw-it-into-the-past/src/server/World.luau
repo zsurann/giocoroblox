@@ -149,7 +149,14 @@ end
 local GRASS, MOWN, SAND = "4FC93A", "68E04A", "FFDF8E"
 local function buildPen(model: Instance, origin: CFrame)
 	local wide, deep, top = Hall.PEN.X, Hall.PEN.Z, Hall.GRASS
-	local paving = part(model, "Row", Vector3.new(WIDTH + 13, 1, DEPTH), origin * CFrame.new(0, 0.5, 0), "FFE9B0")
+	local paving = part(
+		model,
+		"Row",
+		Vector3.new(WIDTH + 13, 1, DEPTH),
+		origin * CFrame.new(0, 0.5, 0),
+		"FFE9B0",
+		Enum.Material.Cobblestone
+	)
 	paving.CastShadow = false
 	for column = -4, 4 do
 		for row = 1, ROWS do
@@ -164,11 +171,25 @@ local function buildPen(model: Instance, origin: CFrame)
 		end
 	end
 	part(model, "PenEdge", Vector3.new(wide * 2 + 3, 1, deep * 2 + 3), origin * CFrame.new(0, top - 0.7, 0), GOLD)
-	part(model, "Grass", Vector3.new(wide * 2 + 1.4, 1, deep * 2 + 1.4), origin * CFrame.new(0, top - 0.5, 0), GRASS)
+	part(
+		model,
+		"Grass",
+		Vector3.new(wide * 2 + 1.4, 1, deep * 2 + 1.4),
+		origin * CFrame.new(0, top - 0.5, 0),
+		GRASS,
+		Enum.Material.Grass
+	)
 	for stripe = 0, 5 do -- appena tosato, a strisce
 		local z = -deep + (stripe * 2 + 0.5) * deep / 6
 		decorative(
-			part(model, "Mown", Vector3.new(wide * 2, 0.06, deep / 6), origin * CFrame.new(0, top + 0.01, z), MOWN)
+			part(
+				model,
+				"Mown",
+				Vector3.new(wide * 2, 0.06, deep / 6),
+				origin * CFrame.new(0, top + 0.01, z),
+				MOWN,
+				Enum.Material.Grass
+			)
 		)
 	end
 	local function flat(name: string, x: number, z: number, radius: number, up: number, color: string)
@@ -229,7 +250,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 	-- Pedana di lancio, con le frecce verso lo squarcio
 	local deck = CFrame.new(0, 0.5, DEPTH / 2 + DECK / 2)
 	part(model, "DeckEdge", Vector3.new(WIDTH + 10, 1, DECK + 2), origin * deck * CFrame.new(0, -0.3, 0), GOLD)
-	part(model, "Deck", Vector3.new(WIDTH + 6, 1.2, DECK - 1), origin * deck, "7B4DFF")
+	part(model, "Deck", Vector3.new(WIDTH + 6, 1.2, DECK - 1), origin * deck, "7B4DFF", Enum.Material.Slate)
 	for column = -4, 4 do -- pedana a scacchi
 		for row = 0, 1 do
 			if (column + row) % 2 == 0 then
@@ -259,7 +280,14 @@ local function buildPlot(parent: Instance, index: number): Plot
 	buildPen(model, origin)
 	-- Il cortile dietro la pedana: ascensore, officina, capsula del tempo. Ciò che si muove lo aggiunge ogni client.
 	part(model, "YardEdge", Vector3.new(WIDTH + 2, 1, 32), origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17), GOLD)
-	part(model, "Yard", Vector3.new(WIDTH, 1, 30), origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17), "FFD98A")
+	part(
+		model,
+		"Yard",
+		Vector3.new(WIDTH, 1, 30),
+		origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17),
+		"FFD98A",
+		Enum.Material.Sand
+	)
 	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD)
 	disc(model, "ShaftHole", 5.9, 1, origin * Hall.LIFT * CFrame.new(0, 0.24, 0), "17102E")
 	local yard: { [string]: CFrame } = {

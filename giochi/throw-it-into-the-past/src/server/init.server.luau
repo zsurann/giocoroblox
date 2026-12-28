@@ -893,7 +893,7 @@ Owner.start({
 	end,
 	grant = function(player, what, a, b, c)
 		local session = sessions[player]
-		if not session or Trade.isTrading(player) or session.trip and what == "reset" then
+		if not session or Trade.isTrading(player) or session.trip and (what == "reset" or what == "wipe") then
 			return false
 		end
 		if what == "throw" then -- il prossimo lancio del giocatore: il migliore in assoluto, solo per questa sessione
@@ -907,9 +907,18 @@ Owner.start({
 		if changed then
 			if key then
 				refresh(session, key)
-			elseif what == "reset" then
+			elseif what == "pen" then
+				-- Il recinto e il museo leggono gli attributi Finds: senza refresh il
+				-- grant riempirebbe il salvataggio ma le creature 3D resterebbero vecchie.
+				for _, object in Config.objects do
+					for _, era in Config.eras do
+						refresh(session, Rules.key(object.id, era.id))
+					end
+				end
+			elseif what == "reset" or what == "wipe" then
 				stopTraining(player, session)
 				session.visit = nil
+				session.bestNext = false
 				World.setVisit(session.plot, nil)
 				World.clear(session.plot)
 				World.setOwner(session.plot, player, 0, 0)

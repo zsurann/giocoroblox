@@ -149,7 +149,7 @@ function OwnerPanel.open()
 			Net.Owner:FireServer(name, id, a, b, c)
 		end
 		cell(name .. tostring(a or ""), words, row, column, count, color, function()
-			if id == 0 or name == "kick" or name == "ban" or name == "reset" then
+			if id == 0 or name == "kick" or name == "ban" or name == "reset" or name == "wipe" then
 				pending = send
 				question = `{words}  ·  {targetName(id)}?`
 				draw()
@@ -208,6 +208,18 @@ function OwnerPanel.open()
 			end)
 			label("Next throw: max luck, JACKPOT, strongest pet", 3, 0.1, 0.8)
 			action("throw", "BEST THROW", 4, 1, 1, Ui.GOLD)
+		elseif section == "wipe" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			label(
+				"DATA RESET: the chosen player returns as if entering for the first time. Everything is wiped. Pick one player, never EVERYONE.",
+				3,
+				0.1,
+				0.8
+			)
+			action("wipe", "WIPE SAVE", 4, 1, 1, Ui.RED)
+			label("Irreversible. Passes, boosts and season progress go too.", 5, 0.1, 0.8)
 		elseif section == "find" then
 			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
 				choose("")
@@ -224,14 +236,17 @@ function OwnerPanel.open()
 			Ui.sticker(page, Config.objects[object].id .. "_" .. Config.eras[era].id, "🎁", 0.82, 0.565, 0.29)
 			action("find", "GIVE FIND", 5, 3, 3, Ui.GREEN, object, era, mark)
 		else
-			key("ChooseFind", "GIVE FIND", 2, 0.518, 0.145, Ui.PURPLE, function()
+			key("ChooseFind", "GIVE FIND", 2, 0.518, 0.112, Ui.PURPLE, function()
 				choose("find")
 			end)
-			key("ChooseThrow", "THROW", 2, 0.67, 0.145, Ui.GOLD, function()
+			key("ChooseThrow", "THROW", 2, 0.634, 0.112, Ui.GOLD, function()
 				choose("throw")
 			end)
-			key("Moderate", "MODERATE", 2, 0.822, 0.156, Ui.PINK, function()
+			key("Moderate", "MODERATE", 2, 0.75, 0.112, Ui.PINK, function()
 				choose("moderate")
+			end)
+			key("ChooseWipe", "DATA RESET", 2, 0.866, 0.112, Ui.RED, function()
+				choose("wipe")
 			end)
 			action("cash", "CASH x10", 3, 1, 5, Ui.GREEN, 10)
 			action("cash", "CASH x1K", 3, 2, 5, Ui.GREEN, 1000)

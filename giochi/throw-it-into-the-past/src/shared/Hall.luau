@@ -97,13 +97,20 @@ function Hall.pad(origin: CFrame, objectIndex: number, era: number): CFrame
 	return Hall.floor(origin, Hall.floorOf(era)) * CFrame.new(x, Hall.PAD, Hall.row(row))
 end
 
-function Hall.part(parent: Instance, name: string, size: Vector3, frame: CFrame, color: string | Color3): Part
+function Hall.part(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	frame: CFrame,
+	color: string | Color3,
+	material: Enum.Material?
+): Part
 	local block = Instance.new("Part")
 	block.Name = name
 	block.Size = size
 	block.CFrame = frame
 	block.Color = if type(color) == "string" then Color3.fromHex(color) else color
-	block.Material = Enum.Material.SmoothPlastic
+	block.Material = material or Enum.Material.SmoothPlastic
 	block.TopSurface = Enum.SurfaceType.Smooth
 	block.Anchored = true
 	block.Parent = parent
@@ -174,7 +181,14 @@ function Hall.lay(parent: Instance, origin: CFrame, floor: number, rest: (() -> 
 		local z = Hall.row(row)
 		local color = if info then Color3.fromHex(info.color) else Color3.fromHex("8C86A8")
 		local pale, dark = Color3.fromHex(FLOOR):Lerp(color, 0.42), color:Lerp(Color3.new(), 0.35)
-		part(parent, "Row", Vector3.new(Hall.WIDTH + 13, 1, PITCH), ground * CFrame.new(0, 0.5, z), FLOOR)
+		part(
+			parent,
+			"Row",
+			Vector3.new(Hall.WIDTH + 13, 1, PITCH),
+			ground * CFrame.new(0, 0.5, z),
+			FLOOR,
+			Enum.Material.Marble
+		)
 		if info and (row - 1) % BANKS == 0 then
 			local post = ground * CFrame.new(-Hall.WIDTH / 2 - 4.2, 3.9, z - PITCH * (BANKS - 1) / 2)
 			Hall.decorative(part(parent, "EraFrame", Vector3.new(0.8, 4.6, 13), post, Hall.GOLD))
@@ -184,7 +198,7 @@ function Hall.lay(parent: Instance, origin: CFrame, floor: number, rest: (() -> 
 		for column = 1, COLUMNS do
 			local spot = ground * CFrame.new((column - 0.5) * PITCH - Hall.WIDTH / 2, 1, z)
 			if (column + row) % 2 == 0 then
-				Hall.decorative(part(parent, "Tile", Vector3.new(PITCH, 0.12, PITCH), spot, pale))
+				Hall.decorative(part(parent, "Tile", Vector3.new(PITCH, 0.12, PITCH), spot, pale, Enum.Material.Slate))
 			end
 			if info and Config.objects[(row - 1) % BANKS * COLUMNS + column] then
 				Hall.disc(parent, "PadRim", 5.6, 0.7, spot * CFrame.new(0, 0.35, 0), Hall.GOLD)

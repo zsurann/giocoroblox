@@ -284,8 +284,12 @@ function way(g){
 }
 // PAST / FUTURE: due punte verso sinistra; il gioco le gira di 180 gradi per il futuro
 function turn(g){
-  const n=node(g,0,0,0,.14,0)
-  for(const [x,c] of [[-1,GOLD],[-.12,SNOW]]) add(n,extrude(shape([[x,0],[x+.66,.8],[x+1.12,.8],[x+.5,0],[x+1.12,-.8],[x+.66,-.8]]),.3,.07),c)
+  // Blue Magical Teleport: anello portale con doppia freccia.
+  add(g,ring(1,.82,.22,.04,28),CYAN)
+  add(g,ring(1.28,1.22,.18,.03,28),GOLD)
+  const arrow=(x,c)=>add(g,extrude(shape([[x,0],[x+.55,.75],[x+.95,.75],[x+.35,0],[x+.95,-.75],[x+.55,-.75]]),.25,.05),c,0,0,.1)
+  arrow(-.95,GOLD)
+  arrow(-.35,SUN)
 }
 export const ahead={
   ahead_a:['',frame],ahead_b:['',shards],ahead_c:['',arrows],ahead_disc:['',disc],ahead_swirl:['',vortex],

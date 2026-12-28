@@ -236,8 +236,12 @@ export const owner={
   owner_halo:['',halo], owner_dial:['',dial], owner_shard_1:['',hourglass],
   owner_shard_2:['',nova], owner_shard_3:['',g=>crown(node(g,0,-.022),false)], owner_plinth:['',plinth],
   icon_owner:['',g=>{
+    // Crown 1st con alone: corona dorata, anello inclinato e scintille.
     const fit=node(g), n=node(fit,0,0,0,.1,-.13)
     crown(n,true)
+    add(n,torus(.82,.07,28,6),GOLD,0,.05,-.35,0,0,-.5)
+    sparkle(n,lemon,-.85,.55,.3,.15,.08)
+    sparkle(n,sky,.85,.5,.3,.13,.07)
     const bounds=new Box3().setFromObject(n,true), size=bounds.getSize(new Vector3())
     fit.scale.setScalar(2/Math.max(size.x,size.y,size.z))
     n.position.copy(bounds.getCenter(new Vector3())).negate()
