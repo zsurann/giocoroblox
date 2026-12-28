@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@colbymchenry/codegraph": "^1.6.7",
+    "ccusage": "^20.1.5",
+    "context-mode": "^2.2.25",
+    "gpt-tokenizer": "^3.4.0"
+  }
+}

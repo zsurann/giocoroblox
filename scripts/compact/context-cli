@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/../.."
+# Solo per questa sessione CLI. Abilita soltanto ricerca e indicizzazione.
+exec codex -c "mcp_servers.context_mode.command=\"$PWD/scripts/lean\"" \
+  -c 'mcp_servers.context_mode.args=["context"]' \
+  -c 'mcp_servers.context_mode.enabled_tools=["ctx_index","ctx_search","ctx_stats"]' "$@"

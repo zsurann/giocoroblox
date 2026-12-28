@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+game=giochi/throw-it-into-the-past
+dir="$PWD/.tools/compact"
+umask 077
+mkdir -p "$dir"
+export DO_NOT_TRACK=1 RTK_TELEMETRY_DISABLED=1 CCUSAGE_TELEMETRY_DISABLED=1
+bin="$dir/node_modules/.bin"
+cmd=${1:-help}
+if (($#)); then shift; fi
+case "$cmd" in
+  graph)
+    export HOME="$dir"
+    cd "$game"
+    if [[ -f .codegraph/codegraph.db ]]; then
+      "$bin/codegraph" sync >"$dir/index.log" 2>&1 || { tail "$dir/index.log"; exit 1; }
+    else
+      "$bin/codegraph" init --local-only -y >"$dir/index.log" 2>&1 || { tail "$dir/index.log"; exit 1; }
+    fi
+    exec "$bin/codegraph" "${@:-status}" ;;
+  git)
+    case "${1:-}" in status|diff|log|show) HOME="$dir" exec "$dir/rtk" git "$@" ;; *) exit 2 ;; esac ;;
+  gain) HOME="$dir" exec "$dir/rtk" gain ;;
+  usage) exec "$bin/ccusage" daily --offline "$@" ;;
+  context) HOME="$dir" exec "$bin/context-mode" server --agent codex ;;
+  check)
+    log=$(mktemp "$dir/check.XXXXXX")
+    rc=0
+    env -u SKIP_HEADLESS XDG_CACHE_HOME="$dir/cache" scripts/check.sh "$game" >"$log" 2>&1 || rc=$?
+    "$0" summary "$log" "$rc"
+    exit "$rc" ;;
+  summary)
+    echo "Log: $1"
+    if [[ ${2:?exit code} == 0 ]]; then
+      grep -Ei 'WARN|SALTATO|built project|error' "$1" | cut -c1-240 | tail -10 || :
+    else
+      grep -Ei 'error|fail|exception|assert|diff in' "$1" | cut -c1-240 | head -8 || :
+      tail -15 "$1" | cut -c1-240
+    fi
+    echo "exit=$2" ;;
+  tokens)
+    cd "$dir"
+    exec node -e 'const {encode}=require("gpt-tokenizer/encoding/o200k_base");console.log(encode(require("fs").readFileSync(0,"utf8"),{disallowedSpecial:new Set()}).length)' ;;
+  beta)
+    sha=${1:-$(git rev-parse HEAD)}
+    run=$(gh run list --workflow publish-beta.yml --branch main --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+    [[ -n "$run" ]] || { echo "Run assente per $sha"; exit 1; }
+    gh run view "$run" --json url,jobs --jq '.url, (.jobs[]|[.name,.status,.conclusion]|join(" "))'
+    job=$(gh run view "$run" --json jobs --jq '.jobs[]|select(.name=="publish" and .conclusion=="success")|.databaseId')
+    [[ -n "$job" ]] || exit 1
+    gh run view "$run" --job "$job" --log | grep -Eo 'Pubblicata: revisionId=[0-9]+ isPublished=True' ;;
+  *) echo 'scripts/lean graph query NAME | git status | gain | usage | context | check | summary LOG EXIT | tokens <FILE | beta [SHA]' ;;
+esac
