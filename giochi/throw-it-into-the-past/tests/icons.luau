@@ -21,9 +21,16 @@ for _ in cells do
 end
 assert(#names == 73 and used == 72)
 assert(not icons.draw({}, "beast:lotus_grandpa"))
-for _, key in
-	{ "icon_music_on", "icon_music_off", "icon_sound_on", "icon_sound_off", "icon_medal_1", "icon_medal_2", "icon_medal_3" }
-do
+local dynamicKeys = {
+	"icon_music_on",
+	"icon_music_off",
+	"icon_sound_on",
+	"icon_sound_off",
+	"icon_medal_1",
+	"icon_medal_2",
+	"icon_medal_3",
+}
+for _, key in dynamicKeys do
 	assert(icons.has(key))
 end
 for _, folder in { "src/client", "src/shared" } do
