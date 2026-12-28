@@ -20,9 +20,10 @@ if command -v rbx-headless >/dev/null; then
 	# tests/assets: modelli finti al posto di quelli caricati su Roblox, se il gioco ne ha.
 	assets=()
 	[ ! -d tests/assets ] || assets=(--assets tests/assets)
-	# timeout esterno: --timeout di rbx-headless da solo non basta,
-	# una simulazione appesa non usciva e 'wait' restava bloccato.
-	play() { timeout 840 rbx-headless --play -p build/game.rbxl --players 2 --timeout 900 ${assets[@]+"${assets[@]}"} "$@"; }
+	# timeout esterno sopra quello interno (900): --timeout da solo
+	# non basta, una simulazione appesa non usciva e 'wait' restava
+	# bloccato; 960 lascia che scatti prima il limite di rbx-headless.
+	play() { timeout 960 rbx-headless --play -p build/game.rbxl --players 2 --timeout 900 ${assets[@]+"${assets[@]}"} "$@"; }
 	sim() { play --fail-on-warn "$@"; }
 	sim & pids=($!)
 	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }
