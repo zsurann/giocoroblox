@@ -18,7 +18,11 @@ command -v python3 >/dev/null || { echo "Manca python3, serve per leggere le ris
 export PATH="$root/.tools/bin:$PATH"
 cd "${1:?uso: scripts/publish-beta.sh giochi/<nome>}"
 
-rojo build -o build/game.rbxl
+# Senza SKIP_BUILD si ricompila; con SKIP_BUILD=1 si pubblica il build/game.rbxl
+# gia' presente (quello verificato da `fast` e conservato come artefatto).
+if [ -z "${SKIP_BUILD:-}" ]; then
+	rojo build -o build/game.rbxl
+fi
 
 echo "Pubblico build/game.rbxl sul posto $PLACE_ID..."
 code=$(curl -sS -o "$root/.publish-response.json" -w '%{http_code}' \

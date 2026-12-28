@@ -24,7 +24,8 @@ tool luau-lsp 8da6ed202c577bca5907ba40d43eb8f50c8807f427a866622c8831fdc11418c2 J
 fetch e722cb7e0c4f50402f29c1d60d45fa9be107a5166627b0d3fa503c307df4069f raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.71.0/scripts/globalTypes.d.luau .tools/globalTypes.d.luau
 
 # rbx-headless non ha binari pubblicati: si compila (circa 3 minuti).
-if [ ! -x .tools/bin/rbx-headless ]; then
+# SKIP_HEADLESS=1 salta la compilazione: serve solo per le simulazioni.
+if [ -z "${SKIP_HEADLESS:-}" ] && [ ! -x .tools/bin/rbx-headless ]; then
 	cargo install --locked --quiet --root .tools --git https://github.com/Intelfy-Co/rbx-headless \
 		--rev c59a44d53feb0f45f3323b8ce6336f8283183f9e
 fi
