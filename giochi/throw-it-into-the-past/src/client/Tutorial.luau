@@ -1,5 +1,5 @@
 --!strict
--- Il tutorial. Appena si apre il gioco una storia di sette secondi, in basso: il tesoro vola nel Portale, torna antico, si
+-- Il tutorial. Da HOW TO PLAY una storia di sette secondi, in basso: il tesoro vola nel Portale, torna antico, si
 -- schiude, e la creatura fa soldi. Poi una mano mostra dove toccare, un passo alla volta (Rules.lesson), fino alla prima
 -- clessidra. I passi li conta il server; qui si disegna e basta.
 
@@ -727,7 +727,7 @@ function Tutorial.update(new: Rules.Save)
 	end
 end
 
--- La storia, all'ingresso di chi comincia o dalle impostazioni ("HOW TO PLAY"). Aspetta che sia finita.
+-- La storia, dalle impostazioni ("HOW TO PLAY"). Aspetta che sia finita.
 function Tutorial.play()
 	if Tutorial.telling then
 		return

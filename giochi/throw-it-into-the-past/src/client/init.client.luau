@@ -266,18 +266,16 @@ function Hud.onMoment(name: string, text: string, era: string?)
 	end)
 end
 
--- Finché c'è la schermata di caricamento (src/first) il gioco aspetta dietro; poi l'interfaccia entra dai bordi.
+-- Prepara i tasti nella posizione finale. Nessuna animazione di ingresso prima del primo tocco.
 if not player:GetAttribute("Loaded") then
-	busy(true)
+	revealing = true
+	Ui.gui.Enabled = false
 	player:GetAttributeChangedSignal("Loaded"):Once(function()
-		Sound.play("zoom", 0.8, 0.7)
+		Ui.gui.Enabled = true
 		busy(false)
-		if Tutorial.wanted() then -- la prima volta: la storia in basso, e dietro la camera che scende sul museo
-			task.spawn(Tutorial.play)
-			Moments.opening(function()
-				return Tutorial.telling
-			end)
-			return
+		Sound.play("zoom", 0.8, 0.7)
+		if Tutorial.wanted() then
+			return -- la mano guida subito al lancio. Storia disponibile in HOW TO PLAY.
 		end
 		Moments.opening(function() -- finché il giocatore non fa altro
 			return not revealing and not Hud.aiming and not Ui.isPanelOpen()
@@ -306,18 +304,56 @@ task.spawn(function()
 	end
 end)
 
+-- Solo la sacca equipaggiata, il prossimo lancio e il foglio comune delle icone.
+-- Le altre mesh e i suoni vengono scaricati da Roblox quando servono.
+local function warmLaunch(save: Rules.Save)
+	local items: { Instance } = {}
+	local meshes = ReplicatedStorage:FindFirstChild("Meshes")
+	local models = require(ReplicatedStorage.Shared.Meshes).models
+	if meshes then
+		for _, name in { save.next, `bag_{Rules.bagLook(save)}` } do
+			for index in models[name] or {} do
+				local part = meshes:FindFirstChild(`{name}_{index}`)
+				if part then
+					table.insert(items, part)
+				end
+			end
+		end
+	end
+	local image = Instance.new("ImageLabel")
+	require(script.Icons).draw(image, "icon_book")
+	table.insert(items, image)
+	local complete = true
+	local ok = pcall(function()
+		game:GetService("ContentProvider")
+			:PreloadAsync(items :: { any }, function(_: string, result: Enum.AssetFetchStatus)
+				if result ~= Enum.AssetFetchStatus.Success then
+					complete = false
+				end
+			end)
+	end)
+	image:Destroy()
+	if ok and complete then
+		player:SetAttribute("LaunchVisuals", true)
+	end
+end
+
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)
 	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
 	Training.setSave(save)
 	Stalls.update(save)
 	Tutorial.update(save)
 	TradeUi.setSave(save)
-	if (revealing and not Training.on) or waiting then
+	-- Lo stato iniziale prepara la sacca anche con i comandi ancora nascosti.
+	if player:GetAttribute("Loaded") and ((revealing and not Training.on) or waiting) then
 		pending = { save, friends }
 	else
 		Hud.setState(save, friends)
 	end
-	player:SetAttribute("Ready", true)
+	if not player:GetAttribute("Ready") then
+		player:SetAttribute("Ready", true)
+		task.spawn(warmLaunch, save)
+	end
 	if offline and offline > 0 then
 		Hud.toast(`Your museum earned ${EconomyMath.formatNumber(offline)} while you were away!`)
 	end

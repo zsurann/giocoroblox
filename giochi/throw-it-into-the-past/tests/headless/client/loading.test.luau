@@ -28,7 +28,18 @@ for _ = 1, 600 do
 	end
 	task.wait()
 end
-assert(seen > 0 and last == 100, `caricamento finito al {last}% dopo {seen} fotogrammi`)
+assert(
+	headless.client(
+		a,
+		[[
+ local p = game.Players.LocalPlayer
+ return p:GetAttribute("Loaded") and p:GetAttribute("Ready") and p.PlayerGui.Hud.Enabled
+   and p:GetAttribute("JoinSeconds") ~= nil
+]]
+	),
+	"mancano dati o comandi all'ingresso"
+)
+assert(seen == 0 or last == 100, `caricamento finito al {last}% dopo {seen} fotogrammi`)
 print(`caricamento: {seen} fotogrammi`)
 task.wait(1)
 assert(headless.client(a, [[return game.Players.LocalPlayer.PlayerGui:FindFirstChild("Loading") == nil]]))

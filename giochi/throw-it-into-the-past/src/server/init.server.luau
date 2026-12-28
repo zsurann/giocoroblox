@@ -8,11 +8,12 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+-- Sovrapponi i download dei modelli alla lettura della configurazione.
+local finishAssets = require(script.Assets).begin()
 local Tuning = require(script.Tuning)
 Tuning.start()
 
 local Analytics = require(script.Analytics)
-local Assets = require(script.Assets)
 local Badges = require(script.Badges)
 local Board = require(script.Board)
 local Codes = require(script.Codes)
@@ -77,7 +78,7 @@ ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Config.autosave) -- 6 scritture al 
 local store = ProfileStore.New(`PlayerData{Config.saves}`, Rules.newSave() :: any)
 local profiles: { [Player]: any } = {}
 local sessions: { [Player]: Session } = {}
-Assets.load()
+finishAssets()
 local plots = World.build()
 local random = Random.new()
 local function roll(): number

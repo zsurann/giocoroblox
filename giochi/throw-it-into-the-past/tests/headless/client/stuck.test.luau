@@ -1,35 +1,21 @@
--- Rete ferma a metà caricamento: dopo mezzo minuto compare PLAY NOW, e basta toccarlo per entrare.
-for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
-	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
-end
+-- Una mesh opzionale che non arriva non deve trattenere il giocatore.
 local a = game:GetService("Players"):GetPlayers()[1]
-game:GetService("ReplicatedStorage"):WaitForChild("Meshes"):SetAttribute("Count", 1e6) -- pezzi che non arriveranno mai
-local function look(source)
-	return headless.client(
-		a,
-		`local gui = game.Players.LocalPlayer.PlayerGui:FindFirstChild("Loading") local skip = gui and gui:FindFirstChild("Skip", true) {source}`
-	)
+game:GetService("ReplicatedStorage"):WaitForChild("Meshes"):SetAttribute("Count", 1e6)
+local deadline = os.clock() + 10
+while not headless.client(a, [[return game.Players.LocalPlayer:GetAttribute("Loaded") == true]]) do
+	assert(os.clock() < deadline, "una mesh mancante blocca il primo lancio")
+	task.wait(0.1)
 end
-task.wait(20)
-assert(look("return gui ~= nil and skip == nil"), "la schermata se ne va prima di aver finito, o si arrende subito")
-task.wait(14)
-assert(look("return skip ~= nil"), "dopo 30 secondi fermi non si può entrare")
-assert(
-	look("return game:GetService('GuiService').SelectedObject == skip"),
-	"con il controller non si arriva a PLAY NOW"
-)
-headless.screenshot(a, { Path = "01-bloccato" })
-headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
-headless.tap(a, look("return skip.AbsolutePosition + skip.AbsoluteSize / 2"))
-task.wait(2)
-assert(look("return gui == nil"), "PLAY NOW non fa entrare")
+task.wait(0.6)
 assert(
 	headless.client(
 		a,
 		[[
-		local belt = game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild("Throw", true)
-		return belt.Visible and game.Players.LocalPlayer:GetAttribute("Loaded")
-	]]
+ local p = game.Players.LocalPlayer
+ local button = p.PlayerGui.Hud:FindFirstChild("Throw", true)
+ return p:GetAttribute("Ready") and p.Character:FindFirstChild("HumanoidRootPart") ~= nil
+  and p.PlayerGui:FindFirstChild("Loading") == nil and button.Visible
+]]
 	),
-	"si entra ma il gioco non parte"
+	"mancano personaggio, dati o tasto di lancio"
 )

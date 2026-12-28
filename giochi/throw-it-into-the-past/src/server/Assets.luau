@@ -70,7 +70,7 @@ local function straighten(asset: Instance, names: { string }, folder: Folder)
 	end
 end
 
-function Assets.load()
+function Assets.begin(): () -> ()
 	local folder = Instance.new("Folder")
 	folder.Name = "Meshes"
 	local waiting = #Meshes.assets
@@ -91,11 +91,18 @@ function Assets.load()
 		end)
 	end
 	local deadline = os.clock() + WAIT
-	while waiting > 0 and os.clock() < deadline do
-		task.wait()
+	return function()
+		while waiting > 0 and os.clock() < deadline do
+			task.wait()
+		end
+		folder:SetAttribute("Count", #folder:GetChildren())
+		folder.Parent = ReplicatedStorage
 	end
-	folder:SetAttribute("Count", #folder:GetChildren())
-	folder.Parent = ReplicatedStorage
+end
+
+function Assets.load()
+	local finish = Assets.begin()
+	finish()
 end
 
 return Assets

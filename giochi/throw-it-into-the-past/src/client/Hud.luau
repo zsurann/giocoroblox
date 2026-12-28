@@ -1557,7 +1557,7 @@ function Hud.setMode(new: "home" | "aim" | "show")
 			end)
 		end
 	end
-	if new == "home" then
+	if new == "home" and from ~= "home" then
 		Ui.pop(throwButton, 0.7)
 	elseif new == "aim" and save then
 		PowerBar.open()

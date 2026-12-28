@@ -1,4 +1,4 @@
--- I primi minuti di un giocatore nuovo, sul telefono, tutto vero: caricamento corto, la storia, un tasto alla volta, la mano sul
+-- I primi minuti di un giocatore nuovo, sul telefono, tutto vero: caricamento corto, subito il primo lancio, un tasto alla volta, la mano sul
 -- passo giusto, la prima schiusa almeno Crystal, la prima clessidra e la festa con i lanci d'oro.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -69,13 +69,8 @@ headless.client(
 	end)
 ]]
 )
-wait("la storia", 5, 'return gui.Tutorial:FindFirstChild("Story") ~= nil')
-for index, pause in { 1.2, 1, 1.5, 0.6, 1.1, 1.6 } do
-	task.wait(pause)
-	shot(`storia-{index}`)
-end
-assert(not seen("Throw"), "l'interfaccia si vede dietro la storia")
-press("LetsGo")
+assert(ask('return gui.Tutorial:FindFirstChild("Story") == nil'), "storia obbligatoria all'ingresso")
+wait("lancio immediato", 2, 'return Ui.seen(gui:FindFirstChild("Throw", true))')
 step("THROW YOUR TREASURE!")
 task.wait(1)
 for _, name in { "Throw", "Train" } do

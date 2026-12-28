@@ -67,12 +67,9 @@ local LOOKS: { [number]: (Color3, number, string) -> (Color3, string) } = {
 
 local folder: Instance?
 if RunService:IsClient() then
-	local new = ReplicatedStorage:WaitForChild("Meshes")
-	local deadline = os.clock() + 20
-	while #new:GetChildren() < ((new:GetAttribute("Count") or 0) :: number) and os.clock() < deadline do
-		task.wait()
-	end
-	folder = new
+	-- StarterPlayerScripts parte dopo la replica iniziale. Un pezzo opzionale
+	-- assente non deve bloccare ogni modulo UI che importa il costruttore.
+	folder = ReplicatedStorage:WaitForChild("Meshes")
 end
 
 local Builder = {}
