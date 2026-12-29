@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "bashOutputMaxChars": 12000,
+  "enabledPlugins": {
+    "chrome-extension-builder@synced": false,
+    "pwa2play@synced": false,
+    "hzblj-skills@synced": false,
+    "remotion@synced": false,
+    "tubealfred-youtube@synced": false,
+    "youtube-transcriber@synced": false,
+    "figma@synced": false,
+    "figma-to-code@synced": false,
+    "mobile-design-system@synced": false,
+    "audit-suite@synced": false,
+    "context-engineering@synced": false,
+    "axe-accessibility@synced": false,
+    "a11y-enforcer@synced": false,
+    "perf-profiler@synced": false,
+    "securitymaxxing@synced": false,
+    "owasp-security-audit@synced": false,
+    "backend-performance-review@synced": false,
+    "soundcheck@synced": false,
+    "codesign@synced": false,
+    "vectorlab-ux-skills@synced": false,
+    "design@synced": false,
+    "design-skills@synced": false,
+    "data@synced": false
+  }
+}

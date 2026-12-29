@@ -118,7 +118,7 @@ local function drawOdds(page: Frame, save: Rules.Save)
 	end
 	local total = title(page, 0.842, 0, 0.158, 0.125)
 	total.Text, total.TextColor3 = `x{format(best)}`, Ui.GOLD
-	text(page, 0.842, 0.125, 0.158, 0.07).Text = "LUCK CEILING"
+	text(page, 0.842, 0.125, 0.158, 0.07).Text = "LUCK, at most"
 
 	local cards: Frame = make("Frame", {
 		Position = UDim2.fromScale(0, 0.455),

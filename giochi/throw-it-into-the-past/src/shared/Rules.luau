@@ -201,9 +201,12 @@ function Rules.key(objectId: string, eraId: string): string
 end
 
 local places: { [any]: { object: number, era: number } } = {}
-for object, item in Config.objects do
-	for era, info in Config.eras do
-		places[Rules.key(item.id, info.id)] = { object = object, era = era }
+local eraKeys: { { string } } = {} -- le chiavi di ogni epoca, già scritte: il recinto le conta di continuo
+for era, info in Config.eras do
+	eraKeys[era] = {}
+	for object, item in Config.objects do
+		local key = Rules.key(item.id, info.id)
+		places[key], eraKeys[era][object] = { object = object, era = era }, key
 	end
 end
 
@@ -1627,10 +1630,17 @@ function Rules.firstThrow(save: Save): boolean
 end
 
 -- "1 su quanti" escono questa taglia e questo segno insieme, senza fortuna: la rarità della cosa, uguale per tutti.
+local rarities: { [number]: number } = {} -- le svuota Rules.tune, che può cambiare i pesi
 function Rules.rarity(size: number, mark: number): number
-	local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
-	local marks = EconomyMath.oddsPercent(Rules.markOutcomes(1))
-	return 1e4 / (sizes[Config.sizes[size].id] * marks[Config.marks[mark].id])
+	local index = size * 100 + mark
+	local known = rarities[index]
+	if not known then
+		local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
+		local marks = EconomyMath.oddsPercent(Rules.markOutcomes(1))
+		known = 1e4 / (sizes[Config.sizes[size].id] * marks[Config.marks[mark].id])
+		rarities[index] = known
+	end
+	return known
 end
 
 -- "COLOSSAL PARADOX", "AMBER", oppure vuoto.
@@ -1793,6 +1803,7 @@ function Rules.tune(values: { [string]: any })
 		old.home[old.name] = old.value
 	end
 	table.clear(tuned)
+	table.clear(rarities)
 	for path, value in values do
 		local home: any, name: any = nil, nil
 		local at: any = Config
@@ -1872,7 +1883,6 @@ function Rules.board(read: { Rank }, fresh: { [number]: Rank }): { Rank }
 	return list
 end
 
--- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.
 -- Come si chiama nel salvataggio un ricordo di stagione: "pal_jan" la creatura, "trail_jan" la scia.
 function Rules.souvenir(item: any): string
 	return `{if item.look then "pal" else "trail"}_{item.id}`
@@ -2025,6 +2035,7 @@ function Rules.noteReceipt(save: Save, receipt: string)
 	end
 end
 
+-- Moltiplicatore di tutto il museo: scoperte, amici nel server e rinascite.
 function Rules.multiplier(save: Save, friends: number): number
 	return (1 + Config.discoveryBonus * Rules.discoveries(save))
 		* (1 + Rules.petBonus(save, "cash"))
@@ -2065,8 +2076,8 @@ end
 
 function Rules.eraFinds(save: Save, era: number): number
 	local count = 0
-	for _, object in Config.objects do
-		count += if save.finds[Rules.key(object.id, Config.eras[era].id)] then 1 else 0
+	for _, key in eraKeys[era] do
+		count += if save.finds[key] then 1 else 0
 	end
 	return count
 end
@@ -2407,7 +2418,6 @@ function Rules.buyHourglass(save: Save): boolean
 	return true
 end
 
--- Una scia comprata si indossa subito.
 function Rules.buySlot(save: Save): boolean
 	local price = Rules.slotPrice(save)
 	if not price or not spend(save, price) then
@@ -2417,7 +2427,7 @@ function Rules.buySlot(save: Save): boolean
 	local best: string?, worth: number = nil, 0 -- il posto nuovo non resta vuoto
 	for key in save.finds do
 		local each = Rules.worth(save, key)
-		if each > worth and not table.find(save.pen, key) then
+		if each > worth and not table.find(save.pen, key) and not Rules.exploring(save, key) then
 			best, worth = key, each
 		end
 	end
@@ -2427,6 +2437,7 @@ function Rules.buySlot(save: Save): boolean
 	return true
 end
 
+-- Una scia comprata si indossa subito.
 function Rules.buyTrail(save: Save, id: unknown): boolean
 	local item = Rules.style("trail", id)
 	if not item or Rules.styleOpen(save, item) or not spend(save, item.price or math.huge) then
@@ -2672,7 +2683,6 @@ function Rules.advance(save: Save, streak: number, size: number, mark: number): 
 	return finished
 end
 
--- Quante scoperte servono per la prossima rinascita.
 -- L'aspetto del museo dopo tante rinascite, e quello che verrà (nil se è l'ultimo).
 function Rules.museum(rebirths: number): (number, Config.MuseumLook?)
 	local now = 1
@@ -2682,6 +2692,7 @@ function Rules.museum(rebirths: number): (number, Config.MuseumLook?)
 	return now, Config.museumLooks[now + 1]
 end
 
+-- Quante scoperte servono per la prossima rinascita.
 function Rules.rebirthFinds(rebirths: number): number
 	local rebirth = Config.rebirth
 	return math.min(rebirth.firstFinds + rebirth.moreFinds * rebirths, #Config.objects * #Config.eras)

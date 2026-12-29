@@ -298,7 +298,7 @@ local function openPlayers()
 end
 Hud.tradeButton.Activated:Connect(openPlayers)
 
--- Richiesta in arrivo: un riquadro piccolo che non blocca il gioco.
+-- Richiesta in arrivo: un riquadro piccolo sotto la sacca. Il centro resta libero, e il salto del telefono anche.
 local request: Frame?
 Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 	local other = Players:GetPlayerByUserId(userId)
@@ -310,8 +310,8 @@ Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 	end
 	local box: Frame = Ui.make("Frame", {
 		Name = "TradeRequest",
-		Position = UDim2.fromScale(0.32, 0.43),
-		Size = UDim2.fromScale(0.36, 0.33),
+		Position = UDim2.fromScale(0.63, 0.585),
+		Size = UDim2.fromScale(0.25, 0.235),
 		BackgroundColor3 = Ui.NIGHT,
 		ZIndex = 10,
 	}, Ui.gui)
@@ -321,7 +321,7 @@ Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 	for index, answer in { "ask", "decline" } do
 		local x = 0.05 + (index - 1) * 0.47
 		local color = if index == 1 then Ui.GREEN else Ui.RED
-		local choice = Ui.button(box, answer, UDim2.fromScale(x, 0.5), UDim2.fromScale(0.43, 0.42), color)
+		local choice = Ui.button(box, answer, UDim2.fromScale(x, 0.48), UDim2.fromScale(0.43, 0.46), color)
 		Ui.text(choice, 0.08, 0.15, 0.84, 0.7).Text = if index == 1 then "TRADE" else "NO"
 		if index == 1 then
 			Ui.urgent = choice
