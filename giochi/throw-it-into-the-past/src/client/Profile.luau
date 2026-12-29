@@ -174,6 +174,11 @@ local function controls(page: Frame, options: Rules.Settings)
 			Profile.onGuide()
 		end
 	end)
+	local write = Ui.button(page, "Feedback", scale(0.605, 0.02), scale(0.172, 0.285), Ui.BLUE, 0.3)
+	Ui.title(write, 0.08, 0.2, 0.84, 0.6).Text = "FEEDBACK"
+	write.Activated:Connect(function()
+		(require(script.Parent.Buffs) :: any).feedback() -- qui dentro: Buffs arriva dopo
+	end)
 	volume(0.345, "music")
 	volume(0.675, "effects")
 	toggle(0.345, "light", "LIGHT GRAPHICS")
@@ -428,7 +433,7 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			row.BackgroundColor3 = if claim.Visible then Ui.TEAL else Ui.SLATE
 		end
 	end
-	local all = Ui.button(page, "ClaimAll", scale(0.67, 0), scale(0.305, 0.2), Ui.GREEN)
+	local all = Ui.button(page, "ClaimAll", scale(0.67, 0), scale(0.305, 0.23), Ui.GREEN)
 	Ui.title(all, 0.06, 0.16, 0.88, 0.62).Text = "CLAIM ALL"
 	all.Activated:Connect(function()
 		Net.Gift:FireServer("quests")
@@ -449,8 +454,8 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			if group == 1 then
 				badge(if position > 0 then tostring(position) else "")
 				all.Visible = position >= 2 -- in alto, e la lista le fa posto
-				shelf.Position = scale(0.012, if all.Visible then 0.22 else 0)
-				shelf.Size = scale(0.976, if all.Visible then 0.78 else 1)
+				shelf.Position = scale(0.012, if all.Visible then 0.25 else 0)
+				shelf.Size = scale(0.976, if all.Visible then 0.75 else 1)
 			end
 		end
 	end

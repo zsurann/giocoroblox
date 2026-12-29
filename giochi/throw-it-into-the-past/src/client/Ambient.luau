@@ -143,6 +143,7 @@ local shoal: { Fish } = {}
 local people: { [Player]: Person } = {}
 local basin: CFrame?
 local look = CFrame.identity
+local clock = 0 -- l'ora di Alive, la stessa per tutto
 local gustAt, gustTo = -math.huge, Vector3.zero
 
 -- Il posto in cui si è: la piazza, un'epoca, o nessuno (sotto terra, in viaggio).
@@ -402,7 +403,7 @@ local leaves: ParticleEmitter?
 local ledger: { { count: number, till: number } } = {}
 
 function Ambient.motes(): number
-	local now = os.clock()
+	local now = clock
 	local total = if leaves and leaves.Enabled then math.ceil(limits.leaves * LEAF_LIFE) else 0
 	for index = #ledger, 1, -1 do
 		if ledger[index].till < now then
@@ -432,7 +433,7 @@ local function puff(kind: string, at: Vector3, count: number, color: Color3?)
 		emitter.Color = ColorSequence.new(color)
 	end
 	emitter:Emit(count)
-	table.insert(ledger, { count = count, till = os.clock() + emitter.Lifetime.Max })
+	table.insert(ledger, { count = count, till = clock + emitter.Lifetime.Max })
 end
 
 local SHEET, SMOKE = "rbxasset://textures/particles/SquareParticle.png", "rbxasset://textures/particles/smoke_main.dds"
@@ -468,12 +469,12 @@ local rung = 0 -- fino a quando suona la campana (un effetto già esistente)
 local quiet = false
 
 function Ambient.voices(): number
-	local total = if rung > os.clock() then 1 else 0
+	local total = if rung > clock then 1 else 0
 	for _, bed in beds do
 		total += if bed.Playing then 1 else 0
 	end
 	for _, voice in voices do
-		total += if voice.till > os.clock() then 1 else 0
+		total += if voice.till > clock then 1 else 0
 	end
 	return total
 end
@@ -485,7 +486,7 @@ local function call(name: string, at: Vector3, pitch: number?)
 	end
 	if name == "bell" then
 		Sound.play("bell", 0.75, 0.5)
-		rung = os.clock() + 1.5
+		rung = clock + 1.5
 		return
 	end
 	local most = FAMILIES[name]
@@ -501,7 +502,7 @@ local function call(name: string, at: Vector3, pitch: number?)
 	if bank.id == 0 or not clip then
 		return
 	end
-	local now = os.clock()
+	local now = clock
 	local voice: Voice?
 	for _, each in voices do
 		if each.till <= now then
@@ -967,7 +968,7 @@ local function choose()
 		clearActive()
 		return
 	end
-	local now, eye = os.clock(), look.Position
+	local now, eye = clock, look.Position
 	-- i ciuffi seguono chi gioca: quelli rimasti indietro si piantano più avanti
 	table.clear(nearest)
 	local focus = eye + look.LookVector * FLAT * 12
@@ -1042,7 +1043,7 @@ local function choose()
 			critter.spot = critter.from
 		end
 		if onStage(critter.spot, 85) then
-			want(critter, (critter.spot - eye).Magnitude * 0.45)
+			want(critter, (critter.spot - eye).Magnitude * (if critter.flown < 1 then 0.1 else 0.45)) -- mai ferma a mezz'aria
 		end
 	end
 	if basin and not here.land and onStage(basin.Position, 48) then
@@ -1087,9 +1088,8 @@ local function locate()
 end
 
 local windy: number? = nil
-local function chosen(frame: CFrame)
-	look = frame
-	local now = os.clock()
+local function chosen(frame: CFrame, now: number)
+	look, clock = frame, now
 	locate()
 	if counted then
 		table.clear(close) -- non c'era più niente vicino
@@ -1207,6 +1207,7 @@ local function watchPeople(now: number, delta: number)
 end
 
 local function step(now: number, delta: number)
+	clock = now
 	if not alive or not place then
 		return
 	end
@@ -1338,13 +1339,13 @@ Alive.near = function(entry, distance)
 		table.insert(touchable, thing)
 	end
 end
-Alive.chosen = function(frame)
+Alive.chosen = function(frame, now)
 	for index = #touchable, 1, -1 do
 		if not table.find(close, touchable[index]) then
 			table.remove(touchable, index)
 		end
 	end
-	chosen(frame)
+	chosen(frame, now)
 end
 Alive.step = step
 
@@ -1355,7 +1356,7 @@ Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
 	if not alive or not character or Ui.calm() or not place or (place :: Place).land then
 		return
 	end
-	gustAt, gustTo = os.clock(), character:GetPivot().Position
+	gustAt, gustTo = clock, character:GetPivot().Position
 	Ambient.gusts += 1
 	call("gust", gustTo)
 	choose()

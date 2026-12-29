@@ -167,13 +167,13 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 	Ui.rim(vip)
 	Ui.gloss(vip, 0.06)
 	Ui.ramp(vip)
-	local picture = Ui.sticker(vip, "icon_vip", "👑", 0.2, 0.15, 0.42)
+	local picture = Ui.sticker(vip, "icon_vip", "👑", 0.2, 0.12, 0.3)
 	picture.Rotation = -8
 	local name = title(vip, 0.38, 0.03, 0.58, 0.2)
 	name.Text, name.TextColor3 = "VIP", Ui.GOLD
 	local lines: { TextLabel } = {}
 	for index, perk in perks(save) do
-		local line = text(vip, 0.07, 0.25 + (index - 1) * 0.083, 0.88, 0.076)
+		local line = text(vip, 0.07, 0.29 + (index - 1) * 0.083, 0.88, 0.076)
 		line.TextXAlignment = Enum.TextXAlignment.Left
 		line.Text = `✔ {perk}`
 		lines[index] = line

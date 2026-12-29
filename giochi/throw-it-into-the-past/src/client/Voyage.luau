@@ -132,7 +132,7 @@ local function drawPick(page: Frame, save: Rules.Save, turns: { () -> () })
 			where.Text = eraName(era)
 			book.Text = `BOOK {Rules.eraFinds(save, era)}/{#Config.objects}`
 			for index, button in buttons do
-				button.BackgroundColor3 = if index == lastTrip then Ui.ORANGE else Ui.GREY
+				button.BackgroundColor3 = if index == lastTrip then Ui.BLUE else Ui.GREY
 				local stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
 				stroke.Color = if index == lastTrip then WHITE else Ui.DARK
 			end
@@ -200,7 +200,7 @@ local function drawPosts(page: Frame, save: Rules.Save, turns: { () -> () }, cho
 			table.insert(turns, turn)
 			name.Text = eraName(voyage.era)
 			local long = TRIPS[voyage.trip].hours * 3600
-			local setBar = Ui.bar(card, 0.08, 0.63, 0.84, 0.09, Ui.ORANGE)
+			local setBar = Ui.bar(card, 0.08, 0.63, 0.84, 0.09, Ui.BLUE)
 			note.Visible = false
 			table.insert(clocks, function()
 				local left = Rules.voyageLeft(voyage, now())

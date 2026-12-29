@@ -39,8 +39,7 @@ end
 
 function BagPanel.open(first: Rules.Save)
 	local save = first
-	local form = Rules.bagLook(save)
-	local panel = Ui.panel("BagPanel", "MY NET", Ui.BLUE, `bag_{form}`, "🎒")
+	local panel = Ui.panel("BagPanel", "MY NET", Ui.BLUE, "net", "")
 
 	local level = title(panel, 0.02, 0.17, 0.3, 0.085)
 	level.TextXAlignment = Enum.TextXAlignment.Left
@@ -57,7 +56,7 @@ function BagPanel.open(first: Rules.Save)
 
 	-- quanti oggetti escono insieme: i primi posti con i soldi, gli ultimi due con un pass
 	local lead = title(panel, 0.022, 0.35, 0.2, 0.12)
-	lead.Text, lead.TextXAlignment = "THROW\nAT ONCE", Enum.TextXAlignment.Left
+	lead.Text, lead.TextXAlignment = "CATCH\nAT ONCE", Enum.TextXAlignment.Left
 	local places: { { button: TextButton, name: TextLabel, price: TextLabel, crown: Frame? } } = {}
 	for index = 1, Config.hands.most do
 		local sold = index <= #Config.hands.prices + 1 -- con i soldi
@@ -161,7 +160,7 @@ function BagPanel.open(first: Rules.Save)
 	end
 	local function draw()
 		drawPlaces()
-		level.Text = `{Config.bag.forms[Rules.bagLook(save)].name}  LV {save.bag}`
+		level.Text = `NET LV {save.bag}`
 		cash.Text = `+{math.round((save.bag - 1) * Config.bag.cash * 100)}% cash from the net`
 		local percents = EconomyMath.oddsPercent(Rules.bagOutcomes(save))
 		for index, object in Config.objects do

@@ -21,7 +21,9 @@ local GOLD, AMBER, NIGHT = Color3.fromHex("FFC629"), Color3.fromHex("FF8A1E"), C
 local BREAK = 0.86 -- quando il "???" si rompe
 local CUT = 0.55 -- lo stacco fra le due inquadrature del passaggio breve
 
--- Dal cuore del Portale: X alla destra di chi guarda, Z verso di lui (la sua pedana è a circa (0, -58, 103)).
+-- Dal cuore del Portale: X alla destra di chi guarda, Z verso di lui. Le curve sono disegnate per chi sta in PLAYER: a metà volo
+-- rete e camera si spostano insieme fin dove sta davvero.
+local PLAYER = Vector3.new(0, -58, 103)
 local PATH = {
 	Vector3.new(48, 44, -66), -- lo strappo
 	Vector3.new(60, 20, -22),
@@ -67,6 +69,12 @@ local function along(points: { Vector3 }, at: number): Vector3
 	local b, c = points[index + 1], points[index + 2]
 	local a, d = points[math.max(index, 1)], points[math.min(index + 3, #points)]
 	return (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t ^ 2 + (b * 3 - a - c * 3 + d) * t ^ 3) * 0.5
+end
+
+-- Lo stesso, spostato verso chi lancia: del tutto a metà strada, per niente vicino al Portale.
+local function near(points: { Vector3 }, at: number, shift: Vector3): Vector3
+	local share = math.clamp((0.38 - math.abs(at - 0.5)) / 0.24, 0, 1)
+	return along(points, at) + shift * (share * share * (3 - 2 * share))
 end
 
 local function piece(size: Vector3, color: Color3, parent: Instance): Part
@@ -120,6 +128,7 @@ function Present.cross(throw: Net.Throw, net: Web.Net, shoot: Shoot?): Scene
 	local seconds = Present.seconds(throw)
 	local core, stand = Effects.core.Position, standOf(throw.userId)
 	local base = axes(stand)
+	local shift = base:PointToObjectSpace(stand) - PLAYER
 	-- La prima volta un volo intero, lento a metà strada. Poi, e per chi vuole meno movimento, due inquadrature: sopra di sé, e il tuffo.
 	local whole = throw.first and not Ui.calm()
 	local function progress(time: number): number
@@ -133,9 +142,9 @@ function Present.cross(throw: Net.Throw, net: Web.Net, shoot: Shoot?): Scene
 	local folder = Instance.new("Folder")
 	folder.Name = "Present"
 	folder.Parent = workspace
-	local hole = base * along(PATH, progress(0))
+	local hole = base * near(PATH, progress(0), shift)
 	local gate = tear(folder)
-	gate:PivotTo(CFrame.lookAt(hole, base * along(PATH, progress(0) + 0.02)))
+	gate:PivotTo(CFrame.lookAt(hole, base * near(PATH, progress(0) + 0.02, shift)))
 	local mystery: BillboardGui?
 	if throw.first and shoot then -- fino a oggi, dietro al Portale c'era solo questo
 		local gui = Instance.new("BillboardGui")
@@ -188,9 +197,9 @@ function Present.cross(throw: Net.Throw, net: Web.Net, shoot: Shoot?): Scene
 	local scene = {}
 	function scene.step(time: number, delta: number)
 		local at = progress(time)
-		local here = base * along(PATH, at)
+		local here = base * near(PATH, at, shift)
 		local behind = math.max(at - 0.015, 0)
-		local way = base:VectorToWorldSpace(along(PATH, behind + 0.015) - along(PATH, behind))
+		local way = base:VectorToWorldSpace(near(PATH, behind + 0.015, shift) - near(PATH, behind, shift))
 		seen = here
 		gaze()
 		net:fly(CFrame.lookAt(here, here + way), 1, time)
@@ -208,11 +217,11 @@ function Present.cross(throw: Net.Throw, net: Web.Net, shoot: Shoot?): Scene
 				Sound.play("zoom", 1.3)
 				Overlay.lines(0.6)
 			end
-			local eye = base * along(EYES, if whole then at elseif at < 0.7 then 0.47 else 0.95)
+			local eye = base * near(EYES, if whole then at elseif at < 0.7 then 0.47 else 0.95, shift)
 			local gazeAt = along(GAZE, at)
 			local look = here + (stand - here) * gazeAt.X + (core - here) * gazeAt.Y
-			local near = math.exp(-((at - 0.48) / 0.06) ^ 2)
-			shoot(CFrame.lookAt(eye, look), 64 - 20 * near, if near > 0.5 then here else nil)
+			local close = math.exp(-((at - 0.48) / 0.06) ^ 2)
+			shoot(CFrame.lookAt(eye, look), 64 - 20 * close, if close > 0.5 then here else nil)
 		end
 		if mystery and time > seconds * BREAK then -- il futuro si scopre
 			mystery:Destroy()

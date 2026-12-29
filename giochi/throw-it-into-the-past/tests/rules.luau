@@ -1621,14 +1621,14 @@ do -- la stagione
 	end
 	assert(#Rules.claimSeason(save, 1, true) == 0, "la fila Premium si ritira senza Premium")
 	assert(#Rules.claimSeason(save, 1) == 1 and save.season.free == 1 and #Rules.claimSeason(save, 1) == 0)
-	assert(#Rules.claimSeason(save) == 1 and save.golden == 3, "le prime due tappe non pagano")
+	assert(#Rules.claimSeason(save) == 1 and save.golden == 5, "le prime due tappe non pagano")
 	assert(#Rules.claimSeason(save) == 0 and #Rules.claimSeason(save, 10) == 0, "le tappe pagano due volte")
 	Rules.deliver(save, Config.productById.season, "s")
 	assert(
 		#Rules.claimSeason(save, 2) == 0 and #Rules.claimSeason(save, 2, true) == 2,
 		"la Premium non dà le tappe già passate"
 	)
-	assert(save.golden == 13)
+	assert(save.golden == 15)
 	assert(save.style.trail == "jan", "la scia della stagione non si indossa")
 	save.lifetime.throws += 1e4
 	assert(Rules.startSeason(save, jan + 30 * 86400) == 16) -- a febbraio, senza aver ritirato gli ultimi premi
@@ -1857,7 +1857,7 @@ do
 	assert(not Rules.tickGifts(save, 0, 99) and Rules.playGift(save, 1) == "taken" and save.presents.seconds == 130)
 	Rules.tickGifts(save, 600, 100)
 	assert(
-		Rules.tickGifts(save, 1, 101) and save.golden == 3 and save.cash > 0,
+		Rules.tickGifts(save, 1, 101) and save.golden == 2 and save.cash > 0,
 		"un regalo pronto si perde a mezzanotte"
 	)
 	assert(save.presents.seconds == 1 and save.presents.taken == 0 and Rules.playGift(save, 1) == 119)

@@ -195,17 +195,21 @@ local function whole(value: unknown, least: number, most: number): boolean
 	return type(value) == "number" and value % 1 == 0 and value >= least and value <= most
 end
 
--- Un testo scritto a mano, filtrato da Roblox per tutti; nil se non va bene.
-local function words(player: Player, text: unknown, least: number, most: number): string?
+-- Un testo scritto a mano, filtrato da Roblox per tutti; oppure perché no.
+local function words(player: Player, text: unknown, least: number, most: number): (string?, string)
+	local problem = `Write {least} to {most} characters`
 	if type(text) ~= "string" or #text > most * 3 or string.find(text, "%c") then
-		return nil
+		return nil, problem
 	end
 	local length = utf8.len(text)
 	if not length or length < least or length > most or not string.find(text, "%S") then
-		return nil
+		return nil, problem
 	end
-	local filtered = Owner.filter(player, text)
-	return if type(filtered) == "string" and string.find(filtered, "%S") then filtered else nil
+	local ok, filtered = pcall(Owner.filter, player, text)
+	if not ok then
+		return nil, "Try again in a moment"
+	end
+	return if type(filtered) == "string" and string.find(filtered, "%S") then filtered else nil, problem
 end
 
 local function apply(
@@ -289,9 +293,9 @@ local function run(
 				return false, nil
 			end
 			lastMessage = os.clock()
-			local text = words(player, a, 1, 80)
+			local text, problem = words(player, a, 1, 80)
 			if not text or not host.ready(player) then
-				return false, "WRITE 1 TO 80 CHARACTERS"
+				return false, problem
 			end
 			local value: any = { text = text, by = player.UserId, name = player.DisplayName, role = role }
 			if count then
@@ -351,9 +355,9 @@ local function run(
 				return false, nil
 			end
 			lastMessage = os.clock()
-			local text = words(player, a, 1, 80)
+			local text, problem = words(player, a, 1, 80)
 			if not text or not host.ready(player) then
-				return false, "WRITE 1 TO 80 CHARACTERS"
+				return false, problem
 			end
 			Net.Notice:FireAllClients(`SERVER RESTART · {text}`, "restart")
 		elseif action == "gravity" and table.find(GRAVITY, a :: any) then
@@ -632,9 +636,9 @@ local function feedback(player: Player, text: unknown, ...: unknown)
 		return
 	end
 	noted[player] = os.clock()
-	local ok, clean = pcall(words, player, text, 3, 200)
-	if not ok or not clean then
-		Net.Feedback:FireClient(player, false, if ok then "Write 3 to 200 characters" else "Try again in a moment")
+	local clean, problem = words(player, text, 3, 200)
+	if not clean then
+		Net.Feedback:FireClient(player, false, problem)
 		return
 	end
 	Net.Feedback:FireClient(player, Staff.note(player.UserId, clean))

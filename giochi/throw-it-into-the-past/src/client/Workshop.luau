@@ -235,7 +235,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 			compare(detail, item.key, item.find.size, item.find.mark, turns)
 			text(detail, 0.04, 0.495, 0.92, 0.1).Text = `Really ages for {Config.capsule.seconds // 3600} hours`
 			text(detail, 0.04, 0.6, 0.92, 0.09).Text = "It leaves the museum until then"
-			local go = Ui.button(detail, "Bury", UDim2.fromScale(0.06, 0.715), UDim2.fromScale(0.88, 0.255), Ui.ORANGE)
+			local go = Ui.button(detail, "Bury", UDim2.fromScale(0.06, 0.715), UDim2.fromScale(0.88, 0.255), Ui.GREEN)
 			title(go, 0.06, 0.15, 0.88, 0.68).Text = "BURY IT!"
 			go.Activated:Connect(function()
 				Net.Workshop:FireServer("bury", item.key)
@@ -254,7 +254,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 	name.Text = string.upper(Rules.creatureName(buried.key))
 	text(card, 0.04, 0.8, 0.92, 0.12).Text = `{buried.copies} {if buried.copies == 1 then "copy" else "copies"} inside`
 	local count = title(page, 0.43, 0.06, 0.55, 0.26)
-	local setBar = Ui.bar(page, 0.45, 0.38, 0.51, 0.12, Ui.ORANGE)
+	local setBar = Ui.bar(page, 0.45, 0.38, 0.51, 0.12, Ui.BLUE)
 	local hintLabel = text(page, 0.43, 0.54, 0.55, 0.09)
 	local go = Ui.button(page, "Dig", UDim2.fromScale(0.5, 0.68), UDim2.fromScale(0.41, 0.26), Ui.GREY)
 	local goText = title(go, 0.06, 0.15, 0.88, 0.68)
@@ -302,7 +302,7 @@ function Workshop.open(tab: "fuse" | "capsule"?)
 		tick = nil
 		for name, button in tabs do
 			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if name == which then WHITE else Ui.DARK
-			button.BackgroundColor3 = if name == which then Ui.ORANGE else Ui.GREY
+			button.BackgroundColor3 = if name == which then Ui.BLUE else Ui.GREY
 			button.SelectionOrder = if name == which then -1 else 0
 		end
 		if which == "fuse" then

@@ -63,7 +63,7 @@ assert(headless.client(a, "return next(_G.save.owned) == nil"), "un pass senza n
 tap("Close")
 
 -- Un lancio vero: due oggetti
-assert(headless.client(a, "return _G.save.next == nil and _G.save.more == nil"), "si sa già che cosa esce dalla rete")
+assert(headless.client(a, "return _G.save.next == '' and #_G.save.more == 0"), "si sa già che cosa esce dalla rete")
 local era = Config.eras[1].id
 headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
 task.wait(0.3)

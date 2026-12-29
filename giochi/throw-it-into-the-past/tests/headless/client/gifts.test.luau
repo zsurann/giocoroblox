@@ -5,6 +5,7 @@ local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
+require("./quick")
 for _, gift in Config.gifts.play do -- pronti da subito, qui e sul client
 	gift.seconds = 0
 end
@@ -17,7 +18,6 @@ headless.client(
 	game.ReplicatedStorage.Gift.OnClientEvent:Connect(function(...) table.insert(_G.spins, { ... }) end)
 ]]
 )
-require("./quick")
 task.wait(1)
 local function gui(source, ...)
 	return headless.client(
@@ -80,11 +80,15 @@ local function landed(what)
 	local high, best = math.huge, 0
 	for number = 1, #Config.gifts.wheel do
 		local y = gui(
-			"local pad = hud:FindFirstChild(..., true) return math.cos(math.rad(pad.Rotation + pad.Parent.Rotation))",
+			[[
+			local pad = hud:FindFirstChild(..., true)
+			local at, turn = pad.Position, math.rad(pad.Parent.Rotation)
+			return (at.X.Scale - 0.5) * math.sin(turn) + (at.Y.Scale - 0.5) * math.cos(turn)
+		]],
 			`Slice{number}`
 		)
-		if -y < high then
-			high, best = -y, number
+		if y < high then
+			high, best = y, number
 		end
 	end
 	assert(best == index, `{what}: la ruota segna {best}, il server ha dato {index}`)

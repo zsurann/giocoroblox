@@ -4,9 +4,9 @@
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
+headless.viewport = Vector2.new(844, 390)
 require("./ready")
 local a = Players:GetPlayers()[1]
-headless.viewport = Vector2.new(844, 390)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 
 local function gui(source, ...)
@@ -78,13 +78,17 @@ assert(dots("Book")[1] == 0, "il numero resta sul tasto BOOK")
 
 save.rebirths = 1
 send(0, 0) -- la rinascita svuota la collezione
+repeat -- la sua scena: fino alla fine i salvataggi aspettano
+	task.wait(0.5)
+until gui("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).atHome()")
+task.wait(1)
 send(6, 5)
 assert(dots("Book")[1] == 0, "dopo la rinascita tornano nuovi quelli già visti")
 send(3, 5) -- dati via in uno scambio, e tornati
 send(6, 5)
 assert(dots("Book")[1] == 0, "ciò che torna da uno scambio sembra nuovo")
 send(7, 1)
-assert(dots("Book")[3] == "1", "uno nuovo davvero non si conta")
+assert(dots("Book")[3] == "1", `uno nuovo davvero non si conta: {dots("Book")[3]}`)
 send(6, 1)
 assert(dots("Book")[1] == 0, "il numero conta un reperto che non c'è più")
 press("Book")

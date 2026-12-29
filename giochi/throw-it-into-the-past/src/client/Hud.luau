@@ -79,7 +79,6 @@ Net.Victory.OnClientEvent:Connect(function(name: string, words: string, cash: nu
 end)
 
 -- La schermata normale: sparisce quando si mira e durante lo spettacolo. Ogni gruppo entra ed esce dal suo bordo.
-local phone = Ui.phone()
 local main: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
 Ui.screen(main)
 type Group = { frame: Frame, home: UDim2, away: UDim2 }
@@ -116,7 +115,7 @@ local function pill(parent: Instance, x: number, y: number, w: number, h: number
 end
 
 -- Il centro dello schermo resta sempre libero. In alto una riga sola: l'avviso del momento, il consiglio, oppure l'evento (drawTop).
-local ROW = if phone then UDim2.fromScale(0.43, 0.1) else UDim2.fromScale(0.36, 0.07)
+local ROW = UDim2.fromScale(0.36, 0.07)
 local top = group("Event", Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.012), ROW, UDim2.fromScale(0, -0.4))
 local eventPill = pill(top, 0, 0, 1, 1)
 local eventFill = pill(eventPill, 0, 0, 0, 1) -- quanto manca a finire l'impresa di tutti
@@ -146,14 +145,8 @@ local launchArea: TextButton = make("TextButton", {
 }, aimPanel)
 local strikeLabel = title(aimPanel, 0.06, 0.4, 0.6, 0.2)
 strikeLabel.ZIndex = 3
-local launchLabel = title(aimPanel, 0.68, 0.81, 0.24, 0.15)
-local backButton = button(
-	aimPanel,
-	"Back",
-	UDim2.fromScale(0.01, if phone then 0.84 else 0.91),
-	if phone then UDim2.fromScale(0.13, 0.14) else UDim2.fromScale(0.11, 0.075),
-	Ui.RED
-)
+local launchLabel = title(aimPanel, 0.68, 0.885, 0.24, 0.11)
+local backButton = button(aimPanel, "Back", UDim2.fromScale(0.01, 0.91), UDim2.fromScale(0.11, 0.075), Ui.RED)
 title(backButton, 0.08, 0.2, 0.84, 0.56).Text = "CANCEL"
 PowerBar.mount(aimPanel)
 
@@ -163,13 +156,13 @@ local dock = group(
 	"Dock",
 	Vector2.new(0.5, 1),
 	UDim2.fromScale(0.5, 0.985),
-	if phone then UDim2.fromScale(0.68, 0.205) else UDim2.fromScale(0.61, 0.15),
+	UDim2.fromScale(0.61, 0.15),
 	UDim2.fromScale(0, 0.5),
 	7
 )
 local throwButton = button(dock, "Throw", UDim2.fromScale(0.25, 0), UDim2.fromScale(0.5, 1), ORANGE)
 local throwSweep = Ui.sweep(throwButton, 0.2)
-local throwText = title(throwButton, 0.29, 0.16, 0.56, 0.62)
+local throwText = title(throwButton, 0.28, 0.16, 0.55, 0.62)
 throwText.Text = "THROW!"
 throwText.ZIndex = 3
 local throwIcon: Frame = make("Frame", {
@@ -180,7 +173,7 @@ local throwIcon: Frame = make("Frame", {
 	SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	ZIndex = 4,
 }, throwButton)
-Ui.keycap(throwButton, 0.92, 0.47, 0.42, Enum.KeyCode.ButtonR2, "E")
+Ui.keycap(throwButton, 0.925, 0.47, 0.38, Enum.KeyCode.ButtonR2, "E")
 
 -- Il disegno resta sopra la didascalia anche nella griglia a cinque colonne.
 type Square = { button: TextButton, icon: Frame, caption: TextLabel }
@@ -245,8 +238,8 @@ Ui.keycap(train.button, 0.12, 0.13, 0.32, Enum.KeyCode.DPadDown, "R")
 local belt = group(
 	"Belt",
 	Vector2.new(1, 0),
-	UDim2.fromScale(0.99, if phone then 0.165 else 0.11),
-	if phone then UDim2.fromScale(0.18, 0.56) else UDim2.fromScale(0.16, 0.54),
+	UDim2.fromScale(0.99, 0.11),
+	UDim2.fromScale(0.16, 0.54),
 	UDim2.fromScale(0.3, 0),
 	0.44
 )
@@ -255,15 +248,15 @@ gift.caption.Name = "GiftClock"
 local penButton: Square
 do
 	local instance = button(belt, "PenButton", UDim2.fromScale(0.16, 0.31), UDim2.fromScale(0.68, 0.299), Ui.TEAL, 0.5)
-	local caption = title(instance, -0.2, 0.72, 1.4, 0.32)
+	local caption = title(instance, 0, 0.62, 1, 0.26)
 	caption.Text, caption.ZIndex = "PETS", 4
 	penButton =
-		{ button = instance, icon = Ui.sticker(instance, "icon_pets", "🐾", 0.5, 0.42, 0.72), caption = caption }
+		{ button = instance, icon = Ui.sticker(instance, "icon_pets", "🐾", 0.5, 0.34, 0.62), caption = caption }
 end
 local bagButton = button(belt, "BagUpgrade", UDim2.fromScale(0, 0.64), UDim2.fromScale(1, 0.36), GREY)
 local bagIcon: Frame = make(
 	"Frame",
-	{ BackgroundTransparency = 1, Position = UDim2.fromScale(0, -0.06), Size = UDim2.fromScale(1, 0.56) },
+	{ BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.02), Size = UDim2.fromScale(1, 0.46) },
 	bagButton
 )
 local bagLevel = title(bagButton, 0.06, 0.46, 0.88, 0.18)
@@ -273,8 +266,8 @@ local bagPrice = title(bagButton, 0.06, 0.64, 0.88, 0.25)
 local column = group(
 	"Column",
 	Vector2.zero,
-	UDim2.fromScale(0.01, if phone then 0.06 else 0.17),
-	if phone then UDim2.fromScale(0.16, 0.63) else UDim2.fromScale(0.15, 0.46),
+	UDim2.fromScale(0.01, 0.17),
+	UDim2.fromScale(0.15, 0.46),
 	UDim2.fromScale(-0.3, 0),
 	0.3
 )
@@ -301,7 +294,7 @@ local drawer: Frame = make("Frame", {
 	Name = "Drawer",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = if phone then UDim2.fromScale(0.92, 0.96) else UDim2.fromScale(0.83, 0.8),
+	Size = UDim2.fromScale(0.83, 0.8),
 	BackgroundTransparency = 1,
 	Visible = false,
 	ZIndex = 20,
@@ -398,8 +391,7 @@ local function inside(name: string, picture: string, emoji: string, caption: str
 	return made
 end
 local missions = inside("Missions", "icon_missions", "🎯", "QUESTS")
-local net = inside("BagOpen", "icon_bag", "🎒", "NET")
-net.icon:ClearAllChildren() -- la rete si disegna, con il suo colore, in drawBag
+local net = inside("BagOpen", "net", "", "NET")
 local rebirth = inside("Rebirth", "icon_rebirth", "🌀", "REBIRTH")
 local trade = inside("TradeButton", "icon_trade", "🤝", "TRADE")
 local workshop = inside("Workshop", "icon_forge", "⚒️", "FORGE")
@@ -441,7 +433,7 @@ local goalSpot = group(
 	"Goal",
 	Vector2.new(1, 0),
 	UDim2.fromScale(0.99, 0.012),
-	if phone then UDim2.fromScale(0.21, 0.13) else UDim2.fromScale(0.17, 0.078),
+	UDim2.fromScale(0.17, 0.078),
 	UDim2.fromScale(0.3, 0)
 )
 local brakeButton = button(goalSpot, "Brake", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), DARK)
@@ -506,10 +498,39 @@ local stats = group(
 	"Stats",
 	Vector2.new(0, 1),
 	UDim2.fromScale(0.01, 0.985),
-	if phone then UDim2.fromScale(0.2, 0.27) else UDim2.fromScale(0.2, 0.185),
+	UDim2.fromScale(0.2, 0.185),
 	UDim2.fromScale(-0.4, 0),
 	2.1
 )
+-- Su uno schermo basso gli stessi gruppi, più grandi: ogni tasto resta comodo per un dito.
+Ui.fit(function(phone)
+	local function put(frame: GuiObject, small: UDim2, large: UDim2)
+		frame.Size = if phone then small else large
+	end
+	local size = UDim2.fromScale
+	put(dock, size(0.68, 0.27), size(0.61, 0.15))
+	put(belt, size(0.18, 0.56), size(0.16, 0.54))
+	put(column, size(0.16, 0.66), size(0.15, 0.46))
+	put(goalSpot, size(0.21, 0.13), size(0.17, 0.078))
+	put(stats, size(0.2, 0.27), size(0.2, 0.185))
+	put(drawer, size(0.92, 0.96), size(0.83, 0.8))
+	put(backButton, size(0.13, 0.14), size(0.11, 0.075))
+	backButton.Position = size(0.01 + backButton.Size.X.Scale / 2, 0.98 - backButton.Size.Y.Scale / 2)
+	for _, bar in { top, toastPill } :: { GuiObject } do
+		put(bar, size(0.43, 0.1), ROW)
+	end
+	toastPill.Position = size(0.5 - toastPill.Size.X.Scale / 2, 0.012)
+	for frame, height in { [belt] = if phone then 0.165 else 0.11, [column] = if phone then 0.04 else 0.17 } do
+		for _, each in groups do
+			if each.frame == frame then
+				local x = each.away.X.Scale - each.home.X.Scale
+				each.home = size(each.home.X.Scale, height)
+				each.away = size(each.home.X.Scale + x, height)
+				frame.Position = if mode == "home" then each.home else each.away
+			end
+		end
+	end
+end)
 local function stat(y: number, h: number, picture: string, emoji: string, color: Color3): TextLabel
 	Ui.sticker(stats, picture, emoji, 0.09, y + h / 2, h)
 	local label = left(title(stats, 0.2, y + h * 0.08, 0.8, h * 0.84))
@@ -777,7 +798,7 @@ local function bagGrown(old: Rules.Save, new: Rules.Save)
 	Flair.packed(Config.objects[after].id, was, form)
 	Hud.toast(`NEW TREASURE: {Config.objects[after].name}!`)
 	if form > was then
-		Hud.toast(`New net: {Config.bag.forms[form].name}!`)
+		Hud.toast("YOUR NET HAS A NEW LOOK!")
 	end
 end
 
@@ -1373,7 +1394,7 @@ settings.button.Activated:Connect(function()
 	local field: TextBox = make("TextBox", { -- in alto: sul telefono la tastiera copre la metà di sotto
 		Name = "CodeBox",
 		Position = UDim2.fromScale(0.03, 0.035),
-		Size = UDim2.fromScale(0.3, 0.255),
+		Size = UDim2.fromScale(0.225, 0.255),
 		BackgroundColor3 = WHITE,
 		Font = Enum.Font.FredokaOne,
 		TextScaled = true,
@@ -1394,9 +1415,9 @@ settings.button.Activated:Connect(function()
 	field:GetPropertyChangedSignal("Text"):Connect(function()
 		field.Text = string.upper(string.sub(field.Text, 1, Config.codes.maxLength))
 	end)
-	local redeem = button(panel, "Redeem", UDim2.fromScale(0.345, 0.02), UDim2.fromScale(0.16, 0.285), GREEN)
+	local redeem = button(panel, "Redeem", UDim2.fromScale(0.267, 0.02), UDim2.fromScale(0.14, 0.285), GREEN)
 	title(redeem, 0.06, 0.16, 0.88, 0.66).Text = "REDEEM"
-	local result = title(panel, 0.52, 0.03, 0.255, 0.265)
+	local result = title(panel, 0.42, 0.03, 0.175, 0.265)
 	result.Name = "Result"
 	result.Text = "Every code works once. New codes come with updates!"
 	local function send()

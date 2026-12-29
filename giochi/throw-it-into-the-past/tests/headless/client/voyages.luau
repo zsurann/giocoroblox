@@ -1,5 +1,5 @@
--- I viaggi della rete: uno che resta nel passato (toccando SALTA di continuo), il primo che attraversa il presente e uno dei
--- successivi, durante il quale chi lancia muore. Dopo ognuno camera, luce e aria tornano come prima, e non resta niente in giro.
+-- Gli attrezzi dei viaggi della rete (voyage-1, 2, 3: un file per viaggio, così girano in parallelo). `finish` controlla ciò che vale
+-- per tutti: una rete sola, un sacco sul palco, e alla fine camera, luce e aria come prima, senza niente in giro.
 local rs = game:GetService("ReplicatedStorage")
 local a = game:GetService("Players"):GetPlayers()[1]
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
@@ -61,7 +61,7 @@ local function voyage(era, first, skips)
 				log.mystery = log.mystery or sign ~= nil
 				if sign and workspace:FindFirstChild("Skylands") then log.spoiled = true end
 				local body = game.Players.LocalPlayer.Character
-				local head = body and body:FindFirstChild("Head")
+				local head = body and body:FindFirstChild("HumanoidRootPart")
 				if head then
 					local spot = camera.CFrame:PointToObjectSpace(head.Position)
 					local half = -spot.Z * math.tan(math.rad(camera.FieldOfView) / 2)
@@ -137,30 +137,4 @@ local function finish(name)
 	return log
 end
 
-voyage(3, false, true)
-local past = finish("passato")
-assert(past.seen == 0, "un lancio nel passato attraversa il presente")
-assert(past.eras[1] == 1 and past.eras[3] == 3, "le epoche non vanno dalla più antica in poi")
-
-voyage(13, true, false)
-local first = finish("prima volta")
-local stay = first.crossed - first.times.cross
-assert(stay > 3 and stay < 4, `il presente dura {stay} s`)
-assert(first.mystery and not first.spoiled, "il ??? manca, o il futuro si vede prima che si rompa")
-assert(client("return workspace:FindFirstChild('Skylands') ~= nil"), "il futuro resta nascosto")
-assert(first.visible > first.seen * 0.25 and first.tall > 0.08, "chi lancia non si vede dal cielo")
-for index = 1, 13 do
-	assert(first.eras[index] == index, `epoca {index} saltata`)
-end
-
-voyage(Config.past + 1, false, false)
-while not client("return workspace:FindFirstChild('Present') ~= nil") do
-	task.wait()
-end
-a.Character.Humanoid.Health = 0
-task.wait(0.4)
-a:LoadCharacterAsync()
-local later = finish("di nuovo, morendo")
-stay = later.crossed - later.times.cross
-assert(stay > 1.2 and stay < 1.7 and not later.mystery, `il secondo passaggio dura {stay} s`)
-print("viaggi ok")
+return { client = client, voyage = voyage, finish = finish }

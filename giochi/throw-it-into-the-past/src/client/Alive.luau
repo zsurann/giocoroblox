@@ -35,7 +35,7 @@ export type Entry = {
 local Alive = { light = false }
 -- Ambient (vento, erba, piccola vita) sta dentro la stessa scelta, lo stesso giro e lo stesso spostamento dei modelli.
 Alive.near = nil :: ((Entry, number) -> ())? -- un modello vicino, a ogni scelta
-Alive.chosen = nil :: ((CFrame) -> ())? -- la scelta è finita: da dove si guarda
+Alive.chosen = nil :: ((CFrame, number) -> ())? -- la scelta è finita: da dove si guarda, e l'ora
 Alive.step = nil :: ((number, number) -> ())? -- a ogni fotogramma, prima di spostare tutto
 local changed = Instance.new("BindableEvent")
 local shadows = Lighting.GlobalShadows
@@ -334,7 +334,7 @@ RunService.RenderStepped:Connect(function(delta)
 		nextChoice = now + 0.5
 		choose(camera.CFrame.Position)
 		if Alive.chosen then
-			Alive.chosen(camera.CFrame)
+			Alive.chosen(camera.CFrame, now)
 		end
 	end
 	even = not even

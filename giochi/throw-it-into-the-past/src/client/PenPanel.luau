@@ -48,9 +48,9 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 	end
 	local bestButton, bestTitle, bestText = top("Best", 0.235, 0.24, Ui.GREEN)
 	bestTitle.Text = "EQUIP BEST"
-	local slotButton, slotTitle, slotText = top("Slot", 0.487, 0.24, Ui.PINK)
+	local slotButton, slotTitle, slotText = top("Slot", 0.487, 0.24, Ui.BLUE)
 	slotTitle.Text = "+1 SLOT"
-	local sellButton, sellTitle, sellText = top("Sell", 0.739, 0.24, Ui.ORANGE)
+	local sellButton, sellTitle, sellText = top("Sell", 0.739, 0.24, Ui.BLUE)
 	sellTitle.Text = "SELL EXTRAS"
 	local setBestBadge = Ui.badge(bestButton)
 
@@ -161,8 +161,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			Net.Pen:FireServer("equip", chosen)
 		end)
 		if extras > 0 then
-			local sell =
-				Ui.button(detail, "SellOne", UDim2.fromScale(0.57, 0.74), UDim2.fromScale(0.39, 0.24), Ui.ORANGE)
+			local sell = Ui.button(detail, "SellOne", UDim2.fromScale(0.57, 0.74), UDim2.fromScale(0.39, 0.24), Ui.BLUE)
 			title(sell, 0.05, 0.1, 0.9, 0.44).Text = `SELL x{extras}`
 			text(sell, 0.05, 0.56, 0.9, 0.32).Text = `+${format(cash)}`
 			sell.Activated:Connect(function()
@@ -234,7 +233,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end)
 		end
 		local function arrow(name: string, x: number, sign_: string, step: number)
-			local button = Ui.button(grid, name, UDim2.fromScale(x, 0.765), UDim2.fromScale(0.24, 0.235), Ui.PURPLE)
+			local button = Ui.button(grid, name, UDim2.fromScale(x, 0.765), UDim2.fromScale(0.24, 0.235), Ui.BLUE)
 			Ui.symbol(title(button, 0.1, 0.08, 0.8, 0.84), sign_)
 			button.Activated:Connect(function()
 				PenPanel.turn(step)
@@ -264,10 +263,10 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		bestButton.BackgroundColor3 = if better then Ui.GREEN else Ui.GREY
 		bestText.Text = if better then "More cash in one tap" else "Already the best"
 		slotText.Text = if price then `${format(price)}` else "ALL OPEN"
-		slotButton.BackgroundColor3 = if price and save.cash >= price then Ui.PINK else Ui.GREY
+		slotButton.BackgroundColor3 = if price and save.cash >= price then Ui.BLUE else Ui.GREY
 		local extras, cash = Rules.extras(save)
 		sellText.Text = if extras > 0 then `{extras} copies: +${format(cash)}` else "No copies to sell"
-		sellButton.BackgroundColor3 = if extras > 0 then Ui.ORANGE else Ui.GREY
+		sellButton.BackgroundColor3 = if extras > 0 then Ui.BLUE else Ui.GREY
 		drawGrid()
 		if not save.finds[chosen] then
 			chosen = keys[1] or ""

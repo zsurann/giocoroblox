@@ -121,6 +121,9 @@ local function drawOdds(page: Frame, save: Rules.Save)
 	if Players.LocalPlayer:GetAttribute("CanBuyThrows") == true then
 		table.insert(parts, { "Luck boosts", Config.boost.factor ^ 2, Ui.LIME })
 	end
+	if Rules.live.luck > 1 then -- un potenziamento acceso dall'Owner
+		table.insert(parts, { "Live event", Rules.live.luck, Ui.GOLD })
+	end
 	local best, step = 1, 0.84 / #parts
 	for index, part in parts do
 		local words, luck, color = part[1] :: string, part[2] :: number, part[3] :: Color3
@@ -162,7 +165,7 @@ local function drawOdds(page: Frame, save: Rules.Save)
 	end
 	local function pick(chosen: number)
 		for index, button in buttons do
-			button.BackgroundColor3 = if index == chosen then Ui.PURPLE else Ui.SLATE;
+			button.BackgroundColor3 = if index == chosen then Ui.BLUE else Ui.SLATE;
 			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if index == chosen then Ui.WHITE else Ui.DARK
 		end
 		drawCards(cards, lucks[chosen])

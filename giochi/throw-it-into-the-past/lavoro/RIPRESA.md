@@ -36,3 +36,14 @@ Poi, in ordine: finire le parti (al massimo 3-4 agenti insieme, 4 processori), p
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. Decidere: dopo l'azzeramento di un giocatore dall'Owner, il suo vecchio punteggio resta in classifica (`Board` non scrive gli zeri).
 4. Alla fine, prima di renderlo pubblico: questionario sui contenuti (risposte in DESIGN.md) e prodotti veri.
+
+## Consegne e scelte della ripresa (29/12, dalle 12:01)
+
+- **Negozio**: finito e provato sul server. Listino: 5 pass, 3 lanci permanenti nascosti, 7 prodotti, 5 regali. Chi paga una cosa che ha già ne riceve il valore in soldi. +2 THROWS non si vende a chi ha già uno dei due.
+- **Ordine obbligato per i prodotti**: pubblicare il codice con `asset = 0`, chiudere i server vecchi, poi `prodotti.py --crea` e pubblicare i numeri. I server vecchi cancellano dai salvataggi i pass che non conoscono.
+- **Da nascondere a mano**: x2 LUCK, x2 LUCK FOR ALL, SEASON PREMIUM, i 5 "Gift:", i 3 lanci.
+- **Lingue**: aggiungere x2 FORCE, WELCOME PACK, THANK YOU e gli avvisi nuovi del negozio; togliere "LUCKY and up weigh x{1}, 2 clicks at least".
+- **Regole, epoche, premi**: finiti; prove Lune verdi tranne `lingue` (mancano le traduzioni), 12 simulazioni server passate. Prima traversata a 212 minuti, tutto il gioco a 710 (limite 720).
+- **Pubblicando**: riavviare subito i server vecchi (`Update.luau`, 1 minuto) e non tornare più alla versione prima: il codice vecchio legge male le epoche dei salvataggi nuovi.
+- **Scelta**: chi aveva già creature del futuro guadagna molto di più (Neon da 4.000 a 30 milioni). Lasciato così: non toglie niente a nessuno e la beta è privata.
+- **Da correggere nelle prove client**: `shop.test:66` (`next == ""`, `#more == 0`), `season.test:58` (`Rules.claimSeason(save)`), `lingue/testi.luau:106,115` (FUTURE PORTAL).

@@ -245,6 +245,7 @@ end
 function Stalls.free(): boolean
 	return not (revealing or waiting or leaving or Hud.aiming or Training.on or Visit.at or Train.riding)
 end
+require(script.Buffs).free = Stalls.free
 Training.onThrow = function()
 	task.defer(throw)
 end

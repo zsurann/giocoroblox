@@ -36,11 +36,24 @@ local Ui = {
 	SLATE = Color3.fromHex("453A94"), -- le righe sopra il fondo
 }
 
--- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
+-- Uno schermo basso, da telefono: tasti più grandi in proporzione.
 function Ui.phone(): boolean
-	return UserInputService.TouchEnabled and GuiService.ViewportDisplaySize == Enum.DisplaySize.Small
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and camera.ViewportSize.Y < 520
 end
 
+-- Misure diverse per lo schermo basso e per gli altri, rifatte quando lo schermo cambia.
+function Ui.fit(place: (phone: boolean) -> ())
+	place(Ui.phone())
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			place(Ui.phone())
+		end)
+	end
+end
+
+-- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
 function Ui.calm(): boolean
 	return GuiService.ReducedMotionEnabled
 end
@@ -705,6 +718,10 @@ function Ui.sticker(parent: Instance, name: string, emoji: string, x: number, y:
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		ZIndex = 3,
 	}, parent)
+	if name == "net" then
+		Ui.net(holder, Ui.GOLD)
+		return holder
+	end
 	local pack = if Icons.has(name) then name else STICKERS[emoji]
 	if pack then
 		local image = Ui.make("ImageLabel", {

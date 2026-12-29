@@ -823,8 +823,8 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 		return
 	end
 	local luck = trip.luck * Rules.orbLuck(Rules.levelOf(trip.clicks), trip.caught, trip.clicks)
-	local size, mark = Rules.rollSize(luck, trip.units[1]), Rules.rollMark(luck, trip.units[2])
-	size, mark = math.max(size, trip.size), math.max(mark, trip.mark) -- anche se intanto è finito un potenziamento
+	local size = math.max(Rules.rollSize(luck, trip.units[1]), trip.size) -- anche se intanto è finito un potenziamento
+	local mark = math.max(Rules.rollMark(luck, trip.units[2]), trip.mark)
 	if size ~= trip.size or mark ~= trip.mark then
 		Rules.settle(save, os.time(), session.friends)
 		trip.size, trip.mark = size, mark
