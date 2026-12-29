@@ -100,17 +100,20 @@ Rules.repair(save)
 local function rich(): boolean
 	return client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).cash()") > 1e8
 end
-for _ = 1, 6 do
-	save.lifetime.throws = 900
-	Net.State:FireClient(a, save, 1)
-	save.lifetime.throws += 4 -- quattro lanci con la stessa forza: compare TRAIN
-	Net.State:FireClient(a, save, 1)
-	task.wait(6.5) -- due rinascite in più: prima passa la loro scena
-	if rich() and client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).atHome()") then
-		break
+local function enrich()
+	for _ = 1, 6 do
+		save.lifetime.throws = 900
+		Net.State:FireClient(a, save, 1)
+		save.lifetime.throws += 4 -- quattro lanci con la stessa forza: compare TRAIN
+		Net.State:FireClient(a, save, 1)
+		task.wait(6.5) -- due rinascite in più: prima passa la loro scena
+		if rich() and client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).atHome()") then
+			break
+		end
 	end
+	assert(rich(), "il salvataggio finto non resta")
 end
-assert(rich(), "il salvataggio finto non resta")
+enrich()
 
 for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Train", [Key.DPadUp] = "Menu" } do
 	hit(key)
@@ -137,8 +140,7 @@ assert(bought == 1, `R1 non potenzia la rete (soldi finti: {rich()})`)
 hit(Key.ButtonL1)
 expect(window(), "BagPanel", "L1 non apre la rete")
 hit(Key.ButtonB)
-Net.State:FireClient(a, save, 1) -- dopo l'acquisto il server ha rimandato quello vero, senza lanci d'oro
-task.wait(0.5)
+enrich() -- dopo l'acquisto il server ha rimandato quello vero, senza lanci d'oro
 hit(Key.ButtonY)
 assert(client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).golden"), "Y non accende il lancio d'oro")
 hit(Key.ButtonY)
