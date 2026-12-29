@@ -21,21 +21,25 @@ local build, creature = Builder.build, Builder.creature
 local Ui = {
 	WHITE = Color3.new(1, 1, 1),
 	DARK = Color3.fromHex("1B1433"),
-	GREEN = Color3.fromHex("43E03B"),
+	GREEN = Color3.fromHex("51EE22"),
 	GREY = Color3.fromHex("7F86E6"),
-	GOLD = Color3.fromHex("FFC61A"),
-	PURPLE = Color3.fromHex("9B5CFF"),
-	BLUE = Color3.fromHex("28B4FF"),
-	PINK = Color3.fromHex("FF4D8D"),
+	GOLD = Color3.fromHex("FFCF08"),
+	PURPLE = Color3.fromHex("A945FF"),
+	BLUE = Color3.fromHex("0BBEFF"),
+	PINK = Color3.fromHex("FF3487"),
 	RED = Color3.fromHex("FF3B3B"),
 	ORANGE = Color3.fromHex("FF8A1F"),
 	LIME = Color3.fromHex("7CFF6B"),
-	TEAL = Color3.fromHex("0CCBB9"),
-	NIGHT = Color3.fromHex("2B1B6B"), -- il fondo delle finestre
+	TEAL = Color3.fromHex("00DEBC"),
+	NIGHT = Color3.fromHex("221C55"), -- il fondo delle finestre
 	SLATE = Color3.fromHex("4F3AA8"), -- le righe sopra il fondo
 }
 
 -- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
+function Ui.phone(): boolean
+	return UserInputService.TouchEnabled and GuiService.ViewportDisplaySize == Enum.DisplaySize.Small
+end
+
 function Ui.calm(): boolean
 	return GuiService.ReducedMotionEnabled
 end
@@ -872,7 +876,7 @@ function Ui.panel(
 	local panel: Frame = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.415, 0.47),
+		Size = if Ui.phone() then UDim2.fromScale(0.46, 0.48) else UDim2.fromScale(0.415, 0.47),
 		BackgroundTransparency = 1,
 	}, shade)
 	Ui.make("UIAspectRatioConstraint", { AspectRatio = 2.35 }, panel) -- su tablet non si allunga

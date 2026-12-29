@@ -79,6 +79,7 @@ Net.Victory.OnClientEvent:Connect(function(name: string, words: string, cash: nu
 end)
 
 -- La schermata normale: sparisce quando si mira e durante lo spettacolo. Ogni gruppo entra ed esce dal suo bordo.
+local phone = Ui.phone()
 local main: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
 Ui.screen(main)
 type Group = { frame: Frame, home: UDim2, away: UDim2 }
@@ -119,7 +120,7 @@ local top = group(
 	"Event",
 	Vector2.new(0.5, 0),
 	UDim2.fromScale(0.5, 0.012),
-	UDim2.fromScale(0.36, 0.075),
+	if phone then UDim2.fromScale(0.43, 0.084) else UDim2.fromScale(0.36, 0.075),
 	UDim2.fromScale(0, -0.4)
 )
 local eventPill = pill(top, 0, 0, 1, 1)
@@ -130,7 +131,7 @@ stars.TextColor3 = GOLD
 stars.AutoLocalize = false
 local eventLabel = title(eventPill, 0.175, 0.1, 0.59, 0.8)
 local eventClock = text(eventPill, 0.78, 0.12, 0.19, 0.76)
-local toastPill = pill(gui, 0.29, 0.1, 0.42, 0.07)
+local toastPill = pill(gui, 0.29, 0.11, 0.42, 0.07)
 toastPill.Name = "Toast"
 toastPill.Visible = false
 toastPill.ZIndex = 9
@@ -177,8 +178,8 @@ PowerBar.mount(aimPanel)
 local dock = group(
 	"Dock",
 	Vector2.new(0.5, 1),
-	UDim2.fromScale(0.5, 0.985),
-	UDim2.fromScale(0.61, 0.175),
+	if phone then UDim2.fromScale(0.527, 0.979) else UDim2.fromScale(0.5, 0.985),
+	if phone then UDim2.fromScale(0.68, 0.2) else UDim2.fromScale(0.61, 0.175),
 	UDim2.fromScale(0, 0.5),
 	7.3
 )
@@ -265,7 +266,7 @@ local belt = group(
 	"Belt",
 	Vector2.new(1, 0),
 	UDim2.fromScale(0.99, 0.02),
-	UDim2.fromScale(0.16, 0.48),
+	if phone then UDim2.fromScale(0.18, 0.55) else UDim2.fromScale(0.16, 0.48),
 	UDim2.fromScale(0.3, 0),
 	0.54
 )
@@ -302,7 +303,7 @@ local column = group(
 	"Column",
 	Vector2.zero,
 	UDim2.fromScale(0.01, 0.018),
-	UDim2.fromScale(0.15, 0.64),
+	if phone then UDim2.fromScale(0.16, 0.74) else UDim2.fromScale(0.15, 0.64),
 	UDim2.fromScale(-0.3, 0),
 	0.29
 )
@@ -330,7 +331,7 @@ local drawer: Frame = make("Frame", {
 	Name = "Drawer",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.86, 0.88),
+	Size = if phone then UDim2.fromScale(0.91, 0.93) else UDim2.fromScale(0.86, 0.88),
 	BackgroundColor3 = Ui.NIGHT,
 	Visible = false,
 	ZIndex = 20,
@@ -529,7 +530,7 @@ local stats = group(
 	"Stats",
 	Vector2.new(0, 1),
 	UDim2.fromScale(0.01, 0.985),
-	UDim2.fromScale(0.165, 0.21),
+	if phone then UDim2.fromScale(0.167, 0.225) else UDim2.fromScale(0.165, 0.21),
 	UDim2.fromScale(-0.4, 0),
 	1.75
 )

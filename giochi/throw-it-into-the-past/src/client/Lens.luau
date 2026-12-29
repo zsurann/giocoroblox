@@ -37,6 +37,8 @@ depth.Name, depth.Enabled = "LensFocus", false
 depth.Parent = Lighting
 local grade = Instance.new("ColorCorrectionEffect")
 grade.Name = "LensGrade"
+local daylight = { saturation = 0.21, contrast = 0.045, brightness = 0.018, tint = 0 }
+grade.Saturation, grade.Contrast, grade.Brightness = daylight.saturation, daylight.contrast, daylight.brightness
 grade.Parent = Lighting
 
 local last, lastAt = CFrame.identity, -math.huge
@@ -49,9 +51,9 @@ function Lens.pulse(size: number)
 	pulse = math.max(pulse, math.min(size, MOST))
 end
 
--- Il colore della scena; senza `mood` torna neutro.
+-- Il colore della scena; senza `mood` torna ai colori della piazza.
 function Lens.look(mood: string?, color: Color3?, seconds: number?)
-	local goal = if mood then MOODS[mood] else { saturation = 0, contrast = 0, brightness = 0, tint = 0 }
+	local goal = if mood then MOODS[mood] else daylight
 	TweenService:Create(grade, TweenInfo.new(seconds or 0.4), {
 		Saturation = goal.saturation,
 		Contrast = goal.contrast,

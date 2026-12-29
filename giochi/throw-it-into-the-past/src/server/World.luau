@@ -781,7 +781,7 @@ local function buildSquare(map: Instance)
 end
 
 local function buildScenery(map: Instance)
-	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "3FBF1F", Enum.Material.Grass)
+	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "60DF27", Enum.Material.Grass)
 	for row = -1.5, 1.5 do -- prato a scacchi: una mesh ogni 392 caselle
 		for column = -1.5, 1.5 do
 			local lawn = build("lawn", CFrame.new(column * 280, 0.06, row * 280), 1)
@@ -855,7 +855,7 @@ local function buildScenery(map: Instance)
 	for step = 1, 24 do -- colline oltre i monumenti
 		local size = 130 + step % 4 * 40
 		local hill = CFrame.Angles(0, step * math.pi / 12, 0) * CFrame.new(0, -size * 0.22, ISLANDS + 230)
-		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "4FBF3A" else "63D047", Enum.Material.Grass))
+		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "49D935" else "79EB32", Enum.Material.Grass))
 	end
 	for step = 1, 14 do -- nuvole paffute
 		local cloud = CFrame.Angles(0, step * 2.4, 0) * CFrame.new(0, 170 + step % 5 * 22, 190 + step % 4 * 70)
