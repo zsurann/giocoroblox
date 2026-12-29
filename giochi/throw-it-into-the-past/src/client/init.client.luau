@@ -68,7 +68,7 @@ end
 
 -- Primo tocco: si mira. Secondo tocco: si lancia.
 local function throw()
-	if Ui.isPanelOpen() or waiting or revealing or leaving then
+	if Ui.window or Ui.isPanelOpen() or waiting or revealing or leaving then
 		return
 	end
 	if not Hud.aiming then
@@ -295,7 +295,7 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(AUTO_REST) -- un respiro a casa: si vede ciò che è cambiato e si può spegnere
-		if Hud.auto and not Hud.aiming then
+		if Hud.auto and not Hud.victory and not Hud.aiming then
 			throw()
 			task.wait(AUTO_AIM.Min + math.random() * (AUTO_AIM.Max - AUTO_AIM.Min))
 			if Hud.auto and Hud.aiming then
@@ -370,7 +370,11 @@ local lastEvent: Config.Event?
 local warned = false -- il Guardiano è già stato annunciato
 while true do
 	local event, active = Rules.happening(workspace:GetServerTimeNow())
-	local current = if active and workspace:GetAttribute("Guardian") ~= 1 then event else nil
+	local current = if active
+			and workspace:GetAttribute("Guardian") ~= 1
+			and workspace:GetAttribute("Crack") ~= 1
+		then event
+		else nil
 	if event == Config.guardianEvent and not active and not warned then
 		Hud.toast("THE TIME GUARDIAN IS COMING!")
 		Sound.play("bell", 0.6)

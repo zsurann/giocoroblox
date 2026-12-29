@@ -190,14 +190,14 @@
 
 ## Eventi
 
-Ogni 15 minuti ce n'è uno di 3 minuti, a turno e uguale in tutti i server. Il conto alla rovescia è sempre in vista.
+Ogni 12 minuti parte un evento di 3 minuti, sincronizzato fra i server. In 9 eventi ci sono 3 Slow Time (★), 2 Echo e 2 Time Storm (★★), una Crepa e una Tredicesima Ora (★★★). Il Guardiano (★★★★) segue un orario separato. Il conto alla rovescia è sempre in vista.
 
 - TIME STORM: fortuna x4.
 - ECHO: ogni lancio vale 2 copie.
 - SLOW TIME: il cursore va alla metà della velocità, quindi PERFECT è più facile.
 - TIME GUARDIAN: ogni due ore, alle ore pari UTC e cinque minuti, su tutti i server insieme (`Config.guardian`). Cinque minuti prima l'annuncio in alto al centro con il conto alla rovescia. Afferra l'anello del Portale ed esce col volto; ogni lancio lo ricaccia di 1, un PERFECT di 2, e ne servono 10 per giocatore in 3 minuti. Se cade, 5 minuti di guadagno e 3 lanci d'oro a tutti quelli sul server; se no ride e se ne va, senza perdite. In quel periodo niente notte. Scena in `src/client/Guardian.luau`, modelli in `art/guardian.mjs`.
 - LA TREDICESIMA ORA: evento a turno con gli altri (`Config.thirteen`). La piazza batte tredici rintocchi contati in cielo, poi una lancetta d'oro lunga quanto il parco fa tre giri in quasi tre minuti e passa sopra i recinti di tutti. A ogni passaggio il server tocca, per ciascun giocatore, una creatura a caso tra quelle del recinto che possono migliorare e ne alza il segno: Ambra 70, Cristallo 25, Cosmico 5, pesi divisi tra i soli segni più rari del suo. Se nessuna può migliorare arriva un lancio d'oro. Gratis, senza lanciare: basta essere sul server. Scena in `src/client/Thirteen.luau`, modello in `art/thirteen.mjs`.
-- TIME CRACK (G5): il cielo si spacca davanti al Portale e ogni lancio di chiunque lo ricuce di 1, un PERFECT di 2. Ne servono 12 per giocatore. Se si chiude in tempo, chi ha lanciato almeno una volta riceve 2 minuti di guadagno e 2 lanci d'oro; se no si spegne da sola, senza perdite. Il conto sta sul server (`workspace.Crack`, da 0 a 1), la scena in `src/client/Crack.luau`.
+- TIME CRACK (G5): il cielo si spacca davanti al Portale e ogni lancio di chiunque lo ricuce di 1, un PERFECT di 2. Servono 12 punti in solitaria e 24 al massimo in gruppo. Il progresso non arretra dopo un rientro. Se si chiude in tempo, chi ha lanciato almeno una volta riceve 2 minuti di guadagno e 2 lanci d'oro; se no si spegne da sola, senza perdite. Il conto sta sul server (`workspace.Crack`, da 0 a 1), la scena in `src/client/Crack.luau`.
 
 ## Stili (G6)
 
@@ -306,7 +306,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 
 ### Schermata di casa
 
-- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), a destra la Sacca, in basso TRAIN, THROW! e AUTO. Tutto il resto sta nel cassetto di MENU, che si illumina quando dentro qualcosa aspetta. **Il centro dello schermo resta sempre libero**: in alto una riga per l'evento e, sotto, gli avvisi piccoli per 2 secondi; sopra THROW la striscia dell'epoca; accanto alla sacca la faccia del visitatore con il tempo che resta (il testo solo se la si tocca).
+- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), a destra la Sacca, in basso TRAIN, THROW! e AUTO. Il negozio sta in alto nel MENU. Le altre azioni sono nella griglia di MENU, che si illumina quando dentro qualcosa aspetta. **Il centro dello schermo resta sempre libero**: in alto una riga per l'evento e, sotto, gli avvisi piccoli per 2 secondi; sopra THROW la striscia dell'epoca; accanto alla sacca la faccia del visitatore con il tempo che resta (il testo solo se la si tocca).
 - Tre numeri soli: soldi, soldi al secondo (con l'aiuto degli amici) e Forza. Un messaggio alla volta: con un avviso in vista il suggerimento tace.
 
 ### Colori

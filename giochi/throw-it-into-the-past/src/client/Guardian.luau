@@ -303,7 +303,7 @@ local function changed()
 	local share = workspace:GetAttribute("Guardian") :: number?
 	local now = scene
 	if not share then
-		if now and now.mode ~= "fall" then
+		if now and target < 1 and now.mode ~= "fall" then
 			start(now, "leave")
 			Sound.play("rubble", 1.5)
 		end

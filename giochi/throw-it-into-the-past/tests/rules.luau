@@ -311,7 +311,7 @@ assert(#seen == Config.past)
 -- Eventi: tutti si alternano, durano quanto detto, e il conto alla rovescia torna.
 local timing = Config.eventTiming
 local eventSeconds: { [string]: number } = {}
-for second = 0, timing.every * #Config.events - 1 do
+for second = 0, timing.every * 9 - 1 do
 	local event, active, left = Rules.eventAt(second)
 	assert(left > 0 and left <= timing.every)
 	if active then
@@ -325,9 +325,27 @@ for second = 0, timing.every * #Config.events - 1 do
 	end
 end
 for _, event in Config.events do
-	assert(eventSeconds[event.id] == timing.seconds, `durata sbagliata: {event.id}`)
+	assert(eventSeconds[event.id] == timing.seconds * (4 - event.stars), `durata sbagliata: {event.id}`)
 end
 
+do
+	local last, previousCrack = nil, nil
+	for slot = 0, 899 do
+		local when = slot * timing.every + timing.every - timing.seconds
+		local event = Rules.eventAt(when)
+		assert(event ~= last and Rules.happening(when) == event)
+		if event.id == "crack" then
+			if previousCrack then
+				assert(slot - previousCrack >= 7 and slot - previousCrack <= 11)
+			end
+			previousCrack = slot
+		end
+		last = event
+		Rules.eventAt(when + 9 * timing.every)
+		assert(Rules.eventAt(when) == event)
+	end
+	assert(Rules.crackShare(24, 6, 6) == 1)
+end
 -- Cursore: sempre tra 0 e 1, tocca gli estremi, e in SLOW TIME va alla metà della velocità.
 local function speed(from: number): number
 	local total = 0
@@ -947,11 +965,10 @@ do
 		end
 		assert(last == 3, `la lancetta passa {last} volte sul museo {plot}`)
 	end
-	local slot
-	for index, event in Config.events do
-		slot = if event.id == "thirteen" then index - 1 else slot
+	local start = timing.every * 1000 + timing.every - timing.seconds
+	while Rules.eventAt(start).id ~= "thirteen" do
+		start += timing.every
 	end
-	local start = (slot + #Config.events * 1000) * 900 + 720
 	assert(Rules.thirteenth(start) == 0 and Rules.thirteenth(start + 100) == 100 and Rules.thirteenth(start - 1) == nil)
 	local save = Rules.newSave()
 	Rules.record(save, "lotus_grandpa", 1, 1, 1)

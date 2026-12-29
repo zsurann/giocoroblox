@@ -13,6 +13,7 @@ export type Era = {
 	ahead: boolean?,
 }
 export type Event = {
+	stars: number,
 	id: string,
 	name: string,
 	text: string,
@@ -791,11 +792,21 @@ Config.season = {
 }
 
 -- Eventi a orario fisso (UTC), uguali in tutti i server: gli ultimi `seconds` di ogni periodo.
-Config.eventTiming = { every = 900, seconds = 180 }
+Config.eventTiming = { every = 720, seconds = 180 }
 Config.events = {
-	{ id = "storm", name = "TIME STORM", text = "Luck x4", color = "FF5DA2", luck = 4, copies = 1, sweep = 1 },
+	{
+		id = "storm",
+		stars = 2,
+		name = "TIME STORM",
+		text = "Luck x4",
+		color = "FF5DA2",
+		luck = 4,
+		copies = 1,
+		sweep = 1,
+	},
 	{
 		id = "echo",
+		stars = 2,
 		name = "ECHO",
 		text = "Every throw counts twice",
 		color = "4FE3C1",
@@ -805,6 +816,7 @@ Config.events = {
 	},
 	{
 		id = "slow",
+		stars = 1,
 		name = "SLOW TIME",
 		text = "The marker is 2x slower",
 		color = "7FB2FF",
@@ -814,6 +826,7 @@ Config.events = {
 	},
 	{
 		id = "crack",
+		stars = 3,
 		name = "TIME CRACK",
 		text = "Everyone throws to close it",
 		color = "B45CFF",
@@ -823,6 +836,7 @@ Config.events = {
 	},
 	{
 		id = "thirteen",
+		stars = 3,
 		name = "THE 13TH HOUR",
 		text = "The golden hand upgrades creatures",
 		color = "FFB02E",
@@ -845,6 +859,7 @@ Config.guardian =
 	{ every = 7200, from = 300, warn = 300, stay = 180, perPlayer = 10, perfect = 2, seconds = 300, golden = 3 }
 Config.guardianEvent = {
 	id = "guardian",
+	stars = 4,
 	name = "TIME GUARDIAN",
 	text = "Throw to push him back!",
 	color = "8B5CFF",

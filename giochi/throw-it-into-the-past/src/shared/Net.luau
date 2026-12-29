@@ -122,6 +122,7 @@ return {
 	Skip = remote("Skip"),
 	News = remote("News"),
 	Notice = remote("Notice"),
+	Victory = remote("Victory"),
 	History = remote("History"),
 	TradeAsk = remote("TradeAsk"),
 	Trade = remote("Trade"),

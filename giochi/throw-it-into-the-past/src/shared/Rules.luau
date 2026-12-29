@@ -1305,12 +1305,46 @@ function Rules.startEvent(id: unknown, now: number): boolean
 	return true
 end
 
+-- Un mazzo per ciclo UTC. Le due sfide speciali restano distanziate anche
+-- fra cicli. La cache evita di rimescolare durante il disegno della mira.
+local deck: { Config.Event } = {}
+local cycleAt: number? = nil
+local function scheduled(slot: number): Config.Event
+	if #Config.events == 1 then
+		return Config.events[1]
+	end
+	local cycle = slot // 9
+	if cycleAt ~= cycle then
+		local seed = (cycle * 7919 + 173) % 2147483646 + 1
+		local function pick(n: number): number
+			seed = seed * 48271 % 2147483647
+			return 1 + seed % n
+		end
+		local storm, echo, slow, crack, hour = table.unpack(Config.events)
+		local a, b = storm, echo
+		if pick(2) == 1 then
+			a, b = b, a
+		end
+		-- Un evento raro in ciascuna finestra, 7-11 slot tra due Crepe.
+		local first, second = pick(3) + 1, pick(3) + 5
+		local ordinary = if pick(2) == 1 then { slow, a, b, slow, b, a, slow } else { slow, a, slow, b, a, slow, b }
+		-- Evita doppioni anche fra l'ultima carta e la prima del ciclo seguente.
+		if ordinary[7] == slow then
+			ordinary[6], ordinary[7] = ordinary[7], ordinary[6]
+		end
+		table.insert(ordinary, first, crack)
+		table.insert(ordinary, second, hour)
+		deck, cycleAt = ordinary, cycle
+	end
+	return deck[slot % 9 + 1]
+end
+
 function Rules.eventAt(unixTime: number): (Config.Event, boolean, number)
 	if special and unixTime >= from and unixTime < untilTime then
 		return special, true, untilTime - unixTime
 	end
 	local timing = Config.eventTiming
-	local event = Config.events[math.floor(unixTime / timing.every) % #Config.events + 1]
+	local event = scheduled(math.floor(unixTime / timing.every))
 	local untilEnd = timing.every - unixTime % timing.every
 	local active = untilEnd <= timing.seconds
 	return event, active, if active then untilEnd else untilEnd - timing.seconds
@@ -1402,7 +1436,7 @@ end
 
 -- Quanto è chiusa la crepa, da 0 a 1. Chi entra a metà non la allarga, chi esce la restringe.
 function Rules.crackShare(points: number, started: number, here: number): number
-	return math.min(1, points / (Config.crack.perPlayer * math.max(1, math.min(started, here))))
+	return math.min(1, points / (Config.crack.perPlayer * math.clamp(math.min(started, here), 1, 2)))
 end
 
 -- Il premio di chi ha aiutato a chiudere la crepa. Restituisce i soldi. Da chiamare dopo `settle`.

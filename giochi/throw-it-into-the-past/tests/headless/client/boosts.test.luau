@@ -37,6 +37,7 @@ local function shot(name)
 	headless.screenshot(a, { Path = "46-" .. name, Scale = 2 })
 end
 
+tap("Menu")
 tap("PassShop")
 shot("negozio")
 tap("Tab_boosts")
@@ -90,6 +91,7 @@ headless.client(
 	a,
 	"for index, product in require(game.ReplicatedStorage.Shared.Config).products do product.asset = 9000 + index end"
 )
+tap("Menu")
 tap("PassShop")
 tap("Gift")
 tap("Buy_cash2")

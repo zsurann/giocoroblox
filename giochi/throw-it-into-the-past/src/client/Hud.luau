@@ -58,6 +58,25 @@ Hud.brake = nil :: number? -- l'epoca da non superare
 Hud.auto = false -- si lancia da solo: il ritmo lo dà init.client
 
 local mode = "home"
+Hud.victory = false
+Net.Victory.OnClientEvent:Connect(function(name: string, words: string, cash: number, golden: number)
+	Hud.victory = true
+	task.wait(1)
+	while mode ~= "home" or Ui.window do
+		task.wait(0.15)
+	end
+	task.wait(if name == "Crack" then 1 else 1.5)
+	while mode ~= "home" or Ui.window do
+		task.wait(0.15)
+	end
+	local ok, err = pcall(function()
+		require(script.Parent.Victory)(words, cash, golden)
+	end)
+	Hud.victory = false
+	if not ok then
+		warn(err)
+	end
+end)
 
 -- La schermata normale: sparisce quando si mira e durante lo spettacolo. Ogni gruppo entra ed esce dal suo bordo.
 local main: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
@@ -106,7 +125,10 @@ local top = group(
 local eventPill = pill(top, 0, 0, 1, 1)
 eventPill.BackgroundTransparency = 0.2
 local eventFill = pill(eventPill, 0, 0, 0, 1) -- quanto manca a finire l'impresa di tutti
-local eventLabel = title(eventPill, 0.04, 0.1, 0.72, 0.8)
+local stars = title(eventPill, 0.015, 0.14, 0.15, 0.72)
+stars.TextColor3 = GOLD
+stars.AutoLocalize = false
+local eventLabel = title(eventPill, 0.175, 0.1, 0.59, 0.8)
 local eventClock = text(eventPill, 0.78, 0.12, 0.19, 0.76)
 local toastPill = pill(gui, 0.29, 0.1, 0.42, 0.07)
 toastPill.Name = "Toast"
@@ -156,7 +178,7 @@ local dock = group(
 	"Dock",
 	Vector2.new(0.5, 1),
 	UDim2.fromScale(0.5, 0.985),
-	UDim2.fromScale(0.64, 0.21),
+	UDim2.fromScale(0.61, 0.175),
 	UDim2.fromScale(0, 0.5),
 	7.3
 )
@@ -169,7 +191,7 @@ local throwIcon: Frame = make("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.13, 0.4),
-	Size = UDim2.fromScale(1.7, 1.7),
+	Size = UDim2.fromScale(0.88, 0.88),
 	SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	ZIndex = 4,
 }, throwButton)
@@ -243,7 +265,7 @@ local belt = group(
 	"Belt",
 	Vector2.new(1, 0),
 	UDim2.fromScale(0.99, 0.02),
-	UDim2.fromScale(0.2, 0.62),
+	UDim2.fromScale(0.16, 0.48),
 	UDim2.fromScale(0.3, 0),
 	0.54
 )
@@ -275,12 +297,12 @@ local bagOpen = button(belt, "BagOpen", UDim2.fromScale(0, 0.75), UDim2.fromScal
 title(bagOpen, 0.04, 0.08, 0.92, 0.46).Text = "MY OBJECTS"
 local bagCount = text(bagOpen, 0.04, 0.55, 0.92, 0.36)
 
--- A sinistra quattro tasti grandi e basta: il libro, le creature, il negozio e MENU, che tiene in un cassetto tutto il resto
+-- A sinistra tre tasti: il libro, le creature e MENU, che tiene in un cassetto tutto il resto
 local column = group(
 	"Column",
 	Vector2.zero,
 	UDim2.fromScale(0.01, 0.018),
-	UDim2.fromScale(0.2, 0.7),
+	UDim2.fromScale(0.15, 0.64),
 	UDim2.fromScale(-0.3, 0),
 	0.29
 )
@@ -289,48 +311,80 @@ local function side(place: number, name: string, color: Color3, picture: string,
 end
 local book = side(1, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
 local penButton = side(2, "PenButton", GREEN, "icon_pets", "🐾", "PETS")
-local shop = side(3, "PassShop", PURPLE, "icon_shop", "👑", "SHOP")
-local menu = side(4, "Menu", Ui.ORANGE, "icon_menu", "☰", "MENU")
+
+local menu = side(3, "Menu", Ui.ORANGE, "icon_menu", "☰", "MENU")
 Offers.start(column)
 local over: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 25 }, gui) -- sopra anche alla carta del reperto
 Ui.screen(over)
+local shade: TextButton = make("TextButton", {
+	Text = "",
+	Selectable = false,
+	AutoButtonColor = false,
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Ui.DARK,
+	BackgroundTransparency = 0.32,
+	Visible = false,
+	ZIndex = 19,
+}, over)
 local drawer: Frame = make("Frame", {
 	Name = "Drawer",
-	Position = UDim2.fromScale(0.15, 0.02),
-	Size = UDim2.fromScale(0.52, 0.55),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.86, 0.88),
 	BackgroundColor3 = Ui.NIGHT,
 	Visible = false,
 	ZIndex = 20,
+	Active = true,
+	SelectionGroup = true,
 }, over)
-round(drawer, 0.08, 3)
-local drawerShape: UIAspectRatioConstraint = make("UIAspectRatioConstraint", { AspectRatio = 1.9 }, drawer)
-local shelf: Frame = make("Frame", {
-	BackgroundTransparency = 1,
-	Position = UDim2.fromScale(0.03, 0.06),
-	Size = UDim2.fromScale(0.94, 0.9),
-}, drawer)
+round(drawer, 0.06, 3)
+local drawerShape = make("UIAspectRatioConstraint", { AspectRatio = 1.24 }, drawer)
+make("UISizeConstraint", { MaxSize = Vector2.new(760, 640) }, drawer)
+local header = make("Frame", { Size = UDim2.fromScale(1, 0.17), BackgroundColor3 = Ui.BLUE }, drawer)
+round(header, 0.22, 2)
+Ui.ramp(header)
+Ui.sticker(header, "icon_menu", "☰", 0.09, 0.5, 0.77)
+title(header, 0.17, 0.16, 0.29, 0.68).Text = "MENU"
+local shop = square(header, "PassShop", 0.53, 0.08, 0.29, 0.84, PURPLE, "icon_shop", "👑", "SHOP")
+shop.icon.Position = UDim2.fromScale(0.23, 0.5)
+shop.caption.Position = UDim2.fromScale(0.42, 0.23)
+shop.caption.Size = UDim2.fromScale(0.54, 0.54)
+local cross = button(header, "CloseMenu", UDim2.fromScale(0.855, 0.08), UDim2.fromScale(0.124, 0.84), Ui.RED)
+Ui.symbol(title(cross, 0.15, 0.15, 0.7, 0.7), "X")
+local shelf: Frame = make(
+	"Frame",
+	{ BackgroundTransparency = 1, Position = UDim2.fromScale(0.045, 0.215), Size = UDim2.fromScale(0.91, 0.74) },
+	drawer
+)
 local grid: UIGridLayout = make("UIGridLayout", {
-	CellSize = UDim2.fromScale(0.232, 0.46),
-	CellPadding = UDim2.fromScale(0.024, 0.07),
+	FillDirectionMaxCells = 3,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	CellPadding = UDim2.fromScale(0.044, 0.06),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, shelf)
+local function arrange()
+	local count = 0
+	for _, item in shelf:GetChildren() do
+		if item:IsA("GuiButton") and item.Visible then
+			count += 1
+		end
+	end
+	local rows = math.max(1, math.ceil(count / 3))
+	drawerShape.AspectRatio = if rows == 3 then 1.24 elseif rows == 2 then 1.62 else 2
+	grid.CellSize = UDim2.fromScale(0.3, if rows == 3 then 0.286 elseif rows == 2 then 0.46 else 0.74)
+end
 local function setDrawer(open: boolean)
 	if open == drawer.Visible then
 		return
 	end
-	drawer.Visible = open
+	drawer.Visible, shade.Visible = open, open
 	if open then
-		if player:GetAttribute("Owner") then
-			local count = 0
-			for _, item in shelf:GetChildren() do
-				if item:IsA("GuiButton") and item.Visible then
-					count += 1
-				end
-			end
-			drawerShape.AspectRatio = if count <= 4 then 3.8 elseif count > 8 then 2.45 else 1.9
-			grid.CellSize = UDim2.fromScale(if count > 8 then 0.179 else 0.232, if count <= 4 then 0.94 else 0.46)
+		Hud.setAuto(false)
+		arrange()
+		if not Ui.calm() then
+			Ui.pop(drawer, 0.9, 0.2)
 		end
-		Ui.pop(drawer, 0.6, 0.3)
 		Ui.window, Ui.back =
 			drawer, function() -- con il controller è una finestra: ci si resta dentro e B la chiude
 				setDrawer(false)
@@ -338,6 +392,11 @@ local function setDrawer(open: boolean)
 	elseif Ui.window == drawer then
 		Ui.window, Ui.back = nil, nil
 	end
+end
+for _, control in { cross, shade, shop.button } do
+	control.Activated:Connect(function()
+		setDrawer(false)
+	end)
 end
 menu.button.Activated:Connect(function()
 	setDrawer(not drawer.Visible)
@@ -470,10 +529,13 @@ local stats = group(
 	"Stats",
 	Vector2.new(0, 1),
 	UDim2.fromScale(0.01, 0.985),
-	UDim2.fromScale(0.19, 0.27),
+	UDim2.fromScale(0.165, 0.21),
 	UDim2.fromScale(-0.4, 0),
 	1.75
 )
+stats.BackgroundColor3 = Ui.NIGHT
+stats.BackgroundTransparency = 0.16
+round(stats, 0.19, 2)
 local function stat(y: number, h: number, picture: string, emoji: string, color: Color3): TextLabel
 	local row = make("Frame", {
 		BackgroundTransparency = 1,
@@ -482,12 +544,12 @@ local function stat(y: number, h: number, picture: string, emoji: string, color:
 	}, stats)
 	local holder = Ui.sticker(row, picture, emoji, 0, 0.5, 0.87)
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	local label = left(text(row, 0.24, 0.04, 0.76, 0.92))
+	local label = left(text(row, 0.26, 0.04, 0.69, 0.92))
 	label.TextColor3 = color
 	return label
 end
 local cashLabel = stat(0, 0.4, "icon_cash", "💵", GOLD)
-local incomeLabel = left(text(stats, 0.24, 0.41, 0.76, 0.24))
+local incomeLabel = left(text(stats, 0.26, 0.41, 0.69, 0.24))
 incomeLabel.TextColor3 = Ui.LIME
 local forceLabel = stat(0.7, 0.28, "icon_power", "💪", Color3.fromHex("FFB25C"))
 -- Una cifra che cambia salta
@@ -851,6 +913,7 @@ autoStop.Activated:Connect(function()
 	Hud.setAuto(false)
 end)
 Ui.onOpen = function()
+	setDrawer(false)
 	Hud.setAuto(false)
 end
 
@@ -946,7 +1009,7 @@ local function drawBadges(current: Rules.Save)
 	drawOpen(current)
 	penButton.button.Visible = Rules.discoveries(current) >= 1 and Hud.shows(current, "pen")
 	local row = 0
-	for _, item in { book, penButton, shop, menu } do -- finché non ci sono creature il loro tasto non lascia un buco
+	for _, item in { book, penButton, menu } do -- finché non ci sono creature il loro tasto non lascia un buco
 		if item.button.Visible then
 			item.button.Position = UDim2.fromScale(0.5, row * 0.255 + 0.1175)
 			row += 1
@@ -957,6 +1020,9 @@ local function drawBadges(current: Rules.Save)
 	workshop.button.Visible = settled or current.capsule ~= nil
 	floors.button.Visible = settled or current.allAges
 	voyage.button.Visible = settled or #current.voyages > 0
+	if drawer.Visible then
+		arrange()
+	end
 	local back = Voyage.ready(current)
 	setVoyageBadge(if back > 0 then tostring(back) else "")
 	local ready = Workshop.ready(current)
@@ -1662,13 +1728,17 @@ local HINT, hintTill = 6, 0 -- secondi che la guida resta scritta
 local function slowDraw(current: Rules.Save, cash: number)
 	local now = workspace:GetServerTimeNow()
 	local event, active, seconds = Rules.happening(now)
-	local mended = if active then workspace:GetAttribute("Crack") :: number? else nil
-	local beaten = if active then workspace:GetAttribute("Guardian") :: number? else nil
+	stars.Text = string.rep("★", event.stars)
+	local mended = if active and event.id == "crack" then workspace:GetAttribute("Crack") :: number? else nil
+	local beaten = if active and event.id == "guardian" then workspace:GetAttribute("Guardian") :: number? else nil
 	eventFill.Size = UDim2.fromScale(beaten or mended or 0, 1)
 	eventFill.BackgroundColor3 = if beaten then Ui.PINK else GREEN
 	local tells = active and now // 3 % 2 == 1 -- il nome e cosa fare si danno il cambio sulla stessa riga
-	eventLabel.Text = if beaten and beaten >= 1
-		then "TIME GUARDIAN BEATEN!"
+	eventLabel.Text = if beaten
+			and beaten < 1
+			and not tells
+		then string.format("%d%%", math.floor(beaten * 100))
+		elseif beaten and beaten >= 1 then "TIME GUARDIAN BEATEN!"
 		elseif mended then if mended >= 1
 			then "TIME CRACK CLOSED!"
 			else `THROW TO CLOSE THE CRACK! {math.floor(mended * 100)}%`
@@ -1695,7 +1765,10 @@ local function slowDraw(current: Rules.Save, cash: number)
 	end
 	hintTarget = if target and target.Visible and not Hud.coached and Ui.seen(target) then target else nil
 	-- un messaggio alla volta, e solo per un po': dopo basta la freccia
-	hintLabel.Visible = not Hud.coached and not toasting and (now < hintTill or Rules.discoveries(current) == 0)
+	hintLabel.Visible = not drawer.Visible
+		and not Hud.coached
+		and not toasting
+		and (now < hintTill or Rules.discoveries(current) == 0)
 	if visit and visit.state == "walk" then
 		local left = math.max(visit.till - now, 0)
 		guestClock.Text = string.format("%d:%02d", left // 60, left % 60)
@@ -1704,7 +1777,7 @@ local function slowDraw(current: Rules.Save, cash: number)
 			dot.Visible = index <= math.ceil(share * GUEST_DOTS)
 		end
 	end
-	arrow.Visible = hintTarget ~= nil
+	arrow.Visible = not drawer.Visible and hintTarget ~= nil
 end
 
 RunService.RenderStepped:Connect(function(step)
@@ -1758,7 +1831,7 @@ RunService.RenderStepped:Connect(function(step)
 	bagIcon.Rotation = if ready then math.sin(time * 9) * 6 * math.max(0, math.sin(time * 1.6)) else 0 -- chiama, non insiste
 	train.icon.Rotation = math.sin(time * 10) * 10 * math.max(0, math.sin(time * 2))
 	throwIcon.Rotation = math.sin(time * 2.6) * 9
-	throwIcon.Position = UDim2.fromScale(0.13, 0.4 + math.sin(time * 5.2) * 0.04)
+	throwIcon.Position = UDim2.fromScale(0.16, 0.49 + math.sin(time * 5.2) * 0.04)
 	throwText.Rotation = math.sin(time * 2.6 + 1) * 1.2
 	if Hud.auto then
 		auto.icon.Rotation = time * 200 % 360

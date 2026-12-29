@@ -206,9 +206,10 @@ local function push(player: Player, perfect: boolean)
 		if now.closed then
 			continue
 		end
+		now.started = math.min(now.started, #Players:GetPlayers())
 		now.points += if perfect then feat.config.perfect else 1
 		now.helpers[player] = true
-		local share = feat.share(now.points, now.started, #Players:GetPlayers())
+		local share = feat.share(now.points, now.started, now.started)
 		workspace:SetAttribute(name, share)
 		if share < 1 then
 			continue
@@ -219,10 +220,11 @@ local function push(player: Player, perfect: boolean)
 				Rules.settle(session.save, os.time(), session.friends)
 				local cash = feat.reward(session.save, session.friends)
 				sync(other, session)
-				Net.Notice:FireClient(
-					other,
-					`{feat.text} +${EconomyMath.formatNumber(cash)} and {feat.config.golden} GOLDEN THROWS`
-				)
+				Net.Victory:FireClient(other, name, feat.text, cash, feat.config.golden)
+				local profile = profiles[other]
+				if profile and profile:IsActive() then
+					profile:Save()
+				end
 			end
 		end
 	end

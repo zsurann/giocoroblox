@@ -97,6 +97,7 @@ headless.client(
 ]]
 )
 headless.purchase = false -- chi ci ripensa non riceve nulla
+tap("Menu")
 tap("PassShop")
 tap("Buy_vip")
 task.wait(0.5)
@@ -115,6 +116,7 @@ headless.screenshot(a, { Path = "vip-casa", Scale = 2 })
 for name, view in { tablet = Vector2.new(1180, 820), tv = Vector2.new(1920, 1080) } do
 	headless.viewport = view
 	task.wait(0.3)
+	tap("Menu")
 	tap("PassShop")
 	headless.screenshot(a, { Path = `vip-negozio-{name}` })
 	tap("Close")

@@ -256,7 +256,9 @@ local function catchUp(now: Scene)
 			mend(wanted)
 			if wanted >= 1 then
 				task.wait(0.35)
-				seal(now)
+				if scene == now then
+					seal(now)
+				end
 			end
 		end
 	end
@@ -267,7 +269,7 @@ local function changed()
 	local share = workspace:GetAttribute("Crack") :: number?
 	local now = scene
 	if not share then
-		if now then
+		if now and wanted < 1 then
 			fade(now)
 		end
 	elseif not now then
