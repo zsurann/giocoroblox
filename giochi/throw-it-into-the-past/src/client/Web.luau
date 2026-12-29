@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Alive = require(script.Parent.Alive)
 local Ui = require(script.Parent.Ui)
+local Gestures = require(ReplicatedStorage.Shared.Gestures)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
 local TAU = math.pi * 2
@@ -699,11 +700,12 @@ function Net.destroy(self: Net)
 	self.model:Destroy()
 end
 
--- Il corpo di chi lancia, R15 o R6. Ruota spalla, gomito e vita sopra l'animazione che c'è già; un pezzo che manca si salta.
-local function bend(character: Model, name: string, x: number, y: number, z: number)
-	local joint = character:FindFirstChild(name, true) :: any
+-- Il corpo di chi lancia, R15 o R6. Sostituisce l'animazione che c'è già; un pezzo che manca si salta.
+local function bend(character: Model, name: string, turned: CFrame)
+	-- "Root" si cerca solo nel bacino: altrove un accessorio può avere lo stesso nome
+	local where: Instance? = if name == "Root" then character:FindFirstChild("LowerTorso") else character
+	local joint = where and where:FindFirstChild(name, true) :: any
 	if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
-		local turned = CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
 		if joint:IsA("Motor6D") then -- le spalle dell'R6 sono montate girate: la rotazione vale per il busto
 			local rest = joint.C0.Rotation
 			turned = rest:Inverse() * turned * rest
@@ -712,52 +714,97 @@ local function bend(character: Model, name: string, x: number, y: number, z: num
 	end
 end
 
-local JOINTS = { "RightShoulder", "Right Shoulder", "LeftShoulder", "Left Shoulder", "RightElbow", "Waist", "Neck" }
+-- I gesti animati in Blender (art/anim/lancio.py), pronti una volta sola: un CFrame per giunto, in coda lo spostamento di Root.
+local BONES = Gestures.joints
+local OFFSET = #BONES + 1
+local R6: { [string]: string } = { RightShoulder = "Right Shoulder", LeftShoulder = "Left Shoulder" }
+
+local function posed(values: { number }): { CFrame }
+	local out = {}
+	for index = 1, #BONES do
+		local x, y, z = values[index * 3 - 2], values[index * 3 - 1], values[index * 3]
+		out[index] = CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
+	end
+	out[OFFSET] = CFrame.new(values[#BONES * 3 + 1], values[#BONES * 3 + 2], values[#BONES * 3 + 3])
+	return out
+end
+
+-- `base`: la posa attorno a cui l'ampiezza cresce o cala. Per i cicli è la media del giro, per il lancio lo stare in piedi.
+local function gesture(frames: { { number } }, loop: boolean)
+	local base = table.create(#BONES * 3 + 3, 0)
+	if loop then
+		for index = 1, #frames - 1 do
+			for channel, value in frames[index] do
+				base[channel] += value / (#frames - 1)
+			end
+		end
+	end
+	local list = {}
+	for index, values in frames do
+		list[index] = posed(values)
+	end
+	return { base = posed(base), frames = list }
+end
+
+local GESTURES = {
+	twirl = gesture(Gestures.twirl, true),
+	whip = gesture(Gestures.whip, false),
+	pull = gesture(Gestures.pull, true),
+}
+
 local turns: { [Model]: Turn } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Da chiamare a ogni PreSimulation. `time`: secondi dall'inizio del gesto. Finito, Web.relax.
 function Web.pose(character: Model, kind: "twirl" | "whip" | "pull", time: number, power: number)
 	power = math.clamp(power, 0, 1)
 	local calm = if Ui.calm() then 0.4 else 1
-	local right, out, left, elbow, spine, twist = 0, 0, 0, 0, 0, 0
-	if kind == "twirl" then
+	local data = GESTURES[kind]
+	local last = #data.frames - 1
+	local at: number, amount: number
+	if kind == "twirl" then -- la fase è quella della rete: il lazo resta in mano
 		local state: Turn = turns[character] or { phase = 0 }
 		turns[character] = state
-		local phase = turn(state, time, power, calm < 1)
-		local wide = (12 + 8 * power) * calm
-		right, out = 168 + math.cos(phase) * wide, math.sin(phase) * wide
-		left, elbow = 22 + 14 * power, 14
-		spine, twist = 4 + 6 * power, math.sin(phase) * 7 * calm
-	elseif kind == "whip" then -- scatta avanti in un decimo di secondo, poi si riposa
+		at = turn(state, time, power, calm < 1) / TAU % 1 * last
+		amount = mix(0.6, 1, power) * calm
+	elseif kind == "whip" then
 		turns[character] = nil
-		local snap = 1 - (1 - math.clamp(time / 0.13, 0, 1)) ^ 3
-		local rest = 1 - smooth((time - 0.32) / 0.33)
-		right, left = mix(200, 48, snap) * rest, mix(40, -30, snap) * rest
-		elbow = mix(35, 0, snap) * rest
-		spine = mix(14, -16 - 10 * power, snap) * rest * calm
-		twist = mix(-22, 24, snap) * rest * calm
-	else -- tira la corda a strattoni, con tutt'e due le braccia
+		at = math.clamp(time * 30, 0, last)
+		amount = mix(0.75, 1, power) * calm
+	else
 		turns[character] = nil
-		local beat = time / 0.75 % 1
-		local heave = (if beat < 0.3 then smooth(beat / 0.3) else 1 - smooth((beat - 0.3) / 0.7))
-			* mix(0.5, 1, power)
-			* calm
-		right, left, elbow = 86 - 42 * heave, 72 - 30 * heave, 12 + 62 * heave
-		spine, twist = -6 + 24 * heave, -14 * heave
+		at = time / 0.75 % 1 * last
+		amount = mix(0.5, 1, power) * calm
 	end
-	bend(character, "RightShoulder", right, 0, out)
-	bend(character, "Right Shoulder", right, 0, out)
-	bend(character, "LeftShoulder", left, 0, if kind == "twirl" then -24 else 0)
-	bend(character, "Left Shoulder", left, 0, if kind == "twirl" then -24 else 0)
-	bend(character, "RightElbow", elbow, 0, 0)
-	bend(character, "Waist", spine, twist, 0) -- l'R6 non ha la vita: resta dritto
+	local from = data.frames[math.floor(at) + 1]
+	local to = data.frames[math.min(math.floor(at) + 2, last + 1)]
+	local function blend(index: number, much: number): CFrame
+		return data.base[index]:Lerp(from[index]:Lerp(to[index], at % 1), much)
+	end
+	for index, name in BONES do
+		-- nel lancio il braccio va fino in fondo anche con l'interfaccia calma: si smorza il resto del corpo
+		local arm = kind == "whip"
+			and (string.find(name, "Shoulder") or string.find(name, "Elbow") or string.find(name, "Wrist"))
+		local turned = blend(index, if arm then 1 else amount)
+		if name == "Root" then -- le gambe di altre misure spostano il bacino in proporzione
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			local scale = if humanoid and humanoid.HipHeight > 0 then humanoid.HipHeight / 2 else 1
+			turned = CFrame.new(blend(OFFSET, amount).Position * scale) * turned
+		end
+		bend(character, name, turned)
+		if R6[name] then
+			bend(character, R6[name], turned)
+		end
+	end
 end
 
 -- Le giunture tornano all'animazione normale.
 function Web.relax(character: Model)
 	turns[character] = nil
-	for _, name in JOINTS do
-		bend(character, name, 0, 0, 0)
+	for _, name in BONES do
+		bend(character, name, CFrame.identity)
+	end
+	for _, name in R6 do
+		bend(character, name, CFrame.identity)
 	end
 end
 
@@ -801,8 +848,8 @@ function Web.watch(character: Model, at: () -> Vector3): () -> ()
 			local near = smooth(time / 0.35)
 			local up = math.clamp(math.deg(math.atan2(way.Y, flat)), -20, 75) * near
 			local side = math.clamp(math.deg(math.atan2(-way.X, -way.Z)), -80, 80) * near
-			bend(character, "Neck", up * 0.6, side * 0.6, 0)
-			bend(character, "Waist", up * 0.3, side * 0.4, 0)
+			bend(character, "Neck", CFrame.fromEulerAnglesYXZ(math.rad(up * 0.6), math.rad(side * 0.6), 0))
+			bend(character, "Waist", CFrame.fromEulerAnglesYXZ(math.rad(up * 0.3), math.rad(side * 0.4), 0))
 		end
 	end)
 end
