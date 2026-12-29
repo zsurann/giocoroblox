@@ -1,0 +1,5 @@
+# Fuori dalle ricerche (rg e strumento Grep): file generati o enormi. Per cercarci: rg --no-ignore
+giochi/*/src/lingue/Texts.csv
+giochi/*/lingue/tradotte/
+giochi/*/lavoro/
+giochi/*/ServerPackages/

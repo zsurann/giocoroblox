@@ -35,20 +35,39 @@ case "$cmd" in
     if [[ ${2:?exit code} == 0 ]]; then
       grep -Ei 'WARN|SALTATO|built project|error' "$1" | cut -c1-240 | tail -10 || :
     else
-      grep -Ei 'error|fail|exception|assert|diff in' "$1" | cut -c1-240 | head -8 || :
+      grep -Ei 'error|fail|exception|assert|diff in|exit=[1-9]' "$1" | cut -c1-240 | head -8 || :
       tail -15 "$1" | cut -c1-240
     fi
     echo "exit=$2" ;;
   tokens)
     cd "$dir"
     exec node -e 'const {encode}=require("gpt-tokenizer/encoding/o200k_base");console.log(encode(require("fs").readFileSync(0,"utf8"),{disallowedSpecial:new Set()}).length)' ;;
-  beta)
+  map) # senza file: ogni modulo in una riga; con un file: le sue funzioni con il numero di riga
+    cd "$game/src"
+    if (($#)); then
+      file=$(find . -name "$1.luau" -print -quit)
+      [[ -n "$file" ]] || { echo "Nessun modulo $1"; exit 1; }
+      echo "$game/src/${file#./}"
+      grep -nE '^(export type|type|local function|function) ' "$file" | cut -c1-140
+    else
+      for file in $(find . -name '*.luau' | sort); do
+        printf '%s %s %s\n' "${file#./}" "$(wc -l <"$file")" "$(grep -m1 -E '^-- ' "$file" | cut -c3-110)"
+      done
+    fi ;;
+  doc) # senza parole: i titoli di DESIGN.md; con parole: solo le sezioni col titolo che le contiene
+    if (($#)); then
+      awk -v want="$(tr '[:upper:]' '[:lower:]' <<<"$*")" '/^#/ { on = index(tolower($0), want) } on' "$game/DESIGN.md"
+    else
+      grep '^#' "$game/DESIGN.md"
+    fi ;;
+  beta) # solo `gh api`: funziona anche dove i comandi `gh run` sono chiusi
     sha=${1:-$(git rev-parse HEAD)}
-    run=$(gh run list --workflow publish-beta.yml --branch main --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+    api="repos/$(git remote get-url origin | sed -E 's#(\.git)?/?$##; s#.*[:/]([^/]+/[^/]+)$#\1#')/actions"
+    run=$(gh api "$api/workflows/publish-beta.yml/runs?head_sha=$sha&branch=main&per_page=1" --jq '.workflow_runs[0].id // empty')
     [[ -n "$run" ]] || { echo "Run assente per $sha"; exit 1; }
-    gh run view "$run" --json url,jobs --jq '.url, (.jobs[]|[.name,.status,.conclusion]|join(" "))'
-    job=$(gh run view "$run" --json jobs --jq '.jobs[]|select(.name=="publish" and .conclusion=="success")|.databaseId')
+    gh api "$api/runs/$run/jobs" --jq '.jobs[]|[.name,.status,.conclusion // "-",.html_url]|join(" ")'
+    job=$(gh api "$api/runs/$run/jobs" --jq '.jobs[]|select(.name=="publish" and .conclusion=="success")|.id')
     [[ -n "$job" ]] || exit 1
-    gh run view "$run" --job "$job" --log | grep -Eo 'Pubblicata: revisionId=[0-9]+ isPublished=True' ;;
-  *) echo 'scripts/lean graph query NAME | git status | gain | usage | context | check | summary LOG EXIT | tokens <FILE | beta [SHA]' ;;
+    gh api "$api/jobs/$job/logs" | grep -Eo 'Pubblicata: revisionId=[0-9]+ isPublished=True' ;;
+  *) echo 'scripts/lean map [MODULO] | doc [TITOLO] | graph query NAME | git status | gain | usage | context | check | summary LOG EXIT | tokens <FILE | beta [SHA]' ;;
 esac

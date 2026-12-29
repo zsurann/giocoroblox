@@ -2,6 +2,9 @@
 -- Un giocatore medio simulato: si allena alla Clessidra, lancia, sbaglia un po', compra appena può.
 local Config = require("../src/shared/Config")
 local Rules = require("../src/shared/Rules")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+local task = require("@lune/task")
 
 local SECONDS_TO_AIM = 3 -- tra uno spettacolo e il lancio dopo
 local ORBS_SHARP, ORBS_CAUGHT = 0.6, 0.85 -- quante ne prende nel verde, e in tutto
@@ -163,30 +166,55 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 	return times
 end
 
-local RUNS = tonumber(require("@lune/process").args[1]) or 101
+-- I semi non dipendono l'uno dall'altro: li spartiscono più processi. `lune run tests/pacing [quanti semi]`
+local WORKERS = 4
+local RUNS = tonumber(process.args[1]) or 101
+local part = tonumber(process.args[2])
+if part then
+	local found = {}
+	for seed = part, RUNS, WORKERS do
+		local times = simulate(seed, false, true)
+		local whole = simulate(seed, false, true, true)
+		for name in whole do
+			if string.find(name, "raggiunta 1[2-5]") then
+				times[name] = whole[name]
+			end
+		end
+		times.tutto = whole[`{EVERYTHING} scoperte`]
+		local without, base = simulate(seed, true), {}
+		for name, seconds in simulate(seed, true, true) do
+			if string.find(name, "rinascita") then
+				times[name], base[name] = seconds, without[name]
+			end
+		end
+		table.insert(found, { times = times, base = base })
+	end
+	print(serde.encode("json", found))
+	return
+end
+
 local all: { [string]: { number } } = {}
 local base, paid = {}, {}
-for seed = 1, RUNS do
-	local times = simulate(seed, false, true)
-	local whole = simulate(seed, false, true, true)
-	for name in whole do
-		if string.find(name, "raggiunta 1[2-5]") then
-			times[name] = whole[name]
+local done = 0
+for worker = 1, WORKERS do
+	task.spawn(function()
+		local result = process.exec("lune", { "run", "tests/pacing", tostring(RUNS), tostring(worker) })
+		assert(result.ok, result.stderr)
+		for _, run in serde.decode("json", result.stdout) do
+			for name, seconds in run.times do
+				all[name] = all[name] or {}
+				table.insert(all[name], seconds)
+			end
+			for name, seconds in run.base do
+				base[name] = (base[name] or 0) + seconds
+				paid[name] = (paid[name] or 0) + run.times[name]
+			end
 		end
-	end
-	times.tutto = whole[`{EVERYTHING} scoperte`]
-	local without = simulate(seed, true)
-	for name, seconds in simulate(seed, true, true) do
-		if string.find(name, "rinascita") then
-			times[name] = seconds
-			base[name] = (base[name] or 0) + without[name]
-			paid[name] = (paid[name] or 0) + seconds
-		end
-	end
-	for name, seconds in times do
-		all[name] = all[name] or {}
-		table.insert(all[name], seconds)
-	end
+		done += 1
+	end)
+end
+while done < WORKERS do
+	task.wait(0.1)
 end
 local function median(name: string): number
 	local list = all[name] or {}

@@ -1144,6 +1144,17 @@ do
 	while Rules.buySlot(keeper) do
 	end
 	assert(keeper.slots == Config.pen.most and Rules.slotPrice(keeper) == nil)
+	-- chi è in viaggio non occupa il posto nuovo
+	keeper.slots, keeper.pen, keeper.cash = Config.pen.free, {}, math.huge
+	for key in keeper.finds do
+		table.insert(
+			keeper.voyages,
+			{ key = key, size = 1, mark = 1, era = 1, trip = 1, at = 0, life = keeper.rebirths }
+		)
+	end
+	assert(Rules.buySlot(keeper) and #keeper.pen == 0)
+	keeper.voyages, keeper.slots = {}, Config.pen.most
+	Rules.equipBest(keeper)
 	-- copie
 	keeper.cash = 0
 	Rules.equip(keeper, "crown_grandpa")

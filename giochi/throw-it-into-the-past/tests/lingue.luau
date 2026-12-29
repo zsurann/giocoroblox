@@ -40,3 +40,41 @@ for _, name in fs.readDir("lingue/tradotte") do
 end
 assert(languages >= 44, `solo {languages} lingue`)
 print(`lingue ok: {#phrases} frasi in {languages} lingue`)
+
+-- Le scritte fisse del client: chi ne aggiunge una e la dimentica in testi.luau la lascerebbe in inglese per tutti.
+local listed = {}
+for _, phrase in phrases do
+	listed[string.upper((string.gsub(phrase, "{%d}", "{}")))] = true
+end
+local composed = { -- righe montate a pezzi, in elenco già intere
+	["Claim {}"] = true,
+	["CREATURE PEN: {} {}"] = true,
+	["Not found yet: {} + {}{}"] = true,
+	["NEW {}: {}! Wear it in SETTINGS > STYLES"] = true,
+	["Back in {}, even while you are away"] = true,
+	["BASE · 1 IN "] = true,
+	["BASE · 1 IN 987654"] = true,
+	["SOON  {}{}"] = true,
+	["GIFT  {}{}"] = true,
+}
+local forgotten = {}
+for _, name in fs.readDir("src/client") do
+	if name == "OwnerPanel.luau" or not string.find(name, "%.luau$") then
+		continue -- il pannello del proprietario resta in inglese
+	end
+	for line in string.gmatch(fs.readFile(`src/client/{name}`), "[^\n]+") do
+		line = string.gsub(line, "%-%-.*$", "")
+		for _, pattern in { '"([^"]*)"', "`([^`]*)`" } do
+			for words in string.gmatch(line, pattern) do
+				local whole = string.gsub(words, "%b{}", "{}")
+				local seen = string.find(whole, "^%u.* %S")
+					and not string.find(whole, "%%")
+					and not string.find(whole, "{%w")
+				if seen and not listed[string.upper(whole)] and not composed[whole] then
+					table.insert(forgotten, `{name}: {whole}`)
+				end
+			end
+		end
+	end
+end
+assert(#forgotten == 0, `frasi da aggiungere a lingue/testi.luau:\n{table.concat(forgotten, "\n")}`)

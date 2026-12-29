@@ -31,13 +31,37 @@ elif command -v rbx-headless >/dev/null; then
 	sim() { play --fail-on-warn "$@"; }
 	sim & pids=($!)
 	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }
-	[ ! -d tests/headless/client ] || { sim --heap-mib 512 --screenshots build/screenshots tests/headless/client & pids+=($!); }
 	# Guasti simulati: qui gli avvisi sono voluti.
 	[ ! -d tests/headless/faults ] || { play --heap-mib 2048 --server-only tests/headless/faults & pids+=($!); }
 	# Aspetta tutte: con set -e il primo 'wait' fallito tagliava i log
 	# delle altre e nascondeva quale simulazione era lenta o in errore.
 	rc=0
 	for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
+	# Le prove dei client una per processo: tutte insieme superavano il limite di tempo, e una sola appesa cancellava
+	# l'esito delle altre. Qui ognuna ha il suo limite, e si vede quale non passa.
+	client() {
+		local log start=$SECONDS code=0
+		log=$(mktemp)
+		play --fail-on-warn --heap-mib 512 --screenshots build/screenshots "$1" >"$log" 2>&1 || code=$?
+		[ "$code" = 0 ] || cat "$log"
+		echo "client $(basename "$1" .test.luau): exit=$code $((SECONDS - start))s"
+		rm -f "$log"
+		return "$code"
+	}
+	running=0
+	for t in tests/headless/client/*.test.luau; do
+		[ -f "$t" ] || continue
+		if [ "$running" -ge "$(nproc)" ]; then
+			wait -n || rc=1
+			running=$((running - 1))
+		fi
+		client "$t" &
+		running=$((running + 1))
+	done
+	while [ "$running" -gt 0 ]; do
+		wait -n || rc=1
+		running=$((running - 1))
+	done
 	exit "$rc"
 else
 	echo "SALTATO: partita simulata (rbx-headless non installato)" >&2
