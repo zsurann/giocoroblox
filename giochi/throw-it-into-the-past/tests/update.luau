@@ -1,6 +1,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local serde = require("@lune/serde")
+assert(serde.decode("json", fs.readFile("default.project.json")).tree.HttpService["$properties"].HttpEnabled == true)
 local now, studio, missing, requests, guid = 100, true, false, 0, 0
 local signal, attr
 local http = {
@@ -66,7 +67,7 @@ Update.listen()
 assert(not Update.request() and requests == 0)
 studio = false
 missing = true
-assert(not Update.request() and requests == 0 and not attr)
+assert(select(2, Update.request()) == "MISSING RESTART KEY" and requests == 0 and not attr)
 missing = false
 now = 200
 local ok, status = Update.request()

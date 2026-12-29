@@ -37,12 +37,18 @@ function Update.request(): (boolean, string)
 	if now < nextRequest or (deadline and deadline > now) then
 		return false, "WAIT"
 	end
+	local found, key = pcall(function()
+		return http:GetSecret("ROBLOX_RESTART_KEY")
+	end)
+	if not found or not key then
+		return false, "MISSING RESTART KEY"
+	end
 	nextRequest = now + 65
 	local ok, response = pcall(function()
 		return http:RequestAsync({
 			Url = "https://apis.roblox.com/server-management/v1/universes/" .. tostring(game.GameId) .. "/restarts",
 			Method = "POST",
-			Headers = { ["Content-Type"] = "application/json", ["x-api-key"] = http:GetSecret("ROBLOX_RESTART_KEY") },
+			Headers = { ["Content-Type"] = "application/json", ["x-api-key"] = key },
 			Body = http:JSONEncode({
 				bleedOffDurationMinutes = 1,
 				places = { [tostring(game.PlaceId)] = { excludeCurrentVersion = true } },
@@ -50,7 +56,7 @@ function Update.request(): (boolean, string)
 		})
 	end)
 	if not ok then
-		return false, "CHECK HUB / KEY"
+		return false, "HTTP FAILED"
 	end
 	if not response.Success then
 		return false, "HTTP " .. tostring(response.StatusCode)
