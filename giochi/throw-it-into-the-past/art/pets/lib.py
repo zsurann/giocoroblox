@@ -1,10 +1,9 @@
-"""Base comune dei pet: forme morbide (SDF), atlante cotto, contorno di geometria, animazioni, resa e uscita.
+"""Motore dei pet: forme morbide (SDF), atlanti cotti, contorno di geometria, versione lontana, resa, GLB.
 
 Tutto e' in coordinate Roblox (X destra, Y su, +Z avanti); in Blender (x, y, z) diventa (x, -z, y).
 La resa imita Roblox: texture, luce lambertiana, facce posteriori scartate. Nient'altro.
 """
 
-import json
 import math
 from pathlib import Path
 
@@ -15,7 +14,6 @@ from PIL import Image, ImageDraw
 
 SIZE = 1024
 INK = np.array((34, 16, 58)) / 255
-FPS = 30
 
 
 def rgb(h):
@@ -178,10 +176,43 @@ def surface_nets(s, h):
 
 
 B = lambda p: (p[0], -p[2], p[1])
+DRAFT = False
+
+
+def draft():
+    """Bozza: griglia rada, texture piccola, niente occlusione. Solo per guardare le forme."""
+    global DRAFT, SIZE
+    DRAFT, SIZE = True, 512
+
+
+def relax(sdf, p, tri, steps=4):
+    """Triangoli tutti simili: la sagoma viene tonda a parita' di numero."""
+    edges = np.concatenate((tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]))
+    for _ in range(steps):
+        acc, num = np.zeros_like(p), np.zeros(len(p))
+        for a, b in ((0, 1), (1, 0)):
+            np.add.at(acc, edges[:, a], p[edges[:, b]])
+            np.add.at(num, edges[:, a], 1)
+        n = normals(sdf, p)
+        d = acc / np.maximum(num, 1)[:, None] - p
+        p = p + 0.55 * (d - (d * n).sum(1)[:, None] * n)
+        p = p - normals(sdf, p) * sdf(p)[:, None]
+    return p
+
+
+def link(name, verts, tri):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([B(v) for v in verts], [], tri.tolist())
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    return ob
 
 
 class Blob:
     """Un volume di un pezzo: forma, colore(P, N), triangoli, spessore del contorno, peso in texture."""
+
+    own_uv = None  # i Patch hanno le loro UV
+    nsdf = None  # forma da cui prendere le normali in cottura (palpebre: quelle della testa, niente stacco)
 
     def __init__(self, sdf, paint, tris, line=0.04, uv=1.0, h=0.028, ao=True, shade=True, keep=None, front=False):
         self.sdf, self.paint, self.tris, self.line, self.uv = sdf, paint, tris, line, uv
@@ -189,7 +220,7 @@ class Blob:
         self.keep, self.front = keep, front  # keep(P): vertici che si vedono; front: muso in un'isola sola
 
     def mesh(self):
-        verts, quads = surface_nets(self.sdf, self.h)
+        verts, quads = surface_nets(self.sdf, self.h * (1.6 if DRAFT else 1))
         me = bpy.data.meshes.new("m")
         me.from_pydata([B(v) for v in verts], [], quads.tolist())
         ob = bpy.data.objects.new("b", me)
@@ -203,9 +234,8 @@ class Blob:
         ob.data = out
         co = np.array([v.co for v in out.vertices])
         p = np.stack((co[:, 0], co[:, 2], -co[:, 1]), 1)
-        for _ in range(2):  # i vertici tornano sulla superficie
-            p -= normals(self.sdf, p) * self.sdf(p)[:, None]
         tri = np.array([list(f.vertices) for f in out.polygons])
+        p = relax(self.sdf, p, tri)
         for v, q in zip(out.vertices, p):
             v.co = B(q)
         if self.keep:  # via il retro che nessuno vede (occhi, palpebre)
@@ -219,44 +249,92 @@ class Blob:
         return ob
 
 
+class Patch(Blob):
+    """Ellisse appoggiata sulla pelle (occhi, palpebre): segue la testa, leggero bombato, mai tagliata dal muso."""
+
+    def __init__(self, base, c, A, rx, ry, paint, lift=0.012, bulge=0.045, uv=1.0, rings=5, seg=24, shade=False):
+        self.base, self.c, self.A, self.r = base, c, A, (rx, ry)
+
+        def height(p):
+            q = (p - c) @ A.T
+            return lift + bulge * np.clip(1 - (q[:, 0] / rx) ** 2 - (q[:, 1] / ry) ** 2, 0, 1)
+
+        self.height = height
+        ext = np.full(3, max(rx, ry) + 0.1)
+        sdf = S(lambda p: base(p) - height(p), c - ext - 0.2, c + ext + 0.2)
+        super().__init__(sdf, paint, 0, line=0, uv=uv, ao=False, shade=shade)
+        self.rings, self.seg = rings, seg
+
+    def mesh(self):
+        R_, S_ = (self.rings, self.seg) if not DRAFT else (4, 18)
+        ab = [(0.0, 0.0)] + [(k / R_ * math.cos(t), k / R_ * math.sin(t)) for k in range(1, R_ + 1) for t in np.arange(S_) * 2 * math.pi / S_]
+        ab = np.array(ab)
+        start = self.c + ab[:, :1] * self.r[0] * self.A[0] + ab[:, 1:] * self.r[1] * self.A[1] + 0.8 * self.A[2]
+        t = np.linspace(0, 1.6, 320)
+        rays = start[:, None] - t[None, :, None] * self.A[2]
+        d = self.base(rays.reshape(-1, 3)).reshape(len(ab), -1)
+        i = np.argmax(d < 0, 1)
+        k = np.arange(len(ab))
+        hit = t[i - 1] + (t[i] - t[i - 1]) * d[k, i - 1] / (d[k, i - 1] - d[k, i])
+        p = start - hit[:, None] * self.A[2]
+        p = p + normals(self.base, p) * self.height(p)[:, None]
+        at = lambda k, j: 1 + (k - 1) * S_ + j % S_
+        tri = [(0, at(1, j), at(1, j + 1)) for j in range(S_)]
+        for k in range(1, R_):
+            for j in range(S_):
+                tri += [(at(k, j), at(k + 1, j), at(k + 1, j + 1)), (at(k, j), at(k + 1, j + 1), at(k, j + 1))]
+        self.V, self.F, self.own_uv = p, np.array(tri), ab * (self.r[0], self.r[1])
+        self.ob = link("p", p, self.F)
+        return self.ob
+
+
 # ---------- atlante ----------
 def unwrap(blobs):
-    bpy.ops.object.select_all(action="DESELECT")
+    def select(which):
+        bpy.ops.object.select_all(action="DESELECT")
+        for b in which:
+            b.ob.select_set(True)
+        bpy.context.view_layer.objects.active = which[0].ob
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+
     for b in blobs:
         b.ob.data.uv_layers.new(name="uv")
-        b.ob.select_set(True)
-    bpy.context.view_layer.objects.active = blobs[0].ob
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
+    free = [b for b in blobs if b.own_uv is None]
+    select(free)
     bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.003)
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
+    loops_of = lambda b: np.array([list(p.loop_indices) for p in b.ob.data.polygons])
+    uv_of = lambda b: np.array([d.vector for d in b.ob.data.uv_layers[0].uv])[loops_of(b)]
+    area2 = lambda t: np.abs(np.linalg.det(np.stack((t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), 1))).sum()
+    area3 = lambda b: np.linalg.norm(np.cross(b.V[b.F][:, 1] - b.V[b.F][:, 0], b.V[b.F][:, 2] - b.V[b.F][:, 0]), axis=1).sum()
+    density = math.sqrt(sum(area2(uv_of(b)) for b in free) / sum(area3(b) for b in free))
     for b in blobs:
         data = b.ob.data.uv_layers[0].uv
-        if b.front:  # proiezione piana di cio' che guarda avanti: bocca e narici senza cuciture
+        if b.own_uv is not None:
+            for p, f in zip(b.ob.data.polygons, b.F):
+                for loop, v in zip(p.loop_indices, f):
+                    data[loop].vector = 3 + b.own_uv[v] * density
+        elif b.front:  # proiezione piana di cio' che guarda avanti: bocca e narici senza cuciture
             tri = b.V[b.F]
             n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-            uv = np.array([d.vector for d in data])
-            loops = np.array([list(p.loop_indices) for p in b.ob.data.polygons])
-            area = lambda t: np.abs(np.linalg.det(np.stack((t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), 1)))
-            density = math.sqrt(area(uv[loops]).sum() / np.linalg.norm(n, axis=1).sum())
+            own = math.sqrt(area2(uv_of(b)) / area3(b))
+            loops = loops_of(b)
             for f in np.flatnonzero(n[:, 2] > 0.3 * np.linalg.norm(n, axis=1)):
                 for loop, v in zip(loops[f], b.F[f]):
-                    data[loop].vector = (5 + b.V[v, 0] * density, b.V[v, 1] * density)
+                    data[loop].vector = (5 + b.V[v, 0] * own, b.V[v, 1] * own)
         for d in data:
             d.vector *= b.uv
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
+    select(blobs)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
     for b in blobs:
-        uv = np.array([d.vector for d in b.ob.data.uv_layers[0].uv]) * 0.97  # angolo libero per l'inchiostro
-        loops = np.array([list(p.loop_indices) for p in b.ob.data.polygons])
-        b.UV = uv[loops]
+        b.UV = uv_of(b) * 0.97  # angolo libero per l'inchiostro
 
 
-def bake(blobs, path):
+def bake(blobs, path, grey_path=None):
     pos, nor = np.zeros((SIZE, SIZE, 3)), np.zeros((SIZE, SIZE, 3))
     who = np.full((SIZE, SIZE), -1)
     best = np.full((SIZE, SIZE), -1e9)
@@ -285,10 +363,11 @@ def bake(blobs, path):
     img = np.zeros((SIZE, SIZE, 3))
     for i, b in enumerate(blobs):
         m = who == i
+        assert m.any(), f"texture vuota: il volume {i} non ha pixel"
         P = pos[m] - normals(b.sdf, pos[m]) * b.sdf(pos[m])[:, None]
-        N = normals(b.sdf, P)
+        N = normals(b.nsdf or b.sdf, P)
         col = b.paint(P, N)
-        if b.ao:
+        if b.ao and not DRAFT:
             occ = np.zeros(len(P))
             for d, w in ((0.05, 0.35), (0.12, 0.35), (0.26, 0.3)):
                 q = P + N * d
@@ -318,7 +397,15 @@ def bake(blobs, path):
         filled |= grow
     img[~filled] = INK
     img[-12:, -12:] = INK
-    Image.fromarray((np.clip(img, 0, 1)[::-1] * 255).astype(np.uint8)).save(path)
+    assert img[who >= 0].std() > 0.08, "texture piatta: l'atlante non ha contrasto"
+    save = lambda a, f: Image.fromarray((np.clip(a, 0, 1)[::-1] * 255).astype(np.uint8)).save(f)
+    save(img, path)
+    if grey_path:  # stessa luce, senza tinta, contrasto pieno: la tinge la materia rara
+        lum = img @ (0.3, 0.55, 0.15)
+        lo, hi = np.percentile(lum[who >= 0], (3, 97))
+        grey = np.clip((lum - lo) / (hi - lo), 0, 1) * 0.9 + 0.08
+        grey[-12:, -12:] = 0.08
+        save(np.repeat(grey[..., None], 3, 2), grey_path)
 
 
 # ---------- pezzi ----------
@@ -332,7 +419,15 @@ def assemble(name, blobs, pivot, shift, mat):
         faces += (b.F + base).tolist()
         uvs += b.UV.tolist()
         if b.line:
-            vn = normals(b.sdf, b.V, 0.02)
+            if b.sdf:
+                vn = normals(b.sdf, b.V, 0.02)
+            else:
+                tri = b.V[b.F]
+                fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+                vn = np.zeros_like(b.V)
+                for k in range(3):
+                    np.add.at(vn, b.F[:, k], fn)
+                vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-12)
             base = len(verts)
             verts += list(b.V + vn * b.line)
             faces += (b.F[:, ::-1] + base).tolist()
@@ -353,25 +448,64 @@ def assemble(name, blobs, pivot, shift, mat):
     ob.location = B(pivot)
     bpy.context.collection.objects.link(ob)
     for b in blobs:
-        bpy.data.objects.remove(b.ob)
+        if b.ob:
+            bpy.data.objects.remove(b.ob)
     allv = verts + shift
     return ob, len(faces), shell, allv.min(0), allv.max(0)
 
 
-def build(pieces, out):
-    """pieces: {nome: {pivot, blobs, parent?, hide?}} -> oggetti Blender + atlante."""
+def build(pieces, out, far=True):
+    """pieces: {nome: {pivot, blobs, parent?, hide?, neon?}} -> oggetti Blender, atlanti, versione lontana."""
     blobs = [b for p in pieces.values() for b in p["blobs"]]
     for b in blobs:
         b.mesh()
     unwrap(blobs)
-    bake(blobs, out / "atlas.png")
-    mat = toon("pet", image=out / "atlas.png")
+    bake(blobs, out / "atlas.png", None if DRAFT else out / "atlas_grigio.png")
+    mats = {False: toon("pet", image=out / "atlas.png"), True: toon("neon", image=out / "atlas.png", lit=False)}
+    lod = lod_of([b for n, p in pieces.items() if n != "palpebre" for b in p["blobs"]], mats[False]) if far else None
     objs, stats = {}, {}
     for name, p in pieces.items():
-        ob, tris, shell, lo, hi = assemble(name, p["blobs"], p["pivot"], V(*p.get("hide", (0, 0, 0))), mat)
+        ob, tris, shell, lo, hi = assemble(name, p["blobs"], p["pivot"], V(*p.get("hide", (0, 0, 0))), mats[bool(p.get("neon"))])
         objs[name] = ob
         stats[name] = (tris, shell, lo, hi)
-    return objs, stats
+    return objs, stats, lod
+
+
+class Far:
+    def __init__(self, V_, F, UV, line):
+        self.V, self.F, self.UV, self.line = V_, F, UV, line
+        self.sdf = self.ob = None
+
+
+def lod_of(blobs, mat, budget=1190):
+    """Un pezzo solo e leggero per lontano: stesse UV, guscio solo sui volumi grandi."""
+    big = [b for b in blobs if b.own_uv is not None or len(b.F) >= 50]
+    ratio = 0.14
+    while True:
+        parts = []
+        for b in big:
+            me = b.ob.data.copy()
+            ob = bpy.data.objects.new("f", me)
+            bpy.context.collection.objects.link(ob)
+            for d, c in zip(me.uv_layers[0].uv, b.UV.reshape(-1, 2)):
+                d.vector = c
+            m = ob.modifiers.new("d", "DECIMATE")
+            m.ratio = min(1.0, max(ratio, 14 / len(b.F)))
+            m.use_collapse_triangulate = True
+            out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            co = np.array([v.co for v in out.vertices])
+            tri = np.array([list(f.vertices) for f in out.polygons])
+            loops = np.array([list(f.loop_indices) for f in out.polygons])
+            uv = np.array([d.vector for d in out.uv_layers[0].uv])[loops]
+            bpy.data.objects.remove(ob)
+            line = b.line * 1.25 if len(b.F) >= 150 else 0
+            parts.append(Far(np.stack((co[:, 0], co[:, 2], -co[:, 1]), 1), tri, uv, line))
+        total = sum(len(p.F) * (2 if p.line else 1) for p in parts)
+        if total <= budget or ratio < 0.02:
+            break
+        ratio *= 0.85
+    ob, tris, _, lo, hi = assemble("far", parts, (0, 0, 0), V(0, 0, 0), mat)
+    return ob, tris, lo, hi
 
 
 def report(stats):
@@ -387,7 +521,7 @@ def report(stats):
 LIGHT = Vector((-0.45, -0.7, 0.55)).normalized()  # in Blender: davanti, da sinistra, dall'alto
 
 
-def toon(name, image=None, color=None):
+def toon(name, image=None, color=None, lit=True):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     t = m.node_tree
@@ -414,7 +548,7 @@ def toon(name, image=None, color=None):
     lum = n("ShaderNodeMath")
     lum.operation = "MULTIPLY_ADD"
     t.links.new(ndl.outputs[0], lum.inputs[0])
-    lum.inputs[1].default_value, lum.inputs[2].default_value = 0.55, 0.6
+    lum.inputs[1].default_value, lum.inputs[2].default_value = (0.55, 0.6) if lit else (0.0, 1.1)
     mul = n("ShaderNodeVectorMath")
     mul.operation = "SCALE"
     t.links.new(source, mul.inputs[0])
@@ -496,181 +630,10 @@ def label(img, text, xy, size=26):
     d.text(xy, text, font=f, fill="white", stroke_width=4, stroke_fill=(35, 15, 60), anchor="ma")
 
 
-# ---------- animazioni ----------
-def T(v):
-    m = np.eye(4)
-    m[:3, 3] = v
-    return m
-
-
-def R(rx=0, ry=0, rz=0):
-    """Come CFrame.fromEulerAnglesXYZ (gradi)."""
-    a, b, c = np.radians((rx, ry, rz))
-    X = np.array(((1, 0, 0), (0, math.cos(a), -math.sin(a)), (0, math.sin(a), math.cos(a))))
-    Y = np.array(((math.cos(b), 0, math.sin(b)), (0, 1, 0), (-math.sin(b), 0, math.cos(b))))
-    Z = np.array(((math.cos(c), -math.sin(c), 0), (math.sin(c), math.cos(c), 0), (0, 0, 1)))
-    m = np.eye(4)
-    m[:3, :3] = X @ Y @ Z
-    return m
-
-
-def euler(m):
-    b = math.asin(max(-1, min(1, m[0, 2])))
-    return (math.degrees(math.atan2(-m[1, 2], m[2, 2])), math.degrees(b), math.degrees(math.atan2(-m[0, 1], m[0, 0])))
-
-
-def ease(x):
-    x = min(1, max(0, x))
-    return x * x * (3 - 2 * x)
-
-
-def keys(t, *kv):
-    """Curva a chiavi (t, valore) con partenza e arrivo morbidi."""
-    if t <= kv[0][0]:
-        return kv[0][1]
-    for (a, va), (b, vb) in zip(kv, kv[1:]):
-        if t <= b:
-            return va + (vb - va) * ease((t - a) / (b - a))
-    return kv[-1][1]
-
-
-wave = lambda t, n, lag=0.0: math.sin(2 * math.pi * (t / n - lag))
-
-
-class Rig:
-    """Pezzi e gerarchia: corpo, testa, palpebre, alaS, alaD, coda, zampaS, zampaD (S = lato -X)."""
-
-    def __init__(self, pieces, lid):
-        self.pieces, self.lid = pieces, V(*lid)
-
-    def matrices(self, pose):
-        done = {}
-
-        def get(n):
-            if n == "root":
-                t, r = pose.get("root", ((0, 0, 0), (0, 0, 0)))
-                c = V(0, 1.6, 0)
-                return T(t) @ T(c) @ R(*r) @ T(-c)
-            if n not in done:
-                p = self.pieces[n]
-                piv = V(*p["pivot"])
-                t, r = pose.get(n, ((0, 0, 0), (0, 0, 0)))
-                done[n] = get(p.get("parent", "root")) @ T(t) @ T(piv) @ R(*r) @ T(-piv)
-            return done[n]
-
-        return {n: get(n) for n in self.pieces}
-
-    def apply(self, objs, mats, scale=1.0, at=(0, 0, 0)):
-        M = np.array(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)), float)
-        for n, ob in objs.items():
-            piv = V(*self.pieces[n]["pivot"])
-            d = T(at) @ np.diag((scale, scale, scale, 1)) @ mats[n] @ T(piv)
-            ob.matrix_world = Matrix((M @ d @ M.T).tolist())
-
-    def blink(self, c):
-        """Spostamento delle palpebre: 0 nascoste, 1 chiuse."""
-        return tuple(self.lid * c)
-
-
-def wings(pose, up, sweep=0.0, up_r=None):
-    pose["alaD"] = ((0, 0, 0), (0, sweep, up))
-    pose["alaS"] = ((0, 0, 0), (0, -sweep, -(up if up_r is None else up_r)))
-
-
-def idle(rig, f, n=90):
-    b = wave(f, 45)
-    tilt = keys(f, (0, 0), (22, 0), (36, 14), (60, 14), (76, 0), (90, 0))
-    closed = max(keys(f, (10, 0), (12, 1), (14, 1), (16, 0)), keys(f, (64, 0), (66, 1), (68, 0), (70, 1), (72, 0)))
-    pose = {
-        "corpo": ((0, 0.028 * b, 0), (1.2 * b, 0, 0)),
-        "testa": ((0, 0.035 * wave(f, 45, 0.12), 0), (-1.5 * wave(f, 45, 0.15) - tilt * 0.3, tilt * 0.5, tilt)),
-        "palpebre": (rig.blink(closed), (0, 0, 0)),
-        "coda": ((0, 0, 0), (3 * wave(f, 90, 0.25), 9 * wave(f, 45, 0.2), 0)),
-    }
-    wings(pose, 6 * wave(f, 45, 0.18), 3 * wave(f, 90))
-    return pose
-
-
-def hop(rig, f, n=30):
-    """Saltello pesante con un colpo d'ala: accucciata, stacco, volo ad arco, atterraggio schiacciato."""
-    u = f % n
-    high = keys(u, (0, 0), (5, 0), (8, 0.35), (13, 0.72), (18, 0.45), (21, 0), (n, 0))
-    squat = keys(u, (0, 0), (5, -0.14), (8, 0.05), (13, 0), (20, 0.02), (22, -0.19), (25, 0.03), (n, 0))
-    lag = keys(u, (0, 0), (6, -0.05), (10, -0.08), (15, 0.04), (21, 0.06), (23, -0.1), (26, 0.04), (n, 0))
-    lean = keys(u, (0, 0), (5, 8), (10, -9), (16, 2), (21, 7), (23, 6), (n, 0))
-    flap = keys(u, (0, 0), (5, 30), (10, -24), (15, 22), (20, 34), (23, -16), (26, 8), (n, 0))
-    tail = keys(u, (0, 0), (6, 10), (11, -16), (16, -4), (21, 16), (25, -9), (n, 0))
-    air = keys(u, (5, 0), (10, 1), (18, 0.4), (21, 0))
-    pose = {
-        "root": ((0, high, 0), (0, 0, 0)),
-        "corpo": ((0, squat, 0), (lean * 0.6, 0, 0)),
-        "testa": ((0, lag, 0), (keys(u, (0, 0), (5, 6), (11, -9), (18, 2), (22, 11), (26, -3), (n, 0)), 0, 0)),
-        "palpebre": (rig.blink(keys(u, (20, 0), (22, 1), (24, 1), (26, 0))), (0, 0, 0)),
-        "coda": ((0, 0, 0), (tail, 6 * wave(u, n), 0)),
-    }
-    for name, side in (("zampaS", -1), ("zampaD", 1)):
-        pose[name] = ((side * -squat * 0.25, 0.1 * air, -0.04 * air), (24 * air, 0, side * 6 * air))
-    wings(pose, flap, 6 * air)
-    return pose
-
-
-def fly(rig, f, n=30):
-    beat = wave(f, n / 2)
-    pose = {
-        "root": ((0, 0.9 - 0.13 * wave(f, n / 2, 0.08), 0), (17 + 3 * wave(f, n, 0.2), 0, 4 * wave(f, n))),
-        "corpo": ((0, 0, 0), (2 * wave(f, n / 2, 0.2), 0, 0)),
-        "testa": ((0, 0.04 * wave(f, n / 2, 0.3), 0), (-17 - 3 * wave(f, n / 2, 0.25), 0, -2 * wave(f, n, 0.15))),
-        "coda": ((0, 0, 0), (-8 + 13 * wave(f, n / 2, 0.3), 11 * wave(f, n, 0.25), 0)),
-        "zampaS": ((0, 0.04 * wave(f, n / 2, 0.3), 0), (36 + 9 * wave(f, n / 2, 0.35), 0, -7)),
-        "zampaD": ((0, 0.04 * wave(f, n / 2, 0.4), 0), (36 + 9 * wave(f, n / 2, 0.45), 0, 7)),
-    }
-    wings(pose, 8 + 36 * beat, 10 * wave(f, n / 2, 0.25))
-    return pose
-
-
-def happy(rig, f, n=66):
-    high = keys(f, (8, 0), (12, 0.6), (22, 1.45), (30, 1.45), (40, 0), (44, 0), (50, 0.3), (56, 0))
-    squat = keys(f, (0, 0), (8, -0.2), (12, 0.08), (18, 0), (39, 0.02), (42, -0.23), (47, 0.04), (56, -0.07), (62, 0.01), (n, 0))
-    spin = keys(f, (12, 0), (36, 360))
-    eyes = keys(f, (12, 0), (14, 1), (48, 1), (51, 0))
-    up = keys(f, (0, 0), (8, -18), (13, 34), (18, 12), (23, 34), (28, 12), (33, 36), (39, 30), (43, -22), (49, 12), (56, -6), (n, 0))
-    air = keys(f, (8, 0), (14, 1), (34, 1), (40, 0))
-    pose = {
-        "root": ((0, high, 0), (0, 0 if f >= 36 else spin, 0)),
-        "corpo": ((0, squat, 0), (keys(f, (0, 0), (8, 10), (14, -9), (36, -5), (42, 10), (48, -3), (56, 0)), 0, 0)),
-        "testa": (
-            (0, keys(f, (8, 0), (14, -0.07), (24, 0.05), (39, 0.06), (43, -0.13), (48, 0.05), (56, 0)), 0),
-            (keys(f, (0, 0), (8, 9), (16, -13), (36, -9), (43, 13), (49, -5), (58, 0)), 0, keys(f, (40, 0), (50, -8), (58, 0))),
-        ),
-        "palpebre": (rig.blink(eyes), (0, 0, 0)),
-        "coda": ((0, 0, 0), (keys(f, (0, 0), (8, 12), (15, -20), (30, 6), (40, 22), (45, -14), (51, 9), (58, 0)), 20 * wave(f, 22) * air, 0)),
-    }
-    for name, side in (("zampaS", -1), ("zampaD", 1)):
-        pose[name] = ((side * (0.05 * air - squat * 0.2), 0.1 * air, 0), (-16 * air, 0, side * 14 * air))
-    wings(pose, up, -8 * air)
-    return pose
-
-
-ANIMS = {"idle": (idle, 90), "saltello": (hop, 30), "volo": (fly, 30), "felice": (happy, 66)}
-
-
-def export_json(rig, path):
-    """Per pezzo e fotogramma [x, y, z, rx, ry, rz]: pezzo.CFrame = CFrame.new(x,y,z) * fromEulerAnglesXYZ(rx,ry,rz) * riposo."""
-    out = {"fps": FPS, "angoli": "gradi, CFrame.fromEulerAnglesXYZ", "anims": {}}
-    for name, (fn, n) in ANIMS.items():
-        tracks = {p: [] for p in rig.pieces}
-        for f in range(n):
-            for p, m in rig.matrices(fn(rig, f, n)).items():
-                tracks[p].append([round(float(x), 3) for x in (*m[:3, 3], *euler(m))])
-        # i cicli si chiudono, "felice" torna al riposo: nessuno scatto
-        first, last = rig.matrices(fn(rig, 0, n)), rig.matrices(fn(rig, n if name != "felice" else n - 1, n))
-        assert all(np.abs(first[p] - last[p]).max() < 0.03 for p in first), f"{name}: il ciclo non si chiude"
-        out["anims"][name] = {"frames": n, "loop": name != "felice", "pieces": tracks}
-    Path(path).write_text(json.dumps(out, separators=(",", ":")))
-
-
+# ---------- uscita ----------
 def export_glb(objs, path, atlas):
-    m = bpy.data.materials.new("atlante")
+    """objs: {nome: oggetto}. Nei GLB la trasformazione e' quella di riposo."""
+    m = bpy.data.materials.get("atlante") or bpy.data.materials.new("atlante")
     m.use_nodes, m.use_backface_culling = True, True  # DoubleSided spento: il contorno e' un guscio rovesciato
     tex = m.node_tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(str(atlas))
@@ -678,6 +641,7 @@ def export_glb(objs, path, atlas):
     for o in objs.values():
         o.data.materials[0] = m
     bpy.ops.object.select_all(action="DESELECT")
-    for o in objs.values():
+    for name, o in objs.items():
+        o.name = name
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_extras=True)
