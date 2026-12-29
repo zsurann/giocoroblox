@@ -423,7 +423,7 @@ end
 -- Lunedì: si riparte da zero, e la gara appena finita aspetta il suo premio.
 function Rules.startWeek(save: Save, now: number): boolean
 	local week = Rules.week(now)
-	if save.week.week == week then
+	if save.week.week == week or save.week.week == week + 1 then -- come `over`: un orologio indietro di poco non riapre la settimana prima
 		return false
 	end
 	local score = Rules.weekCount(save, "perfect")
@@ -2116,7 +2116,7 @@ end
 -- Comincia la stagione del mese, se è nuova; quella vecchia prima dà ciò che non è stato ritirato, e qui si dice quanti premi.
 function Rules.startSeason(save: Save, now: number): number
 	local id = Rules.month(now)
-	if save.season.id == id then
+	if save.season.id == id or save.season.id == id + 1 then -- come `startWeek`
 		return 0
 	end
 	local left = #Rules.claimSeason(save)

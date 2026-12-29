@@ -1056,7 +1056,9 @@ Net.Train.OnServerEvent:Connect(function(player: Player, what: unknown)
 		and not training
 		and not session.trip
 		and not Trade.isTrading(player)
+		and os.clock() - (session.lastAction[Net.Train] or -1) > 0.3 -- ogni stop costa uno stato intero
 	then
+		session.lastAction[Net.Train] = os.clock()
 		task.spawn(train, player, session)
 	elseif what == "stop" and training then
 		stopTraining(player, session)

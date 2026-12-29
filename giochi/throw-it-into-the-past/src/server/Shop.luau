@@ -156,6 +156,9 @@ function Shop.start(shop: Deps)
 				return
 			end
 			profile.Data.intents[product.id] = if friend then friend.UserId else nil
+			if friend then
+				profile:Save() -- se il server cade prima della ricevuta, il regalo sa ancora per chi era
+			end
 			MarketplaceService:PromptProductPurchase(player, product.asset)
 		end)
 		task.wait(1)

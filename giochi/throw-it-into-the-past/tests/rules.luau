@@ -1558,6 +1558,7 @@ do
 	end
 	assert(#Rules.payWeek(save) == 3 and #Rules.payWeek(save) == 0 and save.golden == 3 * Config.week.golden)
 	assert(Rules.startWeek(save, monday + 7 * 86400) and save.contest and save.contest.score == 400)
+	assert(not Rules.startWeek(save, monday + 7 * 86400 - 5), "un orologio indietro riapre la settimana e la ripaga")
 	Rules.repair(save)
 	assert(save.contest and save.contest.week == Rules.week(monday) and save.week.base.throws == 5400)
 	local golden = save.golden
@@ -1634,6 +1635,12 @@ do -- la stagione
 	assert(Rules.startSeason(save, jan + 30 * 86400) == 16) -- a febbraio, senza aver ritirato gli ultimi premi
 	assert(save.souvenirs.pal_jan and save.souvenirs.pal_janroyal, "gli ultimi premi si perdono a fine mese")
 	assert(save.season.free == 0 and not save.season.premium and Rules.seasonPoints(save) == 0, "febbraio non riparte")
+	save.season.premium = true
+	assert(
+		Rules.startSeason(save, jan) == 0 and save.season.premium,
+		"un orologio indietro riapre gennaio e toglie la Premium comprata"
+	)
+	save.season.premium = false
 	assert(Rules.petBonus(save, "cash") == 0, "bonus senza recinto")
 	Rules.repair(save)
 	assert(

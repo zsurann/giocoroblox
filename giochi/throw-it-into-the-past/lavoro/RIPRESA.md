@@ -49,3 +49,5 @@ Poi, in ordine: finire le parti (al massimo 3-4 agenti insieme, 4 processori), p
 - **Da correggere nelle prove client**: `shop.test:66` (`next == ""`, `#more == 0`), `season.test:58` (`Rules.claimSeason(save)`), `lingue/testi.luau:106,115` (FUTURE PORTAL).
 - **Mappa viva e colori**: finiti e riletti; 19 suoni caricati, numeri in `Sound.luau` (in revisione da Roblox alle 17:05). Da guardare nel gioco vero: colori di portale, prato e orizzonte; costo nel MicroProfiler, voce "Ambient" (tetto 0,5 ms).
 - **Agenti**: dal pomeriggio del 29/12 solo Sonnet, per volontà dell'utente; il capo controlla e corregge.
+- **Controllo qualità server**: fatto (migliaia di salvataggi vecchi provati, nessuna perdita). Corretti: orologio indietro a inizio settimana o mese, limite su `Net.Train`, destinatario del regalo salvato prima di pagare. 13/13 prove server.
+- **Owner Panel**: finito, confrontato col video. Per foto leggibili nel simulatore: `RBX_HEADLESS_FONTS` (vedi scratchpad `ui/run2.sh`).
