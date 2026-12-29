@@ -797,7 +797,7 @@ function OwnerPanel.open()
 		done(into)
 		into = card("COUNTDOWN")
 		slots = line(into, { 5, 1.6, 1.1, 3.4 })
-		write(slots[1], "after", "Text after the countdown")
+		write(slots[1], "after", "Text after the countdown (e.g. ADMIN ABUSE!)")
 		say(slots[2], "SECONDS").TextXAlignment = Enum.TextXAlignment.Right
 		write(slots[3], "count", "10", 3)
 		key(slots[4], "Count", if all then "START ON ALL SERVERS" else "START ON THIS SERVER", ALL, function()
