@@ -29,6 +29,7 @@ import importlib
 import json
 
 import numpy as np
+from mathutils.bvhtree import BVHTree
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(HERE))
@@ -64,8 +65,54 @@ def check(rig, pieces, objs, stats, lod):
         a, b = stats["palpebre"][2], stats["palpebre"][3]
         if (a[2] + b[2]) / 2 - rig.lid[2] <= (lo[2] + hi[2]) / 2:
             errors.append("il pet non guarda +Z (gli occhi stanno dietro il centro)")
-    errors += holes(rig, pieces)
+    errors += holes(rig, pieces) + ([] if lib.DRAFT else loose(pieces))  # in bozza le punte sottili si spezzano
     return errors, tri, lo, hi
+
+
+def loose(pieces):
+    """Isole che non toccano nulla: un'unghia, una punta o un ciuffo che galleggiano accanto al loro pezzo."""
+    errors = []
+    for name, p in pieces.items():
+        if name in ("palpebre", "extra") or p.get("vola"):  # extra: dischi e aureole stanno su altri pezzi
+            continue
+        islands = []  # (punti, albero, riquadro)
+        for b in p["blobs"]:
+            if isinstance(b, lib.Patch):
+                continue
+            _, same = np.unique(np.round(b.V, 4), axis=0, return_inverse=True)
+            root = np.arange(same.max() + 1)
+
+            def find(i):
+                while root[i] != i:
+                    root[i] = i = root[root[i]]
+                return i
+
+            tri = same.reshape(-1)[b.F]
+            for f in tri:
+                for k in (1, 2):
+                    root[find(f[k])] = find(f[0])
+            label = np.array([find(f[0]) for f in tri])
+            for c in np.unique(label):
+                used, faces = np.unique(b.F[label == c], return_inverse=True)
+                pts = b.V[used]
+                islands.append((pts, BVHTree.FromPolygons(pts.tolist(), faces.reshape(-1, 3).tolist()), b.sdf))
+
+        def touch(a, b):
+            return bool(a[1].overlap(b[1])) or min(b[1].find_nearest(q)[3] for q in a[0]) < 0.012 or (b[2](a[0]) < -0.02).all()
+
+        if not islands:
+            continue
+        joined = {max(range(len(islands)), key=lambda i: len(islands[i][0]))}
+        grew = True
+        while grew:
+            grew = False
+            for i in range(len(islands)):
+                if i not in joined and any(touch(islands[i], islands[j]) or touch(islands[j], islands[i]) for j in joined):
+                    joined.add(i)
+                    grew = True
+        for i in set(range(len(islands))) - joined:
+            errors.append(f"in '{name}' un elemento e' staccato, intorno a {np.round(islands[i][0].mean(0), 2)}: fallo nascere dentro il pezzo")
+    return errors
 
 
 def holes(rig, pieces):

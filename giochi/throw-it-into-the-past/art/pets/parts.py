@@ -5,11 +5,91 @@ Coordinate del modello (= Meshes.luau): Y su, +Z avanti, base a 0. `d` = -1 lato
 
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
-from lib import INK, Blob, Patch, S, V, chain, curve, ell, frame, mix, normals, plate, ray, rgb, soft
+from lib import INK, Blob, Patch, S, V, chain, curve, ell, frame, link, mix, normals, plate, ray, rgb, soft
 
 WHITE, IVORY, PINK = rgb("FFFFFF"), rgb("FFF6E0"), rgb("FF5C9E")
 GOLD, GOLD_D = rgb("FFC31F"), rgb("F07A0C")
+
+
+# ---------- mesh esatte (punte nette, simmetriche: niente marching e decimazione) ----------
+class _Mesh(Blob):
+
+    def mesh(self):
+        self.V, self.F, self.vn = self.build()
+        self.ob = link("x", self.V, self.F)
+        return self.ob
+
+
+class Slab(_Mesh):
+    """Lastra col contorno `outline` [(destra, su), ...] e il bordo smussato: ali, pinne, frecce."""
+
+    exact = True  # gia' leggera: la versione lontana non la decima
+
+    def __init__(self, origin, A, outline, thick, paint, line=0.034, uv=1.0, shade=True):
+        self.o, self.A, self.P, self.t = V(*origin), A, np.asarray(outline, float), thick
+        super().__init__(plate(self.o, A, self.P, thick, 0.03), paint, 0, line=line, uv=uv, shade=shade)
+
+    def build(self):
+        P = self.P
+        x, y = P[:, 0], P[:, 1]
+        if np.dot(x, np.roll(y, -1)) < np.dot(y, np.roll(x, -1)):  # in senso antiorario
+            P = P[::-1]
+        out = lambda e: np.stack((e[:, 1], -e[:, 0]), 1) / np.linalg.norm(e, axis=1)[:, None]
+        a, b = out(P - np.roll(P, 1, 0)), out(np.roll(P, -1, 0) - P)
+        miter = (a + b) / np.maximum(1 + (a * b).sum(1), 0.25)[:, None]
+        miter *= np.minimum(1, 2.0 / np.maximum(np.linalg.norm(miter, axis=1), 1e-9))[:, None]
+        Q = P - miter * min(0.045, self.t * 0.45)
+        n = len(P)
+        cap = [list(t) for t in tessellate_polygon([[Vector((*q, 0)) for q in Q]])]
+        cap = [t if np.linalg.det(np.stack((Q[t[1]] - Q[t[0]], Q[t[2]] - Q[t[0]]))) > 0 else t[::-1] for t in cap]
+        world = lambda p2, w: self.o + p2 @ self.A[:2] + w * self.A[2]
+        # anelli: 0 orlo, 1 e 2 smusso davanti e dietro, 3 e 4 le facce (vertici doppi: facce piatte, bordo morbido)
+        verts = np.concatenate([world(P, 0), world(Q, self.t / 2), world(Q, -self.t / 2), world(Q, self.t / 2), world(Q, -self.t / 2)])
+        tri = []
+        for i in range(n):
+            j = (i + 1) % n
+            tri += [(i, j, n + j), (i, n + j, n + i), (j, i, 2 * n + i), (j, 2 * n + i, 2 * n + j)]
+        tri += [[3 * n + k for k in t] for t in cap] + [[4 * n + k for k in t[::-1]] for t in cap]
+        face = lambda s: 0.35 * miter @ self.A[:2] + s * self.A[2]
+        vn = np.concatenate([miter @ self.A[:2], face(1), face(-1), face(1), face(-1)])
+        return verts, np.array(tri), vn
+
+
+class Tube(_Mesh):
+    """Corno, zanna, unghia: sezione tonda che si affina fino a una punta vera."""
+
+    def __init__(self, path, radii, paint, sides=10, line=0.034, uv=1.0):
+        self.path, self.radii, self.sides = np.asarray(path, float), np.asarray(radii, float), sides
+        super().__init__(chain(self.path, self.radii), paint, 0, line=line, uv=uv)
+
+    def build(self):
+        p, r, m = self.path, self.radii, self.sides
+        d = np.gradient(p, axis=0)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        side = np.cross(d[0], (0, 0, 1) if abs(d[0, 2]) < 0.9 else (0, 1, 0))
+        t = np.arange(m) * 2 * np.pi / m
+        rows, out = [], []
+        for i in range(len(p)):
+            side = side - d[i] * (side @ d[i])
+            side /= np.linalg.norm(side)
+            ring = np.cos(t)[:, None] * side + np.sin(t)[:, None] * np.cross(d[i], side)
+            rows.append(p[i] + r[i] * ring)
+            out.append(ring)
+        tip = p[-1] + d[-1] * r[-1] * 1.2
+        base = p[0] - d[0] * r[0] * 0.3
+        verts = np.concatenate(rows + [[tip, base]])
+        vn = np.concatenate(out + [[d[-1], -d[0]]])
+        tri, k = [], len(p) * m
+        for i in range(len(p) - 1):
+            for j in range(m):
+                a, b, c, e = i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j
+                tri += [(a, b, c), (a, c, e)]
+        for j in range(m):
+            tri += [((len(p) - 1) * m + j, (len(p) - 1) * m + (j + 1) % m, k), ((j + 1) % m, j, k + 1)]
+        return verts, np.array(tri), vn
 
 
 # ---------- colori ----------
@@ -136,7 +216,7 @@ def hide_lids(lids, head):
 
 # ---------- zampe ----------
 def claws(points, size=0.06, color=IVORY, down=0.055):
-    return [Blob(chain([p, V(*p) + V(0, -down, size * 1.8)], [size, 0.012]).floor(0), flat(color), 18, line=0, h=0.012, ao=False) for p in points]
+    return [Tube([V(*p), V(*p) + V(0, -down, size * 1.8) * 0.55, V(*p) + V(0, -down, size * 1.8)], (size, size * 0.65, 0.014), flat(color), sides=6, line=0) for p in points]
 
 
 def paw(d, skin, x=0.6, z=0.22, rx=0.35, rz=0.46, pad=PINK, tris=300):
@@ -170,15 +250,14 @@ def arm(d, skin, shoulder, elbow, hand, r=0.17, tris=110, nail=IVORY):
 
 # ---------- corna, orecchie, punte ----------
 def horn(a, b, c, r=0.2, paint=None, tris=90):
-    path = curve(a, b, c, 7)
     paint = paint or rings(IVORY, rgb("FFE0B0"), 0.14)
-    return Blob(chain(path, np.linspace(r, r * 0.18, 7)), paint, tris, line=0.034, h=0.022)
+    return Tube(curve(a, b, c, 7), np.linspace(r, r * 0.3, 7), paint, sides=int(np.clip(tris // 10, 8, 12)))
 
 
 def spike(base, tip, r=0.15, color=GOLD, dark=GOLD_D, lean=(0, 0, 0), tris=60):
     a, b = V(*base), V(*tip)
     path = curve(a, (a + b) / 2 + V(*lean), b, 5)
-    return Blob(chain(path, np.linspace(r, r * 0.22, 5)), fade(dark, color, a, b), tris, line=0.03, h=0.02)
+    return Tube(path, np.linspace(r, r * 0.22, 5), fade(dark, color, a, b), sides=int(np.clip(tris // 8, 6, 12)), line=0.03)
 
 
 def ear(kind, d, root, skin, inner=PINK, size=1.0, tris=90):
@@ -213,7 +292,7 @@ def spade(tip, face=(-0.15, -0.1, 1), up=(-0.4, 1, 0.1), size=1.0, color=GOLD, d
     """Punta a freccia (draghi, diavoletti)."""
     pts = np.array([(0, 0.04), (0.38, -0.12), (0.24, 0.24), (0, 0.72), (-0.24, 0.24), (-0.38, -0.12)]) * size
     o = V(*tip)
-    return Blob(plate(o, frame(face, up), pts, 0.15, 0.045), fade(dark, color, o, o + V(0, 0.6 * size, 0)), tris, line=0.034, h=0.018)
+    return Slab(o, frame(face, up), pts, 0.15, fade(dark, color, o, o + V(0, 0.45 * size, 0)), shade=False)
 
 
 def tuft(center, r, color, tris=150):
@@ -248,9 +327,11 @@ def wing(d, root, skin, color, tip, size=1.0, sweep=0.34, claw=True, tris=180):
         return col
 
     bone = chain([P2(0, 0), P2(0.28, 0.88), P2(0.9, 1.5), P2(1.74, 1.61)], np.array([0.15, 0.12, 0.085, 0.04]) * size)
-    out = [Blob(plate(o, A, outline, 0.085, 0.03), paint, tris, line=0.033, h=0.022, uv=0.9), Blob(bone, skin, 100, line=0.033, h=0.022)]
+    out = [Slab(o, A, outline, 0.085, paint, line=0.033, uv=0.9), Blob(bone, skin, 100, line=0.033, h=0.022)]
     if claw:
-        out.append(Blob(chain(curve(P2(0.9, 1.56), P2(0.92, 1.8), P2(1.06, 1.86), 4), [0.075, 0.055, 0.035, 0.015]), flat(IVORY), 28, line=0.022, h=0.015))
+        # l'unghia nasce DENTRO l'osso, sulla sua piega
+        path = curve(P2(0.9, 1.45), P2(0.93, 1.74), P2(1.07, 1.85), 6)
+        out.append(Tube(path, np.linspace(0.07, 0.018, 6) * size, flat(IVORY), sides=8, line=0.022))
     return out
 
 

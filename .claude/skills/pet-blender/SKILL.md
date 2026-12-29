@@ -72,6 +72,7 @@ extra: testa), `neon: True`, `vola: True` (staccato apposta: aureole, pianetini;
 | `cheeks(col,P,x,y)`, `nostrils(col,P,x,y)`, `mouth(col,P,y,w,depth,fang)`, `spot(col,P,(x,y),rx,ry,colore,front=)` | faccia dipinta |
 | `flat(c)`, `fade(c0,c1,a,b)`, `rings(c0,c1,passo,asse)` | colori |
 | `paw(d,skin,x,z)` seduto; `leg(d,z,skin,x,top,r)` colonna; `arm(d,skin,spalla,gomito,mano)`; `claws(punti)` | zampe e braccia |
+| `Tube(percorso,raggi,paint,sides)`, `Slab(origine,frame(avanti,su),contorno,spessore,paint)` | mesh esatte, punte nette |
 | `horn(a,b,c,r)`, `spike(base,punta,r)`, `ear("punta"\|"tondo"\|"pinna",d,radice,skin,size=)` | corna, punte, orecchie |
 | `tail(percorso,r0,r1,paint)`, `spade(punta)`, `tuft(centro,r,colore)` | code e ciuffi |
 | `wing(d,radice,skin,colore,punta,size,sweep)`, `feathers(d,radice,colore,punta)`, `fin(radice,avanti,su,contorno,colore,punta)` | ali e pinne |
@@ -112,6 +113,10 @@ kitsune molte code; seahorse ricciolo e pinne; salamander fiamma sulla coda (`ne
 al neon; martian antenne; eternal cigno del tempo, aureola (`neon`, `vola`).
 
 ## Errori gia' fatti
+- Unghie, punte e ciuffi che galleggiano: devono NASCERE dentro la forma che li regge (radice affondata).
+  `make.py` da' errore "un elemento e' staccato" per ogni isola che non tocca il resto del pezzo (esclusi `extra`, `palpebre` e i pezzi `vola`); non in `forma`.
+- Punte e bordi sottili squadrati o frastagliati: non fare forme sottili con `Blob` (la decimazione li rovina);
+  usa `Tube` (corna, zanne, unghie) e `Slab` (ali, pinne, frecce: contorno netto e simmetrico) di `parts.py`.
 - Occhi a cupola separata: tagliati dal muso e palpebre a bozzi. Usa `eyes` (seguono la testa).
 - Orecchie dello stesso colore e forma delle ali: sembrano un secondo paio. Piccole e color pelle.
 - Ali e code nascoste dietro la testa: portale in alto o di lato, controlla "davanti".

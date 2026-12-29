@@ -161,7 +161,8 @@ def idle(rig, f):
     }
     limbs(pose, rig, 6 * wave(f, 45, 0.18), 3 * wave(f, 90), 4 * wave(f, 45, 0.3))
     if rig.kind == "galleggiante":
-        pose["root"] = ((0, 0.12 * wave(f, 90), 0), (0, 0, 2 * wave(f, 90, 0.2)))
+        # galleggia sempre sopra il suolo, mai sotto la posa a riposo
+        pose["root"] = ((0, 0.12 * (1 - math.cos(2 * math.pi * f / 90)), 0), (0, 0, 2 * wave(f, 90)))
     return pose
 
 
@@ -213,6 +214,9 @@ def scurry(rig, f):
     """Insetto: passetti fitti, ali che vibrano."""
     pose = walk(rig, (f * 2) % 30)
     pose["root"] = ((0, 0.05 * max(0, wave(f, 7.5)), 0), (0, 0, 3 * wave(f, 15)))
+    for name, side, phase in legs(rig):  # un pezzo = tutte le zampe di un lato: remano, non dondolano
+        s, c = wave(f, 15, phase), math.cos(2 * math.pi * (f / 15 - phase))
+        pose[name] = ((0, 0.11 * max(0, c), 0.1 * s), (-4 * s, -side * 7 * s, side * 7 * max(0, c)))
     limbs(pose, rig, 5 + 5 * wave(f, 5), 2 * wave(f, 5, 0.25))
     return pose
 
@@ -221,7 +225,7 @@ def swim(rig, f, fast=1.0):
     """Chi galleggia: avanza a onde, la coda spinge e le pinne remano."""
     n = 30
     return {
-        "root": ((0, 0.18 * fast * wave(f, n), 0), (4 * fast * wave(f, n, 0.2), 4 * wave(f, n, 0.1), 3 * wave(f, n, 0.3))),
+        "root": ((0, 0.25 + 0.18 * fast * wave(f, n), 0), (4 * fast * wave(f, n, 0.2), 4 * wave(f, n, 0.1), 3 * wave(f, n, 0.3))),
         "corpo": (Z3, (2 * wave(f, n, 0.25), 0, 0)),
         "testa": (Z3, (-4 * wave(f, n, 0.35), -3 * wave(f, n, 0.2), 0)),
         "palpebre": (Z3, Z3),
@@ -246,7 +250,9 @@ def run(rig, f):
     for name, side, phase in legs(rig):
         s, c = wave(f, n, phase), math.cos(2 * math.pi * (f / n - phase))
         pose[name] = ((0, 0.28 * max(0, c), 0.2 * s), (-28 * s + 18 * max(0, c), 0, 0))
-    limbs(pose, rig, 6, 0, 35 * wave(f, n))
+    limbs(pose, rig, 6)
+    for name, d in (("braccioS", -1), ("braccioD", 1)):  # braccia alternate alle gambe
+        pose[name] = (Z3, (-d * 30 * wave(f, n), 0, d * 8))
     return pose
 
 
@@ -259,8 +265,9 @@ def waddle(rig, f):
     for name, side, phase in legs(rig):
         c = math.cos(2 * math.pi * (f / 30 - phase))
         pose[name] = ((0, 0.18 * max(0, c), 0.1 * wave(f, 30, phase)), (-12 * wave(f, 30, phase), 0, 0))
-    pose["braccioS"] = (Z3, (26 * wave(f, 30), 0, -6))
-    pose["braccioD"] = (Z3, (-26 * wave(f, 30), 0, 6))
+    # braccia aperte di lato: su/giu' (rz) e avanti/indietro (ry), alternate
+    pose["braccioS"] = (Z3, (0, 16 * wave(f, 30), -6 - 20 * wave(f, 30)))
+    pose["braccioD"] = (Z3, (0, 16 * wave(f, 30), 6 - 20 * wave(f, 30)))
     return pose
 
 
@@ -285,7 +292,7 @@ def volo(rig, f):
         "extra": (Z3, (rig.m["extra"] * 10 * wave(f, n / 2, 0.45), 0, 0)),
     }
     for name, side, phase in legs(rig):
-        pose[name] = ((0, 0.04 * wave(f, n / 2, 0.3 + phase / 5), 0), (36 + 9 * wave(f, n / 2, 0.35 + phase / 5), 0, side * 7))
+        pose[name] = ((0, 0.04 * wave(f, n / 2, 0.3 + phase / 5), 0), ((8 if buzz else 36) + (4 if buzz else 9) * wave(f, n / 2, 0.35 + phase / 5), 0, side * (12 if buzz else 7)))
     limbs(pose, rig, 8 + (22 if buzz else 36) * beat, 10 * wave(f, n / 2, 0.25), 20)
     return pose
 

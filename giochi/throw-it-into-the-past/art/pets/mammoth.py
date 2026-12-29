@@ -1,7 +1,9 @@
 """SNOWBALL, il cucciolo di mammut. Ossatura quadrupede; tratto unico: ciuffo di neve con cristalli, proboscide in su."""
 
+from numpy import linspace
+
 from lib import Blob, V, chain, curve, ell, mix, rgb, soft
-from parts import WHITE, cheeks, crystal, ear, eyes, fade, hide_lids, horn, leg, spot, tail, tuft
+from parts import WHITE, Tube, cheeks, crystal, ear, eyes, fade, hide_lids, leg, spot, tail, tuft
 
 OSSATURA = "quadrupede"
 MOSSE = {"velocita": 0.85, "peso": 1.4}  # pesante e calmo
@@ -27,7 +29,8 @@ def pezzi():
     testa = [Blob(head, head_paint, 1100, uv=1.3, front=True)] + open_eyes
     for d in (-1, 1):
         testa.append(ear("tondo", d, (d * 0.9, 1.96, 0.2), skin, PINK, size=0.95, tris=200))
-        testa.append(horn((d * 0.4, 1.52, 1.18), (d * 0.68, 0.98, 1.68), (d * 0.82, 1.45, 2.0), r=0.135, paint=lambda P, N: mix(rgb("FFE9B8"), WHITE, (P[:, 2] - 1.2) / 0.7), tris=80))
+        tusk = curve((d * 0.4, 1.52, 1.18), (d * 0.68, 0.98, 1.68), (d * 0.82, 1.45, 2.0), 11)  # affusolata fino alla punta
+        testa.append(Tube(tusk, linspace(0.135, 0.016, 11), lambda P, N: mix(rgb("FFE9B8"), WHITE, (P[:, 2] - 1.2) / 0.7), sides=10))
     testa.append(tuft((0, 2.88, 0.52), 0.36, WHITE, 260))
     for x, h, lean in ((-0.42, 0.42, -0.24), (0.44, 0.36, 0.26)):
         testa.append(crystal((x, 2.7, 0.55), (x + lean, 2.8 + h, 0.55), 0.13, rgb("39D5FF"), tris=40))

@@ -36,7 +36,7 @@ def pezzi():
         return col
 
     open_eyes, lids = eyes(head, 0.52, 2.15, head_paint, rx=0.35, ry=0.42)
-    testa = [Blob(head, head_paint, 1180, uv=1.4, front=True)] + open_eyes
+    testa = [Blob(head, head_paint, 1150, uv=1.4, front=True)] + open_eyes
     for d in (-1, 1):
         testa.append(horn((d * 0.52, 2.72, -0.05), (d * 0.9, 3.06, -0.12), (d * 0.9, 3.3, -0.55), tris=110))
         testa.append(ear("pinna", d, (d * 1.0, 1.98, -0.08), skin))
@@ -55,7 +55,7 @@ def pezzi():
         cream = mix(cream, BELLY_D, soft(0.02, np.abs(((y + x * x * 0.55) / 0.19) % 1 - 0.5) * 0.19, 0.015) * 0.85)
         return np.where(((belly < 1.0) & front)[:, None], cream, col)
 
-    corpo = [Blob(body, body_paint, 520, uv=1.2)]
+    corpo = [Blob(body, body_paint, 450, uv=1.2)]
     for d in (-1, 1):
         corpo += arm(d, skin, (d * 0.47, 1.06, 0.18), (d * 0.53, 0.78, 0.47), (d * 0.36, 0.66, 0.66))
     for y, z in ((1.22, -0.5), (0.86, -0.7)):
@@ -71,14 +71,14 @@ def pezzi():
         coda.append(spike(a, a + V(-0.04, 0.17, -0.07), r, tris=40))
 
     def ala(d):
-        return wing(d, (d * 0.3, 1.2, -0.38), skin, rgb("E0136F"), rgb("FF5AA6"), size=1.07, sweep=0.26, tris=200)
+        return wing(d, (d * 0.36, 1.24, -0.44), skin, rgb("E0136F"), rgb("FF5AA6"), size=1.03, sweep=0.3)
 
     return {
         "corpo": {"pivot": (0, 0.55, -0.05), "blobs": corpo},
         "testa": {"pivot": (0, 1.3, 0.05), "blobs": testa},
         "palpebre": {"pivot": (0, 2.15, 0.8), "blobs": lids, "hide": hide_lids(lids, head)},
-        "alaS": {"pivot": (-0.34, 1.22, -0.4), "blobs": ala(-1)},
-        "alaD": {"pivot": (0.34, 1.22, -0.4), "blobs": ala(1)},
+        "alaS": {"pivot": (-0.38, 1.25, -0.45), "blobs": ala(-1)},
+        "alaD": {"pivot": (0.38, 1.25, -0.45), "blobs": ala(1)},
         "coda": {"pivot": (0, 0.6, -0.55), "blobs": coda},
         "zampaS": {"pivot": (-0.56, 0.45, -0.05), "blobs": paw(-1, skin, tris=290)},
         "zampaD": {"pivot": (0.56, 0.45, -0.05), "blobs": paw(1, skin, tris=290)},

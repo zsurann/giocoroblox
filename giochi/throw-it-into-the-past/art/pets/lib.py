@@ -419,7 +419,9 @@ def assemble(name, blobs, pivot, shift, mat):
         faces += (b.F + base).tolist()
         uvs += b.UV.tolist()
         if b.line:
-            if b.sdf:
+            if getattr(b, "vn", None) is not None:
+                vn = b.vn
+            elif b.sdf:
                 vn = normals(b.sdf, b.V, 0.02)
             else:
                 tri = b.V[b.F]
@@ -479,7 +481,8 @@ class Far:
 
 def lod_of(blobs, mat, budget=1190):
     """Un pezzo solo e leggero per lontano: stesse UV, guscio solo sui volumi grandi."""
-    big = [b for b in blobs if b.own_uv is not None or len(b.F) >= 50]
+    exact = lambda b: getattr(b, "exact", False)  # mesh costruite a mano (ali, punte): gia' leggere, non si decimano
+    big = [b for b in blobs if b.own_uv is not None or len(b.F) >= 50 or exact(b)]
     ratio = 0.14
     while True:
         parts = []
@@ -490,7 +493,7 @@ def lod_of(blobs, mat, budget=1190):
             for d, c in zip(me.uv_layers[0].uv, b.UV.reshape(-1, 2)):
                 d.vector = c
             m = ob.modifiers.new("d", "DECIMATE")
-            m.ratio = min(1.0, max(ratio, 14 / len(b.F)))
+            m.ratio = 1.0 if exact(b) else min(1.0, max(ratio, 14 / len(b.F)))
             m.use_collapse_triangulate = True
             out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
             co = np.array([v.co for v in out.vertices])
@@ -498,7 +501,7 @@ def lod_of(blobs, mat, budget=1190):
             loops = np.array([list(f.loop_indices) for f in out.polygons])
             uv = np.array([d.vector for d in out.uv_layers[0].uv])[loops]
             bpy.data.objects.remove(ob)
-            line = b.line * 1.25 if len(b.F) >= 150 else 0
+            line = b.line * 1.25 if len(b.F) >= 150 or exact(b) else 0
             parts.append(Far(np.stack((co[:, 0], co[:, 2], -co[:, 1]), 1), tri, uv, line))
         total = sum(len(p.F) * (2 if p.line else 1) for p in parts)
         if total <= budget or ratio < 0.02:
