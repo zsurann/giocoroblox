@@ -31,7 +31,7 @@ def main():
         sources = []
         for i, name in enumerate(names):
             source = Path(work) / f"{i:02}.png"
-            source.write_bytes(pack.read(f"Gold/stud/512/{name}.png"))
+            source.write_bytes(pack.read(f"Gold/smooth/512/{name}.png"))
             sources.append(source)
         sheet = Path(work) / "sheet.png"
         subprocess.run(["magick", "montage", *sources, "-background", "none", "-tile", "9x9",

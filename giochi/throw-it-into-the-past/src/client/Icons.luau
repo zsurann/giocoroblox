@@ -1,8 +1,8 @@
 --!strict
--- Time Museum Gold, stud al 55%. Indici da art/ui-icons.csv.
+-- Time Museum Gold, versione liscia. Indici da art/ui-icons.csv.
 -- Un solo download nativo: il ritaglio esclude i 2 px trasparenti attorno a ogni cella.
 local Icons = {}
-local SHEET = "rbxassetid://75738807959508"
+local SHEET = "rbxassetid://135617244730299"
 local cells: { [string]: number } = {
 	icon_alert = 0,
 	icon_auto = 1,
