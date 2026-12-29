@@ -32,6 +32,9 @@ Poi, in ordine: finire le parti (al massimo 3-4 agenti insieme, 4 processori), p
 
 ## Da fare
 
+- **Più raro = più grande, sempre con effetto wow** (utente, 29/12). Oggi cresce solo con la taglia (`Config.sizes`, 1-1.8): la materia (`Config.marks`, Amber-Eclipse) non ingrandisce. Una funzione sola in `Rules` che unisca taglia e materia, usata da museo, recinto, rivelazione e negozio; controllare spazio tra i piedistalli e centro dello schermo libero. Si fa col montaggio dei pet nuovi.
+- **Pet nuovi in Blender** (utente, 29/12): prima solo il draghetto (`/home/user/wt-pet`, `art/pets/`). Se piace all'utente: skill o preset per rifare gli altri 14 in fretta.
+
 1. Dal telefono, a mano: animazioni, luci, tempo di caricamento, tocco. Il simulatore non li misura.
 2. Dopo ogni pubblicazione: `tests/engine/run.sh meshes|visit|interface|throws|walk|scenes`.
 3. Decidere: dopo l'azzeramento di un giocatore dall'Owner, il suo vecchio punteggio resta in classifica (`Board` non scrive gli zeri).
