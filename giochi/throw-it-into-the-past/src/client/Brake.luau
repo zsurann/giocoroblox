@@ -39,6 +39,7 @@ function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (nu
 		ZIndex = 2,
 	}, layer)
 	Ui.round(panel, 0.06, 3)
+	Ui.surface(panel, Ui.GOLD)
 	Ui.make("UISizeConstraint", { MaxSize = Vector2.new(520, 1200) }, panel)
 	local head = Ui.title(panel, 0.05, 0.02, 0.9, 0.1)
 	head.Text, head.TextColor3 = "STOP AT...", Ui.GOLD

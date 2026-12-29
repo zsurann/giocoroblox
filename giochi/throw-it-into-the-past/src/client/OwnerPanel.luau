@@ -47,7 +47,7 @@ function OwnerPanel.open()
 	if not player:GetAttribute("Owner") then
 		return
 	end
-	local panel, close = Ui.panel("OwnerPanel", "OWNER", Ui.PURPLE, "icon_owner", "👑")
+	local panel, close = Ui.panel("OwnerPanel", "OWNER", Ui.GOLD, "icon_owner", "👑")
 	panel.AutoLocalize = false
 	local status = Ui.text(panel, 0.53, 0.02, 0.4, 0.106)
 	status.TextColor3 = Ui.GOLD
@@ -76,7 +76,21 @@ function OwnerPanel.open()
 			UDim2.fromScale(w, 0.151),
 			color
 		)
-		Ui.symbol(Ui.title(button, 0.063, 0.21, 0.874, 0.59), words)
+		local art = ({
+			PLAYERS = "icon_friends",
+			WORLD = "icon_world_luck",
+			ME = "icon_owner",
+			SERVER = "icon_settings",
+			UpdateServers = "icon_clock",
+			Confirm = "icon_check",
+			Cancel = "icon_close",
+		})[name]
+		if art then
+			Ui.sticker(button, art, "", 0.16, 0.5, 0.65)
+			Ui.title(button, 0.31, 0.2, 0.65, 0.6).Text = words
+		else
+			Ui.symbol(Ui.title(button, 0.063, 0.21, 0.874, 0.59), words)
+		end
 		button.Activated:Connect(function()
 			press()
 		end)
@@ -282,6 +296,7 @@ function OwnerPanel.open()
 			Selectable = true,
 		}, page)
 		Ui.round(field, 0.17, 2)
+		Ui.field(field)
 		Ui.make("UIPadding", {
 			PaddingTop = UDim.new(0.16, 0),
 			PaddingBottom = UDim.new(0.16, 0),
@@ -398,7 +413,7 @@ function OwnerPanel.open()
 	draw = function()
 		page:ClearAllChildren()
 		for i, tab in tabs do
-			tab.BackgroundColor3 = if i == current then Ui.GOLD else Ui.SLATE
+			tab.BackgroundColor3 = if i == current then Ui.GOLD else ({ Ui.BLUE, Ui.TEAL, Ui.PURPLE, Ui.SLATE })[i]
 		end
 		local send = pending
 		if send then
@@ -436,6 +451,7 @@ function OwnerPanel.open()
 		tab((current - 1 + step) % #TABS + 1)
 	end)
 	reply = function(ok: boolean, action: string, result: string?)
+		status.TextColor3 = if ok then Ui.LIME else Color3.fromHex("FFB7B7")
 		status.Text = result or (if ok then "DONE" else "NOT APPLIED")
 		Sound.play(if ok then "buy" else "nope")
 		if ok and section == "moderate" then

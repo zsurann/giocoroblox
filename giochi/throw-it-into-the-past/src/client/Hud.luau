@@ -339,10 +339,13 @@ local drawer: Frame = make("Frame", {
 	SelectionGroup = true,
 }, over)
 round(drawer, 0.06, 3)
+Ui.surface(drawer, Ui.BLUE)
 local drawerShape = make("UIAspectRatioConstraint", { AspectRatio = 1.24 }, drawer)
 make("UISizeConstraint", { MaxSize = Vector2.new(760, 640) }, drawer)
 local header = make("Frame", { Size = UDim2.fromScale(1, 0.17), BackgroundColor3 = Ui.BLUE }, drawer)
 round(header, 0.22, 2)
+Ui.rim(header)
+Ui.gloss(header, 0.22)
 Ui.ramp(header)
 Ui.sticker(header, "icon_menu", "☰", 0.09, 0.5, 0.77)
 title(header, 0.17, 0.16, 0.29, 0.68).Text = "MENU"
@@ -1454,6 +1457,7 @@ settings.button.Activated:Connect(function()
 		Text = "",
 		ClearTextOnFocus = false,
 	}, panel)
+	Ui.field(field)
 	round(field, 0.25, 4)
 	make("UIPadding", {
 		PaddingTop = UDim.new(0.18, 0),

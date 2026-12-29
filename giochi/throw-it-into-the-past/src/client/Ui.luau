@@ -32,7 +32,7 @@ local Ui = {
 	LIME = Color3.fromHex("7CFF6B"),
 	TEAL = Color3.fromHex("00DEBC"),
 	NIGHT = Color3.fromHex("221C55"), -- il fondo delle finestre
-	SLATE = Color3.fromHex("4F3AA8"), -- le righe sopra il fondo
+	SLATE = Color3.fromHex("5543C9"), -- le righe sopra il fondo
 }
 
 -- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
@@ -364,7 +364,11 @@ end
 function Ui.ramp(target: GuiObject): UIGradient
 	return Ui.make("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("D3C6E6")),
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Ui.WHITE),
+			ColorSequenceKeypoint.new(0.47, Color3.fromHex("FFFAFF")),
+			ColorSequenceKeypoint.new(1, Color3.fromHex("C5B5F8")),
+		}),
 	}, target)
 end
 
@@ -404,6 +408,7 @@ function Ui.bar(parent: Instance, x: number, y: number, w: number, h: number, co
 	local fill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color }, track)
 	Ui.round(fill, 0.5)
 	Ui.ramp(fill)
+	Ui.rim(fill)
 	local label = Ui.text(track, 0.04, 0.08, 0.92, 0.84)
 	return function(share, words)
 		fill.Visible = share > 0
@@ -487,7 +492,7 @@ function Ui.rim(target: GuiObject)
 	local stroke = outline(target, 1.5, Ui.WHITE, true)
 	stroke.Name = "Rim"
 	stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
-	stroke.Transparency = 0.55
+	stroke.Transparency = 0.36
 end
 
 -- Lucido sopra e bordo scuro sotto: sembra un tasto di plastica. Il colore resta BackgroundColor3.
@@ -514,7 +519,37 @@ function Ui.gloss(target: GuiObject, radius: number)
 		Size = UDim2.fromScale(0.92, 0.4),
 	}, target)
 	Ui.make("UICorner", { CornerRadius = UDim.new(radius * 1.6, 0) }, shine)
-	Ui.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.6, 0.92) }, shine)
+	Ui.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.49, 0.96) }, shine)
+end
+
+-- Cornice condivisa da pannelli, menu e selettori. Nessun livello cattura il tocco.
+function Ui.surface(target: Frame, accent: Color3)
+	target.BackgroundColor3 = Ui.WHITE
+	Ui.make("UIGradient", {
+		Rotation = 76,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Ui.SLATE:Lerp(accent, 0.28)),
+			ColorSequenceKeypoint.new(0.43, Color3.fromHex("372682")),
+			ColorSequenceKeypoint.new(1, Ui.NIGHT),
+		}),
+	}, target)
+	local border = outline(target, 2, accent:Lerp(Ui.WHITE, 0.28), true)
+	border.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	border.Transparency = 0.15
+end
+
+function Ui.field(field: TextBox)
+	local rim = outline(field, 2, Ui.BLUE, true)
+	rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	rim.Transparency = 0.45
+	field.Focused:Connect(function()
+		rim.Color = Ui.GOLD
+		rim.Transparency = 0
+	end)
+	field.FocusLost:Connect(function()
+		rim.Color = Ui.BLUE
+		rim.Transparency = 0.45
+	end)
 end
 
 function Ui.button(
@@ -539,28 +574,41 @@ function Ui.button(
 	Ui.gloss(instance, radius or 0.17)
 	Ui.ramp(instance)
 	local scale = Ui.make("UIScale", {}, instance)
+	local rim = instance:FindFirstChild("Rim") :: UIStroke
+	local function focus(active: boolean)
+		rim.Color = if active then Ui.GOLD else Ui.WHITE
+		rim.Transparency = if active then 0 else 0.36
+	end
 	local down = false -- dito o mouse hanno già dato suono e schiacciata
 	local function resize(to: number, seconds: number, style: Enum.EasingStyle)
-		Ui.tween(scale, seconds, style, { Scale = to })
+		if not Ui.calm() then
+			Ui.tween(scale, seconds, style, { Scale = to })
+		end
 	end
 	instance.MouseEnter:Connect(function()
+		focus(true)
 		resize(1.05, 0.12, Enum.EasingStyle.Quad)
 	end)
 	instance.MouseLeave:Connect(function()
+		focus(GuiService.SelectedObject == instance)
 		resize(1, 0.12, Enum.EasingStyle.Quad)
 	end)
 	instance.SelectionGained:Connect(function()
+		focus(true)
 		Sound.play("tick", 1.9, 0.5)
 		resize(1.08, 0.16, Enum.EasingStyle.Back)
 	end)
 	instance.SelectionLost:Connect(function()
+		focus(GuiService.SelectedObject == instance)
 		resize(1, 0.12, Enum.EasingStyle.Quad)
 	end)
 	instance.Activated:Connect(function() -- con il controller arriva solo questo
 		if not down and Ui.pad() then
 			Sound.play("click")
 			Sound.buzz("tap")
-			scale.Scale = 0.88
+			if not Ui.calm() then
+				scale.Scale = 0.88
+			end
 			resize(if GuiService.SelectedObject == instance then 1.08 else 1, 0.35, Enum.EasingStyle.Elastic)
 		end
 		down = false
@@ -569,11 +617,13 @@ function Ui.button(
 		Ui.wave(instance, Ui.WHITE)
 	end)
 	instance.MouseButton1Down:Connect(function()
+		focus(true)
 		down = true
 		Sound.play("click")
 		resize(0.9, 0.06, Enum.EasingStyle.Quad)
 	end)
 	instance.MouseButton1Up:Connect(function()
+		focus(GuiService.SelectedObject == instance)
 		resize(1, 0.35, Enum.EasingStyle.Elastic)
 	end)
 	return instance
@@ -886,7 +936,8 @@ function Ui.panel(
 		Size = UDim2.fromScale(1, 0.92),
 		BackgroundColor3 = Ui.NIGHT,
 	}, panel)
-	Ui.round(body, 0.03, 3)
+	Ui.round(body, 0.045, 3)
+	Ui.surface(body, color)
 	local head = Ui.make("Frame", {
 		Position = UDim2.fromScale(-0.03, 0),
 		Size = UDim2.fromScale(1.06, 0.15),
