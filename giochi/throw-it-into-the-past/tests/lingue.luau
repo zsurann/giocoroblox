@@ -56,6 +56,10 @@ local composed = { -- righe montate a pezzi, in elenco già intere
 	["BASE · 1 IN 987654"] = true,
 	["SOON  {}{}"] = true,
 	["GIFT  {}{}"] = true,
+	-- parti del corpo (Web), non scritte
+	["Right Shoulder"] = true,
+	["Left Shoulder"] = true,
+	["Right Arm"] = true,
 }
 local forgotten = {}
 for _, name in fs.readDir("src/client") do

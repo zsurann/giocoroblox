@@ -22,20 +22,21 @@ LANGUAGES = {
 }
 BATCH, LANES = 200, 3  # la quota gratuita: 15 domande al minuto
 # I nomi dei tasti: si traducono per primi, e le frasi che li nominano li ripetono uguali.
-BUTTONS = ["THROW!", "GOLDEN", "TRAIN", "PAST", "FUTURE", "BOOK", "PETS", "SHOP", "MENU", "TRADE", "REBIRTH", "SETTINGS", "EQUIP BEST", "UPGRADE BAG",
-           "MY OBJECTS", "TIME TREE", "TIME BAG", "TIME CAPSULE", "READY", "WAIT!", "PERFECT!", "LUCKY", "NORMAL", "HOURGLASSES", "TRAILS",
+BUTTONS = ["THROW!", "GOLDEN", "TRAIN", "PAST", "FUTURE", "BOOK", "PETS", "SHOP", "MENU", "TRADE", "REBIRTH", "SETTINGS", "EQUIP BEST", "MY NET",
+           "CLAIM ALL", "TIME TREE", "TIME CAPSULE", "READY", "WAIT!", "PERFECT!", "LUCKY", "NORMAL", "HOURGLASSES", "TRAILS",
            "TIME CRACK", "TIME GUARDIAN", "Book powers", "PEN", "HUGE", "BIG", "COLOSSAL", "cash"]
 GLOSSARY = """- Meanings: FORCE = strength of the throw. TRAIN is ALWAYS the verb "to exercise, to practise" (get stronger with the hourglass),
   NEVER a railway train; only TIME TRAIN / Time Train is a railway train. PEN is ALWAYS an enclosure for animals (corral, paddock), NEVER
   a writing pen. BOOK = the noun, a collection album. FORGE = workshop. PARTY = celebration effect. TRAIL = ribbon of light behind the
-  player. BAG = the bag of objects. LUCK, LUCKY = fortune. LV = level. REBIRTH = prestige reset. MARK names (Plain, Amber, Crystal,
+  player. NET = the hand net the player throws to CATCH animals
+  (like a butterfly or fishing net), NEVER a computer network. CATCH = to capture a creature. CLAIM = to collect a prize. LUCK, LUCKY = fortune. LV = level. REBIRTH = prestige reset. MARK names (Plain, Amber, Crystal,
   Cosmic, Paradox, Eclipse) and size names (Big, Huge = very large, Colossal) are qualities of a find. AGE = historical era. "1 IN N" =
   one chance in N. FLIP = one turn of the hourglass. SAND = what hourglasses give. PERFECT = the best hit of the aim bar. FIND = an
   object found, a relic. "{1} Mouse", "{1} Fox"... = a creature carrying the object {1}. CASH = the money you spend, the everyday word
   a child uses in that language. THROW = to throw with the hand. EQUIP BEST = put the best creatures in the pen.
   THROW AT ONCE = throw several objects TOGETHER, at the same time (never "immediately"). SLOW TIME = slow motion."""
-PROMPT = """You localize a cheerful Roblox game for children into {language}. The player throws a precious object into a time portal;
-it travels to a past (or future) age, comes back transformed as a "find" and hatches into a creature that lives in a pen and earns cash.
+PROMPT = """You localize a cheerful Roblox game for children into {language}. The player throws a net into a time portal;
+it travels to a past (or future) age and comes back with a mystery creature inside, a "find", that lives in a pen and earns cash.
 Rules:
 - Natural, simple, fun words a 9-year-old understands; address the player informally. Use the usual Roblox/gaming terms of {language}.
 - Labels sit on small buttons: be as SHORT as the English, never longer than about 130% of it.

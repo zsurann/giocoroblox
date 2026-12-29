@@ -240,30 +240,26 @@ local function wheel(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		local pad: Frame = make("Frame", {
 			Name = `Slice{index}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = at(0.5 + math.sin(angle) * 0.345, 0.5 - math.cos(angle) * 0.345),
-			Size = at(0.25, 0.25),
+			Position = at(0.5 + math.sin(angle) * 0.36, 0.5 - math.cos(angle) * 0.36),
+			Size = at(0.275, 0.275),
 			BackgroundColor3 = COLORS[(index - 1) % #COLORS + 1],
 			ZIndex = 2,
 		}, disc)
 		Ui.round(pad, 0.5, 2)
 		local icon, emoji, words = show(save, slice.prize)
-		Ui.sticker(pad, icon, emoji, 0.5, 0.2, 0.52)
-		text(pad, 0.04, 0.42, 0.92, 0.27).Text = string.gsub(words, " GOLDEN", "")
-		local odds = title(pad, 0.14, 0.68, 0.72, 0.25)
+		Ui.sticker(pad, icon, emoji, 0.5, 0.1, 0.5)
+		text(pad, 0.02, 0.32, 0.96, 0.3).Text = string.gsub(words, " GOLDEN", "")
+		local odds = title(pad, 0.08, 0.6, 0.84, 0.36)
 		odds.Name, odds.Text, odds.TextColor3 = "Odds", `{slice.weight}%`, Ui.GOLD
 		pads[index] = pad
 	end
-	local hub = make(
-		"Frame",
-		{
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = at(0.5, 0.5),
-			Size = at(0.16, 0.16),
-			BackgroundColor3 = Ui.DARK,
-			ZIndex = 3,
-		},
-		disc
-	)
+	local hub = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = at(0.5, 0.5),
+		Size = at(0.16, 0.16),
+		BackgroundColor3 = Ui.DARK,
+		ZIndex = 3,
+	}, disc)
 	Ui.round(hub, 0.5, 3)
 	local pointer = title(plate, 0.42, -0.06, 0.16, 0.16)
 	pointer.ZIndex = 5

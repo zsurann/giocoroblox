@@ -364,7 +364,11 @@ local function records(page: Frame): (Rules.Save) -> ()
 			if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
 			if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
 		)
-		tile("icon_book", `{stats.discoveries}/{#Config.objects * (if Rules.crossed(save) then #Config.eras else Config.past)}`, "Discoveries")
+		tile(
+			"icon_book",
+			`{stats.discoveries}/{#Config.objects * (if Rules.crossed(save) then #Config.eras else Config.past)}`,
+			"Discoveries"
+		)
 		tile("icon_bolt", `${format(stats.income)}`, "Best cash / sec")
 		tile("icon_cash", `${format(stats.cash)}`, "Lifetime cash")
 		tile("icon_trade", format(stats.trades), "Trades")

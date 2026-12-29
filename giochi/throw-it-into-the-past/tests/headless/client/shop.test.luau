@@ -24,7 +24,23 @@ local function find(name)
 		name
 	)
 end
+-- Il negozio mostra due file: le carte sotto si raggiungono scorrendo, come farebbe il dito.
+local function scrollTo(name)
+	headless.client(
+		a,
+		[[
+		local item = game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild(..., true)
+		local list = item and item:FindFirstAncestorWhichIsA("ScrollingFrame")
+		if list and item.AbsolutePosition.Y + item.AbsoluteSize.Y > list.AbsolutePosition.Y + list.AbsoluteSize.Y then
+			list.CanvasPosition += Vector2.new(0, item.AbsolutePosition.Y + item.AbsoluteSize.Y - list.AbsolutePosition.Y - list.AbsoluteSize.Y)
+		end
+	]],
+		name
+	)
+	task.wait(0.2)
+end
 local function tap(name)
+	scrollTo(name)
 	local at, size = find(name)
 	assert(at, `manca il tasto {name}`)
 	assert(math.min(size.X, size.Y) >= 43, `{name} è piccolo per un dito: {size}`)

@@ -14,15 +14,10 @@ WELCOME GIFT
 YOUR FRIEND {1} JOINED! +{2} GOLDEN THROWS
 INVITE A FRIEND
 You both get golden throws!
-TIME BAG
-THROW\nAT ONCE
-{1} joins at bag level {2}
-A new object always comes out first!
 {1}: its creatures earn +{2}% cash
 {1} more throws for star {2}. Stars stay forever!
 All stars earned: MASTER!
 {1}  LV {2}
-+{1}% cash from the bag
 LV {1}
 WORLD TOP · LIVE
 RAREST FINDS
@@ -53,9 +48,7 @@ when in the pen
 {1} copy: each one +{2}%
 {1} copies: each one +{2}%
 +{1}% cash forever
-Reach it from the Future Portal
 TRAIN: it takes {1} force
-{1}: bag level {2}
 Throw the {1} there!
 NEW
 NEW!
@@ -80,8 +73,6 @@ STOP
 CLICK OR PRESS E!
 PRESS TO THROW!
 TAP TO THROW!
-UPGRADE BAG
-MY OBJECTS
 BOOK
 PETS
 SHOP
@@ -98,12 +89,9 @@ You need ${1}
 Not found yet: {1} + {2}
 Not found yet: {1} + {2} = x{3} cash!
 MAX!
-{1} is in your bag: it comes out on your next throw!
-You have the {1}!
 ON!
 You are now #{1} in the world!
 FUTURE
-The FUTURE PORTAL wakes up at {1} force: TRAIN!
 PEN FULL! {1} waits in the PEN window
 PEN FULL
 x{1} CASH FOREVER
@@ -111,11 +99,8 @@ NEW SKY: {1}!
 NEW SKY: {1}
 YOUR MUSEUM IS NOW A {1}!
 You earned a TIME SEED! Plant it in REBIRTH > TIME TREE
-THROW FORWARD IN TIME
-THE FUTURE PORTAL IS OPEN! Throw forward in time
 {1} FOREVER
 {1}: {2}, forever!
-You now throw {1} objects at once!
 {1} MASTERY {2} Its creatures earn +{3}% forever
 NEW PORTAL: {1}! Wear it in SETTINGS > STYLES
 NEW TRAIL: {1}! Wear it in SETTINGS > STYLES
@@ -124,7 +109,6 @@ NEW PARTY: {1}! Wear it in SETTINGS > STYLES
 CASH FOREVER
 CASH FOREVER, and your museum becomes a {1}!
 CASH FOREVER.  {1} more rebirths: {2}!
-You start over: cash, force, hourglass, bag and finds go away. Stars and Book powers stay! Sand x{1} and 1 🌱
 ❌ Cash trails   ✅ Pass and season trails
 {1}/{2} finds
 TREE
@@ -237,8 +221,6 @@ x{1} CASH, always
 +{1}% hourglass sand
 Daily cash: 30 minutes
 Daily cash: 30 minutes (${1})
-Golden name, crown, bag, trail and pad
-LUCKY and up weigh x{1}, 2 clicks at least
 ✔ YOURS
 SOON  {1}
 HOURGLASSES
@@ -396,7 +378,6 @@ Back in {1} hours, even while you are away
 {1} TREASURE!
 Your explorer is back from the {1}! Open the chest!
 Nothing to fuse yet
-Throw the same object into the same age to get copies
 {1}/{2} copies
 x{1} cash for this find
 {1}/{2} spare copies
@@ -408,7 +389,6 @@ It leaves the museum until then
 BURY IT!
 It keeps aging while you are away
 Time has done its magic
-Reach its age and own its object first
 DIG IT UP!
 AGING...
 TIME WORKSHOP
@@ -481,8 +461,6 @@ MUSIC  {1}%
 ✔ +{1}% hourglass sand
 ✔ Daily cash: 30 minutes
 ✔ Daily cash: 30 minutes (${1})
-✔ Golden name, crown, bag, trail and pad
-✔ LUCKY and up weigh x{1}, 2 clicks at least
 Companion
 Discoveries
 Rebirths
@@ -541,14 +519,11 @@ SEASON: 1 new prize!
 SEASON: {1} new prizes!
 🍀 {1} gave everyone x{2} LUCK! Say thanks!
 The {1} trail now, then {2} golden throws, {3}h of cash, {4} boosts and {5} at the end. Prizes you already passed come right away!
-THROW IT!
 BACK IN TIME!
-HATCH A PET!
 EARN CASH!
 LET'S GO!
 TAP AT THE VERY TOP!
 TOP = BIGGER PETS!
-THROW YOUR TREASURE!
 TRAIN TO THROW FURTHER!
 EVERY FLIP MAKES YOU STRONGER!
 NOW THROW AGAIN!
@@ -570,4 +545,52 @@ STARTER GIFT
 BIG CRYSTAL+  •  x{1} BASE CASH
 FIRST THROW • BIG CRYSTAL OR BETTER!
 LUCKY ≤ {1} THROWS  •  ALL GREEN x{2}
+Live event
+Throw past today!
+MY NET
+CATCH\nAT ONCE
+A new treasure always comes first!
+NET LV {1}
+NET  LV {1}
+Catch the same creature again to get copies
+Reach its age first
+CLAIM ALL
+UPGRADE YOUR NET: new treasure!
+NET: catch {1} at once!
+NEW TREASURE: {1}!
+YOUR NET HAS A NEW LOOK!
+YOU REACHED THE FUTURE
+You now catch {1} at once!
+Cash, force, hourglass, net and finds start over. Stars and Book powers stay!
+THROW THE NET!
+CATCH A PET!
+Golden name, crown, net, trail and pad
+✔ Golden name, crown, net, trail and pad
+❌ rebirths, Time Tree, cash, force, net, finds
+GIFT  FREE
+BEST VALUE
+Played today: {1} min
+DAY {1}
+DAY {1}: everything on the card, and +{2} golden throws
+You can miss one day: you go on from here
+Next prize in {1}h {2}m
+SPIN! x{1}
+ALL DONE!
+Free gifts
+Season pass
+Activated by
+What would make the game better?
+Only the creator of the game reads it
+Thank you! Your message was sent
+One message every 10 minutes
+Write {1} to {2} characters
+You already have it!
+{1} never played this game
+GIFT SENT: {1} to {2}!
+You already have {1}: here is its value in cash!
+{1} IS YOURS!
+DAILY VIP GIFT: ${1}!
+FEEDBACK
+TOMORROW
+1 free spin every day, more from gifts
 ]==]

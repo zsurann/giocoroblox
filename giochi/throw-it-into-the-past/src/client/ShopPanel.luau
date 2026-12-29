@@ -167,7 +167,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 	Ui.rim(vip)
 	Ui.gloss(vip, 0.06)
 	Ui.ramp(vip)
-	local picture = Ui.sticker(vip, "icon_vip", "👑", 0.2, 0.12, 0.3)
+	local picture = Ui.sticker(vip, "icon_vip", "👑", 0.2, 0.125, 0.22)
 	picture.Rotation = -8
 	local name = title(vip, 0.38, 0.03, 0.58, 0.2)
 	name.Text, name.TextColor3 = "VIP", Ui.GOLD
@@ -313,7 +313,9 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 				boosts += if tier.premium.boost then 1 else 0
 			end
 			local _, month = Rules.month(os.time())
-			text(grid, 0.02, 0.54, 0.96, 0.42).Text =
+			local about = text(grid, 0.02, 0.54, 0.96, 0.42)
+			about.TextWrapped = true
+			about.Text =
 				`The {month.name} trail now, then {golden} golden throws, {hours}h of cash, {boosts} boosts and {month.royal} at the end. Prizes you already passed come right away!`
 		end
 	end

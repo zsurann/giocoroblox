@@ -74,9 +74,12 @@ press("Versions")
 task.wait(0.4)
 headless.screenshot(a, { Path = "45-versioni", Scale = 2 })
 assert(reads("+1% cash forever"), "la pagina completa non lo dice")
-assert(reads(
+assert(
+	reads(
 		`{save.lifetime.versions}/{(if Rules.crossed(save) then #Config.eras else Config.past) * #Config.objects * #Config.marks}`
-	), "manca il conto delle versioni")
+	),
+	"manca il conto delle versioni"
+)
 local size = gui("return hud:FindFirstChild('Versions', true).AbsoluteSize")
 assert(size.X >= 44 and size.Y >= 44, `VERSIONS è piccolo: {size}`)
 press("Tab2")
