@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 local Config, Rules, Meshes = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Meshes)
 local save = Rules.newSave()
-save.bag, save.next = Rules.bagLevel(#Config.objects) - 1, "genie" -- l'ultimo oggetto si vede ancora in ombra, con il prezzo
+save.bag = Rules.bagLevel(#Config.objects) - 1 -- l'ultimo oggetto si vede ancora in ombra, con il prezzo
 save.force, save.hourglass = 1e13, #Config.hourglasses - 1
 for _, trail in Config.styles.trail do
 	save.trails[trail.id] = trail.price ~= nil or nil
@@ -221,9 +221,11 @@ return function(size: Vector2)
 	press("Menu")
 	shot("menu")
 	check(`menu {size.X}`)
-	press("Menu")
-	for _, name in { "BagOpen", "PenButton", "Rebirth", "Missions", "Settings", "Floors", "Workshop", "TradeButton" } do
-		if name ~= "BagOpen" and name ~= "PenButton" then
+	press("CloseMenu")
+	for _, name in
+		{ "PenButton", "Gifts", "BagOpen", "Rebirth", "Missions", "Settings", "Floors", "Workshop", "TradeButton" }
+	do
+		if name ~= "PenButton" and name ~= "Gifts" then
 			press("Menu")
 		end
 		press(name)
@@ -240,8 +242,13 @@ return function(size: Vector2)
 			shot("viaggi")
 			check(`viaggi {size.X}`)
 		end
-		if name == "Settings" or name == "Missions" then
-			for _, tab in if name == "Settings" then { "Styles", "Titles", "Records" } else { "Achievements" } do
+		local tabs = ({
+			Settings = { "Styles", "Titles", "Records" },
+			Missions = { "Achievements" },
+			Gifts = { "Daily", "Wheel", "Season pass" },
+		})[name]
+		if tabs then
+			for _, tab in tabs do
 				press("Tab_" .. tab)
 				shot(tab)
 				check(`{tab} {size.X}`)

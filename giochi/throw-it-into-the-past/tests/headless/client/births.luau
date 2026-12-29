@@ -1,4 +1,4 @@
--- Le sei schiuse dal vivo, una per rarità: niente si vede prima del tempo, nessun pezzo si perde, e alla fine il palco è vuoto.
+-- Le sei catture dal vivo, una per rarità: prima dello scoppio c'è solo la rete, nessun pezzo si perde, e alla fine il palco è vuoto.
 -- In più file (births-1, births-2, births-3), così girano in parallelo.
 local CASES = {
 	{ "crown", 1 },
@@ -70,9 +70,35 @@ return function(ranks)
 		repeat
 			task.wait(0.05)
 		until client("return _G.stage ~= nil")
-		local most = 0
+		local most, nets = 0, 0
+		local sample = 0
 		repeat
 			task.wait(0.12)
+			sample += 1
+			if sample == 6 then
+				headless.screenshot(a, { Path = `cattura-{rank}-attesa` })
+			end
+			nets += client(
+				[[
+			local open, born, object = ...
+			local time = os.clock() - _G.stage
+			local root = workspace.Cinematic:FindFirstChild("Reveal")
+			local net = root and root:FindFirstChild("TimeNet")
+			if root and time < open - 0.3 then
+				assert(net, `a {time} s manca la rete`)
+				assert(not root:FindFirstChild(object, true), `il tesoro si vede già a {time} s`)
+				for _, item in net:GetDescendants() do
+					assert(not item:IsA("Beam") or item.Enabled or item.Attachment1.Parent ~= item.Parent, "la rete è già rotta")
+				end
+				return 1
+			end
+			assert(not net or time < born + 0.3, `la rete resta a {time} s`)
+			return 0
+		]],
+				show.open,
+				show.born,
+				`{case[1]}_{client([[return require(shared.Config).eras[...].id]], case[2])}`
+			)
 			most = math.max(
 				most,
 				client(
@@ -103,9 +129,14 @@ return function(ranks)
 			"falso finale"
 		)
 		assert(client([[return workspace.Cinematic:FindFirstChild("Reveal") == nil]]), "il palco resta pieno")
+		assert(nets > 3, `rarità {rank}: la rete si vede in {nets} istanti`)
 		assert(most > 10 and most < 700, `rarità {rank}: {most} pezzi`)
 		print(`schiusa {rank}: {most} pezzi al massimo, nata a {born}`)
 		task.wait(1)
+		client([[
+			local grade = game.Lighting.LensGrade
+			assert(math.abs(grade.Brightness) < 0.01 and grade.TintColor.R > 0.99, "la piazza non ritrova i suoi colori")
+		]])
 	end
 	print("schiuse ok")
 end

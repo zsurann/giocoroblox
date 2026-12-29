@@ -15,7 +15,7 @@ local Brake = {}
 local open: (() -> ())? -- chiude quella aperta
 
 -- `chosen` è il freno di adesso, `pick` riceve quello nuovo (nil: nessuno).
-function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (number?) -> ())
+function Brake.open(save: Rules.Save, chosen: number?, pick: (number?) -> ())
 	if open then
 		open()
 		return
@@ -39,10 +39,10 @@ function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (nu
 		ZIndex = 2,
 	}, layer)
 	Ui.round(panel, 0.06, 3)
-	Ui.surface(panel, Ui.GOLD)
+	Ui.surface(panel)
 	Ui.make("UISizeConstraint", { MaxSize = Vector2.new(520, 1200) }, panel)
 	local head = Ui.title(panel, 0.05, 0.02, 0.9, 0.1)
-	head.Text, head.TextColor3 = "STOP AT...", Ui.GOLD
+	head.Text = "STOP AT..."
 	local list: ScrollingFrame = Ui.make("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -73,8 +73,9 @@ function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (nu
 		close()
 	end)
 
-	local before, farthest = Rules.before(ahead), Rules.farthest(save, ahead)
-	local rows = farthest - before + 1
+	local farthest = Rules.farthest(save)
+	local secret = farthest == Config.past and not Rules.crossed(save) -- dopo oggi c'è qualcosa, ma non si dice che cosa
+	local rows = farthest + 1 + (if secret then 1 else 0)
 	local step = ROW / 0.84 -- la fila è alta 0.84 della finestra
 	list.CanvasSize = UDim2.fromScale(0, rows * step)
 	local function row(
@@ -85,7 +86,7 @@ function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (nu
 		note: string,
 		noteColor: Color3,
 		era: number?
-	)
+	): TextButton
 		local button = Ui.button(
 			list,
 			name,
@@ -109,12 +110,17 @@ function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (nu
 			pick(era)
 			close()
 		end)
+		return button
 	end
 	row(1, "NoBrake", Ui.GREEN, "AS FAR AS I CAN", "No stop", Ui.WHITE, nil)
-	for era = farthest, before + 1, -1 do -- le più lontane in cima: sono quelle che si scelgono di più
+	if secret then
+		local future = row(2, "Unknown", Ui.PURPLE, "???", "Throw past today!", Ui.WHITE, nil)
+		future.Active, future.Interactable, future.Selectable = false, false, false
+	end
+	for era = farthest, 1, -1 do -- le più lontane in cima: sono quelle che si scelgono di più
 		local info, missing = Config.eras[era], ALL - Rules.eraFinds(save, era)
 		row(
-			farthest - era + 2,
+			rows - era + 1,
 			`Era{era}`,
 			Color3.fromHex(info.color):Lerp(Ui.DARK, 0.12),
 			string.upper(info.name),

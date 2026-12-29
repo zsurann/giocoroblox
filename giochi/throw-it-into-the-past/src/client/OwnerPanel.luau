@@ -47,7 +47,7 @@ function OwnerPanel.open()
 	if not player:GetAttribute("Owner") then
 		return
 	end
-	local panel, close = Ui.panel("OwnerPanel", "OWNER", Ui.GOLD, "icon_owner", "👑")
+	local panel, close = Ui.panel("OwnerPanel", "OWNER", Ui.PURPLE, "icon_owner", "👑")
 	panel.AutoLocalize = false
 	local status = Ui.text(panel, 0.53, 0.02, 0.4, 0.106)
 	status.TextColor3 = Ui.GOLD
@@ -55,6 +55,13 @@ function OwnerPanel.open()
 	local page: Frame = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, panel)
 	local current, section, target = 1, "", player.UserId
 	local object, era, mark, banned = 1, 1, 1, 1
+	local username, chosen = "", 1 -- a chi, se non è qui, e quale cosa del negozio
+	local goods: { Config.Product } = {}
+	for _, product in Config.products do
+		if not product.everyone then
+			table.insert(goods, product)
+		end
+	end
 	local pending: (() -> ())?
 	local question = ""
 	local tabs: { TextButton } = {}
@@ -173,6 +180,32 @@ function OwnerPanel.open()
 		end)
 	end
 
+	local function box(name: string, hint: string, row: number, w: number): TextBox
+		local field: TextBox = Ui.make("TextBox", {
+			Name = name,
+			Position = UDim2.fromScale(0.022, 0.17 + (row - 1) * 0.165),
+			Size = UDim2.fromScale(w, 0.151),
+			BackgroundColor3 = Ui.DARK,
+			TextColor3 = Ui.WHITE,
+			Font = Enum.Font.FredokaOne,
+			TextScaled = true,
+			PlaceholderText = hint,
+			PlaceholderColor3 = Ui.GREY,
+			Text = "",
+			ClearTextOnFocus = false,
+			Selectable = true,
+		}, page)
+		Ui.round(field, 0.17, 2)
+		Ui.field(field)
+		Ui.make("UIPadding", {
+			PaddingTop = UDim.new(0.16, 0),
+			PaddingBottom = UDim.new(0.16, 0),
+			PaddingLeft = UDim.new(0.03, 0),
+			PaddingRight = UDim.new(0.03, 0),
+		}, field)
+		return field
+	end
+
 	local function people()
 		local ids = { 0 }
 		for _, guest in Players:GetPlayers() do
@@ -216,6 +249,34 @@ function OwnerPanel.open()
 			action("luck", "LUCK x2 · 15 MIN", 5, 1, 3, Ui.GOLD, 900)
 			action("luck", "LUCK x2 · 1 HOUR", 5, 2, 3, Ui.GOLD, 3600)
 			action("luck", "LUCK x2 · 4 HOURS", 5, 3, 3, Ui.GOLD, 14400)
+		elseif section == "give" then
+			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
+				choose("")
+			end)
+			local field = box("Username", "Or type a username", 3, 0.65)
+			field.Text = username
+			field:GetPropertyChangedSignal("Text"):Connect(function()
+				username = string.match(field.Text, "[%w_]+") or ""
+			end)
+			local product = goods[chosen]
+			picker("Good", product.name, 4, 0.65, function(step)
+				chosen = (chosen - 1 + step) % #goods + 1
+			end)
+			Ui.sticker(page, product.icon, product.emoji, 0.82, 0.565, 0.29)
+			cell("Give", "GIVE", 5, 1, 1, Ui.GREEN, function()
+				if username == "" and target == 0 then
+					status.Text = "Pick one player"
+					Sound.play("nope")
+					return
+				end
+				local who: string | number = if username ~= "" then username else target
+				question = `GIVE {product.name} to {if username ~= "" then "@" .. username else targetName(target)}?`
+				pending = function()
+					status.Text = "SENDING..."
+					Net.Owner:FireServer("give", who, product.id)
+				end
+				draw()
+			end)
 		elseif section == "throw" then
 			key("Back", "BACK", 2, 0.518, 0.46, Ui.SLATE, function()
 				choose("")
@@ -262,6 +323,9 @@ function OwnerPanel.open()
 			key("ChooseWipe", "DATA RESET", 2, 0.866, 0.112, Ui.RED, function()
 				choose("wipe")
 			end)
+			key("ChooseGive", "GIVE PASS", 5, 0.79, 0.188, Ui.GREEN, function()
+				choose("give")
+			end)
 			action("cash", "CASH x10", 3, 1, 5, Ui.GREEN, 10)
 			action("cash", "CASH x1K", 3, 2, 5, Ui.GREEN, 1000)
 			action("cash", "CASH x1M", 3, 3, 5, Ui.GREEN, 1e6)
@@ -273,36 +337,15 @@ function OwnerPanel.open()
 			key("ChoosePen", "PEN", 4, 0.75, 0.228, Ui.PURPLE, function()
 				choose("pen")
 			end)
-			action("go", "GO TO", 5, 1, 4, Ui.BLUE)
-			action("bring", "BRING HERE", 5, 2, 4, Ui.BLUE)
-			action("freeze", "FREEZE", 5, 3, 4, Ui.TEAL)
-			action("unfreeze", "UNFREEZE", 5, 4, 4, Ui.TEAL)
+			action("go", "GO TO", 5, 1, 5, Ui.BLUE)
+			action("bring", "BRING HERE", 5, 2, 5, Ui.BLUE)
+			action("freeze", "FREEZE", 5, 3, 5, Ui.TEAL)
+			action("unfreeze", "UNFREEZE", 5, 4, 5, Ui.TEAL)
 		end
 	end
 
 	local function message(restart: boolean)
-		local field: TextBox = Ui.make("TextBox", {
-			Name = "Message",
-			Position = UDim2.fromScale(0.022, 0.83),
-			Size = UDim2.fromScale(0.65, 0.151),
-			BackgroundColor3 = Ui.DARK,
-			TextColor3 = Ui.WHITE,
-			Font = Enum.Font.FredokaOne,
-			TextScaled = true,
-			PlaceholderText = if restart then "Local notice only" else "Announcement",
-			PlaceholderColor3 = Ui.GREY,
-			Text = "",
-			ClearTextOnFocus = false,
-			Selectable = true,
-		}, page)
-		Ui.round(field, 0.17, 2)
-		Ui.field(field)
-		Ui.make("UIPadding", {
-			PaddingTop = UDim.new(0.16, 0),
-			PaddingBottom = UDim.new(0.16, 0),
-			PaddingLeft = UDim.new(0.03, 0),
-			PaddingRight = UDim.new(0.03, 0),
-		}, field)
+		local field = box("Message", if restart then "Local notice only" else "Announcement", 5, 0.65)
 		key("Send", "SEND NOTICE", 5, 0.69, 0.288, Ui.GREEN, function()
 			if not string.find(field.Text, "%S") or (utf8.len(field.Text) or 100) > 80 or #field.Text > 240 then
 				status.Text = "1–80 characters"
@@ -413,7 +456,7 @@ function OwnerPanel.open()
 	draw = function()
 		page:ClearAllChildren()
 		for i, tab in tabs do
-			tab.BackgroundColor3 = if i == current then Ui.GOLD else ({ Ui.BLUE, Ui.TEAL, Ui.PURPLE, Ui.SLATE })[i]
+			tab.BackgroundColor3 = if i == current then Ui.BLUE else Ui.SLATE
 		end
 		local send = pending
 		if send then
@@ -423,7 +466,7 @@ function OwnerPanel.open()
 				pending = nil
 				draw()
 			end)
-			cell("Confirm", "CONFIRM", 4, 2, 2, Ui.RED, function()
+			cell("Confirm", "CONFIRM", 4, 2, 2, if section == "give" then Ui.GREEN else Ui.RED, function()
 				pending = nil
 				send()
 				draw()
@@ -454,7 +497,10 @@ function OwnerPanel.open()
 		status.TextColor3 = if ok then Ui.LIME else Color3.fromHex("FFB7B7")
 		status.Text = result or (if ok then "DONE" else "NOT APPLIED")
 		Sound.play(if ok then "buy" else "nope")
-		if ok and section == "moderate" then
+		if ok and action == "give" then
+			username = ""
+			draw()
+		elseif ok and section == "moderate" then
 			draw()
 		elseif ok and (action == "announce" or action == "restart" or action == "event" or action == "luck") then
 			close()

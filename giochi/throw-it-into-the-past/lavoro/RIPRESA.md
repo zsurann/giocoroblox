@@ -6,6 +6,26 @@ Storia, decisioni e incarichi fino al 27/12: `lavoro/STORIA.md` (da cercare, non
 - **Permessi già dati**: pubblicare, unire su GitHub, caricare gli asset di questo gioco finiti e controllati. Serve ogni volta un sì: prodotti Robux, DataStore reali.
 - **Bocciati**: lancio insieme agli amici, rubare creature, VIP in prova gratis, creatura a numero limitato, pet al seguito, ingranaggi nell'interfaccia.
 
+## Lavoro a metà (29/12, 07:15 UTC, fermato per il limite d'uso)
+
+Sul ramo `claude/funny-ramanujan-jc3zpa`, PR in bozza. **Non unire: non è finito e l'insieme non è mai stato provato.** Otto agenti fermati a metà; il loro codice va riletto prima di fidarsi. Specifiche vincolanti: `lavoro/{RETE,UI,PREMI,VIVO,COLORE,OWNER}.md`.
+
+| Parte | Stato | Agente |
+| --- | --- | --- |
+| Epoche in una linea, migrazione, premi sul server | scritti, prove in correzione | ac11833fc157ebb8e |
+| Rete 3D (`Web.luau`) | finita, provata da sola | ac93d28665ae1cfeb |
+| Lazo, volo, presente (`Present.luau`) | iniziati | ac93d28665ae1cfeb |
+| Cattura (`Births`, `Reveals`) | modificata, prove non finite | adadb27d2c801bc7b |
+| UI nuova, Time Book, GIFTS, CLAIM ALL | in scrittura | a449597c622111ef4 |
+| Negozio, gratis per l'Owner, regalo pass, VIP senza fortuna | in scrittura | a5f1ea98781f4356f |
+| Mappa viva (`Ambient`, suoni in `lavoro/suoni/ambiente`, da caricare) | iniziata | a7c6d054b1024387d |
+| Owner Panel come nel video | solo specifica | a739c5982ccc97993 |
+| Controllo qualità, fase A | iniziato | a7bf225f688ce4326 |
+
+Decisioni dell'utente: x2 FORCE 99, WELCOME PACK 9; tutti i prodotti vanno creati (`python3 scripts/prodotti.py --crea`, subito prima di pubblicare); +1/+2 THROW come prodotti nascosti, non pass; niente fortuna nel VIP. Da nascondere a mano nel Creator Hub: prodotti di fortuna e tutti i "Gift:".
+
+Poi, in ordine: finire le parti (al massimo 3-4 agenti insieme, 4 processori), passaggio colori sulla mappa fissa, unione, tutte le prove (`boosts`: tasto PassShop alto 41,7 px invece di 44; `back`: scaduto a 20 minuti, da rifare), controllare che la prova `future` tolta sia coperta, 45 lingue (`lingue/traduci.py`), `scripts/check.sh`, prodotti, merge, `scripts/lean beta`, `tests/engine/run.sh`.
+
 ## Da fare
 
 1. Dal telefono, a mano: animazioni, luci, tempo di caricamento, tocco. Il simulatore non li misura.

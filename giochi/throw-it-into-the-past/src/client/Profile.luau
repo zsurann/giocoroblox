@@ -359,7 +359,7 @@ local function records(page: Frame): (Rules.Save) -> ()
 			if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
 			if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
 		)
-		tile("icon_book", `{stats.discoveries}/{#Config.objects * #Config.eras}`, "Discoveries")
+		tile("icon_book", `{stats.discoveries}/{#Config.objects * (if Rules.crossed(save) then #Config.eras else Config.past)}`, "Discoveries")
 		tile("icon_bolt", `${format(stats.income)}`, "Best cash / sec")
 		tile("icon_cash", `${format(stats.cash)}`, "Lifetime cash")
 		tile("icon_trade", format(stats.trades), "Trades")
@@ -428,6 +428,11 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			row.BackgroundColor3 = if claim.Visible then Ui.TEAL else Ui.SLATE
 		end
 	end
+	local all = Ui.button(page, "ClaimAll", scale(0.67, 0), scale(0.305, 0.2), Ui.GREEN)
+	Ui.title(all, 0.06, 0.16, 0.88, 0.62).Text = "CLAIM ALL"
+	all.Activated:Connect(function()
+		Net.Gift:FireServer("quests")
+	end)
 	refresh = function(current)
 		local position = 0
 		for group = 1, 3 do
@@ -443,6 +448,9 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			end
 			if group == 1 then
 				badge(if position > 0 then tostring(position) else "")
+				all.Visible = position >= 2 -- in alto, e la lista le fa posto
+				shelf.Position = scale(0.012, if all.Visible then 0.22 else 0)
+				shelf.Size = scale(0.976, if all.Visible then 0.78 else 1)
 			end
 		end
 	end

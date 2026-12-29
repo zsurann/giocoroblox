@@ -10,7 +10,6 @@ export type Era = {
 	income: number,
 	color: string,
 	force: number,
-	ahead: boolean?,
 }
 export type Event = {
 	stars: number,
@@ -47,71 +46,35 @@ Config.objects = {
 	{ id = "dragon", name = "Baby Dragon", price = 60000000000000000, income = 2400 },
 } :: { Object }
 
--- In ordine: dalla più recente alla più antica. from/to in anni fa. Se ne può aggiungere una in ogni punto: chi arrivava più in là
--- ci arriva ancora. `force` è la forza che serve per entrarci. Da rifare: `force` e il conto dei tempi (tests/pacing.luau).
+-- In ordine di viaggio: dalla più antica a oggi, poi il futuro. from/to in anni da oggi, `from` è il lato più vicino: la rete entra
+-- nel passato da `to` e nel futuro da `from` (Rules.yearsAt). `income` e `force` (quella che serve per entrarci) seguono il posto in
+-- fila, non l'epoca. Nel futuro la forza sale piano: finite le clessidre, ogni minuto ne dà la stessa. Da rifare quando cambiano: il conto dei tempi (tests/pacing.luau).
 Config.eras = {
-	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 1, color = "F79945", force = 5 },
-	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5, color = "25D4C4", force = 60 },
-	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 22, color = "FF567E", force = 450 },
-	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 100, color = "6655F9", force = 3500 },
-	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 450, color = "E23750", force = 30000 },
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F6BE3C", force = 300000 },
+	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 1, color = "E547FF", force = 5 },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 5, color = "FF4F28", force = 60 },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 22, color = "63D04C", force = 450 },
+	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 100, color = "72CEFF", force = 3500 },
 	{
 		id = "atlantis",
 		name = "Lost Atlantis",
 		from = 10000,
 		to = 20000,
-		income = 10000,
+		income = 450,
 		color = "2395FF",
-		force = 3e6,
+		force = 30000,
 	},
-	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 50000, color = "72CEFF", force = 4e7 },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 250000, color = "63D04C", force = 6e8 },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 1.25e6, color = "FF4F28", force = 9e9 },
-	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 6.25e6, color = "E547FF", force = 1.5e11 },
-	-- il Futuro: si lancia dal Portale di sopra, dopo la prima rinascita. Gli anni sono quelli che mancano.
-	{
-		id = "neon",
-		name = "Neon City",
-		from = 50,
-		to = 200,
-		income = 4000,
-		color = "FF23AF",
-		force = 1e6,
-		ahead = true,
-	},
-	{
-		id = "robot",
-		name = "Robot Age",
-		from = 200,
-		to = 2000,
-		income = 80000,
-		color = "FF922E",
-		force = 1e8,
-		ahead = true,
-	},
-	{
-		id = "mars",
-		name = "Mars Colony",
-		from = 2000,
-		to = 1e6,
-		income = 1.6e6,
-		color = "E44E32",
-		force = 2e10,
-		ahead = true,
-	},
-	{
-		id = "end",
-		name = "End of Time",
-		from = 1e6,
-		to = 1e12,
-		income = 3.2e7,
-		color = "FFE099",
-		force = 4e11,
-		ahead = true,
-	},
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F6BE3C", force = 300000 },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 10000, color = "E23750", force = 3e6 },
+	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 50000, color = "6655F9", force = 4e7 },
+	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 250000, color = "FF567E", force = 6e8 },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 1.25e6, color = "25D4C4", force = 9e9 },
+	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 6.25e6, color = "F79945", force = 1.5e11 },
+	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 3e7, color = "FF23AF", force = 8e11 },
+	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 1.5e8, color = "FF922E", force = 2e12 },
+	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 7.5e8, color = "E44E32", force = 3.6e12 },
+	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 4e9, color = "FFE099", force = 5.3e12 },
 } :: { Era }
-Config.past = 11 -- le prime sono il passato, le altre il futuro
+Config.past = 11 -- le prime sono il passato; dopo si attraversa il presente e comincia il futuro
 
 Config.sizes = {
 	{ id = "Normal", weight = 74, income = 1, scale = 1, color = "FFFFFF" },
@@ -130,11 +93,10 @@ Config.marks = {
 	{ id = "Eclipse", weight = 0.03, income = 100, color = "FFD98A" },
 } :: { Mark }
 
--- Quanta Forza del Tempo serve per finire l'ultima epoca del passato e l'ultima del futuro. `start` è quella di chi non si è mai allenato.
-Config.force = { start = 15, past = 2.5e12, ahead = 6e12 }
+-- Quanta Forza del Tempo serve per finire l'ultima epoca. `start` è quella di chi non si è mai allenato.
+Config.force = { start = 15, last = 7e12 }
 Config.stages = 3 -- ogni epoca ha tre tappe: più si va a fondo, più il lancio è fortunato
 Config.stageLuck = 0.04 -- in più per ogni tappa superata
-Config.leap = { rebirths = 1 } -- il Portale del Futuro si sveglia dopo una rinascita, quando la forza basta per la sua prima epoca
 
 -- La barra del lancio, dal basso in alto: si vede solo quanto è forte, mai dove cadrà. `weak` è la parte di strada di un lancio nullo,
 -- `perfect` e `frame` da dove cominciano le due zone in cima. Il FROZEN SECOND dà forza e fortuna in più.
@@ -289,20 +251,21 @@ Config.set = { every = 4, bonus = 2 } -- ogni 4 reperti diversi della stessa epo
 Config.friendBonus = 0.1
 
 -- I poteri del Libro: tutti gli oggetti di un'epoca, e l'epoca lascia un potere che resta anche dopo le rinascite.
--- `amount` si somma: parti di soldi, sabbia, fortuna e regali; ore da spento; posti nel recinto; lanci d'oro al giorno.
+-- Tipo e quantità seguono il posto in fila, come `income`. `amount` si somma: parti di soldi, sabbia, fortuna e regali; ore da
+-- spento; posti nel recinto; lanci d'oro al giorno.
 export type Power = { kind: string, amount: number, name: string }
 Config.powers = {
-	grandpa = { kind = "hours", amount = 2, name = "GRANDPA'S NAP" },
-	pirate = { kind = "cash", amount = 0.1, name = "PIRATE TREASURE" },
-	samurai = { kind = "luck", amount = 0.05, name = "SAMURAI FOCUS" },
-	castle = { kind = "slot", amount = 1, name = "ROYAL STABLE" },
-	viking = { kind = "sand", amount = 0.1, name = "VIKING ARMS" },
+	space = { kind = "hours", amount = 2, name = "STARRY NAP" },
+	lava = { kind = "cash", amount = 0.1, name = "LAVA TREASURE" },
+	dino = { kind = "luck", amount = 0.05, name = "DINO LUCK" },
+	ice = { kind = "slot", amount = 1, name = "FROZEN STABLE" },
+	atlantis = { kind = "sand", amount = 0.1, name = "DEEP SAND" },
 	pharaoh = { kind = "cash", amount = 0.15, name = "PHARAOH'S GOLD" },
-	atlantis = { kind = "luck", amount = 0.05, name = "DEEP LUCK" },
-	ice = { kind = "sand", amount = 0.15, name = "SLIPPERY SAND" },
-	dino = { kind = "slot", amount = 1, name = "DINO NEST" },
-	lava = { kind = "sand", amount = 0.2, name = "BURNING SAND" },
-	space = { kind = "cash", amount = 0.25, name = "STAR POWER" },
+	viking = { kind = "luck", amount = 0.05, name = "VIKING LUCK" },
+	castle = { kind = "sand", amount = 0.15, name = "ROYAL SAND" },
+	samurai = { kind = "slot", amount = 1, name = "SAMURAI DOJO" },
+	pirate = { kind = "sand", amount = 0.2, name = "PIRATE SAND" },
+	grandpa = { kind = "cash", amount = 0.25, name = "GRANDPA'S SAVINGS" },
 	neon = { kind = "golden", amount = 1, name = "NEON PRIZE" },
 	robot = { kind = "gift", amount = 0.5, name = "ROBOT GUIDES" },
 	mars = { kind = "luck", amount = 0.1, name = "MARTIAN LUCK" },
@@ -455,7 +418,7 @@ Config.voyages = {
 -- se un lancio esaudisce il suo desiderio ne dà `gift`, più i lanci d'oro. `leave` è il tempo per salutare.
 Config.visitor = { first = 45, every = 150, stay = 80, leave = 7, tip = 20, gift = 60, golden = 1 }
 
--- Ogni giorno (UTC): lanci d'oro in regalo e 3 missioni, le stesse per tutti.
+-- Ogni giorno (UTC): 3 missioni, le stesse per tutti. `gift`: i lanci d'oro che il premio del giorno (Config.gifts) dà almeno.
 Config.daily = { gift = 3, missions = 3, reward = 2 }
 Config.missions = {
 	{ id = "throws", text = "Throw 40 times", goal = 40 },
@@ -546,13 +509,14 @@ export type Style = {
 	price: number?,
 	sand: number?,
 	pass: string?,
-	season: boolean?, -- solo dalla Season Premium di quel mese
+	season: boolean?, -- dalla Season Premium di quel mese, o dallo scrigno del settimo giorno
 	colors: { string },
 }
 Config.styleKinds = { "portal", "trail", "party" }
 -- Le scie dei pass: solo bellezza, non versano più sabbia.
 Config.passTrails = {
 	{ id = "spark", name = "SPARK", pass = "starter", colors = { "FFF27A", "FF9F1C", "FF4D8D", "39E6FF" } },
+	{ id = "thanks", name = "THANK YOU", pass = "welcome", colors = { "FF8FC7", "FFF3FA", "FF5DB1", "FFE45A" } },
 	{ id = "royal", name = "ROYAL", pass = "vip", colors = { "FFFBE0", "FFD23F", "B45CFF", "FF4D8D" } },
 } :: { Style }
 Config.styles = {
@@ -613,6 +577,42 @@ Config.styles = {
 	},
 } :: { [string]: { Style } }
 
+-- I premi per chi gioca, mai in vendita. `play`: dopo tanti secondi giocati nel giorno (UTC). `streak`: uno al giorno, il settimo è lo
+-- scrigno, che può dare anche la scia `trail` (`chance` ogni volta, sicura al numero `sure`); chi l'ha già riceve `again`.
+-- `wheel`: i pesi sono le probabilità in percento. Una giornata intera vale al massimo 90 minuti di guadagno (tests/rules).
+Config.gifts = {
+	play = {
+		{ seconds = 2 * 60, prize = { golden = 1 } },
+		{ seconds = 5 * 60, prize = { cash = 60 } },
+		{ seconds = 10 * 60, prize = { golden = 2 } },
+		{ seconds = 15 * 60, prize = { cash = 2 * 60 } },
+		{ seconds = 25 * 60, prize = { golden = 3 } },
+		{ seconds = 35 * 60, prize = { cash = 5 * 60 } },
+		{ seconds = 45 * 60, prize = { boost = true } },
+		{ seconds = 60 * 60, prize = { golden = 5, spin = 1 } },
+	} :: { { seconds: number, prize: Prize } },
+	streak = {
+		{ golden = 3 },
+		{ golden = 3, cash = 5 * 60 },
+		{ golden = 4, spin = 1 },
+		{ golden = 5, boost = true },
+		{ golden = 6, cash = 10 * 60 },
+		{ golden = 8, cash = 15 * 60 },
+		{ golden = 15, cash = 20 * 60 },
+	} :: { Prize },
+	chest = { trail = "seven", chance = 0.25, sure = 4, again = { golden = 10 } :: Prize },
+	wheel = {
+		{ prize = { golden = 2 }, weight = 25 },
+		{ prize = { cash = 3 * 60 }, weight = 22 },
+		{ prize = { golden = 4 }, weight = 18 },
+		{ prize = { cash = 6 * 60 }, weight = 14 },
+		{ prize = { boost = true }, weight = 10 },
+		{ prize = { golden = 10 }, weight = 6 },
+		{ prize = { cash = 15 * 60 }, weight = 4 },
+		{ prize = { golden = 25 }, weight = 1 },
+	} :: { { prize: Prize, weight: number } },
+}
+
 -- Codici regalo: la lista sta sul server (Codes.luau).
 Config.codes = { maxLength = 30, every = 1 }
 
@@ -656,8 +656,9 @@ Config.week = {
 }
 
 -- La Stagione dura un mese (UTC): dieci premi per tutti, e altri dieci con la Season Premium. I punti si contano dai numeri di sempre
--- (`lifetime`), i premi arrivano da soli. Un tema per mese: la creatura e la scia finali si trovano solo allora, e tornano dopo un anno.
-export type Prize = { golden: number?, cash: number?, boost: boolean?, pal: boolean?, trail: boolean? } -- `cash` in secondi di guadagno
+-- (`lifetime`), i premi si ritirano; a fine mese quelli rimasti arrivano da soli. Un tema per mese: la creatura e la scia finali si trovano solo allora, e tornano dopo un anno.
+-- `cash` in secondi di guadagno, `spin` giri di ruota
+export type Prize = { golden: number?, cash: number?, boost: boolean?, pal: boolean?, trail: boolean?, spin: number? }
 Config.season = {
 	points = {
 		{ id = "throws", points = 1, text = "Throw" },
@@ -665,6 +666,7 @@ Config.season = {
 		{ id = "visitors", points = 10, text = "Visitor" },
 		{ id = "voyages", points = 25, text = "Expedition" },
 		{ id = "guardians", points = 40, text = "Guardian" },
+		{ id = "missions", points = 10, text = "Daily quest" },
 	},
 	tiers = {
 		{ need = 50, free = { golden = 3 }, premium = { trail = true } },
@@ -884,62 +886,63 @@ export type Pal = {
 	look: string?, -- compagno di stagione: il modello (`pal_<look>`) e la materia di cui è fatto
 	mark: number?,
 }
--- Specie del recinto: i bonus sbloccati crescono a ogni lancio con la specie nel recinto.
+-- Specie del recinto, nell'ordine delle epoche; `kind`, `base` e `step` seguono il posto in fila. I bonus sbloccati crescono a
+-- ogni lancio con la specie nel recinto.
 Config.pals = {
 	{
-		id = "ticktock",
-		name = "TICK-TOCK",
-		era = "grandpa",
+		id = "nebula",
+		name = "NEBULA",
+		era = "space",
 		kind = "cash",
 		base = 0.05,
 		step = 0.01,
-		species = "Mouse",
-		gait = "scurry",
-		seat = { 3.0, 0, 0.62 },
+		species = "Star Whale",
+		gait = "float",
+		seat = { 2.5, 0.6, 0.42 },
 	},
 	{
-		id = "parrot",
-		name = "CAPTAIN BEAK",
-		era = "pirate",
+		id = "salamander",
+		name = "EMBER",
+		era = "lava",
 		kind = "gift",
 		base = 0.25,
 		step = 0.05,
-		species = "Parrot",
-		gait = "flap",
-		seat = { 3.05, 0, 0.62 },
+		species = "Salamander",
+		gait = "scurry",
+		seat = { 1.75, 0.3, 0.5 },
 	},
 	{
-		id = "kitsune",
-		name = "SAKURA",
-		era = "samurai",
+		id = "raptor",
+		name = "CHOMP",
+		era = "dino",
 		kind = "luck",
 		base = 0.04,
 		step = 0.01,
-		species = "Fox",
+		species = "Raptor",
 		gait = "bound",
-		seat = { 2.75, 0, 0.4 },
+		seat = { 3.1, 0, 0.72 },
 	},
 	{
-		id = "dragonet",
-		name = "PEBBLE",
-		era = "castle",
+		id = "mammoth",
+		name = "SNOWBALL",
+		era = "ice",
 		kind = "cash",
 		base = 0.08,
 		step = 0.015,
-		species = "Drake",
-		gait = "flap",
-		seat = { 2.8, 0, 0.42 },
+		species = "Mammoth",
+		gait = "stomp",
+		seat = { 3.2, 0, 0.62 },
 	},
 	{
-		id = "raven",
-		name = "RUNE",
-		era = "viking",
+		id = "seahorse",
+		name = "BUBBLES",
+		era = "atlantis",
 		kind = "luck",
 		base = 0.05,
 		step = 0.01,
-		species = "Raven",
-		gait = "flap",
-		seat = { 2.95, 0, 0.62 },
+		species = "Seahorse",
+		gait = "float",
+		seat = { 3.2, 0, 0.75 },
 	},
 	{
 		id = "scarab",
@@ -953,59 +956,59 @@ Config.pals = {
 		seat = { 2.65, 0, 0.42 },
 	},
 	{
-		id = "seahorse",
-		name = "BUBBLES",
-		era = "atlantis",
+		id = "raven",
+		name = "RUNE",
+		era = "viking",
 		kind = "cash",
 		base = 0.15,
 		step = 0.02,
-		species = "Seahorse",
-		gait = "float",
-		seat = { 3.2, 0, 0.75 },
+		species = "Raven",
+		gait = "flap",
+		seat = { 2.95, 0, 0.62 },
 	},
 	{
-		id = "mammoth",
-		name = "SNOWBALL",
-		era = "ice",
+		id = "dragonet",
+		name = "PEBBLE",
+		era = "castle",
 		kind = "gift",
 		base = 0.5,
 		step = 0.1,
-		species = "Mammoth",
-		gait = "stomp",
-		seat = { 3.2, 0, 0.62 },
+		species = "Drake",
+		gait = "flap",
+		seat = { 2.8, 0, 0.42 },
 	},
 	{
-		id = "raptor",
-		name = "CHOMP",
-		era = "dino",
+		id = "kitsune",
+		name = "SAKURA",
+		era = "samurai",
 		kind = "luck",
 		base = 0.1,
 		step = 0.015,
-		species = "Raptor",
+		species = "Fox",
 		gait = "bound",
-		seat = { 3.1, 0, 0.72 },
+		seat = { 2.75, 0, 0.4 },
 	},
 	{
-		id = "salamander",
-		name = "EMBER",
-		era = "lava",
+		id = "parrot",
+		name = "CAPTAIN BEAK",
+		era = "pirate",
 		kind = "cash",
 		base = 0.2,
 		step = 0.025,
-		species = "Salamander",
-		gait = "scurry",
-		seat = { 1.75, 0.3, 0.5 },
+		species = "Parrot",
+		gait = "flap",
+		seat = { 3.05, 0, 0.62 },
 	},
 	{
-		id = "nebula",
-		name = "NEBULA",
-		era = "space",
+		id = "ticktock",
+		name = "TICK-TOCK",
+		era = "grandpa",
 		kind = "luck",
 		base = 0.15,
 		step = 0.02,
-		species = "Star Whale",
-		gait = "float",
-		seat = { 2.5, 0.6, 0.42 },
+		species = "Mouse",
+		gait = "scurry",
+		seat = { 3.0, 0, 0.62 },
 	},
 	{
 		id = "hologato",
@@ -1056,7 +1059,7 @@ Config.pals = {
 Config.seasonPals = {} :: { Pal }
 Config.seasonTrails = {} :: { Style }
 for _, month in Config.season.months do
-	for _, pal in Config.pals do
+	for index, pal in Config.pals do
 		if pal.id == month.look then
 			for _, row in { "free", "premium" } do
 				local bonus = (Config.season.bonus :: any)[row]
@@ -1065,12 +1068,22 @@ for _, month in Config.season.months do
 				own.name = if row == "free" then month.pal else month.royal
 				own.kind, own.base, own.step = "cash", bonus.base, bonus.step
 				own.look, own.mark = pal.id, bonus.mark
+				if index <= Config.past then -- vale nell'epoca che ora sta al posto della sua: chi lo aveva guadagna come prima
+					own.era = Config.pals[Config.past + 1 - index].era
+				end
 				table.insert(Config.seasonPals, own)
 			end
 		end
 	end
 	table.insert(Config.seasonTrails, { id = month.id, name = month.name, season = true, colors = month.colors })
 end
+-- La scia dello scrigno del settimo giorno: un ricordo come quelle delle stagioni.
+table.insert(Config.seasonTrails, {
+	id = Config.gifts.chest.trail,
+	name = "LUCKY SEVEN",
+	season = true,
+	colors = { "FFF6C9", "FFC629", "FF4D8D", "7A35E8" },
+})
 
 -- Il recinto: i posti per le creature che rendono. `free` si hanno subito, gli altri si comprano: ognuno costa `growth` volte
 -- il precedente. `boost`: quanto ognuna alza i soldi di tutto il recinto, per segno del tempo. `sell`: secondi di guadagno per copia venduta.
@@ -1099,24 +1112,67 @@ Config.bag = {
 -- sempre; gli altri due sono pass (Config.passes).
 Config.hands = { prices = { 5e5, 1e13 }, most = 5 }
 -- I pass: si comprano una volta con i Robux e valgono per sempre. `asset` è il numero del pass su Roblox: 0 finché non è in
--- vendita, e il negozio lo mostra come "SOON". `price` vale solo finché Roblox non dice quello vero.
-export type Pass = { id: string, name: string, price: number, asset: number, icon: string, emoji: string, text: string }
+-- vendita, e il negozio lo mostra come "SOON". `price` vale solo finché Roblox non dice quello vero. `gift` è il prodotto per regalarlo.
+-- I numeri li scrive scripts/prodotti.py. `unlisted`: oggetti a sorte. Roblox vende i pass anche sulla pagina del gioco, senza le
+-- probabilità e senza guardare il paese: questi si comprano, anche per sé, solo col prodotto `gift`, e `asset` resta 0.
+export type Pass = {
+	id: string,
+	name: string,
+	price: number,
+	asset: number,
+	gift: number,
+	icon: string,
+	emoji: string,
+	text: string,
+	unlisted: boolean?,
+}
 Config.passes = {
-	{ id = "vip", name = "VIP", price = 299, asset = 0, icon = "icon_vip", emoji = "👑", text = "" },
+	{
+		id = "vip",
+		name = "VIP",
+		price = 299,
+		asset = 0,
+		gift = 0,
+		icon = "icon_vip",
+		emoji = "👑",
+		text = "",
+	},
 	{
 		id = "cash2",
 		name = "x2 CASH",
 		price = 149,
 		asset = 0,
+		gift = 0,
 		icon = "icon_potion_cash",
 		emoji = "💰",
 		text = "Double cash, forever",
+	},
+	{
+		id = "force2",
+		name = "x2 FORCE",
+		price = 99,
+		asset = 0,
+		gift = 0,
+		icon = "icon_power",
+		emoji = "💪",
+		text = "Double Force from every flip, forever",
+	},
+	{
+		id = "welcome",
+		name = "WELCOME PACK",
+		price = 9,
+		asset = 0,
+		gift = 0,
+		icon = "icon_heart",
+		emoji = "💖",
+		text = "10 minutes of cash, THANK YOU trail",
 	},
 	{
 		id = "starter",
 		name = "STARTER PACK",
 		price = 79,
 		asset = 0,
+		gift = 0,
 		icon = "icon_gift",
 		emoji = "🎁",
 		text = "Cash now, SPARK trail, +1 pen slot",
@@ -1126,31 +1182,36 @@ Config.passes = {
 		name = "+1 THROW",
 		price = 149,
 		asset = 0,
+		gift = 0,
 		icon = "icon_rocket",
 		emoji = "🚀",
-		text = "One more object per throw",
+		text = "One more creature per throw",
+		unlisted = true,
 	},
 	{
 		id = "hand5",
 		name = "+1 MORE THROW",
 		price = 249,
 		asset = 0,
+		gift = 0,
 		icon = "icon_rocket",
 		emoji = "🚀",
-		text = "And one more on top",
+		text = "Another creature per throw",
+		unlisted = true,
 	},
 	{
 		id = "hands",
 		name = "+2 THROWS",
 		price = 349,
 		asset = 0,
+		gift = 0,
 		icon = "icon_rocket",
 		emoji = "🚀",
-		text = "Both extra throws together",
+		text = "Two more creatures per throw",
+		unlisted = true,
 	},
 } :: { Pass }
 -- `cash` moltiplica i soldi, sempre; `sand` la sabbia della Clessidra; `gift` i secondi di guadagno regalati ogni giorno.
--- `lucky`: quanto pesano di più i livelli di fortuna sopra NORMAL
 -- Ciò che si può ricomprare. `asset` come nei pass. I soldi sono secondi del proprio guadagno: crescono con chi compra.
 -- I potenziamenti durano `seconds` di gioco: a gioco spento si fermano. I `pass` sono i regali: gli stessi pass, per un altro.
 export type Product = {
@@ -1164,11 +1225,14 @@ export type Product = {
 	boost: string?,
 	income: number?,
 	pass: string?,
+	unlisted: boolean?, -- un pass che si compra così anche per sé
 	season: boolean?,
 	everyone: boolean?,
 }
 -- `season`: la Season Premium del mese in corso. `everyone`: fortuna x2 per tutto il server, con il nome di chi la offre.
-Config.boost = { seconds = 15 * 60, factor = 2, least = 2000 } -- `least`: il pacco di soldi più piccolo, per chi è appena arrivato
+-- `least`: il pacco di soldi più piccolo, per chi è appena arrivato. `worth`: secondi di guadagno per ogni Robux a chi paga una cosa
+-- che ha già (può succedere solo fuori dal gioco), come nel pacco più conveniente.
+Config.boost = { seconds = 15 * 60, factor = 2, least = 2000, worth = 8 * 3600 / 399 }
 Config.products = {
 	{
 		id = "boost_cash",
@@ -1246,11 +1310,12 @@ for _, pass in Config.passes do
 		id = `gift_{pass.id}`,
 		name = pass.name,
 		price = pass.price,
-		asset = 0,
+		asset = pass.gift,
 		icon = pass.icon,
 		emoji = pass.emoji,
 		text = pass.text,
 		pass = pass.id,
+		unlisted = pass.unlisted,
 	})
 end
 Config.productById = {} :: { [string]: Product }
@@ -1258,7 +1323,8 @@ for _, product in Config.products do
 	Config.productById[product.id] = product
 end
 
-Config.vip = { cash = 1.5, sand = 1.25, slots = 3, gift = 30 * 60, lucky = 1.5 }
+Config.vip = { cash = 1.5, sand = 1.25, slots = 3, gift = 30 * 60 }
+Config.welcome = { cash = 2000, income = 10 * 60 } -- una volta sola, come sotto
 Config.starter = { slots = 1, cash = 5000, income = 20 * 60 } -- il regalo: `income` secondi di guadagno, almeno `cash`
 -- La Maestria: lanci di un oggetto per ogni stella, e quanto rendono in più le sue creature. Resta per sempre.
 Config.mastery = { throws = { 5, 15, 30, 80, 200 }, cash = 0.2 }
@@ -1296,9 +1362,18 @@ Config.show = {
 	-- tempo si ferma (`stop`), si riavvolge (`back`) e ricomincia. È solo scena: la fortuna è già decisa.
 	twist = { from = 5, born = 1.5, stop = 2.6, back = 4, length = 4.6 },
 	longest = 8, -- da questa epoca in poi il viaggio non si allunga: si corre di più
-	-- `breach`: il rallentatore in più davanti all'anello, dopo l'ultima sfera
-	new = { flight = 1.4, tunnel = 1.4, perEra = 1.1, breach = 0.6, back = 1.7, backPerEra = 0.15, land = 1.3 },
-	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, breach = 0, back = 0, backPerEra = 0, land = 0.1 },
+	-- `breach`: il rallentatore in più davanti all'anello, dopo l'ultima sfera. `present`: l'uscita nel cielo della piazza, fra passato e futuro
+	new = {
+		flight = 1.4,
+		tunnel = 1.4,
+		perEra = 1.1,
+		present = 4.5,
+		breach = 0.6,
+		back = 1.7,
+		backPerEra = 0.15,
+		land = 1.3,
+	},
+	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, present = 0, breach = 0, back = 0, backPerEra = 0, land = 0.1 },
 }
 -- Le rivelazioni, una coppia per segno del tempo (Rules.reveal). `open` è l'istante del colpo di scena, `hold` quanto resta dopo.
 Config.reveals = {
@@ -1396,6 +1471,60 @@ Config.updates = {} :: { { at: number, name: string } }
 Config.newsRarity = 1000 -- da 1 su 1.000 lo sa tutto il server
 Config.cooldownSlack = 0.4 -- il server accetta il lancio dopo un po' prima della fine: la rete non è puntuale
 Config.maxPlayers = 6
+-- I potenziamenti che l'Owner accende dal pannello, per `minutes` minuti al massimo: `most` è il moltiplicatore più alto, `quick` i tasti pronti.
+Config.buffs = {
+	{
+		id = "cash",
+		name = "CASH RUSH",
+		word = "CASH",
+		text = "Cash per second",
+		icon = "icon_cash",
+		color = "35C92B",
+		most = 100,
+		quick = { 2, 5, 10, 50 },
+	},
+	{
+		id = "force",
+		name = "FORCE FRENZY",
+		word = "FORCE",
+		text = "Force per hourglass flip",
+		icon = "icon_power",
+		color = "FF9A1A",
+		most = 100,
+		quick = { 2, 5, 10, 25 },
+	},
+	{
+		id = "luck",
+		name = "LUCKY CATCHES",
+		word = "LUCK",
+		text = "Luck of every throw",
+		icon = "icon_luck",
+		color = "39E667",
+		most = 100,
+		quick = { 2, 3, 5, 10 },
+	},
+	{
+		id = "mark",
+		name = "MARK CHANCE",
+		word = "MARK CHANCE",
+		text = "Odds of every special mark",
+		icon = "icon_gem",
+		color = "39C6FF",
+		most = 20,
+		quick = { 2, 3, 5, 10 },
+	},
+	{
+		id = "size",
+		name = "SIZE CHANCE",
+		word = "SIZE CHANCE",
+		text = "Odds of every bigger size",
+		icon = "icon_star",
+		color = "FFCF08",
+		most = 20,
+		quick = { 2, 3, 5, 10 },
+	},
+}
+Config.buffMinutes = 120
 -- In coda al nome dei salvataggi e delle classifiche: cambiarlo fa ripartire tutti da zero. I dati di prima restano su Roblox, non letti.
 Config.saves = "_2"
 Config.autosave = 10 -- secondi fra un salvataggio e l'altro; chi esce viene salvato subito

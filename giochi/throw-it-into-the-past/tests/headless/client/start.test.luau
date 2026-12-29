@@ -71,7 +71,7 @@ headless.client(
 )
 assert(ask('return gui.Tutorial:FindFirstChild("Story") == nil'), "storia obbligatoria all'ingresso")
 wait("lancio immediato", 2, 'return Ui.seen(gui:FindFirstChild("Throw", true))')
-step("THROW YOUR TREASURE!")
+step("THROW THE NET!")
 task.wait(1)
 for _, name in { "Throw", "Train" } do
 	assert(seen(name), `manca {name}`)

@@ -18,21 +18,22 @@ local Icons = require(script.Parent.Icons)
 local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local build, creature = Builder.build, Builder.creature
 
+-- Il più caldo e acceso è l'arancio di THROW (con l'oro dei premi pronti): gli altri stanno un gradino sotto (lavoro/COLORE.md).
 local Ui = {
 	WHITE = Color3.new(1, 1, 1),
 	DARK = Color3.fromHex("1B1433"),
-	GREEN = Color3.fromHex("51EE22"),
-	GREY = Color3.fromHex("7F86E6"),
+	GREEN = Color3.fromHex("35C92B"),
+	GREY = Color3.fromHex("5C62B5"),
 	GOLD = Color3.fromHex("FFCF08"),
-	PURPLE = Color3.fromHex("A945FF"),
-	BLUE = Color3.fromHex("0BBEFF"),
-	PINK = Color3.fromHex("FF3487"),
-	RED = Color3.fromHex("FF3B3B"),
-	ORANGE = Color3.fromHex("FF8A1F"),
+	PURPLE = Color3.fromHex("8B3FE0"),
+	BLUE = Color3.fromHex("1C8FE3"),
+	PINK = Color3.fromHex("DB3A86"),
+	RED = Color3.fromHex("E5383B"),
+	ORANGE = Color3.fromHex("FF9A1A"),
 	LIME = Color3.fromHex("7CFF6B"),
-	TEAL = Color3.fromHex("00DEBC"),
-	NIGHT = Color3.fromHex("221C55"), -- il fondo delle finestre
-	SLATE = Color3.fromHex("5543C9"), -- le righe sopra il fondo
+	TEAL = Color3.fromHex("0FA899"),
+	NIGHT = Color3.fromHex("241D4F"), -- il fondo delle finestre
+	SLATE = Color3.fromHex("453A94"), -- le righe sopra il fondo
 }
 
 -- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
@@ -72,7 +73,10 @@ function Ui.make(className: string, properties: { [string]: any }, parent: Insta
 end
 
 -- I bordi seguono lo schermo: gli stessi 3 pixel sono enormi su un telefono e invisibili su un monitor.
+-- Bordi e angoli sono uguali ovunque: 3 e 12 pixel su uno schermo alto 720.
+local EDGE, CORNER = 1.75, 7
 local strokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+local corners: { [UICorner]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function unit(): number
 	local camera = workspace.CurrentCamera
 	return if camera then math.clamp(camera.ViewportSize.Y / 420, 0.7, 2.6) else 1
@@ -92,6 +96,9 @@ if workspace.CurrentCamera then
 		for stroke, thickness in strokes do
 			stroke.Thickness = thickness * unit()
 		end
+		for corner in corners do
+			corner.CornerRadius = UDim.new(0, CORNER * unit())
+		end
 	end)
 end
 
@@ -100,10 +107,19 @@ function Ui.thickness(stroke: UIStroke, thickness: number)
 	stroke.Thickness = thickness * unit()
 end
 
+-- Da 0.45 in su è un tondo o una pillola; sotto, l'angolo di tutti.
+local function bend(target: GuiObject, radius: number)
+	local corner = Ui.make("UICorner", { CornerRadius = UDim.new(radius, 0) }, target)
+	if radius < 0.45 then
+		corner.CornerRadius = UDim.new(0, CORNER * unit())
+		corners[corner] = true
+	end
+end
+
 function Ui.round(target: GuiObject, radius: number, stroke: number?)
-	Ui.make("UICorner", { CornerRadius = UDim.new(radius, 0) }, target)
+	bend(target, radius)
 	if stroke then
-		outline(target, stroke, nil, true)
+		outline(target, math.min(stroke, EDGE), nil, true)
 	end
 end
 
@@ -117,7 +133,7 @@ function Ui.text(parent: Instance, x: number, y: number, w: number, h: number): 
 		TextScaled = true,
 		Text = "",
 	}, parent)
-	outline(label, 2)
+	outline(label, EDGE)
 	return label
 end
 
@@ -128,20 +144,10 @@ function Ui.trailResetNotice(panel: Instance, x: number, y: number, w: number, h
 	notice.Text = "❌ Cash trails   ✅ Pass and season trails"
 end
 
--- Le parole grosse: un carattere da fumetto con bordo spesso e sfumatura.
+-- Le parole grosse: lo stesso carattere, con il bordo un po' più spesso.
 function Ui.title(parent: Instance, x: number, y: number, w: number, h: number): TextLabel
 	local label = Ui.text(parent, x, y, w, h)
-	label.Font = Enum.Font.LuckiestGuy
-	Ui.thickness(label:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.8)
-	Ui.make("UIShadow", { -- l'ombra piena sotto le lettere le stacca dal fondo
-		Mode = Enum.ApplyShadowMode.Text,
-		Color = Ui.DARK,
-		Offset = UDim2.fromScale(0, 0.07),
-	}, label)
-	Ui.make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("D9D4F5")),
-	}, label)
+	Ui.thickness(label:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.2)
 	return label
 end
 
@@ -360,16 +366,13 @@ function Ui.letters(label: TextLabel, style: string)
 	end)
 end
 
--- Sfumatura dall'alto in basso: moltiplica BackgroundColor3, che resta libero di cambiare.
+-- Un'ombra leggera verso il basso: moltiplica BackgroundColor3, che resta libero di cambiare.
 function Ui.ramp(target: GuiObject): UIGradient
-	return Ui.make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Ui.WHITE),
-			ColorSequenceKeypoint.new(0.47, Color3.fromHex("FFFAFF")),
-			ColorSequenceKeypoint.new(1, Color3.fromHex("C5B5F8")),
-		}),
-	}, target)
+	return Ui.make(
+		"UIGradient",
+		{ Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("E4E1F2")) },
+		target
+	)
 end
 
 -- Un riflesso che attraversa l'elemento a ogni chiamata. Restituisce la funzione che lo fa passare.
@@ -379,14 +382,14 @@ function Ui.sweep(target: GuiObject, radius: number): () -> ()
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 2,
 	}, target)
-	Ui.make("UICorner", { CornerRadius = UDim.new(radius, 0) }, band)
+	bend(band, radius)
 	local gradient = Ui.make("UIGradient", {
 		Rotation = 20,
 		Offset = Vector2.new(-1, 0),
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
 			NumberSequenceKeypoint.new(0.4, 1),
-			NumberSequenceKeypoint.new(0.5, 0.35),
+			NumberSequenceKeypoint.new(0.5, 0.6),
 			NumberSequenceKeypoint.new(0.6, 1),
 			NumberSequenceKeypoint.new(1, 1),
 		}),
@@ -407,8 +410,6 @@ function Ui.bar(parent: Instance, x: number, y: number, w: number, h: number, co
 	Ui.round(track, 0.5, 2)
 	local fill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color }, track)
 	Ui.round(fill, 0.5)
-	Ui.ramp(fill)
-	Ui.rim(fill)
 	local label = Ui.text(track, 0.04, 0.08, 0.92, 0.84)
 	return function(share, words)
 		fill.Visible = share > 0
@@ -422,7 +423,6 @@ end
 local symbols = {
 	["X"] = "icon_close",
 	["✔"] = "icon_check",
-	["!"] = "icon_alert",
 	["+"] = "icon_plus",
 	["−"] = "icon_minus",
 	["▶"] = "icon_next",
@@ -462,80 +462,63 @@ function Ui.symbol(label: TextLabel, words: string, icon: string?): ImageLabel?
 	return image
 end
 
--- Il bollino rosso: qui c'è qualcosa di nuovo. La funzione lo scrive, o lo toglie con "".
+-- Il bollino rosso, piccolo e nell'angolo: qui c'è qualcosa di nuovo. La funzione ci scrive un numero, lascia un punto solo con "!", o lo toglie con "".
 function Ui.badge(parent: Instance): (string) -> ()
 	local dot = Ui.make("Frame", {
+		Name = "Badge",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.91, 0.085),
-		Size = UDim2.fromScale(0.4, 0.4),
+		Position = UDim2.fromScale(0.92, 0.09),
+		Size = UDim2.fromScale(0.3, 0.3),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Ui.RED,
 		Visible = false,
 		ZIndex = 4,
 	}, parent)
-	Ui.round(dot, 0.35, 2)
-	local label = Ui.text(dot, 0.08, 0.1, 0.84, 0.8)
+	Ui.round(dot, 0.5, 2)
+	local label = Ui.text(dot, 0.12, 0.1, 0.76, 0.8)
 	return function(words)
 		if words ~= "" and (not dot.Visible or label:GetAttribute("Badge") ~= words) then
 			dot.Visible = true
-			dot.Size = UDim2.fromScale(if #words > 1 then 0.47 else 0.31, 0.31)
+			local tall = if words == "!" then 0.17 else 0.3
+			dot.Size = UDim2.fromScale(if #words > 1 then 0.45 else tall, tall)
 			Ui.pop(dot, 0.2)
 		end
 		dot.Visible = words ~= ""
 		label:SetAttribute("Badge", words)
-		Ui.symbol(label, words)
+		label.Text = if words == "!" then "" else words
 	end
 end
 
--- Il filo chiaro appena dentro il bordo scuro: dà spessore al tasto.
+-- Il filo dentro il bordo scuro: si accende d'oro sul tasto scelto.
 function Ui.rim(target: GuiObject)
-	local stroke = outline(target, 1.5, Ui.WHITE, true)
+	local stroke = outline(target, EDGE, Ui.GOLD, true)
 	stroke.Name = "Rim"
 	stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
-	stroke.Transparency = 0.36
+	stroke.Transparency = 1
 end
 
--- Lucido sopra e bordo scuro sotto: sembra un tasto di plastica. Il colore resta BackgroundColor3.
+-- La striscia scura in fondo: dice che si preme. Il colore resta BackgroundColor3.
 function Ui.gloss(target: GuiObject, radius: number)
 	local lip = Ui.make("Frame", {
 		Name = "Lip",
 		BackgroundColor3 = Color3.new(),
 		Size = UDim2.fromScale(1, 1),
 	}, target)
-	Ui.make("UICorner", { CornerRadius = UDim.new(radius, 0) }, lip)
+	bend(lip, radius)
 	Ui.make("UIGradient", {
 		Rotation = 90,
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.86, 1),
-			NumberSequenceKeypoint.new(0.87, 0.74),
-			NumberSequenceKeypoint.new(1, 0.74),
+			NumberSequenceKeypoint.new(0.9, 1),
+			NumberSequenceKeypoint.new(0.91, 0.76),
+			NumberSequenceKeypoint.new(1, 0.76),
 		}),
 	}, lip)
-	local shine = Ui.make("Frame", {
-		Name = "Shine",
-		BackgroundColor3 = Ui.WHITE,
-		Position = UDim2.fromScale(0.04, 0.06),
-		Size = UDim2.fromScale(0.92, 0.4),
-	}, target)
-	Ui.make("UICorner", { CornerRadius = UDim.new(radius * 1.6, 0) }, shine)
-	Ui.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.49, 0.96) }, shine)
 end
 
--- Cornice condivisa da pannelli, menu e selettori. Nessun livello cattura il tocco.
-function Ui.surface(target: Frame, accent: Color3)
-	target.BackgroundColor3 = Ui.WHITE
-	Ui.make("UIGradient", {
-		Rotation = 76,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Ui.SLATE:Lerp(accent, 0.28)),
-			ColorSequenceKeypoint.new(0.43, Color3.fromHex("372682")),
-			ColorSequenceKeypoint.new(1, Ui.NIGHT),
-		}),
-	}, target)
-	local border = outline(target, 2, accent:Lerp(Ui.WHITE, 0.28), true)
-	border.BorderStrokePosition = Enum.BorderStrokePosition.Inner
-	border.Transparency = 0.15
+-- Il fondo di pannelli, menu e selettori: scuro e liscio.
+function Ui.surface(target: Frame)
+	target.BackgroundColor3 = Ui.NIGHT
 end
 
 function Ui.field(field: TextBox)
@@ -573,12 +556,10 @@ function Ui.button(
 	Ui.round(instance, radius or 0.17, 2.6)
 	Ui.rim(instance)
 	Ui.gloss(instance, radius or 0.17)
-	Ui.ramp(instance)
 	local scale = Ui.make("UIScale", {}, instance)
 	local rim = instance:FindFirstChild("Rim") :: UIStroke
 	local function focus(active: boolean)
-		rim.Color = if active then Ui.GOLD else Ui.WHITE
-		rim.Transparency = if active then 0 else 0.36
+		rim.Transparency = if active then 0 else 1
 	end
 	local cue = Sound.cue(name)
 	local function resize(to: number, seconds: number, style: Enum.EasingStyle)
@@ -770,28 +751,6 @@ function Ui.find(cell: GuiObject, key: string, size: number, mark: number, nameY
 	local relic = string.gsub(key, "^beast:", "")
 	local _, era = Rules.parse(relic)
 	cell.BackgroundColor3 = Ui.rare(size, mark, Color3.fromHex(Config.eras[era or 1].color):Lerp(Ui.DARK, 0.25))
-	if size > 2 or mark > 2 then -- i rari brillano: un alone dietro il modello e il filo del loro colore
-		local glow = Ui.make("Frame", {
-			BackgroundColor3 = Ui.WHITE,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, nameY / 2 + 0.05),
-			Size = UDim2.fromScale(1, 1),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		}, cell)
-		Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, glow)
-		Ui.make("UIGradient", {
-			Type = Enum.GradientType.Radial,
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.25),
-				NumberSequenceKeypoint.new(0.6, 0.8),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-		}, glow)
-		local rim = cell:FindFirstChild("Rim") :: UIStroke?
-		if rim then
-			rim.Color, rim.Transparency = Color3.fromHex(Rules.color(size, mark)):Lerp(Ui.WHITE, 0.45), 0
-		end
-	end
 	Ui.icon(cell, key, mark, nameY + 0.1) -- il modello ha un margine: il nome gli sta sopra senza coprirlo
 	Ui.text(cell, 0.03, nameY, 0.94, nameH).Text = if relic == key then Meshes.names[key] else Rules.creatureName(relic)
 end
@@ -873,27 +832,44 @@ end
 
 local blur = Ui.make("BlurEffect", { Name = "PanelBlur", Size = 0, Enabled = false }, Lighting)
 
--- Ogni finestra entra a modo suo: da dove, quanto inclinata, quanto grande, e con che passo. Se ne va da dove è venuta.
-type Door = { x: number, y: number, turn: number, scale: number, style: Enum.EasingStyle? }
-local DOOR: Door = { x = 0, y = 0.12, turn = 0, scale = 0.7 }
-local DOORS: { [string]: Door } = {
-	BookPanel = { x = -0.3, y = 0.05, turn = -10, scale = 0.75 }, -- un libro sfilato dallo scaffale
-	WorkshopPanel = { x = 0, y = -0.5, turn = 0, scale = 1, style = Enum.EasingStyle.Bounce }, -- pesante, cade e rimbalza
-	TreePanel = { x = 0, y = 0.24, turn = 0, scale = 0.1 }, -- germoglia da terra
-	LiftPanel = { x = 0, y = 0.5, turn = 0, scale = 1, style = Enum.EasingStyle.Quint }, -- sale come la cabina
-	VisitPanel = { x = 0, y = 0, turn = -140, scale = 0.05 }, -- esce da un vortice
-	RebirthPanel = { x = 0, y = 0, turn = 140, scale = 0.05 },
-	PenPanel = { x = -0.3, y = 0.2, turn = 8, scale = 0.6 }, -- salta fuori dal recinto
-	MissionsPanel = { x = 0, y = -0.35, turn = 7, scale = 0.85 }, -- un manifesto srotolato
-	PlayersPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 }, -- una mano tesa di lato
-	HistoryPanel = { x = 0.35, y = 0, turn = 6, scale = 0.8 },
-	DealPanel = { x = 0, y = 0, turn = 0, scale = 0.3 },
-	StallPanel = { x = 0, y = 0.4, turn = -6, scale = 0.5 }, -- salta su da dietro il bancone
-}
+-- La forma di ogni finestra: testata di un colore pieno con l'icona e il titolo, X rossa, corpo scuro.
+-- `aspect` è quanto è larga rispetto all'altezza. Restituisce la X.
+function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoji: string, aspect: number): TextButton
+	Ui.make("UIAspectRatioConstraint", { AspectRatio = aspect }, panel)
+	local body = Ui.make("Frame", { Size = UDim2.fromScale(1, 1) }, panel)
+	Ui.round(body, 0.045, 3)
+	Ui.surface(body)
+	local head = Ui.make("Frame", { Size = UDim2.fromScale(1, 0.16), BackgroundColor3 = color }, panel)
+	Ui.round(head, 0.09, 3)
+	local badge = Ui.sticker(head, icon, emoji, 0.1 / aspect, 0.45, 1.25)
+	badge.Rotation = -6
+	local words = Ui.title(head, 0.21 / aspect, 0.17, 0.62 - 0.21 / aspect, 0.66)
+	words.Text = title
+	words.TextXAlignment = Enum.TextXAlignment.Left
+	local cross = Ui.button(
+		panel,
+		"Close",
+		UDim2.fromScale(1 - 0.15 / aspect, 0.01),
+		UDim2.fromScale(0.14 / aspect, 0.14),
+		Ui.RED
+	)
+	cross.ZIndex = 3
+	Ui.symbol(Ui.title(cross, 0.16, 0.14, 0.68, 0.66), "X")
+	cross.SelectionOrder = 1 -- il controller non parte da qui
+	Ui.keycap(cross, 1, 0.02, 0.55, Enum.KeyCode.ButtonB)
+	panel.SelectionGroup = true -- le frecce non escono dalla finestra
+	for _, way in { "Up", "Down", "Left", "Right" } do
+		(panel :: any)[`SelectionBehavior{way}`] = Enum.SelectionBehavior.Stop
+	end
+	for _, still in { body, head, cross } do
+		still:SetAttribute("Still", true)
+	end
+	return cross
+end
 
--- Una finestra sola alla volta: testata spessa con l'icona che sporge, corpo scuro, mondo sfocato dietro.
+-- Una finestra sola alla volta, con il mondo sfocato dietro.
 -- Il fondo scuro ferma i tocchi verso ciò che sta dietro. La X chiama `onClose` se c'è, altrimenti chiude.
--- Il contenuto sta tra 0.17 e 0.97 in altezza.
+-- Il contenuto sta tra 0.175 e 0.97 in altezza.
 function Ui.panel(
 	name: string,
 	title: string,
@@ -927,42 +903,9 @@ function Ui.panel(
 		Size = if Ui.phone() then UDim2.fromScale(0.46, 0.48) else UDim2.fromScale(0.415, 0.47),
 		BackgroundTransparency = 1,
 	}, shade)
-	Ui.make("UIAspectRatioConstraint", { AspectRatio = 2.35 }, panel) -- su tablet non si allunga
 	local scale = Ui.make("UIScale", {}, panel)
-	local body = Ui.make("Frame", {
-		Position = UDim2.fromScale(0, 0.08),
-		Size = UDim2.fromScale(1, 0.92),
-		BackgroundColor3 = Ui.NIGHT,
-	}, panel)
-	Ui.round(body, 0.045, 3)
-	Ui.surface(body, color)
-	local head = Ui.make("Frame", {
-		Position = UDim2.fromScale(-0.03, 0),
-		Size = UDim2.fromScale(1.06, 0.15),
-		BackgroundColor3 = color,
-	}, panel)
-	Ui.round(head, 0.09, 3)
-	Ui.rim(head)
-	Ui.gloss(head, 0.09)
-	Ui.ramp(head)
-	local sweep = Ui.sweep(head, 0.09)
-	local badge = Ui.sticker(head, icon, emoji, 0.042, 0.5, 0.85)
-	badge.Rotation = -5
-	local words = Ui.title(head, 0.085, 0.13, 0.55, 0.72)
-	words.Text = title
-	words.TextXAlignment = Enum.TextXAlignment.Left
-	local cross = Ui.button(panel, "Close", UDim2.fromScale(0.96, 0), UDim2.fromScale(0.064, 0.15), Ui.RED)
-	cross.ZIndex = 3
-	Ui.symbol(Ui.title(cross, 0.1, 0.16, 0.8, 0.66), "X")
-	cross.SelectionOrder = 1 -- il controller non parte da qui
-	Ui.keycap(cross, 1, 0.02, 0.55, Enum.KeyCode.ButtonB)
-	panel.SelectionGroup = true -- le frecce non escono dalla finestra
-	for _, way in { "Up", "Down", "Left", "Right" } do
-		(panel :: any)[`SelectionBehavior{way}`] = Enum.SelectionBehavior.Stop
-	end
+	local cross = Ui.shell(panel, title, color, icon, emoji, 2.35) -- su tablet non si allunga
 
-	local door = DOORS[name] or DOOR
-	local away = UDim2.fromScale(0.5 + door.x, 0.5 + door.y)
 	local function close()
 		if openPanel ~= shade then
 			return
@@ -971,7 +914,6 @@ function Ui.panel(
 		Ui.window, Ui.back, Ui.turnPage = nil, nil, nil
 		Ui.tween(shade, 0.14, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
 		Ui.tween(scale, 0.14, Enum.EasingStyle.Quad, { Scale = 0.05 })
-		Ui.tween(panel, 0.14, Enum.EasingStyle.Quad, { Position = away, Rotation = door.turn })
 		task.delay(0.13, shade.Destroy, shade)
 		Ui.tween(blur, 0.14, Enum.EasingStyle.Quad, { Size = 0 })
 		task.delay(0.15, function()
@@ -982,29 +924,59 @@ function Ui.panel(
 	Ui.tween(blur, 0.25, Enum.EasingStyle.Quad, { Size = 14 })
 	Ui.tween(shade, 0.2, Enum.EasingStyle.Quad, { BackgroundTransparency = 0.45 })
 	if not Ui.calm() then
-		scale.Scale, panel.Position, panel.Rotation = door.scale, away, door.turn
-		local style = door.style or Enum.EasingStyle.Back
-		Ui.tween(scale, 0.32, style, { Scale = 1 })
-		Ui.tween(panel, 0.32, style, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 })
-		badge.Rotation = -200 -- l'icona arriva per ultima, girando
-		local stamp = badge:FindFirstChildOfClass("UIScale") or Ui.make("UIScale", {}, badge)
-		stamp.Scale = 0
-		task.delay(0.14, function()
-			stamp.Scale = 0.2
-			Ui.tween(stamp, 0.4, Enum.EasingStyle.Back, { Scale = 1 })
-			Ui.tween(badge, 0.4, Enum.EasingStyle.Back, { Rotation = -12 })
-		end)
-		for _, still in { body, head, cross } do
-			still:SetAttribute("Still", true)
-		end
+		scale.Scale = 0.85
+		Ui.tween(scale, 0.25, Enum.EasingStyle.Back, { Scale = 1 })
 		task.defer(Ui.cascade, panel) -- quando chi l'ha aperta l'ha riempita
-		task.delay(0.25, sweep)
 	end
 	Ui.window, Ui.back, Ui.turnPage = panel, onClose or close, nil
 	cross.Activated:Connect(function()
 		(onClose or close)()
 	end)
 	return panel, close
+end
+
+-- La Rete del Tempo disegnata: un cerchio di corda, le maglie a rombi e i pesi sul bordo.
+function Ui.net(parent: GuiObject, color: Color3): Frame
+	local old = parent:FindFirstChild("Net")
+	if old then
+		old:Destroy()
+	end
+	local net: Frame = Ui.make("Frame", {
+		Name = "Net",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.86, 0.86),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Ui.DARK,
+		BackgroundTransparency = 0.45,
+	}, parent)
+	Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, net)
+	local function piece(x: number, y: number, w: number, h: number, turn: number, tint: Color3, z: number)
+		local frame = Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5 + x, 0.5 + y),
+			Size = UDim2.fromScale(w, h),
+			Rotation = turn,
+			BackgroundColor3 = tint,
+			BorderSizePixel = 0,
+			ZIndex = z,
+		}, net) :: Frame
+		Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, frame)
+	end
+	for _, turn in { -45, 45 } do
+		local side = math.rad(turn + 90)
+		for _, away in { -0.5, 0, 0.5 } do -- corde del cerchio: più lontane dal centro, più corte
+			local x, y = math.cos(side) * away / 2, math.sin(side) * away / 2
+			piece(x, y, math.sqrt(1 - away * away), 0.055, turn, color:Lerp(Ui.WHITE, 0.45), 1)
+		end
+	end
+	Ui.thickness(Ui.make("UIStroke", { Color = color }, net), 4)
+	for index = 1, 8 do
+		local angle = index / 8 * math.pi * 2
+		piece(math.cos(angle) / 2, math.sin(angle) / 2, 0.17, 0.17, 0, Ui.DARK, 2)
+		piece(math.cos(angle) / 2, math.sin(angle) / 2, 0.11, 0.11, 0, Ui.GOLD, 3)
+	end
+	return net
 end
 
 -- Le linguette di una finestra: L1 e R1 le girano, e i due tasti si vedono ai lati.

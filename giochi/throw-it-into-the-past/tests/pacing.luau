@@ -14,10 +14,11 @@ local BLOCK = 40 -- secondi alla Clessidra prima di tornare a lanciare
 local REPEATS = 3 -- lanci di ripetizione quando non manca più nulla
 
 local REBIRTHS = 6
+local CROSSING = `era {Config.past + 1}`
 local PAST = #Config.objects * Config.past
 local EVERYTHING = #Config.objects * #Config.eras
 
--- Con `beyond` rinasce una volta sola, apre il Portale del Futuro e finisce tutto il museo.
+-- Con `beyond` rinasce una volta sola, attraversa il presente e finisce tutto il museo.
 -- Senza rinascite si ferma al museo completo; con le rinascite segna quanto dura ognuna.
 local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyond: boolean?): { [string]: number }
 	math.randomseed(seed)
@@ -26,9 +27,14 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 	local start = 1.8e9 + math.random(0, 2700) -- gli eventi arrivano a orario fisso
 	local now, lastRebirth = start, start
 	save.lastSeen = now
-	local repeats, trained, thrown = 0, 0, 0
+	Rules.startSeason(save, now)
+	local repeats, trained, thrown, counted = 0, 0, 0, now
 	local function mark(name: string)
 		times[name] = times[name] or now - start
+	end
+	-- Le epoche note, più quella dopo il presente appena la forza basta: il primo lancio senza freno la scopre.
+	local function open(era: number): boolean
+		return Rules.reached(save, era) or era == Config.past + 1 and Rules.power(save) >= Config.eras[era].force
 	end
 	while
 		now - start < 24 * 3600
@@ -44,7 +50,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		end
 		local missing, wanted = 0, 0
 		for era, info in Config.eras do
-			if Rules.reached(save, era) then
+			if open(era) then
 				bestEra = if wanted == 0 then era else bestEra
 				for objectIndex, object in Config.objects do
 					if save.objects[object.id] and not save.finds[Rules.key(object.id, info.id)] then
@@ -74,7 +80,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			trained += now - start
 			repeats = REPEATS
 			for era in Config.eras do
-				if Rules.reached(save, era) then
+				if open(era) then
 					mark(`raggiunta {era}`)
 				end
 			end
@@ -83,14 +89,15 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		repeats -= if missing == 0 then 1 else 0
 		now += SECONDS_TO_AIM
 		Rules.settle(save, now, 0)
-		local ahead, luckyHit = Rules.isAhead(bestEra), math.random()
+		local luckyHit = math.random()
 		local fraction = if luckyHit < FRAME
 			then 0.98
 			elseif luckyHit < FRAME + PERFECT then 0.9
 			else 0.55 + math.random() * 0.31
-		local aim = Rules.aim(Rules.power(save), fraction, ahead, bestEra)
+		local aim = Rules.aim(Rules.power(save), fraction, bestEra)
 		local event, active = Rules.eventAt(now)
 		Rules.startDay(save, now // 1)
+		Rules.claimStreak(save, now // 86400, math.random) -- anche senza premi: il primo giorno dà i lanci d'oro che prima arrivavano da soli
 		local golden = save.golden > 0 and Rules.discoveries(save) >= 3
 		save.golden -= if golden then 1 else 0
 		local luck, streak = Rules.throwLuck(save, aim, now, golden)
@@ -102,7 +109,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		end
 		local hero = rolls[1]
 		local key, size, matter = hero.key, hero.size, hero.mark
-		local level, clicks = Rules.rollLevel(luck, golden or Rules.luckyIn(save) == 0, false, math.random)
+		local level, clicks = Rules.rollLevel(luck, golden or Rules.luckyIn(save) == 0, math.random)
 		save.dry = if level == 1 then save.dry + 1 else 0
 		local full = hero.isNew or math.round(hero.rarity) >= Config.show.rare or level > 1
 		clicks = if full then clicks else 0
@@ -157,9 +164,15 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			lastRebirth = now
 		end
 		if rewards then
-			for _, item in Config.achievements do
-				Rules.claim(save, item.id)
+			Rules.claimAll(save)
+			local today = now // 86400 -- e tutti i premi per chi gioca
+			Rules.tickGifts(save, now - counted, today)
+			Rules.tickBoosts(save, now - counted, function() end)
+			counted = now
+			Rules.claimPlayGifts(save)
+			while Rules.spin(save, today, math.random) do
 			end
+			Rules.claimSeason(save)
 		end
 	end
 	times.allenato, times.lanci = trained, thrown * 60
@@ -176,7 +189,7 @@ if part then
 		local times = simulate(seed, false, true)
 		local whole = simulate(seed, false, true, true)
 		for name in whole do
-			if string.find(name, "raggiunta 1[2-5]") then
+			if string.find(name, "raggiunta 1[2-5]") or name == CROSSING then
 				times[name] = whole[name]
 			end
 		end
@@ -254,6 +267,7 @@ end
 for era = Config.past + 1, #Config.eras do
 	table.insert(names, `raggiunta {era}`)
 end
+table.insert(names, CROSSING)
 table.insert(names, "tutto")
 for _, name in names do
 	print(string.format("%-20s %7.1f min", name, median(name)))
@@ -264,7 +278,9 @@ assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro
 assert(median("raggiunta 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
 local full = median(`{FULL} scoperte`)
 assert(full >= 120 and full <= 600, "museo completo tra 2 e 10 ore")
-assert(median(`raggiunta {Config.past + 1}`) <= 120, "il Portale del Futuro deve aprirsi in una serata")
+-- Non è più un secondo Portale aperto dalla rinascita, ma la fine del passato: entro il primo terzo di un viaggio di 12 ore.
+assert(median(CROSSING) >= median(`raggiunta {Config.past}`), "il presente si attraversa prima dei nonni")
+assert(median(CROSSING) <= 240, "il presente si deve attraversare entro 4 ore")
 assert(median("tutto") <= 720, "tutto il museo in meno di 12 ore")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do

@@ -258,7 +258,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		sort()
 		local slots, price = Rules.slots(save), Rules.slotPrice(save)
 		count.Text = `PEN {#save.pen}/{slots}`
-		income.Text = `+${format(Rules.income(save, friends))}/s`
+		income.Text = `+${format(Rules.income(save, friends) * Rules.live.cash)}/s`
 		local better = PenPanel.better(save)
 		setBestBadge(if better then "!" else "")
 		bestButton.BackgroundColor3 = if better then Ui.GREEN else Ui.GREY

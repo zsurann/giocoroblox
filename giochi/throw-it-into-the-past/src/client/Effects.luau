@@ -15,6 +15,8 @@ local Hall = require(ReplicatedStorage.Shared.Hall)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
+local Ui = require(script.Parent.Ui)
+local Web = require(script.Parent.Web)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 local glow = require(ReplicatedStorage.Shared.Glow)
 
@@ -31,6 +33,7 @@ local Effects = {
 	penBoost = 1, -- quanto le creature del recinto si aiutano a vicenda
 	setBonus = {} :: { number }, -- lo stesso, per ogni epoca
 	awaiting = nil :: string?, -- il reperto del lancio in corso: la sua caduta è speciale
+	facing = nil :: Vector3?, -- chi guarda il Portale, se non è la camera: nel presente la camera gli passa dietro
 	shake = 0, -- quanto trema la camera durante lo spettacolo; si spegne da solo
 }
 
@@ -85,15 +88,10 @@ local function portal(model: Model): Portal
 		turned = { 0, 0, 0 },
 	}
 end
-local past, future = portal(rift), portal(map:WaitForChild("Future") :: Model)
+local past = portal(rift)
 local core, center, water, swirl = past.core, past.center, past.water, past.swirl
 local hands = { rift:WaitForChild("Hand1") :: BasePart, rift:WaitForChild("Hand2") :: BasePart }
 Effects.core = core
--- Il cuore del Portale da cui si raggiunge un'epoca.
-function Effects.target(era: number): BasePart
-	return (if Rules.isAhead(era) then future else past).core
-end
-
 function Effects.animate(seconds: number, step: (number, number) -> ())
 	local start = os.clock()
 	while true do
@@ -320,6 +318,8 @@ local PARTIES: { [string]: (Vector3, number, { string }) -> () } = {
 	end,
 }
 
+Effects.parties = PARTIES
+
 function Effects.party(position: Vector3, size: number)
 	local party, chosen = PARTIES[style.party], Rules.style("party", style.party)
 	if party and chosen then
@@ -327,26 +327,6 @@ function Effects.party(position: Vector3, size: number)
 	else
 		Effects.confetti(position, size)
 	end
-end
-
--- L'oggetto lanciato, con la scia del colore dell'epoca.
-function Effects.object(objectId: string, era: number, scale: number): Model
-	local model = build(objectId, CFrame.identity, scale)
-	local body = model:FindFirstChildWhichIsA("BasePart") :: BasePart
-	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position, bottom.Position = Vector3.new(0, scale * 1.8, 0), Vector3.new(0, -scale * 1.8, 0)
-	top.Parent, bottom.Parent = body, body
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = top, bottom
-	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex(Config.eras[era].color))
-	trail.Transparency = NumberSequence.new(0, 1)
-	trail.WidthScale = NumberSequence.new(1, 0)
-	trail.LightEmission = 0.3
-	trail.LightInfluence = 0
-	trail.Lifetime = 0.5
-	trail.FaceCamera = true
-	trail.Parent = body
-	return model
 end
 
 -- Una scia di polvere luminosa attaccata a un pezzo.
@@ -446,15 +426,13 @@ function Effects.crater(position: Vector3, color: Color3)
 end
 
 -- Lo squarcio inghiotte l'oggetto: si contrae di colpo, poi esplode e ondeggia; gli anelli rimbalzano e corrono.
-function Effects.swallow(color: Color3, era: number?)
-	local gate = if era and Rules.isAhead(era) then future else past
-	local core = gate.core
+function Effects.swallow(color: Color3)
 	local vortex = core:FindFirstChild("Vortex") :: ParticleEmitter?
 	if vortex then
 		vortex:Emit(3)
 	end
-	local size = Vector3.one * gate.size
-	gate.punchedAt = os.clock()
+	local size = Vector3.one * past.size
+	past.punchedAt = os.clock()
 	core.Size = size
 	TweenService:Create(core, TweenInfo.new(0.09, Enum.EasingStyle.Quad), { Size = size * 0.45 }):Play()
 	task.delay(0.09, function()
@@ -467,16 +445,9 @@ function Effects.swallow(color: Color3, era: number?)
 	end)
 end
 
--- L'arco del lancio: un punto della curva, da 0 a 1, e la direzione in quel punto.
 -- Il Portale del Passato com'è girato adesso verso chi gioca: +Z è il davanti.
 function Effects.front(): CFrame
 	return past.center * CFrame.Angles(0, past.yaw, 0)
-end
-
-function Effects.path(from: Vector3, to: Vector3, at: number): (Vector3, Vector3)
-	local peak = (from + to) / 2 + Vector3.new(0, 12, 0)
-	local first, second = from:Lerp(peak, at), peak:Lerp(to, at)
-	return first:Lerp(second, at), (second - first).Unit
 end
 
 -- Il tempo del volo: scatta via, rallenta davanti allo squarcio, poi viene risucchiato.
@@ -489,31 +460,34 @@ local function flightAt(progress: number): number
 	return 0.83 + 0.17 * ((progress - 0.78) / 0.22) ^ 2
 end
 
--- L'oggetto vola dal giocatore allo squarcio, con due scintille che gli girano attorno e anelli d'aria sul percorso.
+-- La rete vola dal giocatore allo squarcio, con due scintille che le girano attorno e anelli d'aria sul percorso.
+-- `net` è la propria, già in mano: alla fine è dentro al Portale, invisibile. Per gli altri se ne fa una leggera, dal lazo in poi.
 -- `follow` riceve posizione, direzione e avanzamento.
-function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ())?)
+-- shortcut: l'aspetto della rete altrui segue l'epoca raggiunta, finché il lancio non porta il livello della rete.
+function Effects.fly(throw: Net.Throw, net: Web.Net?, follow: ((Vector3, Vector3, number) -> ())?)
 	local thrower = Players:GetPlayerByUserId(throw.userId)
 	local character = thrower and thrower.Character
-	local to = Effects.target(throw.era).Position
-	local from = if character
-		then character:GetPivot().Position + Vector3.new(0, 5, 0)
-		else to + Vector3.new(0, -60, 100)
-	local color = Color3.fromHex(Config.eras[throw.era].color)
+	local to = core.Position
+	local color = Color3.fromHex(Config.eras[if net then throw.era else 1].color)
 	local spark = if throw.perfect or throw.golden then Color3.fromHex("FFC629") else color
-	local model = Effects.object(throw.object, throw.era, 1.1)
-	model:PivotTo(CFrame.new(from))
-	Effects.dust(
-		model:FindFirstChildWhichIsA("BasePart") :: BasePart,
-		spark,
-		if throw.golden then 180 elseif throw.perfect then 90 else 40
-	)
-	model.Parent = workspace
-	local escort: { Model } = {} -- gli altri oggetti dello stesso lancio gli volano a fianco
-	for index, extra in throw.rest or {} do
-		escort[index] = Effects.object(extra.object, throw.era, 0.75)
-		escort[index]:PivotTo(CFrame.new(from))
-		escort[index].Parent = workspace
+	local web = net or Web.new(workspace, throw.era, { light = true, calm = Ui.calm() })
+	web:perfect(throw.perfect)
+	local before = 0
+	if not net and character then
+		local stop = Web.act(character, "twirl", function()
+			return 1
+		end)
+		animate(Config.show.windup, function(_, time)
+			web:spin(Web.hand(character), time, 1)
+			web:step(time - before)
+			before = time
+		end)
+		stop()
+		Web.act(character, "whip", function()
+			return 1
+		end, 0.65)
 	end
+	local from = if character then Web.hand(character).Position else to + Vector3.new(0, -60, 100)
 	local orbiters: { Part } = {}
 	for index = 1, 2 do -- la doppia elica
 		local ball = Instance.new("Part")
@@ -540,28 +514,21 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 		orbiters[index] = ball
 	end
 	local nextRing = 0.14
+	before = 0
 	animate(Rules.show(throw.era, throw.full).flight, function(progress, time)
 		local at = flightAt(progress)
-		local position, direction = Effects.path(from, to, at)
+		local position, direction = Web.path(from, to, at)
 		local heading = CFrame.lookAt(position, position + direction)
 		local sucked = math.clamp((progress - 0.8) / 0.2, 0, 1)
-		model:ScaleTo(math.min(0.65 + progress * 3, 1) * (1 - 0.75 * sucked))
-		local spun = at * 18 + time * 1.5 -- gira con la corsa: al rallentatore rallenta anche lui
-		model:PivotTo(CFrame.new(position) * CFrame.Angles(spun, spun * 0.7, 0))
+		web:cast(CFrame.new(from), CFrame.new(to), at)
+		web:rope(if character then Web.hand(character).Position else from)
+		web:step(time - before)
+		before = time
+		local spun = at * 18 + time * 1.5 -- gira con la corsa: al rallentatore rallenta anche lei
 		for index, ball in orbiters do
 			local turn = spun + index * math.pi
-			local radius = 3.6 * (1 - 0.8 * sucked)
+			local radius = 5 * (1 - 0.8 * sucked)
 			ball.Position = (heading * CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius, 1)).Position
-		end
-		for index, other in escort do -- si aprono a ventaglio, poi il Portale li risucchia tutti insieme
-			local turn = index / #escort * math.pi * 2 + time * 2.2
-			local radius = 6.5 * math.min(progress * 5, 1) * (1 - 0.85 * sucked)
-			local lag = math.max(at - 0.012 * index, 0)
-			local spot = CFrame.new(Effects.path(from, to, lag)) * heading.Rotation
-			other:ScaleTo(math.min(0.4 + progress * 3, 1) * (1 - 0.75 * sucked))
-			other:PivotTo(
-				spot * CFrame.new(math.cos(turn) * radius, math.sin(turn) * radius, 2) * CFrame.Angles(spun, -spun, 0)
-			)
 		end
 		if at >= nextRing and progress < 0.6 then
 			Effects.shockwave(heading * CFrame.Angles(math.pi / 2, 0, 0), spark, 5 + nextRing * 13, 0.55)
@@ -571,14 +538,15 @@ function Effects.fly(throw: Net.Throw, follow: ((Vector3, Vector3, number) -> ()
 			follow(position, direction, progress)
 		end
 	end)
-	model:Destroy()
-	for _, other in escort do
-		other:Destroy()
+	if net then
+		net.model.Parent = nil
+	else
+		web:destroy()
 	end
 	for _, ball in orbiters do
 		ball:Destroy()
 	end
-	Effects.swallow(spark, throw.era)
+	Effects.swallow(spark)
 end
 
 -- "+$" che sale da un reperto. Dieci scritte riusate a turno.
@@ -920,41 +888,17 @@ function Effects.setStyle(portal: string, party: string)
 	paintRift(past, riftColor, 0.6)
 end
 
--- Durante la mira lo squarcio prende il colore dell'epoca puntata e gira più forte (`speed`); nil per tornare normale.
-function Effects.tintRift(color: Color3?, speed: number?, ahead: boolean?)
-	for _, gate in { past, future } do
-		local mine = if (gate == future) == (ahead == true) then color else nil
-		paintRift(gate, mine or (if gate == past then riftColor else nil), 0.15)
-		gate.boost = if mine then speed or 3 else 1
-	end
+-- Durante il lancio lo squarcio prende il colore di `color` e gira più forte (`speed`); nil per tornare normale.
+function Effects.tintRift(color: Color3?, speed: number?)
+	paintRift(past, color or riftColor, 0.15)
+	past.boost = if color then speed or 3 else 1
 end
 
--- Finché non lo si apre, il Portale del Futuro dorme: grigio e lento. Aprirlo è una festa.
-local awake: boolean?
-local bright = { core = future.calm, water = {} :: { Color3 } }
-for index, circle in future.water do
-	bright.water[index] = circle.calm
-end
-function Effects.wake(open: boolean)
-	if open == awake then
-		return
-	end
-	local born = awake == false and open
-	awake = open
-	local ash = Color3.fromHex("8F8BA8")
-	future.calm = if open then bright.core else ash
-	for index, circle in future.water do
-		circle.calm = if open then bright.water[index] else ash:Lerp(Color3.new(), circle.deep)
-	end
-	paintRift(future, nil, 0.8)
-	if born then
-		local color = bright.core
-		Effects.swallow(color, #Config.eras)
-		Effects.shockwave(future.center, color, 200, 1.6)
-		for step = 0, 5 do
-			local angle = step * math.pi / 3
-			Effects.confetti(future.center.Position + Vector3.new(math.cos(angle) * 38, 8, math.sin(angle) * 38), 1.3)
-		end
+-- Le isole del futuro stanno nascoste finché non si attraversa il presente; poi galleggiano in cielo, solo su questo schermo.
+function Effects.wake(crossed: boolean)
+	local lands = ReplicatedStorage:FindFirstChild("Skylands")
+	if crossed and lands then
+		lands.Parent = workspace
 	end
 end
 
@@ -1050,12 +994,17 @@ end
 local BEHIND = 70 -- il Portale è tutto dietro la camera
 local SPIN = { -0.25, 0.5, -1.3 }
 -- Vero se non c'era niente da muovere: durante lo spettacolo la camera è altrove, e alle spalle non si vede.
-local function turn(gate: Portal, delta: number, way: number): boolean
+local function turn(gate: Portal, delta: number): boolean
 	local since = os.clock() - gate.punchedAt
 	local camera = workspace.CurrentCamera
-	if camera then
-		local to = camera.CFrame.Position - gate.center.Position
-		if since > 2.5 and (to.Magnitude > 1200 or camera.CFrame.LookVector:Dot(to) > BEHIND) then
+	if Effects.facing or camera then
+		local to = (Effects.facing or (camera :: Camera).CFrame.Position) - gate.center.Position
+		if
+			not Effects.facing
+			and camera
+			and since > 2.5
+			and (to.Magnitude > 1200 or camera.CFrame.LookVector:Dot(to) > BEHIND)
+		then
 			return true
 		end
 		local gap = (math.atan2(to.X, to.Z) - gate.yaw + math.pi) % (2 * math.pi) - math.pi
@@ -1065,7 +1014,7 @@ local function turn(gate: Portal, delta: number, way: number): boolean
 	local base = gate.center * CFrame.Angles(0, gate.yaw, 0)
 	local turned = gate.turned
 	for index, spin in SPIN do
-		turned[index] += delta * spin * way * (ringSpeed * gate.boost + 9 * kick)
+		turned[index] += delta * spin * (ringSpeed * gate.boost + 9 * kick)
 	end
 	gate.frame:PivotTo(base)
 	gate.disc:PivotTo(base)
@@ -1087,10 +1036,9 @@ RunService.RenderStepped:Connect(function(delta)
 	if rain.Enabled and player.Character then
 		weather.CFrame = CFrame.new(player.Character:GetPivot().Position + Vector3.new(0, 55, 0))
 	end
-	if turn(past, delta, 1) then
+	if turn(past, delta) then
 		return
 	end
-	turn(future, delta, if awake then -1 else -0.12) -- verso il futuro gira al contrario
 	for index, hand in hands do -- all'indietro, naturalmente
 		hand:PivotTo(hand:GetPivot() * CFrame.Angles(0, delta * ringSpeed * (if index == 1 then 0.6 else 0.1), 0))
 	end

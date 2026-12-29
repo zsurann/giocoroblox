@@ -21,8 +21,10 @@ local Reveals = require(script.Parent.Reveals)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
+local Present = require(script.Parent.Present)
 local TripHud = require(script.Parent.TripHud)
 local Ui = require(script.Parent.Ui)
+local Web = require(script.Parent.Web)
 local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
@@ -279,25 +281,25 @@ function Cinematic.restore(frame: CFrame)
 	Lens.rest()
 end
 
--- La camera parte accanto alle mani, si lancia dietro l'oggetto, gli gira attorno mentre il tempo rallenta
--- davanti allo squarcio e ci si tuffa dentro con lui.
-local function flight(throw: Net.Throw, start: CFrame, onOmen: (number) -> ())
+-- La camera parte accanto alle mani, si lancia dietro la rete, le gira attorno mentre il tempo rallenta
+-- davanti allo squarcio e ci si tuffa dentro con lei. Si parte sempre dalla notte dei tempi: dove si arriva non lo dice nulla.
+local function flight(throw: Net.Throw, net: Web.Net, start: CFrame, onOmen: (number) -> ())
 	local level = Rules.levelOf(throw.clicks)
-	local color = Color3.fromHex(Config.eras[throw.era].color)
+	local color = Color3.fromHex(Config.eras[1].color)
 	Sound.play("zoom", 1.1)
 	Overlay.bars(true)
 	Lens.look("travel", color, 0.3)
 	Lens.pulse(8)
-	Effects.tintRift(color, 7, Rules.isAhead(throw.era))
+	Effects.tintRift(color, 7)
 	local slowed, dived = false, false
 	local around = if throw.full then 1.4 else 0.85 -- una scoperta merita il giro di profilo, con il Portale sullo sfondo
-	Effects.fly(throw, function(position, direction, progress)
+	Effects.fly(throw, net, function(position, direction, progress)
 		local slow = smooth((progress - 0.34) / 0.24) * (1 - smooth((progress - 0.74) / 0.13))
 		local dive = smooth((progress - 0.76) / 0.24)
 		local heading = CFrame.lookAt(position, position + direction)
 		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - around * slow, 0)
 		local eye = (heading * orbit * CFrame.new(0, 3.5 - 2.5 * slow, 15 - 3 * slow + 6 * dive)).Position
-		local look = position:Lerp(Effects.target(throw.era).Position, 0.25 - 0.15 * slow + 0.4 * dive)
+		local look = position:Lerp(Effects.core.Position, 0.25 - 0.15 * slow + 0.4 * dive)
 		local roll = CFrame.Angles(0, 0, 0.22 * slow - 0.5 * dive)
 		local chase = CFrame.lookAt(eye, look) * roll
 		shoot(
@@ -311,8 +313,8 @@ local function flight(throw: Net.Throw, start: CFrame, onOmen: (number) -> ())
 			Sound.play("riser", 3.2, 0.6)
 			if level > 1 and level < #Config.orb.levels then -- il Portale cambia colore: questo lancio è fortunato
 				local omen = Color3.fromHex(Config.orb.levels[level].color)
-				local core = Effects.target(throw.era)
-				Effects.tintRift(omen, 4 + 5 * level, Rules.isAhead(throw.era))
+				local core = Effects.core
+				Effects.tintRift(omen, 4 + 5 * level)
 				Effects.shockwave(core.CFrame * CFrame.Angles(math.pi / 2, 0, 0), omen, 40 + 20 * level, 0.6)
 				Effects.stars(core.Position, omen, 1 + level)
 				Overlay.streak(omen, 0.4)
@@ -338,7 +340,7 @@ local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ()
 	local level = #Config.orb.levels
 	local count = Config.orb.levels[level].clicks[2]
 	local color = Color3.fromHex(Config.orb.levels[level].color)
-	local core = Effects.target(throw.era)
+	local core = Effects.core
 	local camera = workspace.CurrentCamera
 	local away = if camera then camera.CFrame.Position - core.Position else core.CFrame.LookVector
 	local face = CFrame.lookAt(core.Position, core.Position - Vector3.new(away.X, 0, away.Z)) -- +Z verso chi guarda
@@ -351,7 +353,7 @@ local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ()
 	end
 	local lit, black, struck = 0, false, false
 	Lens.look("dusk", color, 0.2)
-	Effects.tintRift(color, 14, Rules.isAhead(throw.era))
+	Effects.tintRift(color, 14)
 	Sound.play("riser", 1.4)
 	local ok, problem = pcall(Effects.animate, seconds, function(_, time)
 		Lighting.ClockTime = (clock + night * smooth(time / 0.4)) % 24
@@ -385,7 +387,7 @@ local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ()
 			Lens.look("burst", color, 0.1)
 			Lens.pulse(9)
 			Effects.shake = 1.6
-			Effects.swallow(color, throw.era)
+			Effects.swallow(color)
 			Effects.shockwave(face, color, 160, 1.2)
 			Effects.party(core.Position + Vector3.new(0, 8, 0), 1)
 			Sound.play("jackpot", 1.1)
@@ -435,8 +437,8 @@ local function newborn(
 	scene: Reveals.Stage,
 	throw: Net.Throw,
 	show: Rules.Show,
+	net: Web.Net,
 	relicModel: Model,
-	relicTall: number,
 	scale: number,
 	giant: boolean,
 	say: (Births.Phase) -> ()
@@ -467,6 +469,10 @@ local function newborn(
 			item.part.Transparency = 1
 		end
 		local birth = Births.scenes[Rules.rank(throw.size, throw.mark)]
+		local others: { Model } = {}
+		for index, extra in throw.rest or {} do
+			others[index] = Builder.creature(Rules.key(extra.object, Config.eras[throw.era].id), STAGE, 1, extra.mark)
+		end
 		local cast: Births.Cast = {
 			relic = relic,
 			body = body,
@@ -488,7 +494,8 @@ local function newborn(
 			scale = scale,
 			tall = (high - low) * scale,
 			wide = wide * scale,
-			relicTall = relicTall,
+			net = net,
+			others = others,
 			giant = giant,
 			length = show.twist + show.hatch,
 			color = scene.color,
@@ -567,6 +574,7 @@ end
 -- Il palco: la rivelazione della sua rarità (Reveals), il colpo di scena, poi il reperto che gira nella festa.
 local function stage(
 	throw: Net.Throw,
+	net: Web.Net,
 	reveal: string,
 	show: Rules.Show,
 	onReveal: () -> (),
@@ -594,7 +602,6 @@ local function stage(
 	local root = Instance.new("Folder")
 	root.Name = "Reveal"
 	local model = build(key, STAGE, 1, throw.mark)
-	local extents = model:GetExtentsSize()
 	local entry = Alive.entry(model)
 	local function place(frame: CFrame, scale: number)
 		model.Parent = root
@@ -636,9 +643,9 @@ local function stage(
 	}
 	root.Parent = scenery
 	scene.plinth(true)
+	Births.take(scene, net)
 	local step = Reveals[reveal](scene)
 	if throw.full then -- colori spenti e quadro stretto finché non si apre
-		Lens.look("hush", bright, 0.35)
 		Overlay.bars(true)
 		Overlay.focus(true)
 		scene.cue(birthAt + hold - EXIT * 0.65, function()
@@ -676,7 +683,7 @@ local function stage(
 		end
 	end
 
-	local child = newborn(scene, throw, show, model, extents.Y, grown, reveal == "giant", onTwist)
+	local child = newborn(scene, throw, show, net, model, grown, reveal == "giant", onTwist)
 
 	local dance = DANCES[reveal] or ORBIT
 	local forge =
@@ -976,24 +983,32 @@ export type Script = {
 	onLand: () -> (),
 }
 
--- `back` è dove torna la camera alla fine.
-function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
+-- `back` è dove torna la camera alla fine; `thrown` la rete appena lanciata (Aim.release), da qui in poi di questa scena.
+function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web.Net?)
+	local net = thrown or Web.new(workspace, 1)
 	local key = Rules.key(throw.object, Config.eras[throw.era].id)
 	local trip = Rules.show(throw.era, throw.full, nil, nil, throw.clicks)
 	local camera = workspace.CurrentCamera
 	if not camera then
+		net:destroy()
 		return
 	end
 	local start = camera.CFrame
 	Effects.awaiting = if throw.full then key else nil
 	local home = back or start
 	local ok, problem = pcall(function()
-		flight(throw, start, on.onOmen)
+		flight(throw, net, start, on.onOmen)
 		if trip.omen > 0 then
 			jackpot(throw, trip.omen, on.onOmen)
 		end
-		local round = if throw.full then { seconds = trip.back, key = key, begin = on.onRewind } else nil
-		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, round)
+		net.model.Parent = workspace
+		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, {
+			net = net,
+			cross = trip.cross,
+			gap = Present.seconds(throw),
+			back = trip.back,
+			begin = on.onRewind,
+		})
 		-- solo adesso il reperto è deciso: le sfere prese in viaggio possono averlo migliorato
 		local rest, featured = throw.rest, throw.featured
 		if rest and featured then
@@ -1016,12 +1031,13 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 		local show =
 			Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark), throw.clicks, throw.rarity)
 		on.onStage(show.born, show.twist > 0)
-		stage(throw, reveal, show, on.onReveal, on.onTwist)
+		stage(throw, net, reveal, show, on.onReveal, on.onTwist)
 		on.onLand()
 		if throw.full then
 			landing(throw, show.total - show.landAt, home)
 		end
 	end)
+	net:destroy() -- già scoppiata, oppure lo spettacolo si è interrotto
 	Effects.awaiting = nil
 	Overlay.lines(0)
 	Overlay.bars(false)
@@ -1048,6 +1064,7 @@ function Cinematic.preview(n: number, capture: ((string) -> ())?)
 		era = 7,
 		stage = 2,
 		years = 12000,
+		first = false,
 		perfect = true,
 		frame = false,
 		size = 1,
@@ -1064,7 +1081,7 @@ function Cinematic.preview(n: number, capture: ((string) -> ())?)
 	local show = Rules.show(throw.era, true, reveal, rank, 0, n)
 	TripHud.start(throw)
 	TripHud.arrive(throw, show.born, show.twist > 0)
-	local ok, problem = pcall(stage, throw, reveal, show, function()
+	local ok, problem = pcall(stage, throw, Web.new(workspace, 1), reveal, show, function()
 		TripHud.reveal(throw, nil)
 	end, function(phase)
 		TripHud.twist(throw, phase)

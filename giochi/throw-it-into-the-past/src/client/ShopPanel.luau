@@ -20,26 +20,14 @@ local text, title = Ui.text, Ui.title
 local player = Players.LocalPlayer
 local ROBUX = utf8.char(0xE002) -- il segno dei Robux nei caratteri di Roblox
 local ROYAL = Color3.fromHex("7A35E8")
-local COLORS: { [string]: Color3 } = {
-	cash2 = Ui.GREEN,
-	starter = Ui.PINK,
-	hand4 = Ui.BLUE,
-	hand5 = Ui.BLUE,
-	hands = Ui.TEAL,
-	boost_cash = Ui.GREEN,
-	boost_luck = Ui.PURPLE,
-	cash_30 = Ui.TEAL,
-	cash_120 = Ui.BLUE,
-	cash_480 = Ui.ORANGE,
-	server_luck = Ui.TEAL,
-	season = Ui.ORANGE,
-}
 local TABS = {
-	{ id = "passes", name = "FOREVER", color = Ui.PURPLE },
-	{ id = "boosts", name = "BOOSTS", color = Ui.PINK },
-	{ id = "cash", name = "CASH", color = Ui.GREEN },
-	{ id = "season", name = "SEASON", color = Ui.ORANGE },
+	{ id = "passes", name = "FOREVER" },
+	{ id = "boosts", name = "BOOSTS" },
+	{ id = "cash", name = "CASH" },
+	{ id = "season", name = "SEASON" },
 }
+
+local BEST = { hands = true, cash_480 = true } -- costano meno dello stesso preso a pezzi
 
 local ShopPanel = { receivedAt = 0 }
 local redraw: ((Rules.Save) -> ())?
@@ -52,6 +40,14 @@ function ShopPanel.update(save: Rules.Save)
 	end
 end
 
+-- L'Owner ha tutto gratis, anche ciò che non è ancora in vendita: lo decide il server, qui si scrive FREE.
+local function free(): boolean
+	return player:GetAttribute("Owner") == true
+end
+local function luckAllowed(): boolean
+	return player:GetAttribute("CanBuyThrows") == true or free()
+end
+
 local function perks(save: Rules.Save): { string }
 	local vip = Config.vip
 	local cash = math.floor(Rules.income(save, 0) * vip.gift)
@@ -60,11 +56,8 @@ local function perks(save: Rules.Save): { string }
 		`+{vip.slots} pen slots`,
 		`+{math.round((vip.sand - 1) * 100)}% hourglass sand`,
 		`Daily cash: 30 minutes{if cash > 0 then ` (${EconomyMath.formatNumber(cash)})` else ""}`,
-		"Golden name, crown, bag, trail and pad",
+		"Golden name, crown, net, trail and pad",
 	}
-	if player:GetAttribute("CanBuyThrows") then -- fortuna a pagamento: solo dove è permessa, come i lanci in più
-		table.insert(list, `LUCKY and up weigh x{vip.lucky}, 2 clicks at least`)
-	end
 	return list
 end
 
@@ -92,15 +85,19 @@ local function buyButton(parent: GuiObject, id: string, x: number, y: number, w:
 	local product = Config.productById[id]
 	local owned = false
 	local function target(): (number, number)
-		local thing: any = if pass and friend then Config.productById[`gift_{id}`] else pass or product
+		local thing: any = if pass and (friend or pass.unlisted)
+			then Config.productById[`gift_{id}`]
+			else pass or product
 		return thing.asset, prices[thing.asset] or thing.price
 	end
 	button.Activated:Connect(function()
 		local asset = target()
-		if owned or asset == 0 then
+		if owned or asset == 0 and not free() then
 			Sound.play("nope")
 		elseif friend then
 			Net.Buy:FireServer(if pass then `gift_{id}` else id, friend.UserId)
+		elseif pass and (free() or pass.unlisted) then
+			Net.Buy:FireServer(`gift_{id}`)
 		elseif pass then
 			MarketplaceService:PromptGamePassPurchase(player, asset)
 		else
@@ -116,11 +113,12 @@ local function buyButton(parent: GuiObject, id: string, x: number, y: number, w:
 		local asset, price = target()
 		button.BackgroundColor3 = if has
 			then Ui.SLATE
-			elseif asset == 0 then Ui.GREY
+			elseif asset == 0 and not free() then Ui.GREY
 			elseif friend then Ui.PINK
 			else Ui.GREEN
 		label.Text = if has
 			then "✔ YOURS"
+			elseif free() then if friend then "GIFT  FREE" else "FREE"
 			elseif asset == 0 then `SOON  {ROBUX}{price}`
 			elseif friend then `GIFT  {ROBUX}{price}`
 			else `{ROBUX}{price}`
@@ -131,11 +129,14 @@ ShopPanel.buyButton = buyButton
 
 -- I lanci in più: prima uno, poi l'altro; insieme finché non se ne ha nessuno.
 local function offered(save: Rules.Save): { string }
-	local list = { "cash2", "starter" }
-	if player:GetAttribute("CanBuyThrows") and friend then
+	local list = { "cash2", "force2", "starter" }
+	if friend or not Rules.owns(save, "welcome") then
+		table.insert(list, 1, "welcome")
+	end
+	if luckAllowed() and friend then
 		table.insert(list, "hand4")
 		table.insert(list, "hands")
-	elseif player:GetAttribute("CanBuyThrows") then
+	elseif luckAllowed() then
 		local four = Rules.owns(save, "hand4")
 		table.insert(list, if four or Rules.owns(save, "hands") then "hand5" else "hand4")
 		if not four and not Rules.owns(save, "hand5") then
@@ -149,7 +150,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 	local save, open = first, tab or "passes"
 	receivedAt, friend = ShopPanel.receivedAt, nil
 	local panel = Ui.panel("ShopPanel", "SHOP", ROYAL, "icon_shop", "👑")
-	local allowed = player:GetAttribute("CanBuyThrows") == true
+	local allowed = luckAllowed()
 	local pages = table.move(TABS, 1, if allowed then #TABS else #TABS - 1, 1, {}) -- SEASON, l'ultima, contiene lanci d'oro
 	local byId: { [string]: Config.Pass } = {}
 	for _, pass in Config.passes do
@@ -191,17 +192,13 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 			`Tab_{item.id}`,
 			UDim2.fromScale(0.455 + (index - 1) * 0.1325, 0.175),
 			UDim2.fromScale(0.1275, 0.155),
-			item.color
+			Ui.SLATE
 		)
 		title(button, 0.06, 0.16, 0.88, 0.66).Text = item.name
 		tabs[index] = button
 	end
-	local grid = Ui.make("Frame", {
-		Name = "Passes",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.455, 0.35),
-		Size = UDim2.fromScale(0.525, 0.62),
-	}, panel) :: Frame
+	local grid = Ui.shelf(panel, UDim2.fromScale(0.455, 0.35), UDim2.fromScale(0.535, 0.62), 1)
+	grid.Name = "Passes"
 	local shown, draws = "", {} :: { [string]: (boolean) -> () }
 	local notes: { [string]: () -> string } = {} -- le scritte che cambiano: soldi del pacco, secondi che restano
 
@@ -210,23 +207,33 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 			Name = id,
 			Position = UDim2.fromScale(x, y),
 			Size = UDim2.fromScale(w, h),
-			BackgroundColor3 = COLORS[id],
+			BackgroundColor3 = Ui.SLATE,
 		}, grid) :: Frame
 		Ui.round(frame, 0.09, 3)
-		Ui.rim(frame)
-		Ui.gloss(frame, 0.09)
+		if BEST[id] then
+			local ribbon = Ui.make("Frame", {
+				Position = UDim2.fromScale(0.03, 0.03),
+				Size = UDim2.fromScale(0.3, 0.17),
+				BackgroundColor3 = Ui.PINK,
+				ZIndex = 4,
+			}, frame) :: Frame
+			Ui.round(ribbon, 0.3, 2)
+			title(ribbon, 0.06, 0.12, 0.88, 0.76).Text = "BEST VALUE"
+		end
 		return frame
 	end
 	-- oggetti a sorte e fortuna: le probabilità si leggono prima di comprare
 	local function odds(frame: Frame, x: number, y: number, w: number, h: number, show: (...any) -> ())
-		local info = Ui.button(frame, "Odds", UDim2.fromScale(x, y), UDim2.fromScale(w, h), Ui.ORANGE)
+		local info = Ui.button(frame, "Odds", UDim2.fromScale(x, y), UDim2.fromScale(w, h), Ui.BLUE)
 		title(info, 0.06, 0.2, 0.88, 0.6).Text = "ODDS"
 		info.Activated:Connect(show)
 	end
 	local function drawPasses(list: { string })
+		local rows = math.max(math.ceil(#list / 2), 2) -- due file in vista, le altre scorrono
+		grid.CanvasSize = UDim2.fromScale(0, rows / 2)
 		for index, id in list do
 			local pass = byId[id]
-			local frame = card(id, (index - 1) % 2 * 0.51, (index - 1) // 2 * 0.51, 0.49, 0.49)
+			local frame = card(id, (index - 1) % 2 * 0.495, ((index - 1) // 2 + 0.01) / rows, 0.475, 0.96 / rows)
 			Ui.sticker(frame, pass.icon, pass.emoji, 0.2, 0.25, 0.54)
 			title(frame, 0.37, 0.04, 0.6, 0.22).Text = pass.name
 			text(frame, 0.37, 0.24, 0.6, 0.22).Text = pass.text
@@ -241,8 +248,9 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 	end
 	local function drawProducts(list: { Config.Product })
 		local rows = math.max(#list, 2)
+		grid.CanvasSize = UDim2.fromScale(0, math.max(rows / 3, 1))
 		for index, product in list do
-			local frame = card(product.id, 0, (index - 1) / rows, 1, 0.96 / rows)
+			local frame = card(product.id, 0, (index - 0.99) / rows, 0.97, 0.94 / rows)
 			Ui.sticker(frame, product.icon, product.emoji, 0.1, 0.46, 0.8)
 			local random = Rules.paidLuck(product)
 			local wide = if random then 0.33 else 0.48
@@ -281,6 +289,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 		table.clear(draws)
 		table.clear(notes)
 		grid:ClearAllChildren()
+		grid.CanvasPosition = Vector2.zero
 		if open == "passes" then
 			drawPasses(list)
 			return
@@ -313,8 +322,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 			lines[index].Text = `✔ {perk}`
 		end
 		for index, item in pages do
-			local stroke = tabs[index]:FindFirstChildOfClass("UIStroke") :: UIStroke
-			stroke.Color = if item.id == open then Ui.WHITE else Ui.DARK
+			tabs[index].BackgroundColor3 = if item.id == open then Ui.BLUE else Ui.SLATE
 		end
 		if friend and friend.Parent ~= Players then
 			friend = nil -- è uscito

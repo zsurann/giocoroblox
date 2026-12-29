@@ -181,7 +181,7 @@ local function drawFuse(page: Frame, save: Rules.Save, turns: { () -> () })
 	local list = fusable(save)
 	if #list == 0 then
 		title(page, 0.05, 0.3, 0.9, 0.16).Text = "Nothing to fuse yet"
-		text(page, 0.05, 0.5, 0.9, 0.09).Text = "Throw the same object into the same age to get copies"
+		text(page, 0.05, 0.5, 0.9, 0.09).Text = "Catch the same creature again to get copies"
 		return
 	end
 	grid(page, list, function(item)
@@ -274,7 +274,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 		hintLabel.Text = if not ready
 			then "It keeps aging while you are away"
 			elseif able then "Time has done its magic"
-			else "Reach its age and own its object first"
+			else "Reach its age first"
 		go.BackgroundColor3 = if able then Ui.GREEN else Ui.GREY
 		goText.Text = if ready then "DIG IT UP!" else "AGING..."
 	end
@@ -285,7 +285,7 @@ function Workshop.open(tab: "fuse" | "capsule"?)
 	if not save or Workshop.busy then
 		return
 	end
-	local panel, shut = Ui.panel("WorkshopPanel", "TIME WORKSHOP", Ui.ORANGE, "icon_forge", "⚒️")
+	local panel, shut = Ui.panel("WorkshopPanel", "TIME WORKSHOP", Ui.BLUE, "icon_forge", "⚒️")
 	close = shut
 	local page: Frame = make("Frame", {
 		BackgroundTransparency = 1,

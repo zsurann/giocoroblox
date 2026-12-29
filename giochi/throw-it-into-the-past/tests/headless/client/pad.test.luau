@@ -116,7 +116,7 @@ for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Train", [Key.DPad
 	hit(Key.ButtonB)
 end
 hit(Key.DPadRight)
-expect(chosen(), "BagUpgrade", "a destra la sacca")
+expect(chosen(), "BagUpgrade", "a destra la rete")
 shot("casa")
 reachAll("casa")
 client("gs.SelectedObject = hud:FindFirstChild('Book', true)")
@@ -131,9 +131,9 @@ Net.BuyBag.OnServerEvent:Connect(function()
 end)
 hit(Key.ButtonR1)
 task.wait(0.2)
-assert(bought == 1, `R1 non potenzia la sacca (soldi finti: {rich()})`)
+assert(bought == 1, `R1 non potenzia la rete (soldi finti: {rich()})`)
 hit(Key.ButtonL1)
-expect(window(), "BagPanel", "L1 non apre la sacca")
+expect(window(), "BagPanel", "L1 non apre la rete")
 hit(Key.ButtonB)
 hit(Key.ButtonY)
 assert(client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).golden"), "Y non accende il lancio d'oro")
@@ -155,6 +155,7 @@ for name, panel in
 	{
 		Book = "BookPanel",
 		BagOpen = "BagPanel",
+		Gifts = "GiftsPanel",
 		Settings = "SettingsPanel",
 		PenButton = "PenPanel",
 		Missions = "MissionsPanel",
@@ -164,7 +165,7 @@ for name, panel in
 		Floors = "LiftPanel",
 	}
 do
-	local from = if table.find({ "Book", "BagOpen", "PenButton" }, name) then name else "Menu"
+	local from = if table.find({ "Book", "Gifts", "PenButton" }, name) then name else "Menu"
 	if from == "Menu" then
 		client("gs.SelectedObject = hud:FindFirstChild('Menu', true)")
 		hit(Key.ButtonA)

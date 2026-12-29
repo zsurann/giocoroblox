@@ -23,6 +23,7 @@ local Lift = require(script.Lift)
 local Moments = require(script.Moments)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pad = require(script.Pad)
+local Present = require(script.Present)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Sound)
 local Train = require(script.Train)
@@ -35,6 +36,7 @@ local Ui = require(script.Ui)
 local Visit = require(script.Visit)
 local Workshop = require(script.Workshop)
 require(script.Star)
+require(script.Ambient)
 require(script.Giants)
 
 local NO_ANSWER = 2.5 -- secondi: oltre, il lancio si considera rifiutato
@@ -47,11 +49,13 @@ local revealing = false
 local flying: Net.Throw? -- il proprio lancio, finché è in viaggio
 local leaving = false
 local aimedAt = 0
+local netLevel = 1 -- l'aspetto della propria rete: uno per ogni tesoro che sa pescare
 local pending: { any }? -- stato arrivato durante la rivelazione: mostrarlo subito rovinerebbe la sorpresa
 
 -- Si torna alla schermata normale, con lo stato arrivato nel frattempo.
 local function goHome()
 	if pending then
+		Effects.wake(Rules.crossed(pending[1])) -- in viaggio il futuro lo scopre Present, al momento giusto
 		Hud.setState(pending[1], pending[2])
 		pending = nil
 	end
@@ -74,15 +78,14 @@ local function throw()
 	if not Hud.aiming then
 		aimedAt = os.clock()
 		Hud.setMode("aim")
-		local objectId, form, rare, more = Hud.pulled()
-		Aim.enter(objectId, form, rare, Hud.forward, more)
+		Aim.enter(netLevel)
 		return
 	end
-	if os.clock() - aimedAt < Aim.PULL then -- la sacca si sta aprendo: un doppio tocco non deve lanciare
+	if os.clock() - aimedAt < Aim.PULL then -- la rete si sta aprendo: un doppio tocco non deve lanciare
 		return
 	end
 	local pressedAt = workspace:GetServerTimeNow()
-	Net.Throw:FireServer(pressedAt, Hud.golden, Hud.forward, Hud.brake)
+	Net.Throw:FireServer(pressedAt, Hud.golden, Hud.brake)
 	Aim.charge(Hud.strike(pressedAt))
 	local sentAt = os.clock()
 	waiting = sentAt
@@ -140,8 +143,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		press()
 	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
 		Hud.toggleGolden()
-	elseif input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.ButtonL3 then
-		Hud.turnWay()
 	elseif input.KeyCode == Enum.KeyCode.B then
 		Hud.buyBag()
 	elseif input.KeyCode == Enum.KeyCode.R then
@@ -168,7 +169,8 @@ local function reveal(result: Net.Throw)
 	Hud.setMode("show")
 	flying = result
 	TripHud.start(result)
-	Cinematic.play(result, Aim.release(true), {
+	local home, net = Aim.release(true)
+	Cinematic.play(result, home, {
 		onOmen = TripHud.omen,
 		onTravel = TripHud.travel,
 		onRewind = TripHud.rewind,
@@ -183,7 +185,7 @@ local function reveal(result: Net.Throw)
 			TripHud.reveal(result, Hud.find(result))
 		end,
 		onLand = TripHud.hide,
-	})
+	}, net)
 	TripHud.hide() -- anche se lo spettacolo si è interrotto
 	flying = nil
 	Aim.leave(false)
@@ -198,6 +200,7 @@ Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
 		return
 	end
 	Effects.fly(result)
+	Present.guest(result)
 end)
 
 -- Una sfera presa in viaggio può aver migliorato il reperto: lo si scopre solo sul palco.
@@ -305,19 +308,18 @@ task.spawn(function()
 	end
 end)
 
--- Solo la sacca equipaggiata, il prossimo lancio e il foglio comune delle icone.
+-- Solo la rete equipaggiata e il foglio comune delle icone.
 -- Le altre mesh e i suoni vengono scaricati da Roblox quando servono.
 local function warmLaunch(save: Rules.Save)
 	local items: { Instance } = {}
 	local meshes = ReplicatedStorage:FindFirstChild("Meshes")
 	local models = require(ReplicatedStorage.Shared.Meshes).models
 	if meshes then
-		for _, name in { save.next, `bag_{Rules.bagLook(save)}` } do
-			for index in models[name] or {} do
-				local part = meshes:FindFirstChild(`{name}_{index}`)
-				if part then
-					table.insert(items, part)
-				end
+		local name = `bag_{Rules.bagLook(save)}`
+		for index in models[name] or {} do
+			local part = meshes:FindFirstChild(`{name}_{index}`)
+			if part then
+				table.insert(items, part)
 			end
 		end
 	end
@@ -340,6 +342,7 @@ local function warmLaunch(save: Rules.Save)
 end
 
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)
+	netLevel = if Rules.owns(save, "vip") then #Config.objects else Rules.bagObjects(save.bag)
 	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
 	Training.setSave(save)
 	Stalls.update(save)
@@ -349,6 +352,7 @@ Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offl
 	if player:GetAttribute("Loaded") and ((revealing and not Training.on) or waiting) then
 		pending = { save, friends }
 	else
+		Effects.wake(Rules.crossed(save))
 		Hud.setState(save, friends)
 	end
 	if not player:GetAttribute("Ready") then

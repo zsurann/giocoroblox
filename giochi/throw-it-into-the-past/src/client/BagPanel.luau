@@ -40,7 +40,7 @@ end
 function BagPanel.open(first: Rules.Save)
 	local save = first
 	local form = Rules.bagLook(save)
-	local panel = Ui.panel("BagPanel", "TIME BAG", Ui.ORANGE, `bag_{form}`, "🎒")
+	local panel = Ui.panel("BagPanel", "MY NET", Ui.BLUE, `bag_{form}`, "🎒")
 
 	local level = title(panel, 0.02, 0.17, 0.3, 0.085)
 	level.TextXAlignment = Enum.TextXAlignment.Left
@@ -118,8 +118,8 @@ function BagPanel.open(first: Rules.Save)
 	local function describe()
 		local object = Config.objects[chosen]
 		if not save.objects[object.id] then
-			line.Text = `{object.name} joins at bag level {Rules.bagLevel(chosen)}`
-			more.Text = "A new object always comes out first!"
+			line.Text = `{object.name} joins at NET LV {Rules.bagLevel(chosen)}`
+			more.Text = "A new treasure always comes first!"
 			return
 		end
 		local got, missing = Rules.stars(save, object.id)
@@ -162,7 +162,7 @@ function BagPanel.open(first: Rules.Save)
 	local function draw()
 		drawPlaces()
 		level.Text = `{Config.bag.forms[Rules.bagLook(save)].name}  LV {save.bag}`
-		cash.Text = `+{math.round((save.bag - 1) * Config.bag.cash * 100)}% cash from the bag`
+		cash.Text = `+{math.round((save.bag - 1) * Config.bag.cash * 100)}% cash from the net`
 		local percents = EconomyMath.oddsPercent(Rules.bagOutcomes(save))
 		for index, object in Config.objects do
 			local cell, owned = cells[index], save.objects[object.id] == true

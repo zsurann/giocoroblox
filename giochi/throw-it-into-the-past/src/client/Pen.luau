@@ -557,6 +557,26 @@ function Pen.await(key: string, seconds: number): (CFrame?, boolean)
 	return nil, false
 end
 
+-- Le creature ferme si voltano verso chi passa accanto al recinto (Ambient).
+function Pen.notice(at: Vector3)
+	local now = os.clock()
+	for _, pen in pens do
+		if not pen.shown then
+			continue
+		end
+		local spot = pen.origin:PointToObjectSpace(at)
+		if math.abs(spot.X) > Hall.PEN.X + 14 or math.abs(spot.Z) > Hall.PEN.Z + 14 or math.abs(spot.Y) > 14 then
+			continue
+		end
+		for _, beast in pen.beasts do
+			local gap = Vector3.new(spot.X, 0, spot.Z) - beast.at
+			if not beast.busy and not beast.goal and now > beast.joy and gap.Magnitude < 18 + beast.radius then
+				beast.face, beast.wait = math.atan2(gap.X, gap.Z), math.max(beast.wait, now + 1.2)
+			end
+		end
+	end
+end
+
 -- Tutte le proprie creature fanno festa.
 function Pen.cheer()
 	local now = os.clock()

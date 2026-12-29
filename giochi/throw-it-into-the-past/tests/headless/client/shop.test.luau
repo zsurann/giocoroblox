@@ -1,4 +1,4 @@
--- Lancio multiplo e negozio: si compra il secondo posto dalla sacca, due oggetti partono e tornano insieme, tutti e due
+-- Lancio multiplo e negozio: si compra il secondo posto dalla rete, due oggetti partono e tornano insieme, tutti e due
 -- finiscono nel museo; il negozio dice prezzi e probabilità e finché i pass non esistono non vende nulla.
 for index = 2, 4 do -- lanci tutti NORMAL: i tempi sono sempre gli stessi
 	require(game.ReplicatedStorage.Shared.Config).orb.levels[index].weight = 1e-9
@@ -41,6 +41,7 @@ headless.client(
 )
 
 -- Senza soldi non si compra
+tap("Menu")
 tap("BagOpen")
 tap("Hand2")
 task.wait(0.3)
@@ -49,9 +50,8 @@ headless.screenshot(a, { Path = "sacca-telefono", Scale = 2 })
 tap("Hand2")
 task.wait(0.5)
 assert(headless.client(a, "return _G.save.hands") == 2, "il secondo posto non è arrivato")
-assert(headless.client(a, "return #_G.save.more") == 1, "il posto nuovo è vuoto")
 tap("Hand4") -- un posto dei Robux porta al negozio
-assert(find("ShopPanel"), "il negozio non si apre dalla sacca")
+assert(find("ShopPanel"), "il negozio non si apre dalla rete")
 headless.screenshot(a, { Path = "negozio-telefono", Scale = 2 })
 for _, name in { "Buy_vip", "Buy_cash2", "Buy_starter", "Buy_hand4", "Buy_hands", "Odds" } do
 	tap(name)
@@ -63,14 +63,13 @@ assert(headless.client(a, "return next(_G.save.owned) == nil"), "un pass senza n
 tap("Close")
 
 -- Un lancio vero: due oggetti
-local first, second = headless.client(a, "return _G.save.next, _G.save.more[1]")
+assert(headless.client(a, "return _G.save.next == nil and _G.save.more == nil"), "si sa già che cosa esce dalla rete")
 local era = Config.eras[1].id
 headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
 task.wait(0.3)
 local throw = headless.client(a, "return _G.threw[1]")
 assert(throw and throw.rest and #throw.rest == 1, "è partito un oggetto solo")
 local pair = { throw.object, throw.rest[1].object }
-assert(table.find(pair, first) and table.find(pair, second), "non sono quelli della sacca")
 local home = os.clock() + 12
 repeat
 	task.wait(0.5)
@@ -97,7 +96,6 @@ headless.client(
 ]]
 )
 headless.purchase = false -- chi ci ripensa non riceve nulla
-tap("Menu")
 tap("PassShop")
 tap("Buy_vip")
 task.wait(0.5)
@@ -116,10 +114,10 @@ headless.screenshot(a, { Path = "vip-casa", Scale = 2 })
 for name, view in { tablet = Vector2.new(1180, 820), tv = Vector2.new(1920, 1080) } do
 	headless.viewport = view
 	task.wait(0.3)
-	tap("Menu")
 	tap("PassShop")
 	headless.screenshot(a, { Path = `vip-negozio-{name}` })
 	tap("Close")
+	tap("Menu")
 	tap("BagOpen")
 	headless.screenshot(a, { Path = `vip-sacca-{name}` })
 	tap("Close")

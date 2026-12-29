@@ -130,6 +130,59 @@ function Sound.play(name: string, pitch: number?, loud: number?)
 	task.delay(8, sound.Destroy, sound)
 end
 
+-- L'ambiente (Ambient), sintetizzato da lavoro/suoni/ambiente.py. Un numero 0 è un file ancora da caricare: quel suono si salta.
+-- I letti girano senza stacco, uno per file: { numero, volume }. I suoni brevi stanno tutti in una banca, come gli effetti.
+Sound.beds = {
+	plaza = { 0, 0.3 },
+	water = { 0, 0.4 },
+	portal = { 0, 0.32 },
+	space = { 0, 0.3 },
+	lava = { 0, 0.3 },
+	dino = { 0, 0.3 },
+	ice = { 0, 0.3 },
+	atlantis = { 0, 0.3 },
+	pharaoh = { 0, 0.3 },
+	viking = { 0, 0.3 },
+	castle = { 0, 0.3 },
+	samurai = { 0, 0.3 },
+	pirate = { 0, 0.3 },
+	grandpa = { 0, 0.3 },
+	neon = { 0, 0.3 },
+	robot = { 0, 0.3 },
+	mars = { 0, 0.3 },
+	["end"] = { 0, 0.3 },
+} :: { [string]: { number } }
+Sound.wild = {
+	id = 0,
+	clips = {
+		chirp1 = { 0.14, 0.42, 0.4 },
+		chirp2 = { 0.56, 0.99, 0.4 },
+		chirp3 = { 1.13, 1.615, 0.36 },
+		chirp4 = { 1.755, 2.315, 0.36 },
+		rustle1 = { 2.455, 2.836, 0.4 },
+		rustle2 = { 2.976, 3.484, 0.4 },
+		rustle3 = { 3.624, 3.956, 0.4 },
+		creak1 = { 4.096, 4.646, 0.32 },
+		creak2 = { 4.786, 5.486, 0.32 },
+		flap = { 5.626, 6.216, 0.45 },
+		splash = { 6.356, 6.716, 0.4 },
+		gust = { 6.856, 8.156, 0.45 },
+		knock = { 8.296, 8.606, 0.45 },
+	} :: { [string]: { number } },
+}
+
+-- Un suono d'ambiente vuoto, fermo, che segue il volume degli effetti. Chi lo chiede lo riusa e lo toglie.
+function Sound.ambient(parent: Instance): Sound
+	local sound = Instance.new("Sound")
+	sound.SoundGroup = effects
+	sound.Name = "Ambient"
+	sound.Volume = 0
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 14, 130
+	sound.Parent = parent
+	return sound
+end
+
 -- La vibrazione di telefoni e controller, nei momenti forti. Chi non ce l'ha non sente nulla.
 local haptics: { [string]: HapticEffect } = {}
 local kinds: { [string]: Enum.HapticEffectType } = {

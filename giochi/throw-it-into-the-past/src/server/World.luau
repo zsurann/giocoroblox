@@ -27,7 +27,6 @@ export type Plot = {
 
 local PITCH, WIDTH, DEPTH, DECK, ROWS = Hall.PITCH, Hall.WIDTH, Hall.DEPTH, Hall.DECK, Hall.ROWS
 local RIFT_HEIGHT = 72
-local FUTURE_HEIGHT, FUTURE_SCALE = 146, 0.62
 local SKY = 190 -- le scene del futuro galleggiano in cielo
 local ISLANDS = Hall.RADIUS + DEPTH + DECK + 116 -- dietro le pedane
 local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "E8D8B2", "FBF7FF"
@@ -578,43 +577,10 @@ local function buildRift(parent: Instance)
 	sparks.Parent = air
 	rift.PrimaryPart = core
 	rift.Parent = parent
-
-	-- Sopra, più piccolo, il Portale del Futuro: stessi pezzi, altri colori.
-	local future = Instance.new("Model")
-	future.Name = "Future"
-	local own = Meshes.models.ahead_a ~= nil
-	local high = CFrame.new(0, FUTURE_HEIGHT, 0)
-	for _, name in { "a", "b", "c", "disc", "swirl" } do
-		local piece = build(`{if own then "ahead" else "portal"}_{name}`, high, FUTURE_SCALE)
-		piece.Name = `portal_{name}`
-		for _, block in if own then {} else piece:GetChildren() do
-			local stone = block :: BasePart
-			local hue, depth, value = stone.Color:ToHSV()
-			stone.Color = if name == "disc"
-				then Color3.fromHSV(0.5, 0.9, value)
-				else Color3.fromHSV(if hue < 0.2 then 0.5 else 0.88, depth, value)
-		end
-		piece.Parent = future
-	end
-	local heart = core:Clone()
-	heart.Color = Color3.fromHex("7DF9FF")
-	heart.Size *= FUTURE_SCALE
-	heart.CFrame = high
-	for _, item in heart:GetDescendants() do
-		if item:IsA("ParticleEmitter") then
-			item.Color = ColorSequence.new(Color3.fromHex("8CFBFF"), Color3.fromHex("FF7AE0"))
-			item.Size = NumberSequence.new(52 * FUTURE_SCALE, 12 * FUTURE_SCALE)
-			item.RotSpeed = NumberRange.new(90, 160)
-		elseif item:IsA("PointLight") then
-			item.Color = Color3.fromHex("5FF3FF")
-		end
-	end
-	heart.Parent = future
-	future.PrimaryPart = heart
-	future.Parent = parent
 end
 
--- Le epoche del futuro stanno in alto: un'isola di pietra che galleggia, con la sua scena sopra.
+-- Le epoche del futuro stanno in alto, ma da qui nessuno le vede: il client di chi ha attraversato il presente (Rules.crossed) sposta
+-- la cartella `Skylands` da ReplicatedStorage a workspace. Ognuna è un'isola di pietra che galleggia, con la sua scena sopra.
 local function buildSkyland(map: Instance, info: Config.Era, around: CFrame, scene: boolean)
 	local ground = around * CFrame.new(0, SKY, SCENES + 60) * CFrame.Angles(0, math.pi, 0)
 	local color = Color3.fromHex(info.color)
@@ -791,15 +757,18 @@ local function buildScenery(map: Instance)
 			lawn.Parent = map
 		end
 	end
+	local skylands = Instance.new("Folder")
+	skylands.Name = "Skylands"
+	skylands.Parent = ReplicatedStorage
 	for index, info in Config.eras do
 		local ahead = Rules.isAhead(index)
 		local count = if ahead then #Config.eras - Config.past else Config.past
-		local around = CFrame.Angles(0, (index - Rules.before(ahead) - 0.5) * 2 * math.pi / count, 0)
+		local around = CFrame.Angles(0, (index - (if ahead then Config.past else 0) - 0.5) * 2 * math.pi / count, 0)
 		local base = around * CFrame.new(0, 0, ISLANDS) * CFrame.Angles(0, math.pi, 0)
 		local color = Color3.fromHex(info.color)
 		local scene = Meshes.models[`era_{info.id}`] ~= nil
 		if ahead then
-			buildSkyland(map, info, around, scene)
+			buildSkyland(skylands, info, around, scene)
 			continue
 		end
 		local radius, center =

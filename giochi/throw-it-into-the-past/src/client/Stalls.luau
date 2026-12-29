@@ -133,7 +133,7 @@ function Stalls.open(kind: Kind, first: Rules.Save)
 	local panel, close = Ui.panel(
 		"StallPanel",
 		if glass then "HOURGLASSES" else "TRAILS",
-		if glass then Ui.ORANGE else Ui.PINK,
+		if glass then Ui.TEAL else Ui.PINK,
 		if glass then "icon_train" else "icon_trail",
 		if glass then "⏳" else "☄️"
 	)

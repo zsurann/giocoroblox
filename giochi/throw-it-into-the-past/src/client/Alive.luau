@@ -33,6 +33,10 @@ export type Entry = {
 }
 
 local Alive = { light = false }
+-- Ambient (vento, erba, piccola vita) sta dentro la stessa scelta, lo stesso giro e lo stesso spostamento dei modelli.
+Alive.near = nil :: ((Entry, number) -> ())? -- un modello vicino, a ogni scelta
+Alive.chosen = nil :: ((CFrame) -> ())? -- la scelta è finita: da dove si guarda
+Alive.step = nil :: ((number, number) -> ())? -- a ogni fotogramma, prima di spostare tutto
 local changed = Instance.new("BindableEvent")
 local shadows = Lighting.GlobalShadows
 local forced = false -- il dispositivo non ce la fa: grafica leggera da sola, finché non si sceglie nelle impostazioni
@@ -193,6 +197,12 @@ function Alive.pose(entry: Entry, time: number)
 	flush()
 end
 
+-- Mette in coda un pezzo solo: si sposta con gli altri.
+function Alive.move(part: BasePart, place: CFrame)
+	table.insert(parts, part)
+	table.insert(places, place)
+end
+
 -- Porta tutto il modello in `pivot`, pezzi mobili compresi. Si vede solo dopo `flush`: così un recinto intero è uno spostamento solo.
 Alive.flush = flush
 function Alive.drive(entry: Entry, pivot: CFrame, time: number)
@@ -264,6 +274,10 @@ local function choose(eye: Vector3)
 			table.insert(close, { entry = entry, distance = distance })
 		end
 		trim(entry, if Alive.light then distance * 1.8 else distance)
+		local near = Alive.near
+		if near and distance < NEAR and not Alive.light then
+			near(entry, distance)
+		end
 	end
 	table.sort(close, function(a: Near, b: Near)
 		return a.distance < b.distance
@@ -312,13 +326,16 @@ end)
 
 local nextChoice = 0
 local even = false
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(delta)
 	local now = os.clock()
 	measure(now)
 	local camera = workspace.CurrentCamera
 	if camera and now > nextChoice then
 		nextChoice = now + 0.5
 		choose(camera.CFrame.Position)
+		if Alive.chosen then
+			Alive.chosen(camera.CFrame)
+		end
 	end
 	even = not even
 	if Alive.light and even then
@@ -328,6 +345,9 @@ RunService.RenderStepped:Connect(function()
 		if entry.model.Parent then
 			gather(entry, now)
 		end
+	end
+	if Alive.step then
+		Alive.step(now, delta)
 	end
 	flush()
 end)

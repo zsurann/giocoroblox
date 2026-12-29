@@ -16,22 +16,41 @@ local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 local format = EconomyMath.formatNumber
 local STRIP = 0.76 -- larghezza della striscia delle epoche
 local TABS = 6.6 -- epoche in vista: la mezza che spunta dice che si scorre
-local TOTAL = #Config.objects * #Config.eras
 local COLUMNS, ROWS = 4, 2 -- caselle in vista
 
 local Book = {}
 
--- I reperti arrivati da quando il libro è stato aperto l'ultima volta: bollino sul tasto e NEW sulla casella.
-Book.unseen = {} :: { [string]: boolean }
+-- I reperti arrivati da quando il libro è stato aperto l'ultima volta: il numero sul tasto e un punto sulla casella.
+local unseen: { [string]: boolean } = {}
+-- Tutti quelli già incontrati: ciò che torna da una rinascita o da uno scambio non è una novità.
+local known: { [string]: boolean }? = nil
 -- Quante versioni nuove da allora: il numero sta sul tasto VERSIONS.
 Book.fresh = 0
 
 function Book.countUnseen(): number
 	local count = 0
-	for _ in Book.unseen do
+	for _ in unseen do
 		count += 1
 	end
 	return count
+end
+
+-- Guarda il salvataggio appena arrivato. Il primo non ha novità: sono cose di ieri.
+function Book.learn(save: Rules.Save)
+	local first = known == nil
+	local met = known or {}
+	known = met
+	for key in save.finds do
+		if not met[key] then
+			met[key] = true
+			unseen[key] = not first or nil
+		end
+	end
+	for key in unseen do
+		if not save.finds[key] then -- dato via prima di guardarlo
+			unseen[key] = nil
+		end
+	end
 end
 
 -- Le carte delle probabilità crescono con la rarità: quanto è difficile si vede prima di leggere.
@@ -141,14 +160,13 @@ local function drawOdds(page: Frame, save: Rules.Save)
 		text(chip, 0.04, 0.56, 0.92, 0.38).Text =
 			`{if few < many then `{few} or {many}` else many} clicks, +{level.luck * 100}% each`
 	end
-	local vip = Rules.owns(save, "vip") and Players.LocalPlayer:GetAttribute("CanBuyThrows") == true
 	local function pick(chosen: number)
 		for index, button in buttons do
 			button.BackgroundColor3 = if index == chosen then Ui.PURPLE else Ui.SLATE;
 			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if index == chosen then Ui.WHITE else Ui.DARK
 		end
 		drawCards(cards, lucks[chosen])
-		local percents = EconomyMath.oddsPercent(Rules.levelOutcomes(lucks[chosen], false, vip))
+		local percents = EconomyMath.oddsPercent(Rules.levelOutcomes(lucks[chosen], false))
 		for index, level in levels do
 			shares[index].Text = string.format("%s %.1f%%", level.name, percents[level.id])
 		end
@@ -218,7 +236,14 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	local found = Rules.discoveries(save)
 	local panel = Ui.panel("BookPanel", "TIME BOOK", Ui.BLUE, "icon_book", "📖")
 	local setTotal = Ui.bar(panel, 0.655, 0.03, 0.26, 0.085, Ui.GREEN)
+	-- le linguette: del futuro mai raggiunto ce n'è una sola, "???", e in fondo le ODDS
+	local crossed = Rules.crossed(save)
+	local last = if crossed then #Config.eras else Config.past + 1
+	local ODDS = #Config.eras + 1
+	local TOTAL = #Config.objects * (if crossed then #Config.eras else Config.past)
 	local versions = false -- si guardano i reperti o le loro versioni?
+	local new = table.clone(unseen) -- ognuno si segna finché non si cambia pagina
+	table.clear(unseen)
 
 	local page: Frame = make("Frame", {
 		BackgroundTransparency = 1,
@@ -228,25 +253,27 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	-- le epoche sono più di quante ne stiano in fila: la striscia scorre, le ODDS restano sempre in vista
 	local strip = Ui.shelf(panel, UDim2.fromScale(0.014, 0.15), UDim2.fromScale(STRIP, 0.19), 1)
 	strip.ScrollingDirection = Enum.ScrollingDirection.X
-	strip.CanvasSize = UDim2.fromScale(STRIP * math.max(1, #Config.eras / TABS), 0) -- in parti della finestra, non della striscia
+	strip.CanvasSize = UDim2.fromScale(STRIP * math.max(1, last / TABS), 0) -- in parti della finestra, non della striscia
 	strip.ScrollBarThickness = 4
-	local tabs: { TextButton } = {}
+	local tabs: { [number]: TextButton } = {}
+	local order: { number } = {}
+	local badges: { (string) -> () } = {}
 	local turn: (() -> ())?
 
 	local shown = 1
 	local swap: TextButton
 	local function center(seconds: number) -- l'epoca scelta sta al centro della striscia
 		local window = strip.AbsoluteWindowSize.X
-		local canvas = window * math.max(1, #Config.eras / TABS)
-		if shown <= #Config.eras then
-			local at = math.clamp((shown - 0.5) / #Config.eras * canvas - window / 2, 0, canvas - window)
+		local canvas = window * math.max(1, last / TABS)
+		if shown < ODDS then
+			local at = math.clamp((shown - 0.5) / last * canvas - window / 2, 0, canvas - window)
 			Ui.tween(strip, seconds, Enum.EasingStyle.Quad, { CanvasPosition = Vector2.new(at, 0) })
 		end
 	end
 	task.delay(0.4, center, 0.1) -- finita l'animazione di apertura: prima le misure sono più piccole
 	local function show(tab: number)
 		shown = tab
-		versions = versions and tab <= #Config.eras
+		versions = versions and tab < ODDS
 		local all = TOTAL * #Config.marks
 		setTotal(
 			if versions then save.lifetime.versions / all else found / TOTAL,
@@ -266,6 +293,12 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 		local info = Config.eras[tab]
 		if not info then
 			drawOdds(page, save)
+			return
+		end
+		if Rules.eraName(save, tab) ~= info.name then -- del futuro mai raggiunto non si svela niente
+			title(page, 0.3, 0.2, 0.4, 0.4).Text = "???"
+			text(page, 0.2, 0.64, 0.6, 0.12).Text = "Throw past today!"
+			badges[tab]("")
 			return
 		end
 		if versions then
@@ -357,10 +390,8 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 				earns.Text = `+{Config.discoveryBonus * 100}% cash forever`
 				earns.TextColor3 = Ui.LIME
 				note.Text = if not Rules.reached(save, tab)
-					then if Rules.isAhead(tab)
-						then "Reach it from the Future Portal"
-						else `TRAIN: it takes {format(info.force)} force`
-					elseif not save.objects[object.id] then `{object.name}: bag level {Rules.bagLevel(index)}`
+					then `TRAIN: it takes {format(info.force)} force`
+					elseif not save.objects[object.id] then `{object.name}: NET level {Rules.bagLevel(index)}`
 					else `Throw the {object.name} there!`
 			end
 		end
@@ -381,17 +412,10 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			marks[index] = cell:FindFirstChildOfClass("UIStroke") :: UIStroke
 			if find then
 				Ui.find(cell, key, find.size, find.mark, 0.66, 0.32)
-				if Book.unseen[key] then
+				if new[key] then
+					new[key] = nil
 					first = index
-					local new: Frame = make("Frame", {
-						Position = UDim2.fromScale(0.02, 0.03),
-						Size = UDim2.fromScale(0.42, 0.22),
-						BackgroundColor3 = Ui.RED,
-						Rotation = -8,
-						ZIndex = 5,
-					}, cell)
-					round(new, 0.3, 2)
-					title(new, 0.08, 0.12, 0.84, 0.76).Text = "NEW"
+					Ui.badge(cell)("!")
 				end
 			else
 				Ui.icon(cell, key, nil, 0.72, true)
@@ -403,6 +427,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			end)
 		end
 		pick(first)
+		badges[tab]("")
 		task.defer(function() -- quello nuovo si vede subito
 			shelf.CanvasPosition = Vector2.new(0, ((first - 1) // COLUMNS - 1) / ROWS * shelf.AbsoluteWindowSize.Y)
 		end)
@@ -417,18 +442,20 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	Book.fresh = 0
 	swap.Activated:Connect(function()
 		versions = not versions
-		show(if shown <= #Config.eras then shown else start)
+		show(if shown < ODDS then shown else start)
 	end)
-	for tab = 1, #Config.eras + 1 do
+	for tab = 1, last do
+		order[tab] = tab
+	end
+	table.insert(order, ODDS)
+	for _, tab in order do
 		local info = Config.eras[tab]
 		local known = info ~= nil and Rules.reached(save, tab)
 		local button = Ui.button(
 			if info then strip else panel,
 			`Tab{tab}`,
-			if info
-				then UDim2.fromScale((tab - 1 + 0.04) / math.max(#Config.eras, TABS), 0.1)
-				else UDim2.fromScale(0.882, 0.17),
-			if info then UDim2.fromScale(0.94 / math.max(#Config.eras, TABS), 0.8) else UDim2.fromScale(0.1, 0.155),
+			if info then UDim2.fromScale((tab - 1 + 0.04) / math.max(last, TABS), 0.1) else UDim2.fromScale(0.882, 0.17),
+			if info then UDim2.fromScale(0.94 / math.max(last, TABS), 0.8) else UDim2.fromScale(0.1, 0.155),
 			if not info then Ui.PURPLE elseif known then Color3.fromHex(info.color) else Ui.GREY
 		)
 		tabs[tab] = button
@@ -437,10 +464,11 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 				then string.gsub(string.gsub(info.name, " Days", ""), " Age", "")
 				else "???"
 			text(button, 0.04, 0.54, 0.92, 0.34).Text = `{Rules.eraFinds(save, tab)}/{#Config.objects}`
+			badges[tab] = Ui.badge(button)
 			for _, object in Config.objects do
-				if Book.unseen[Rules.key(object.id, info.id)] then
+				if new[Rules.key(object.id, info.id)] then
 					start = tab
-					Ui.badge(button)("!")
+					badges[tab]("!")
 					break
 				end
 			end
@@ -451,11 +479,10 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			show(tab)
 		end)
 	end
-	Ui.pager(tabs, function(step)
-		show((shown - 1 + step) % #tabs + 1)
+	Ui.pager({ tabs[1], tabs[ODDS] }, function(step)
+		show(order[((table.find(order, shown) :: number) - 1 + step) % #order + 1])
 	end)
-	show(if odds then #tabs else start)
-	table.clear(Book.unseen)
+	show(if odds then ODDS else start)
 
 	local spinning = RunService.RenderStepped:Connect(function()
 		if turn and not Ui.calm() then

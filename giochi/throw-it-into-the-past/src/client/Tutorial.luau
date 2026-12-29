@@ -1,6 +1,6 @@
 --!strict
--- Il tutorial. Da HOW TO PLAY una storia di sette secondi, in basso: il tesoro vola nel Portale, torna antico, si
--- schiude, e la creatura fa soldi. Poi una mano mostra dove toccare, un passo alla volta (Rules.lesson), fino alla prima
+-- Il tutorial. Da HOW TO PLAY una storia di sette secondi, in basso: la rete vola nel Portale, torna con una
+-- creatura dentro, si apre, e la creatura fa soldi. Poi una mano mostra dove toccare, un passo alla volta (Rules.lesson), fino alla prima
 -- clessidra. I passi li conta il server; qui si disegna e basta.
 
 local Players = game:GetService("Players")
@@ -63,16 +63,16 @@ local function disc(parent: Instance, x: number, y: number, size: number, color:
 	return frame
 end
 
--- La storia: quattro medaglioni, e il tesoro che passa dall'uno all'altro.
+-- La storia: quattro medaglioni, e la rete che passa dall'uno all'altro.
 local STOPS = { 0.125, 0.375, 0.625, 0.875 }
 local COLORS = { Ui.BLUE, Ui.PURPLE, Ui.PINK, Ui.GREEN }
-local WORDS = { "THROW IT!", "BACK IN TIME!", "HATCH A PET!", "EARN CASH!" }
+local WORDS = { "THROW THE NET!", "BACK IN TIME!", "CATCH A PET!", "EARN CASH!" }
 local MIDDLE = 0.31 -- altezza dei medaglioni nel riquadro
 local LOOP = 8.6 -- dopo quanto ricomincia
--- Quando: salta, parte, entra nel Portale, ne esce, atterra, si schiude, partono i soldi, tutto acceso.
+-- Quando: salta, parte, entra nel Portale, ne esce, atterra, si apre, partono i soldi, tutto acceso.
 local HOP, GO, INTO, OUT, LAND, HATCH, PAY, DONE = 0.9, 1.7, 2.3, 3.2, 3.8, 4.5, 5.4, 6.7
 
-local function story(objectId: string, onEnd: () -> ())
+local function story(key: string, onEnd: () -> ())
 	local sheet: Frame = make("Frame", {
 		Name = "Story",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -84,7 +84,6 @@ local function story(objectId: string, onEnd: () -> ())
 	}, layer)
 	make("UIAspectRatioConstraint", { AspectRatio = 2.9 }, sheet)
 	round(sheet, 0.09, 4)
-	Ui.rim(sheet)
 	local size: UIScale = make("UIScale", { Scale = 1 }, sheet)
 
 	local rings: { Frame } = {}
@@ -131,7 +130,7 @@ local function story(objectId: string, onEnd: () -> ())
 	local sum = title(rings[4], -0.1, 0.68, 1.2, 0.3)
 	sum.TextColor3, sum.ZIndex = Ui.LIME, 6
 
-	local function traveller(name: string): (Frame, UIScale, () -> ())
+	local function traveller(): (Frame, UIScale)
 		local holder: Frame = make("Frame", {
 			AnchorPoint = CENTER,
 			Size = UDim2.fromScale(0.46, 0.46),
@@ -139,13 +138,14 @@ local function story(objectId: string, onEnd: () -> ())
 			BackgroundTransparency = 1,
 			ZIndex = 8,
 		}, sheet)
-		local _, turn = Ui.icon(holder, name)
-		return holder, make("UIScale", {}, holder), turn
+		return holder, make("UIScale", {}, holder)
 	end
-	local key = `{objectId}_{Config.eras[1].id}`
-	local thrown, thrownSize, turnThrown = traveller(objectId)
-	local aged, agedSize, turnAged = traveller(key)
-	local pet, petSize, turnPet = traveller(`beast:{key}`)
+	local pet, petSize = traveller()
+	local _, turnPet = Ui.icon(pet, `beast:{key}`)
+	local thrown, thrownSize = traveller()
+	local full, fullSize = traveller() -- la stessa rete, di ritorno
+	Ui.net(thrown, GOLD)
+	Ui.net(full, GOLD)
 	local coins: { Frame } = {}
 	for index = 1, 6 do
 		coins[index] = disc(sheet, 0, 0, 0.085, GOLD, 9)
@@ -236,7 +236,7 @@ local function story(objectId: string, onEnd: () -> ())
 			whirl.Rotation = now * (if index % 2 == 0 then -210 else 160) * (if calm then 0 else 1)
 		end
 
-		-- il tesoro: salta sul posto, vola ad arco e si rimpicciolisce nel Portale
+		-- la rete: salta sul posto, vola ad arco e si rimpicciolisce nel Portale
 		local fly = smooth((time - GO) / (INTO - GO))
 		local hop = if time > HOP and time < GO then math.abs(math.sin((time - HOP) / (GO - HOP) * math.pi * 2)) else 0
 		thrown.Position = UDim2.fromScale(
@@ -246,22 +246,26 @@ local function story(objectId: string, onEnd: () -> ())
 		thrown.Rotation = fly * 380 + hop * 8
 		thrownSize.Scale = if calm then 1 else math.max(spring((now - 0.4) / 0.4) * (1 - fly ^ 3), 0.001)
 		thrown.Visible = calm or fly < 1
-		-- ne esce antico, cade, si schiaccia, trema e si schiude
+		-- ne esce con la creatura dentro, cade, trema e si apre
 		local back = smooth((time - OUT) / (LAND - OUT))
-		aged.Visible = not calm and time > OUT and time < HATCH
+		full.Visible = not calm and time > OUT and time < HATCH
 		local shake = if time > LAND then ((time - LAND) / (HATCH - LAND)) ^ 2 else 0
-		aged.Position = UDim2.fromScale(
+		full.Position = UDim2.fromScale(
 			STOPS[2] + (STOPS[3] - STOPS[2]) * back + math.sin(time * 70) * 0.004 * shake,
 			MIDDLE - 0.42 * math.sin(back * math.pi)
 		)
-		aged.Rotation = (1 - back) * -380 + math.sin(time * 55) * 9 * shake
-		agedSize.Scale = math.max(back ^ 0.5 * (1 + 0.22 * shake), 0.001)
+		full.Rotation = (1 - back) * -380 + math.sin(time * 55) * 9 * shake
+		fullSize.Scale = math.max(back ^ 0.5 * (1 + 0.22 * shake), 0.001)
 		-- la creatura salta fuori e resta a saltellare
-		local born = if calm then 1 else spring((time - HATCH) / 0.45)
-		pet.Visible = calm or time > HATCH
-		pet.Position =
-			UDim2.fromScale(STOPS[3], MIDDLE - (if calm then 0 else 0.05 * math.abs(math.sin((time - HATCH) * 5))))
-		petSize.Scale = math.max(born, 0.001) * 1.12
+		local free = calm or time > HATCH
+		pet.Visible = calm or time > OUT
+		pet.Position = if free
+			then UDim2.fromScale(STOPS[3], MIDDLE - (if calm then 0 else 0.05 * math.abs(math.sin((time - HATCH) * 5))))
+			else full.Position
+		petSize.Scale = if calm
+			then 1.12
+			elseif free then 0.6 + 0.52 * spring((time - HATCH) / 0.45)
+			else math.max(back ^ 0.5 * 0.6, 0.001)
 		-- le monete corrono fino al mucchio, che cresce
 		local paid = 0
 		for index, coin in coins do
@@ -283,8 +287,6 @@ local function story(objectId: string, onEnd: () -> ())
 		local fresh = (time - PAY - 0.42) % 0.13 / 0.13
 		cashSize.Scale = if not calm and paid > 0 and paid < #coins then 1.16 - 0.16 * fresh else 1
 		if not calm then
-			turnThrown()
-			turnAged()
 			turnPet()
 			turnCash()
 		end
@@ -403,7 +405,6 @@ local card: Frame = make("Frame", {
 	Position = UDim2.fromScale(0.5, 0.015),
 	Size = UDim2.fromScale(0.48, 0.13),
 	BackgroundColor3 = NIGHT,
-	BackgroundTransparency = 0.1,
 	Visible = false,
 	ZIndex = 42,
 }, layer)
@@ -634,7 +635,7 @@ local function draw(step: number)
 		put(0, if toastPill.Visible then 0.16 else 0.015, 0.5) -- sotto agli avvisi, se ce ne sono
 		doing.TextColor3 = WHITE
 		if now == 1 then
-			say("THROW YOUR TREASURE!", 1)
+			say("THROW THE NET!", 1)
 			target = Hud.places.center
 		elseif now == 2 then
 			say("TRAIN TO THROW FURTHER!", 2)
@@ -737,9 +738,8 @@ function Tutorial.play()
 	if Tutorial.onBusy then
 		Tutorial.onBusy(true)
 	end
-	local objectId = Hud.pulled()
 	local thread, over = coroutine.running(), false
-	story(objectId, function()
+	story(Rules.key("lotus", Config.eras[1].id), function()
 		over = true
 		Tutorial.telling = false
 		if Tutorial.onBusy then

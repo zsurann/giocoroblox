@@ -1,9 +1,15 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
+local UserService = game:GetService("UserService")
 
+local Buffs = require(script.Parent.Buffs)
+local Codes = require(script.Parent.Codes)
+local Staff = require(script.Parent.Staff)
 local Update = require(script.Parent.Update)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 
@@ -11,6 +17,11 @@ local Owner = {}
 
 function Owner.is(player: { read UserId: number }): boolean
 	return game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId
+end
+
+-- L'unico posto che dice chi comanda: "OWNER", "ADMIN" (un aiutante, Rules.staffMay) o nessuno.
+function Owner.role(player: { read UserId: number }): string?
+	return if Owner.is(player) then "OWNER" elseif Staff.admins[tostring(player.UserId)] then "ADMIN" else nil
 end
 
 function Owner.filter(player: Player, message: string): string
@@ -81,7 +92,11 @@ function Owner.dress(player: Player, character: Model)
 	if root and root:IsA("BasePart") and player:GetAttribute("Frozen") then
 		root.Anchored = true
 	end
-	if not Owner.is(player) or not body then
+	if not body then
+		return
+	end
+	body.WalkSpeed = tonumber(workspace:GetAttribute("Walk")) or body.WalkSpeed
+	if not Owner.is(player) then
 		return
 	end
 	if player:GetAttribute("Fly") then
@@ -138,6 +153,10 @@ type Host = {
 	grant: (Player, string, unknown, unknown, unknown) -> boolean,
 	luck: (Player) -> (),
 	event: () -> (),
+	settle: () -> (), -- accredita a tutti i soldi fatti fin qui
+	sync: () -> (),
+	look: (id: number) -> Rules.Save?, -- solo da leggere
+	give: (owner: Player, id: number, name: string, product: Config.Product) -> (boolean, string),
 }
 local bans: { [string]: string } = {}
 function Owner.arrive(player: Player)
@@ -148,11 +167,51 @@ function Owner.arrive(player: Player)
 end
 
 local lastMessage = -math.huge
-local busy, last = false, -math.huge
+local GRAVITY, WALK = { 196.2, 100, 50, 25 }, { 16, 24, 32, 48 }
+local STYLES = { banner = true, chat = true, both = true }
+local EFFECTS = {
+	confetti = true,
+	fireworks = true,
+	eclipse = true,
+	stars = true,
+	bubbles = true,
+	petals = true,
+	coins = true,
+	nova = true,
+}
+-- Le sole azioni che possono andare a tutti i server.
+local WIDE = {
+	message = true,
+	countdown = true,
+	vfx = true,
+	event = true,
+	stopevent = true,
+	buff = true,
+	stopbuff = true,
+	stopbuffs = true,
+}
+
+local function whole(value: unknown, least: number, most: number): boolean
+	return type(value) == "number" and value % 1 == 0 and value >= least and value <= most
+end
+
+-- Un testo scritto a mano, filtrato da Roblox per tutti; nil se non va bene.
+local function words(player: Player, text: unknown, least: number, most: number): string?
+	if type(text) ~= "string" or #text > most * 3 or string.find(text, "%c") then
+		return nil
+	end
+	local length = utf8.len(text)
+	if not length or length < least or length > most or not string.find(text, "%S") then
+		return nil
+	end
+	local filtered = Owner.filter(player, text)
+	return if type(filtered) == "string" and string.find(filtered, "%S") then filtered else nil
+end
 
 local function apply(
 	host: Host,
 	player: Player,
+	role: string,
 	target: Player,
 	action: string,
 	a: unknown,
@@ -160,6 +219,9 @@ local function apply(
 	c: unknown
 ): boolean
 	if (action == "kick" or action == "ban" or action == "reset" or action == "wipe") and Owner.is(target) then
+		return false
+	end
+	if role ~= "OWNER" and action ~= "go" and Owner.role(target) then -- fra aiutanti, e verso il creatore, niente dispetti
 		return false
 	end
 	if b == nil and c == nil then
@@ -189,92 +251,489 @@ local function apply(
 	return host.grant(target, action, a, b, c)
 end
 
-local function run(host: Host, player: Player, action: string, id: unknown, a: unknown, b: unknown, c: unknown): boolean
+local function place(all: boolean): string
+	return if all then "ALL SERVERS" else "THIS SERVER"
+end
+
+-- Detto qui, e forse non altrove: chi comanda lo deve sapere.
+local function told(sent: boolean, phrase: string, all: boolean): (boolean, string)
+	return sent,
+		if sent
+			then `{phrase} {if all then "TO" else "ON"} {place(all)}`
+			else `{phrase} HERE. OTHER SERVERS DID NOT ANSWER`
+end
+
+local function run(
+	host: Host,
+	player: Player,
+	role: string,
+	action: string,
+	id: unknown,
+	a: unknown,
+	b: unknown,
+	c: unknown,
+	d: unknown,
+	everywhere: unknown
+): (boolean, string?)
+	local all = everywhere == true
+	if (d ~= nil or everywhere ~= nil) and (not WIDE[action] or id ~= nil or everywhere ~= nil and not all) then
+		return false, nil
+	end
 	if id == nil then
-		if b ~= nil or c ~= nil then
-			return false
-		end
-		if action == "event" then
-			local now = workspace:GetServerTimeNow()
-			if type(a) ~= "string" or #a > 24 or not Rules.startEvent(a, now) then
-				return false
-			end
-			workspace:SetAttribute("OwnerEvent", `{a},{now}`)
-			host.event()
-		elseif action == "luck" and a == nil then
-			host.luck(player)
-		elseif action == "announce" or action == "restart" then
-			if
-				type(a) ~= "string"
-				or #a > 240
-				or not string.find(a, "%S")
-				or string.find(a, "%c")
-				or (utf8.len(a) or 100) > 80
-				or os.clock() - lastMessage < 1
-			then
-				return false
+		if action == "message" or action == "countdown" then
+			local count = action == "countdown"
+			local right = if count
+				then whole(b, 3, 600) and c == nil and d == nil
+				else type(b) == "string" and STYLES[b] and whole(c, 1, 6) and whole(d, 3, 30)
+			if not right or os.clock() - lastMessage < 1 then
+				return false, nil
 			end
 			lastMessage = os.clock()
-			local filtered = Owner.filter(player, a)
-			if type(filtered) ~= "string" or not string.find(filtered, "%S") or not host.ready(player) then
-				return false
+			local text = words(player, a, 1, 80)
+			if not text or not host.ready(player) then
+				return false, "WRITE 1 TO 80 CHARACTERS"
 			end
-			Net.Notice:FireAllClients(
-				if action == "restart" then `SERVER RESTART · {filtered}` else filtered,
-				if action == "restart" then "restart" else "banner"
-			)
-		elseif not personal(player, action, a) then
-			return false
+			local value: any = { text = text, by = player.UserId, name = player.DisplayName, role = role }
+			if count then
+				value.ends = workspace:GetServerTimeNow() + (b :: number)
+			else
+				value.style, value.color, value.seconds = b, c, d
+			end
+			local sent = Buffs.tell(if count then "count" else "say", value, all)
+			return told(sent, if count then "COUNTDOWN SENT" else "MESSAGE SENT", all)
+		elseif action == "buff" or action == "stopbuff" or action == "stopbuffs" then
+			if action == "buff" then
+				local kind = Rules.buffKind(a)
+				if not kind or not Rules.buffAllowed(a, b, c) or d ~= nil then
+					return false, if kind then `x2 TO x{kind.most}, 1 TO {Config.buffMinutes} MINUTES` else nil
+				end
+				local sent = Buffs.set(kind.id, b :: number, c :: number, player, role, all)
+				return told(sent, `{kind.name} x{b} STARTED ({c} MIN)`, all)
+			end
+			if b ~= nil or c ~= nil or d ~= nil or (action == "stopbuffs") ~= (a == nil) then
+				return false, nil
+			end
+			local kinds = if action == "stopbuffs" then Config.buffs else { Rules.buffKind(a) }
+			local sent = #kinds > 0
+			for _, kind in kinds :: { any } do
+				sent = Buffs.set(kind.id, 1, 0, player, role, all) and sent
+			end
+			return told(sent, `{if #kinds == 1 then (kinds[1] :: any).name else "ALL BUFFS"} STOPPED`, all)
+		elseif action == "vfx" and type(a) == "string" and EFFECTS[a] and b == nil and c == nil and d == nil then
+			return told(Buffs.tell("vfx", { name = a }, all), `{string.upper(a)} STARTED`, all)
+		elseif b ~= nil or c ~= nil or d ~= nil then
+			return false, nil
 		end
-		print("Owner", action, player.UserId)
-		return true
+		if action == "event" then
+			local known = a == Config.guardianEvent.id
+			for _, event in Config.events do
+				known = known or event.id == a
+			end
+			if not known then
+				return false, nil
+			end
+			local sent = Buffs.tell("event", { id = a, at = workspace:GetServerTimeNow() }, all)
+			return told(sent, "EVENT STARTED", all)
+		elseif action == "stopevent" and a == nil then
+			local _, active = Rules.happening(workspace:GetServerTimeNow())
+			if not active and not all then
+				return false, "NO EVENT IS RUNNING"
+			end
+			return told(
+				Buffs.tell("event", { id = "stop", at = workspace:GetServerTimeNow() }, all),
+				"EVENT STOPPED",
+				all
+			)
+		elseif action == "luck" and a == nil then
+			host.luck(player)
+		elseif action == "restart" then
+			if os.clock() - lastMessage < 1 then
+				return false, nil
+			end
+			lastMessage = os.clock()
+			local text = words(player, a, 1, 80)
+			if not text or not host.ready(player) then
+				return false, "WRITE 1 TO 80 CHARACTERS"
+			end
+			Net.Notice:FireAllClients(`SERVER RESTART · {text}`, "restart")
+		elseif action == "gravity" and table.find(GRAVITY, a :: any) then
+			workspace.Gravity = a :: number
+		elseif action == "walk" and table.find(WALK, a :: any) then
+			workspace:SetAttribute("Walk", a)
+			for _, target in Players:GetPlayers() do
+				local body = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+				if body then
+					body.WalkSpeed = a :: number
+				end
+			end
+		elseif not personal(player, action, a) then
+			return false, nil
+		end
+		return true, nil
 	end
 	if type(id) ~= "number" or id ~= 0 and not Rules.friendId(0, id) then
-		return false
+		return false, nil
 	end
-	if action == "wipe" and id == 0 then -- DATA RESET: solo un giocatore scelto, mai tutti
-		return false
+	if id == 0 and (action == "wipe" or role ~= "OWNER") then -- DATA RESET mai a tutti; un aiutante sceglie sempre una persona
+		return false, nil
 	end
 	if action == "unban" and bans[tostring(id)] and a == nil and b == nil and c == nil then
 		Owner.unban(id)
 		bans[tostring(id)] = nil
-		print("Owner", action, id)
-		return true
+		return true, nil
 	end
 	local done = false
 	for _, target in Players:GetPlayers() do
-		if (id == 0 or id == target.UserId) and host.ready(target) and apply(host, player, target, action, a, b, c) then
-			print("Owner", action, target.UserId)
+		if
+			(id == 0 or id == target.UserId)
+			and host.ready(target)
+			and apply(host, player, role, target, action, a, b, c)
+		then
 			done = true
 		end
 	end
-	return done
+	return done, nil
+end
+
+-- Un pass o un prodotto in regalo: a un giocatore di questo server (numero) o a chiunque abbia già giocato (nome utente).
+local function give(host: Host, player: Player, who: unknown, item: unknown): (boolean, string)
+	local product = if type(item) == "string" then Config.productById[item] else nil
+	if not product or product.everyone then
+		return false, "Choose what to give"
+	end
+	local id: number, name: string
+	if type(who) == "string" then
+		if #who < 3 or #who > 20 or string.find(who, "[^%w_]") then
+			return false, "Write a valid username"
+		end
+		local ok, found = pcall(Players.GetUserIdFromNameAsync, Players, who)
+		if not ok or type(found) ~= "number" then
+			return false, `Can't find {who}`
+		end
+		id, name = found, who
+	else
+		local target = if Rules.friendId(0, who) then Players:GetPlayerByUserId(who :: number) else nil
+		if not target then
+			return false, "Choose a player"
+		end
+		id, name = target.UserId, target.DisplayName
+	end
+	local done, message = host.give(player, id, name, product)
+	return done, message
+end
+
+-- Da un nome utente al suo numero, o perché no.
+local function find(who: unknown): (number?, string)
+	if type(who) ~= "string" or #who < 3 or #who > 20 or string.find(who, "[^%w_]") then
+		return nil, "WRITE A VALID USERNAME"
+	end
+	local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, who)
+	return if ok and type(id) == "number" then id else nil, `CAN'T FIND {who}`
+end
+
+local function names(ids: { number }): { [number]: string }
+	local found = {}
+	local ok, infos = pcall(function()
+		return UserService:GetUserInfosByUserIdsAsync(ids)
+	end)
+	for _, info in if ok then infos else {} do
+		found[info.Id] = info.DisplayName
+	end
+	return found
+end
+
+local rate = 60
+RunService.Heartbeat:Connect(function(passed)
+	rate += (1 / math.max(passed, 0.001) - rate) * 0.05
+end)
+
+-- Ciò che le schede mostrano. nil: Roblox non risponde, e il pannello lo dice.
+local READ: { [string]: (Host, unknown) -> (any, string?) } = {
+	logs = function()
+		Staff.flush()
+		local ok, entries = Staff.read("log")
+		return if ok then entries or {} else nil
+	end,
+	admins = function()
+		return Staff.admins
+	end,
+	codes = function()
+		Staff.flush()
+		local ok, book = Staff.read("codes")
+		local uses = if type(book) == "table" and type(book.uses) == "table" then book.uses else {}
+		local rows = {}
+		for code, reward in Codes do
+			table.insert(
+				rows,
+				{ code = code, reward = reward, uses = if ok then uses[code] or 0 else nil, on = not Staff.off[code] }
+			)
+		end
+		table.sort(rows, function(x: any, y: any)
+			return x.code < y.code
+		end)
+		return rows
+	end,
+	feedback = function()
+		local ok, notes = Staff.read("feedback")
+		if not ok then
+			return nil
+		end
+		local ids, known = {}, {}
+		for _, note in notes or {} do
+			if not known[note.id] then
+				known[note.id] = true
+				table.insert(ids, note.id)
+			end
+		end
+		local found = if #ids > 0 then names(ids) else {}
+		for _, note in notes or {} do
+			note.name = found[note.id] or `User {note.id}`
+		end
+		return notes or {}
+	end,
+	revenue = function()
+		Staff.flush()
+		local ok, saved = Staff.read("revenue")
+		if not ok then
+			return nil
+		end
+		local money: Staff.Money = saved or { total = 0, days = {}, items = {} }
+		local today, week = os.time() // 86400, 0
+		for day = today - 6, today do
+			week += money.days[tostring(day)] or 0
+		end
+		local items = {}
+		for id, robux in money.items do
+			local product = Config.productById[id]
+			table.insert(items, { name = if product then product.name else id, robux = robux })
+		end
+		table.sort(items, function(x: any, y: any)
+			return x.robux > y.robux
+		end)
+		return { today = money.days[tostring(today)] or 0, week = week, total = money.total, items = items }
+	end,
+	perf = function()
+		return {
+			players = #Players:GetPlayers(),
+			uptime = workspace:GetServerTimeNow() - (tonumber(workspace:GetAttribute("StartedAt")) or 0),
+			memory = game:GetService("Stats"):GetTotalMemoryUsageMb(),
+			rate = math.min(rate, 240),
+			server = Staff.server(),
+			version = game.PlaceVersion,
+		}
+	end,
+	lookup = function(host, who)
+		local id, problem = find(who)
+		if not id then
+			return nil, problem
+		end
+		local save = host.look(id)
+		if not save then
+			return nil, `{who} NEVER PLAYED THIS GAME`
+		end
+		Staff.flush()
+		local ok, buys = Staff.read(`buyer_{id}`)
+		local passes = {}
+		for _, pass in Config.passes do
+			if Rules.owns(save, pass.id) then
+				table.insert(passes, pass.name)
+			end
+		end
+		for _, buy in buys or {} do
+			local product = Config.productById[buy.product]
+			buy.product = if product then product.name else buy.product
+		end
+		return {
+			id = id,
+			name = who,
+			here = Players:GetPlayerByUserId(id) ~= nil,
+			cash = save.cash,
+			force = save.force,
+			golden = save.golden,
+			throws = save.lifetime.throws,
+			finds = Rules.discoveries(save),
+			best = save.best,
+			rebirths = save.rebirths,
+			paradoxes = save.paradoxes,
+			seen = save.lastSeen,
+			passes = passes,
+			buys = if ok then buys or {} else nil,
+		}
+	end,
+}
+
+-- Aiutanti e codici: cambiano l'archivio, e gli altri server lo rileggono.
+local function manage(action: string, a: unknown, b: unknown): (boolean, string?)
+	local ok, problem = false, nil :: string?
+	if action == "code" and type(a) == "string" and Codes[a] and type(b) == "boolean" then
+		ok, problem = Staff.switch(a, b), `{a} {if b then "ON" else "OFF"}`
+	elseif action == "addadmin" and b == nil then
+		local id, why = find(a)
+		if not id or Owner.is({ UserId = id }) then
+			return false, if id then "YOU ARE THE OWNER" else why
+		end
+		ok, problem = Staff.appoint(id, a :: string)
+		problem = if ok then `{a} IS NOW AN ADMIN` else problem
+	elseif action == "removeadmin" and b == nil and Rules.friendId(0, a) then
+		ok = Staff.appoint(a :: number, nil)
+		problem = if ok then "ADMIN REMOVED" else nil
+	else
+		return false, nil
+	end
+	if ok then
+		Buffs.tell("staff", true, true)
+	end
+	return ok, if ok then problem else problem or "ROBLOX DID NOT ANSWER, TRY AGAIN"
+end
+
+local function mark()
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("Admin", if Owner.role(player) == "ADMIN" then true else nil)
+	end
+end
+
+local function hear(host: Host)
+	Buffs.start(host.settle, host.sync, {
+		say = function(value)
+			Net.Staff:FireAllClients("say", value)
+		end,
+		count = function(value)
+			Net.Staff:FireAllClients("count", value)
+		end,
+		vfx = function(value)
+			Net.Staff:FireAllClients("vfx", value)
+		end,
+		event = function(value)
+			if type(value) ~= "table" or type(value.at) ~= "number" or type(value.id) ~= "string" then
+				return
+			end
+			if value.id == "stop" then
+				Rules.stopEvent(value.at)
+			elseif not Rules.startEvent(value.id, value.at) then
+				return
+			end
+			workspace:SetAttribute("OwnerEvent", `{value.id},{value.at}`)
+			host.event()
+		end,
+		staff = function()
+			task.delay(1, function() -- il DataStore può rispondere ancora con la copia di prima
+				Staff.refresh()
+				mark()
+			end)
+		end,
+	})
+	Staff.start(mark)
+	Players.PlayerAdded:Connect(mark)
+end
+
+local noted: { [Player]: number } = {}
+local function feedback(player: Player, text: unknown, ...: unknown)
+	if select("#", ...) > 0 or os.clock() - (noted[player] or -math.huge) < 5 then
+		return
+	end
+	noted[player] = os.clock()
+	local ok, clean = pcall(words, player, text, 3, 200)
+	if not ok or not clean then
+		Net.Feedback:FireClient(player, false, if ok then "Write 3 to 200 characters" else "Try again in a moment")
+		return
+	end
+	Net.Feedback:FireClient(player, Staff.note(player.UserId, clean))
+end
+
+local QUICK = { OWNER = 0.1, ADMIN = 0.5 } -- secondi fra due azioni
+-- Le prove su di sé non riempiono il registro.
+local MINOR = { info = true, Fly = true, Invisible = true, NoAura = true, NoHalo = true, speed = true, jump = true }
+local busy: { [Player]: boolean } = {}
+local last: { [Player]: number } = {}
+local asked: { [Player]: number } = {}
+
+-- La riga del registro: cosa, con che numeri, a chi.
+local function describe(action: string, id: unknown, ...: unknown): string
+	local parts = { string.upper(action) }
+	for _, value in { ... } do
+		if type(value) == "string" or type(value) == "number" then
+			table.insert(parts, string.sub(tostring(value), 1, 40))
+		end
+	end
+	if id ~= nil then
+		local target = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+		table.insert(parts, `> {if id == 0 then "EVERYONE" elseif target then "@" .. target.Name else id}`)
+	end
+	return table.concat(parts, " ")
 end
 
 function Owner.start(host: Host)
 	workspace:SetAttribute("StartedAt", workspace:GetServerTimeNow() - time())
+	hear(host)
+	Net.Feedback.OnServerEvent:Connect(feedback)
+	Players.PlayerRemoving:Connect(function(player)
+		busy[player], last[player], asked[player], noted[player] = nil, nil, nil, nil
+	end)
 	Net.Owner.OnServerEvent:Connect(
-		function(player: Player, action: unknown, id: unknown, a: unknown, b: unknown, c: unknown, ...: unknown)
-			if not Owner.is(player) then
+		function(
+			player: Player,
+			action: unknown,
+			id: unknown,
+			a: unknown,
+			b: unknown,
+			c: unknown,
+			d: unknown,
+			all: unknown,
+			...: unknown
+		)
+			local role = Owner.role(player)
+			if not role or type(action) ~= "string" or #action > 16 or select("#", ...) > 0 then
 				return
 			end
-			if not host.ready(player) or busy or os.clock() - last < 0.1 then
+			if not Rules.staffMay(role, action, all) then -- di norma no
 				return
 			end
-			last = os.clock()
-			if type(action) ~= "string" or #action > 16 or select("#", ...) > 0 then
+			if action == "info" then -- legge soltanto: non blocca le azioni e non finisce nel registro
+				local read = if type(a) == "string" then READ[a] else nil
+				if not read or id ~= nil or c ~= nil or d ~= nil or os.clock() - (asked[player] or -1) < 0.1 then
+					return
+				end
+				asked[player] = os.clock()
+				local ok, data, message = pcall(read, host, b)
+				if player.Parent == Players and Owner.role(player) == "OWNER" then
+					local known = ok and data ~= nil
+					Net.Owner:FireClient(
+						player,
+						known,
+						bans,
+						"info",
+						message,
+						{ what = a, data = if known then data else nil }
+					)
+				end
 				return
 			end
-			busy = true
+			if not host.ready(player) or busy[player] or os.clock() - (last[player] or -1) < QUICK[role] then
+				return
+			end
+			last[player] = os.clock()
+			busy[player] = true
 			local ok, done, message
-			if action == "update" and id == nil and a == nil and b == nil and c == nil then
-				ok, done, message = pcall(Update.request)
+			local alone = id == nil and c == nil and d == nil and all == nil
+			if (action == "update" or action == "restartall") and alone and a == nil and b == nil then
+				ok, done, message = pcall(Update.request, action == "restartall")
+			elseif action == "give" and b == nil and c == nil and d == nil and all == nil then
+				ok, done, message = pcall(give, host, player, id, a)
+				message = if ok then message else "Try again in a moment"
+			elseif (action == "code" or action == "addadmin" or action == "removeadmin") and alone then
+				ok, done, message = pcall(manage, action, a, b)
 			else
-				ok, done = pcall(run, host, player, action, id, a, b, c)
+				ok, done, message = pcall(run, host, player, role, action, id, a, b, c, d, all)
 			end
-			busy = false
+			busy[player] = nil
+			if not ok then
+				warn("Pannello del creatore:", action, done)
+				message = if type(message) == "string" then message else nil
+			elseif done and not MINOR[action] then
+				Staff.log(player, role, describe(action, id, a, b, c, d), all == true)
+			end
 			if player.Parent == Players then
-				Net.Owner:FireClient(player, ok and done == true, bans, action, message)
+				Net.Owner:FireClient(player, ok and done == true, if role == "OWNER" then bans else {}, action, message)
 			end
 		end
 	)

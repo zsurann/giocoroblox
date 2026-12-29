@@ -519,10 +519,10 @@ function Visit.go(era: number)
 		-- ai piedi del Portale: la luce lo solleva a spirale, sempre più in fretta, fin dentro
 		Overlay.flash(WHITE, 0.4)
 		Overlay.bars(true)
-		Effects.tintRift(color, 7, Rules.isAhead(era))
+		Effects.tintRift(color, 7)
 		Sound.play("riser", 0.8)
 		local foot = turn * CFrame.new(0, 11 + tall, 34)
-		local core = Effects.target(era).Position
+		local core = Effects.front().Position
 		Effects.shockwave(foot * CFrame.new(0, -tall, 0), color, 18, 0.8)
 		Effects.animate(2.1, function(progress, time)
 			local up = Cinematic.smooth(progress) ^ 1.7
@@ -535,7 +535,7 @@ function Visit.go(era: number)
 			Cinematic.shoot(CFrame.lookAt(eye.Position, spot:Lerp(core, 0.25)), 62 + 22 * up)
 			Effects.shake = math.max(Effects.shake, up * 0.5)
 		end)
-		Effects.swallow(color, era)
+		Effects.swallow(color)
 		Sound.play("boom")
 		Sound.buzz("boom")
 		Overlay.flash(WHITE, 0.6)
@@ -555,6 +555,7 @@ function Visit.go(era: number)
 			size = 1,
 			mark = 1,
 			isNew = false,
+			first = false,
 			full = false,
 			golden = false,
 			clicks = 0,
@@ -563,7 +564,7 @@ function Visit.go(era: number)
 			luck = 1,
 		}
 		banner.TextColor3, row.Visible, exit.Visible, hud.Visible = WHITE, false, false, true
-		Trip.run(throw, 2 + 0.4 * Rules.far(era), 0, Cinematic.shoot, function(now, years)
+		Trip.run(throw, 2 + 0.4 * era, 0, Cinematic.shoot, function(now, years)
 			banner.Text = `{EconomyMath.formatNumber(years)} YEAR{if years == 1 then "" else "S"} {Rules.side(era)}`
 			banner.TextColor3 = Color3.fromHex(Config.eras[now].color):Lerp(WHITE, 0.4)
 		end, Aim.double(character))
@@ -675,10 +676,11 @@ function Visit.open()
 	local panel, close = Ui.panel("VisitPanel", "TIME TRAVEL", Ui.PURPLE, "icon_lift", "🌀")
 	local note = Ui.text(panel, 0.5, 0.03, 0.42, 0.085)
 	note.Text = "Walk through time and find 5 shards in each age"
-	local rows = math.ceil(#Config.eras / 4)
+	local last = if Rules.crossed(save) then #Config.eras else Config.past -- il futuro non si nomina prima di averlo raggiunto
+	local rows = math.ceil(last / 4)
 	local pages = math.max(rows / 2, 1)
 	local shelf = Ui.shelf(panel, UDim2.fromScale(0.018, 0.18), UDim2.fromScale(0.964, 0.79), pages)
-	for era, info in Config.eras do
+	for era, info in table.move(Config.eras, 1, last, 1, {}) do
 		local open = Rules.landOpen(save, era)
 		local color = Color3.fromHex(info.color)
 		local card = Ui.button(

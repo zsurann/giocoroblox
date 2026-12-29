@@ -1,5 +1,5 @@
--- Andata e ritorno: arrivati all'epoca il tempo si riavvolge, gli anni scendono fino al presente, le sfere d'oro valgono doppio
--- e alla fine il personaggio torna libero.
+-- Andata e ritorno: presa l'ombra, la corda riporta la rete indietro attraverso le stesse epoche, fino al Portale, e alla fine il
+-- personaggio torna libero.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
@@ -15,7 +15,8 @@ local throw = {
 	object = "crown",
 	era = 3,
 	stage = 2,
-	years = 700,
+	years = 5e7,
+	first = false,
 	perfect = true,
 	frame = false,
 	size = 3,
@@ -35,13 +36,15 @@ client(
 	_G.years, _G.eras = {}, {}
 	task.spawn(function()
 		Hud.setMode("aim")
-		Aim.enter("crown", 1, false, false, {})
+		Aim.enter(4)
 		Aim.show(Color3.new(1, 0.8, 0.2), true)
 		Aim.charge(true)
 		Aim.charged()
 		Hud.setMode("show")
 		TripHud.start(throw)
-		require(Client.Cinematic).play(throw, Aim.release(true), {
+		local home, net = Aim.release(true)
+		assert(home and net, "la mira non dà la rete")
+		require(Client.Cinematic).play(throw, home, {
 			onOmen = TripHud.omen,
 			onTravel = function(era, years, changed, time, fraction)
 				if _G.back then
@@ -59,7 +62,8 @@ client(
 			onStage = function(seconds) TripHud.arrive(throw, seconds) end,
 			onReveal = function() TripHud.reveal(throw, nil) end,
 			onLand = TripHud.hide,
-		})
+		}, net)
+		Aim.leave(false)
 		_G.done = true
 	end)
 ]],
@@ -82,11 +86,14 @@ while not client("return _G.done == true") do
 end
 local years, eras = client("return _G.years"), client("return _G.eras")
 assert(
-	years[1] >= Config.eras[throw.era].from and years[#years] <= Config.eras[1].to,
+	years[1] >= Config.eras[throw.era].from
+		and years[1] <= Config.eras[throw.era].to
+		and years[#years] == Config.eras[1].to,
 	`anni da {years[1]} a {years[#years]}`
 )
 for index = 2, #years do
-	assert(years[index] <= years[index - 1] * 1.05 + 1, "gli anni risalgono")
+	assert(years[index] >= years[index - 1] * 0.95 - 1, "tornando verso il Big Bang gli anni devono salire")
 end
 assert(eras[1] == throw.era - 1 and eras[#eras] == 1, "non si ripassa da tutte le epoche")
+assert(client("return not game.Players.LocalPlayer.Character.HumanoidRootPart.Anchored"), "il personaggio resta fermo")
 print("ritorno ok")

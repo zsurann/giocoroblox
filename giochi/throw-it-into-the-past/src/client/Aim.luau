@@ -1,5 +1,5 @@
 --!strict
--- La mira: solo dopo THROW. Il personaggio va sulla sua pedana con l'oggetto sopra la testa,
+-- La mira: solo dopo THROW. Il personaggio va sulla sua pedana e fa girare la rete sopra la testa,
 -- la camera gli si mette alle spalle e resta in scena soltanto il lancio.
 
 local GuiService = game:GetService("GuiService")
@@ -13,7 +13,8 @@ local Flair = require(script.Parent.Flair)
 local Lens = require(script.Parent.Lens)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
-local build = require(game:GetService("ReplicatedStorage").Shared.ModelBuilder).build
+local Rules = require(game:GetService("ReplicatedStorage").Shared.Rules)
+local Web = require(script.Parent.Web)
 local glow = require(game:GetService("ReplicatedStorage").Shared.Glow)
 
 local WHITE, GOLD = Color3.new(1, 1, 1), Color3.fromHex("FFC629")
@@ -21,8 +22,7 @@ local DOTS = 14
 local FOV = 62
 
 local Aim = {
-	OPEN = 0.32, -- quando la sacca si apre
-	PULL = 0.62, -- quando l'oggetto è tra le mani e si può lanciare
+	PULL = 0.62, -- quando la rete è aperta e si può lanciare
 }
 
 local player = Players.LocalPlayer
@@ -38,12 +38,11 @@ end
 
 local root: BasePart?
 local back: CFrame? -- dove torna la camera alla fine
-local held: Model?
-local others: { Model } = {} -- quelli che partono insieme a lui
-local sack: Model? -- la Sacca del Tempo da cui esce
-local connections: { RBXScriptConnection } = {}
-local hands = Vector3.zero -- dove sta l'oggetto, sopra la testa
-local aimedAt = Vector3.zero -- il Portale scelto
+local net: Web.Net?
+local flying: RBXScriptConnection?
+local stopArm: (() -> ())?
+local hands = Vector3.zero -- dove gira la rete, sopra la testa
+local aimedAt = Vector3.zero -- il Portale
 local chargedAt: number? -- quando è iniziato il caricamento
 local struckPerfect = false
 local tint = WHITE -- il colore della forza sotto il cursore
@@ -113,16 +112,16 @@ function Aim.double(character: Model): Model?
 	return copy
 end
 
--- La sacca gonfia si accuccia, scatta e si apre: l'oggetto salta fuori, fa una capriola e si ferma sopra la testa.
--- Se si lancia più di un oggetto, gli altri di `more` saltano fuori subito dopo e gli girano attorno.
-function Aim.enter(objectId: string, form: number, rare: boolean, future: boolean, more: { string })
+-- Si srotola la rete e la si fa girare sopra la testa, come un cowboy: più è alta la potenza sotto il cursore, più corre.
+-- `level`: il livello della Rete del Tempo.
+function Aim.enter(level: number)
 	local camera = workspace.CurrentCamera
 	local character = player.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not camera or not character or not body then
 		return -- senza personaggio si mira lo stesso, con la camera dov'è
 	end
-	local target = Effects.target(if future then #Config.eras else 1).Position
+	local target = Effects.core.Position
 	aimedAt = target
 	local facing = Aim.stand(character, body, target)
 	local position = facing.Position
@@ -133,146 +132,62 @@ function Aim.enter(objectId: string, form: number, rare: boolean, future: boolea
 	chargedAt, tint, shownPerfect = nil, WHITE, false
 	GuiService.TouchControlsEnabled = false
 
-	local object = Effects.object(objectId, 1, 0.95)
-	object.Parent = workspace
-	held = object
-	object:ScaleTo(0.02)
-	for index, id in more do
-		others[index] = Effects.object(id, 1, 0.62)
-		others[index]:ScaleTo(0.02)
-	end
-	local popped = 0
-	local bag = build(`bag_{form}`, CFrame.identity, 1)
-	bag.Parent = workspace
-	sack = bag
-	local bagColor = Color3.fromHex(Config.bag.forms[form].color)
-	local opened = false
+	local rope = Web.new(workspace, level)
+	net = rope
+	local hand = Web.hand(character)
+	rope:cast(hand, hand + Vector3.new(0, 6, 0), 0) -- parte arrotolata: girando si apre da sola
+	rope:step(0)
 	for _, dot in dots do
 		dot.Parent = workspace
 	end
 	Sound.play("swing")
 	Overlay.bars(true)
 	Overlay.focus(true)
-
-	-- Polvere di luce risucchiata dall'oggetto mentre si carica
-	local well = Instance.new("Part")
-	well.Shape = Enum.PartType.Ball
-	well.Size = Vector3.one * 11
-	well.Transparency = 1
-	well.Anchored = true
-	well.CanCollide, well.CanTouch, well.CanQuery, well.CastShadow = false, false, false, false
-	well.Parent = object
-	local gather = Effects.dust(well, Color3.new(1, 1, 1), 95)
-	gather.Shape = Enum.ParticleEmitterShape.Sphere
-	gather.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	gather.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
-	gather.Speed = NumberRange.new(16)
-	gather.Lifetime = NumberRange.new(0.3)
-	gather.Drag = 0
-	gather.Enabled = false
+	Lens.look("aim", nil, 0.5)
 
 	local first = camera.CFrame
 	if first.Position.Y < -4 then -- si parte da un piano sotto terra: niente volo attraverso la roccia
 		first = CFrame.lookAt((facing * CFrame.new(0, 5, 14)).Position, position)
 	end
 	local ahead = facing.LookVector
-	local shot =
-		CFrame.lookAt((facing * CFrame.new(8, 0, 20)).Position, target - Vector3.new(0, if future then 78 else 40, 0))
+	local shot = CFrame.lookAt((facing * CFrame.new(8, 0, 20)).Position, target - Vector3.new(0, 40, 0))
 	hands = position + Vector3.new(0, 5.6, 0)
 	local close = CFrame.lookAt((facing * CFrame.new(6, 0, 18)).Position, hands + ahead - Vector3.new(0, 2.5, 0))
 	local start = os.clock()
-	table.insert(
-		connections,
-		RunService.RenderStepped:Connect(function()
-			local now = os.clock()
-			local time = now - start
-			local charge = if chargedAt then math.min((now - chargedAt) / Config.show.windup, 1) else 0
-			local pull = Cinematic.smooth(charge)
-			gather.Enabled = charge > 0
-			-- camera: arriva alle spalle, respira, e quando si carica stringe sull'oggetto
-			local sway = CFrame.Angles(math.sin(time * 1.3) * 0.004, math.sin(time * 0.9) * 0.006, 0)
-			local arrived = Cinematic.smooth(time / 0.45)
-			Effects.shake = math.max(Effects.shake, charge * 0.45)
-			Cinematic.shoot(
-				first:Lerp(shot * sway, arrived):Lerp(close, pull),
-				70 + (FOV - 70) * arrived - 14 * pull,
-				if chargedAt then hands else nil -- mirando si vede tutto nitido; caricando il fuoco va sull'oggetto
-			)
-			-- oggetto: galleggia; caricandosi arretra, trema e gira sempre più forte
-			local out = math.clamp((time - Aim.OPEN) / (Aim.PULL - Aim.OPEN), 0, 1)
-			if bag.Parent then
-				local crouch = math.sin(math.clamp((time - 0.14) / (Aim.OPEN - 0.14), 0, 1) * math.pi)
-				local fall = math.clamp((time - Aim.OPEN - 0.08) / 0.34, 0, 1) -- vuota, scivola via alle sue spalle
-				local swell = math.min(time / 0.14, 1) * (1 - 0.22 * crouch) + 0.25 * math.sin(out * math.pi)
-				bag:ScaleTo(math.max(swell * (1 - fall ^ 2), 0.02))
-				bag:PivotTo(
-					facing.Rotation * CFrame.Angles(0.9 * fall, 0, math.sin(time * 38) * 0.12 * crouch)
-						+ hands
-						- Vector3.new(0, 2.4 + 0.5 * crouch + 7 * fall ^ 2, 0)
-						- ahead * 3 * fall
-				)
-				if fall == 1 then
-					bag:Destroy()
-				end
-			end
-			if time >= Aim.OPEN and not opened then
-				opened = true
-				Effects.stars(hands + Vector3.new(0, 2.5, 0), if rare then GOLD else bagColor, if rare then 3 else 1.4)
-				Effects.shockwave(CFrame.new(hands + Vector3.new(0, 2, 0)), bagColor, if rare then 13 else 7, 0.4)
-				Sound.play(if rare then "jackpot" else "sparkle", if rare then 1.3 else 1.1)
-				Sound.buzz("tap")
-				if rare then
-					Flair.helix(function()
-						return position - Vector3.new(0, 2.4, 0)
-					end, GOLD, 1, 0.8)
-				end
-			end
-			if object:GetScale() < 1 then
-				object:ScaleTo(math.max(math.min(out * 1.6, 1), 0.02))
-			end
-			local float = Vector3.new(0, 3 * math.sin(out * math.pi), 0)
-			float += Vector3.new(0, math.sin(time * 4) * 0.3 * (1 - pull) - pull * 0.8, 0) - ahead * pull * 2.4
-			local tremble = Vector3.new(math.noise(now * 30, 0), math.noise(0, now * 30), 0) * charge * 0.7
-			object:PivotTo(
-				CFrame.new(hands + float + tremble)
-					* CFrame.Angles(pull * 0.5 + (1 - Cinematic.smooth(out)) * 5, time * 2 + charge ^ 2 * 16, 0)
-			)
-			for index, other in others do
-				local after = math.clamp((time - Aim.OPEN - 0.12 * index) / 0.32, 0, 1)
-				if after > 0 and index > popped then
-					popped = index
-					other.Parent = workspace
-					Effects.stars(hands + Vector3.new(0, 2, 0), bagColor, 0.8)
-					Sound.play("sparkle", 1.2 + index * 0.15, 0.7)
-				end
-				if after > 0 then
-					local turn = index / #others * math.pi * 2 + time * 1.5 + charge ^ 2 * 9
-					local reach = (3.9 - 1.6 * pull) * Cinematic.smooth(after)
-					local rise = math.sin(after * math.pi) * 2.4 + math.sin(time * 3 + index * 2) * 0.35
-					if other:GetScale() < 1 then
-						other:ScaleTo(math.clamp(after * 1.5, 0.02, 1))
-					end
-					other:PivotTo(
-						facing.Rotation * CFrame.Angles(0, time * 2.5 + index, 0)
-							+ hands
-							+ facing.RightVector * math.cos(turn) * reach
-							+ Vector3.new(0, math.sin(turn) * reach * 0.75 + rise, 0)
-							- ahead * pull * 2.4
-							+ tremble
-					)
-				end
-			end
-			for index, dot in dots do
-				-- fitte vicino: la prospettiva le schiaccia lontano. Caricando, rientrano tutte nell'oggetto.
-				local at = (((index + time * 2.5) / DOTS) % 1) ^ 2.5 * (1 - pull)
-				dot.Position = Effects.path(hands, target, 0.02 + at * 0.98)
-				dot.Size = Vector3.one * (0.5 + at * 4) * (if shownPerfect then 1.5 else 1) * math.max(out, 0.01)
-			end
-		end)
-	)
-	pose(character, function(): (number, number)
-		local charge = if chargedAt then math.min((os.clock() - chargedAt) / Config.show.windup, 1) else 0
-		return 170 + 28 * charge, 16 * charge
+	local function power(): number
+		return if chargedAt then 1 else Rules.cursor(workspace:GetServerTimeNow())
+	end
+	local swung = 0 -- quando la corda ha fischiato l'ultima volta
+	stopArm = Web.act(character, "twirl", power)
+	flying = RunService.RenderStepped:Connect(function(delta)
+		local now = os.clock()
+		local time = now - start
+		local charge = if chargedAt then math.min((now - chargedAt) / Config.show.windup, 1) else 0
+		local pull = Cinematic.smooth(charge)
+		-- camera: arriva alle spalle, respira, e quando si carica stringe sulla rete
+		local sway = CFrame.Angles(math.sin(time * 1.3) * 0.004, math.sin(time * 0.9) * 0.006, 0)
+		local arrived = Cinematic.smooth(time / 0.45)
+		Effects.shake = math.max(Effects.shake, charge * 0.45)
+		Cinematic.shoot(
+			first:Lerp(shot * sway, arrived):Lerp(close, pull),
+			70 + (FOV - 70) * arrived - 14 * pull,
+			if chargedAt then hands else nil -- mirando si vede tutto nitido; caricando il fuoco va sulla rete
+		)
+		local strength = power()
+		rope:spin(Web.hand(character), time, strength)
+		rope:perfect(if chargedAt then struckPerfect else shownPerfect)
+		rope:step(delta)
+		if time - swung > 0.9 - 0.45 * strength then
+			swung = time
+			Sound.play("swing", 1.1 + 0.6 * strength, 0.3)
+		end
+		local out = math.min(time / Aim.PULL, 1)
+		for index, dot in dots do
+			-- fitte vicino: la prospettiva le schiaccia lontano. Caricando, rientrano tutte nella rete.
+			local at = (((index + time * 2.5) / DOTS) % 1) ^ 2.5 * (1 - pull)
+			dot.Position = Web.path(hands, target, 0.02 + at * 0.98)
+			dot.Size = Vector3.one * (0.5 + at * 4) * (if shownPerfect then 1.5 else 1) * math.max(out, 0.01)
+		end
 	end)
 end
 
@@ -287,7 +202,7 @@ function Aim.show(color: Color3, perfect: boolean)
 	shownPerfect = perfect
 end
 
--- Subito al tocco: tutto si raccoglie nell'oggetto. Copre anche l'attesa della risposta del server.
+-- Subito al tocco: tutto si raccoglie nella rete. Copre anche l'attesa della risposta del server.
 function Aim.charge(perfect: boolean)
 	chargedAt, struckPerfect = os.clock(), perfect
 	Sound.play("click", if perfect then 1.9 else 1.2)
@@ -302,7 +217,9 @@ function Aim.charge(perfect: boolean)
 	if perfect then
 		Sound.play("sparkle", 1.2)
 	end
-	Overlay.flash(if perfect then Color3.fromHex("FFE58A") else Color3.new(1, 1, 1), 0.18, 0.45)
+	if perfect then
+		Overlay.flash(GOLD, 0.18, 0.45)
+	end
 end
 
 function Aim.charged()
@@ -311,25 +228,22 @@ function Aim.charged()
 	end
 end
 
--- Spariscono mira e traiettoria. Se l'oggetto è `thrown`, il braccio scatta e l'aria esplode.
--- Restituisce dove riportare la camera alla fine.
-function Aim.release(thrown: boolean): CFrame?
-	for _, connection in connections do
-		connection:Disconnect()
+-- Spariscono mira e traiettoria. Se la rete è `thrown`, il braccio scatta e l'aria esplode.
+-- Restituisce dove riportare la camera alla fine, e la rete lanciata: da qui è di chi la riceve.
+function Aim.release(thrown: boolean): (CFrame?, Web.Net?)
+	if flying then
+		flying:Disconnect()
+		flying = nil
 	end
-	table.clear(connections)
-	relax()
-	if held then
-		held:Destroy()
-		held = nil
+	if stopArm then
+		stopArm()
+		stopArm = nil
 	end
-	for _, other in others do
-		other:Destroy()
-	end
-	table.clear(others)
-	if sack then
-		sack:Destroy()
-		sack = nil
+	local thrownNet = net
+	net = nil
+	if not thrown and thrownNet then
+		thrownNet:destroy()
+		thrownNet = nil
 	end
 	for _, dot in dots do
 		dot.Parent = nil
@@ -339,16 +253,9 @@ function Aim.release(thrown: boolean): CFrame?
 	if not thrown then
 		Effects.tintRift(nil)
 	elseif root and character then
-		local snapAt = os.clock()
-		pose(character, function(): (number?, number?)
-			local time = os.clock() - snapAt
-			if time > 0.6 then
-				return nil, nil
-			end
-			local snap = math.min(time / 0.11, 1)
-			local rest = Cinematic.smooth((time - 0.3) / 0.3)
-			return (198 - 168 * snap) * (1 - rest), (16 - 40 * snap) * (1 - rest)
-		end)
+		Web.act(character, "whip", function()
+			return 1
+		end, 0.65)
 		local color = if struckPerfect then GOLD else WHITE
 		local aimed = CFrame.lookAt(hands, aimedAt)
 		local flat = aimed * CFrame.Angles(math.pi / 2, 0, 0)
@@ -362,7 +269,7 @@ function Aim.release(thrown: boolean): CFrame?
 		Sound.play("boom", 1.7, 0.6)
 		Sound.buzz("hit")
 	end
-	return back
+	return back, thrownNet
 end
 
 -- Fine: il personaggio torna libero. Se si è rinunciato al lancio, la camera scivola indietro.

@@ -64,15 +64,20 @@ assert(finds(a) == 0 and a.leaderstats.Rebirths.Value == 0, "una richiesta trucc
 headless.client(a, [[game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)]])
 
 -- Lancio valido, poi uno troppo presto che viene ignorato.
+local function caught(player) -- ciò che sa chi ha lanciato
+	return headless.client(player, "local count = 0 for _ in _G.save.finds do count += 1 end return count")
+end
 throwAt(a, 0.3)
-assert(finds(a) == 1)
+assert(caught(a) == 1 and finds(a) == 0, "la classifica svela la creatura prima della rivelazione")
 send(a, "Throw", workspace:GetServerTimeNow())
-assert(finds(a) == 1, "il tempo di attesa non è rispettato")
+assert(caught(a) == 1, "il tempo di attesa non è rispettato")
 task.wait(Rules.show(1, true).landAt - 1) -- la rivelazione più breve
 assert(next(plotOf(a).Finds:GetAttributes()) == nil, "il reperto compare prima della rivelazione")
 task.wait(Rules.show(1, true, "midnight").total - Rules.show(1, true).landAt + 2)
-assert(plotOf(a).Finds:GetAttribute("lotus_grandpa"), "il reperto non è nel museo")
+assert(plotOf(a).Finds:GetAttribute("lotus_space"), "il reperto non è nel museo")
 assert(next(plotOf(b).Finds:GetAttributes()) == nil, "il reperto è finito nel museo sbagliato")
+assert(headless.client(a, "return _G.save.next == '' and #_G.save.more == 0"), "il client sa cosa pescherà")
+send(a, "Gift", "streak")
 local golden = headless.client(a, "return _G.save.golden")
 assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)
 assert(string.find(a.leaderstats.Rarest.Value, "1 in"), "il record di rarità non c'è")
@@ -80,7 +85,7 @@ throwAt(a, 0.9, true)
 assert(finds(a) == 1 and finds(b) == 0)
 assert(headless.client(a, "return _G.save.golden") == golden - 1, "il lancio d'oro non si paga")
 task.wait(Rules.show(2, true, "midnight").total)
-assert(headless.client(a, "return _G.save.finds.lotus_grandpa.copies") >= 2, "la copia non conta")
+assert(headless.client(a, "return _G.save.finds.lotus_space.copies") >= 2, "la copia non conta")
 assert(headless.client(a, "return _G.save.daily.counts.throws or 2") == 2, "la missione dei lanci non conta")
 
 -- Codici: valgono una volta, quelli finti o storti non fanno nulla, la raffica viene fermata.
@@ -115,25 +120,25 @@ assert(board[1].score == finds(a), `punteggio sbagliato: {board[1].score}`)
 local function pen(player)
 	return plotOf(player).Pen:GetAttribute("Keys")
 end
-assert(pen(a) == "lotus_grandpa", `nel recinto: {pen(a)}`)
-for _, junk in { "nope", 5, 0 / 0, { 1 }, "world_ice", string.rep("a", 4000) } do
+assert(pen(a) == "lotus_space", `nel recinto: {pen(a)}`)
+for _, junk in { "nope", 5, 0 / 0, { 1 }, "world_castle", string.rep("a", 4000) } do
 	send(a, "Pen", junk)
 	send(a, "Pen", "equip", junk)
 	send(b, "Pen", "sell", junk)
 end
-assert(pen(a) == "lotus_grandpa" and pen(b) == "", "una richiesta storta cambia il recinto")
+assert(pen(a) == "lotus_space" and pen(b) == "", "una richiesta storta cambia il recinto")
 send(b, "Pen", "slot") -- senza soldi
 assert(headless.client(a, "return _G.save.slots") == Config.pen.free, "un posto regalato")
-send(a, "Pen", "equip", "lotus_grandpa")
+send(a, "Pen", "equip", "lotus_space")
 assert(pen(a) == "", "la creatura non esce")
 send(a, "Pen", "best")
-assert(pen(a) == "lotus_grandpa", "EQUIP BEST non la rimette")
-local copies = headless.client(a, "return _G.save.finds.lotus_grandpa.copies")
+assert(pen(a) == "lotus_space", "EQUIP BEST non la rimette")
+local copies = headless.client(a, "return _G.save.finds.lotus_space.copies")
 local purse = headless.client(a, "return _G.save.cash")
 send(a, "Pen", "sell") -- chi è nel recinto non si tocca, a meno di chiederlo
-assert(headless.client(a, "return _G.save.finds.lotus_grandpa.copies") == copies, "sono spariti doppioni del recinto")
-send(a, "Pen", "sell", "lotus_grandpa")
-assert(headless.client(a, "return _G.save.finds.lotus_grandpa.copies") == 1 and copies > 1, "i doppioni restano")
+assert(headless.client(a, "return _G.save.finds.lotus_space.copies") == copies, "sono spariti doppioni del recinto")
+send(a, "Pen", "sell", "lotus_space")
+assert(headless.client(a, "return _G.save.finds.lotus_space.copies") == 1 and copies > 1, "i doppioni restano")
 local sold = headless.client(a, "return _G.save.cash") - purse
 assert(sold > 0, "i doppioni non pagano")
 
@@ -224,18 +229,18 @@ end
 print("partita ok")
 
 -- Officina e capsula: le richieste storte non fanno nulla; un reperto sepolto esce dal museo e non si scava prima del tempo.
-for _, junk in { "nope", 5, 0 / 0, { "lotus_grandpa" }, "" } do
+for _, junk in { "nope", 5, 0 / 0, { "lotus_space" }, "" } do
 	send(again, "Workshop", "fuse", junk)
 	send(again, "Workshop", "bury", junk)
-	send(again, "Workshop", junk, "lotus_grandpa")
+	send(again, "Workshop", junk, "lotus_space")
 end
 send(again, "Workshop", "dig")
-send(again, "Workshop", "fuse", "lotus_grandpa") -- una copia sola non basta
+send(again, "Workshop", "fuse", "lotus_space") -- una copia sola non basta
 assert(finds(again) == 1 and not headless.client(again, "return _G.save.capsule"), "l'officina accetta di tutto")
-send(again, "Workshop", "bury", "lotus_grandpa")
+send(again, "Workshop", "bury", "lotus_space")
 local buried = headless.client(again, "return _G.save.capsule")
-assert(buried and buried.key == "lotus_grandpa" and finds(again) == 0, "il reperto non è stato sepolto")
-assert(plotOf(again).Finds:GetAttribute("lotus_grandpa") == nil, "il reperto sepolto è ancora in mostra")
+assert(buried and buried.key == "lotus_space" and finds(again) == 0, "il reperto non è stato sepolto")
+assert(plotOf(again).Finds:GetAttribute("lotus_space") == nil, "il reperto sepolto è ancora in mostra")
 send(again, "Workshop", "dig")
 assert(finds(again) == 0, "si scava prima del tempo")
 throwAt(again, 0.3) -- in un museo vuoto non viene nessuno

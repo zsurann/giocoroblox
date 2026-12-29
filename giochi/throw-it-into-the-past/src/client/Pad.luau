@@ -51,7 +51,6 @@ GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
 	if not target or not target:IsDescendantOf(Ui.gui) then
 		return
 	end
-	local corner = target:FindFirstChildOfClass("UICorner")
 	local frame: Frame = Ui.make("Frame", {
 		Name = "Ring",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -61,7 +60,9 @@ GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
 		ZIndex = 30,
 	}, target)
 	ring = frame
+	local corner = target:FindFirstChildOfClass("UICorner")
 	Ui.round(frame, if corner then corner.CornerRadius.Scale else 0, 5)
+	Ui.thickness(frame:FindFirstChildOfClass("UIStroke") :: UIStroke, 3.5) -- si vede dal divano
 	local stroke = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = Ui.WHITE
 	local shine: UIGradient = Ui.make("UIGradient", {

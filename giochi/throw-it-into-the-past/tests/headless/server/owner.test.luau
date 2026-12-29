@@ -50,7 +50,7 @@ end
 local week = Rules.startWeek
 Rules.startWeek = function(save, now)
 	local changed = week(save, now)
-	if save.finds.lotus_grandpa then
+	if save.finds.lotus_space then
 		save.lifetime.perfect = 1
 		save.contest = { week = save.week.week - 1, score = 1 }
 	end
@@ -177,7 +177,7 @@ for _, action in { "force", "glasses", "trails", "ages" } do
 end
 assert(state(b).allAges and state(b).allTrails and state(b).hourglass == #Config.hourglasses)
 act("find", 0, 1, 1, 6)
-assert(state(b).finds.lotus_grandpa.mark == 6 and a.leaderstats.Finds.Value == 1)
+assert(state(b).finds.lotus_space.mark == 6 and a.leaderstats.Finds.Value == 1)
 act("go", other)
 act("bring", other)
 act("freeze", other)

@@ -251,7 +251,7 @@ end
 
 local function openPlayers()
 	local panel = Ui.panel("PlayersPanel", "TRADING", Ui.PURPLE, "icon_trade", "🤝")
-	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.GOLD)
+	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.BLUE)
 	past.ZIndex = 3
 	past.SelectionOrder = 1
 	Ui.text(past, 0.06, 0.15, 0.88, 0.7).Text = "HISTORY"
