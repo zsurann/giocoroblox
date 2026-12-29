@@ -29,7 +29,7 @@
 		},
 		"Lighting": {
 			"$properties": {
-				"ClockTime": 15.7,
+				"TimeOfDay": "15:42:00",
 				"GeographicLatitude": 25,
 				"Brightness": 2,
 				"ExposureCompensation": -0.1,

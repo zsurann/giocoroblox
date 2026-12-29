@@ -37,7 +37,8 @@ depth.Name, depth.Enabled = "LensFocus", false
 depth.Parent = Lighting
 local grade = Instance.new("ColorCorrectionEffect")
 grade.Name = "LensGrade"
-local daylight = { saturation = 0.21, contrast = 0.045, brightness = 0.018, tint = 0 }
+-- La correzione permanente è già in Lighting.Grade. LensGrade aggiunge solo effetti di scena.
+local daylight = { saturation = 0, contrast = 0, brightness = 0, tint = 0 }
 grade.Saturation, grade.Contrast, grade.Brightness = daylight.saturation, daylight.contrast, daylight.brightness
 grade.Parent = Lighting
 
