@@ -1,0 +1,55 @@
+{
+  "showTags": false,
+  "showOrphans": true,
+  "colorGroups": [
+    {
+      "query": "tag:#mappa",
+      "color": {
+        "a": 1,
+        "rgb": 16762409
+      }
+    },
+    {
+      "query": "tag:#gioco",
+      "color": {
+        "a": 1,
+        "rgb": 2339437
+      }
+    },
+    {
+      "query": "tag:#economia",
+      "color": {
+        "a": 1,
+        "rgb": 16747039
+      }
+    },
+    {
+      "query": "tag:#interfaccia",
+      "color": {
+        "a": 1,
+        "rgb": 3116543
+      }
+    },
+    {
+      "query": "tag:#spettacolo",
+      "color": {
+        "a": 1,
+        "rgb": 11820287
+      }
+    },
+    {
+      "query": "tag:#tecnica",
+      "color": {
+        "a": 1,
+        "rgb": 2479300
+      }
+    },
+    {
+      "query": "tag:#lavoro",
+      "color": {
+        "a": 1,
+        "rgb": 16727342
+      }
+    }
+  ]
+}
