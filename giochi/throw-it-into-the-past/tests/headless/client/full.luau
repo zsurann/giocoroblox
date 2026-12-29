@@ -242,7 +242,7 @@ return function(size: Vector2)
 			check(`viaggi {size.X}`)
 		end
 		if name == "Settings" or name == "Missions" then
-			for _, tab in if name == "Settings" then { "Pals", "Styles", "Titles", "Records" } else { "Achievements" } do
+			for _, tab in if name == "Settings" then { "Boosts", "Styles", "Titles", "Records" } else { "Achievements" } do
 				press("Tab_" .. tab)
 				shot(tab)
 				check(`{tab} {size.X}`)

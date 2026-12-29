@@ -440,7 +440,7 @@ local function newborn(
 	giant: boolean,
 	say: (Births.Phase) -> ()
 ): Newborn
-	local pal = `pal_{Config.pals[throw.era].id}`
+	local pal = `hatch_{Config.pals[throw.era].id}`
 	local function make(): (Model, Births.Actor)
 		local new = Builder.creature(scene.key, STAGE, 1, throw.mark)
 		return new, Births.actor(scene, new, pal)
@@ -655,9 +655,12 @@ local function stage(
 	end
 
 	-- Dopo il colpo di scena la taglia sale un gradino alla volta, e a ogni gradino il reperto cresce.
-	local grown, grownAt = 1, -math.huge
+	local function revealScale(size: number): number
+		return 1 + (Rules.petHeight(size, throw.mark) - 4.2) / 18
+	end
+	local grown, grownAt = revealScale(1), -math.huge
 	if reveal == "giant" then
-		grown = 1.45
+		grown = revealScale(throw.size)
 	elseif throw.size > 1 then
 		for size = 2, throw.size do
 			table.insert(cues, {
@@ -665,7 +668,7 @@ local function stage(
 				run = function()
 					local info = Config.sizes[size]
 					local color = Color3.fromHex(info.color)
-					grown, grownAt = 1 + (info.scale - 1) * 0.65, os.clock()
+					grown, grownAt = revealScale(size), os.clock()
 					Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), color, 20 + size * 5, 0.5)
 					Overlay.flash(color, 0.25, 0.3)
 					Effects.shake = math.max(Effects.shake, 0.4 + size * 0.2)
@@ -880,7 +883,7 @@ local function stage(
 		local eye = Vector3.new(math.sin(view.angle) * far, view.height, math.cos(view.angle) * far)
 		local subject = (STAGE * CFrame.new(0, aim, 0)).Position
 		if quiet then
-			local height = math.max(22, child.extents.Y * 4.6 * (1 + (Config.sizes[throw.size].scale - 1) * 0.65))
+			local height = math.max(22, child.extents.Y * 4.6 * revealScale(throw.size))
 			local fixed = STAGE * CFrame.new(0, height * 0.19, height / 1.4)
 			shoot(fixed, FOV, subject)
 			if camera then

@@ -329,7 +329,7 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	end
 end
 
--- I compagni: chi è già arrivato si tocca per farsi seguire, gli altri dicono dove cercarli.
+-- Bonus passivi. Gli identificatori Pal restano compatibili con i salvataggi.
 local GIFTS = { cash = "+%.0f%% cash", luck = "+%.0f%% luck", gift = "+%.0f%% visitor gifts" }
 local function pals(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	local list: { Config.Pal } = {} -- prima quelli delle stagioni che si hanno, poi quelli delle epoche
@@ -343,7 +343,7 @@ local function pals(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	local shelf = Ui.shelf(page, scale(0.012, 0), scale(0.976, 1), rows / 2)
 	local draws: { (Rules.Save) -> () } = {}
 	for index, pal in list do
-		local look = `pal_{pal.look or pal.id}`
+		local look = `icon_{pal.kind}`
 		local owned = Rules.hasPal(save, pal)
 		local x, y = 0.014 + (index - 1) % 4 * 0.2435, ((index - 1) // 4 + 0.02) / rows
 		local cell = Ui.button(shelf, `Pal_{pal.id}`, scale(x, y), scale(0.23, 0.93 / rows), Ui.SLATE, 0.08)
@@ -425,7 +425,7 @@ end
 
 function Profile.open(save: Rules.Save): Frame
 	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_settings", "⚙️")
-	local pages = Profile.tabs(panel, { "Settings", "Pals", "Styles", "Titles", "Records" }, Ui.TEAL)
+	local pages = Profile.tabs(panel, { "Settings", "Boosts", "Styles", "Titles", "Records" }, Ui.TEAL)
 	controls(pages[1], settings :: Rules.Settings)
 	local drawPals = pals(pages[2], save)
 	local drawRecords = records(pages[5])

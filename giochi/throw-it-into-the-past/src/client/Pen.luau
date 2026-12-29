@@ -22,7 +22,7 @@ local Kit = require(script.Parent.StageKit)
 local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local SIGHT = if TOUCH then 300 else 520
 local CROWD = if TOUCH then 12 else 24 -- creature disegnate nel recinto di un altro, le più rare prima
-local SCALES = { 0.62, 0.85, 1.2, 1.75 } -- quanto è grande nel recinto, per taglia
+
 local PAY = 4 -- secondi fra un salto e l'altro, con i soldi che ne escono
 local GREET = 20 -- ogni quanto una creatura risaluta il padrone
 local TURN = math.pi * 2
@@ -227,10 +227,11 @@ end
 
 local function raise(pen: Pen, key: string, find: Rules.Find, at: Vector3?): Beast
 	local _, era = Rules.parse(key)
-	local scale = SCALES[find.size]
-	local model = Builder.creature(key, CFrame.identity, scale, find.mark)
-	local extents = model:GetExtentsSize()
-	local radius = math.clamp(math.max(extents.X, extents.Z) * 0.5, 1.4, 7)
+	local model = Builder.creature(key, CFrame.identity, 1, find.mark)
+	local scale = Rules.petHeight(find.size, find.mark) / model:GetExtentsSize().Y
+	model:ScaleTo(scale)
+	local bounds, extents = model:GetBoundingBox()
+	local radius = math.max(1.4, math.max(math.abs(bounds.X) + extents.X / 2, math.abs(bounds.Z) + extents.Z / 2))
 	local gait = GAITS[Config.pals[era or 1].gait]
 	local now = os.clock()
 	local beast: Beast = {
@@ -242,7 +243,7 @@ local function raise(pen: Pen, key: string, find: Rules.Find, at: Vector3?): Bea
 		scale = scale,
 		radius = radius,
 		height = extents.Y,
-		at = at or wander(radius) or Vector3.zero,
+		at = if at and free(at, radius, nil) then at else wander(radius) or Vector3.zero,
 		goal = nil,
 		turn = random:NextNumber(-math.pi, math.pi),
 		face = nil,

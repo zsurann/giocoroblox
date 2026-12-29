@@ -1,5 +1,5 @@
 --!nocheck
--- La stagione su un telefono: la finestra, la Premium comprata con un numero finto, la creatura che segue, la fortuna per tutti.
+-- La stagione su un telefono: la finestra, la Premium comprata con un numero finto, il bonus passivo, la fortuna per tutti.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local rs = game:GetService("ReplicatedStorage")
@@ -92,13 +92,5 @@ assert(
 )
 shot("fortuna")
 
--- La creatura della stagione segue il giocatore, con la sua materia
-local _, month = Rules.month(os.time())
-a:SetAttribute("Pal", `{month.id}royal,1`)
-task.wait(2)
-assert(
-	headless.client(a, "return workspace:FindFirstChild(..., true) ~= nil", `pal_{month.look}`),
-	"la creatura non segue"
-)
-shot("creatura")
+assert(a:GetAttribute("Pal") == nil, "la stagione ha creato un seguace")
 print("stagione ok")

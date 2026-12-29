@@ -92,7 +92,8 @@ local function watch(index: number)
 		if not find or type(key) ~= "string" then
 			return
 		end
-		local beast = Builder.creature(key, home, 3, find.mark)
+		local beast = Builder.creature(key, home, 1, find.mark)
+		beast:ScaleTo((10 + Rules.petHeight(find.size, find.mark) * 0.65) / beast:GetExtentsSize().Y)
 		beast.Parent = stand
 		model = beast
 		started = os.clock()

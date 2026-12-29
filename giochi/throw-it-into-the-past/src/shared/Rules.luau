@@ -60,8 +60,8 @@ export type Save = {
 	slots: number, -- i posti del recinto; 0 finché il salvataggio non è passato da repair
 	rebirths: number,
 	paradoxes: number,
-	pal: string, -- il compagno che segue, o ""
-	pals: { [string]: number }, -- passi fatti da ogni compagno
+	pal: string, -- bonus attivo, o ""
+	pals: { [string]: number }, -- progressi dei bonus passivi
 	shards: { [string]: number }, -- schegge trovate in ogni epoca: un bit ciascuna
 	tree: { [string]: number }, -- livelli dei rami dell'Albero del Tempo
 	golden: number, -- lanci d'oro da usare
@@ -1447,7 +1447,7 @@ function Rules.takeShard(save: Save, era: number, index: number, friends: number
 		save.golden += Config.shard.golden
 		for _, pal in Config.pals do
 			if pal.era == id and save.pal == "" then
-				save.pal = pal.id -- il primo compagno segue subito
+				save.pal = pal.id -- attiva il primo bonus
 			end
 		end
 	end
@@ -1465,7 +1465,7 @@ function Rules.pal(id: unknown): Config.Pal?
 	return nil
 end
 
--- Un compagno arriva con tutte le schegge della sua epoca, e resta per sempre.
+-- Un bonus si sblocca con tutte le schegge della sua epoca, e resta per sempre.
 function Rules.hasPal(save: Save, pal: Config.Pal): boolean
 	if pal.look then
 		return save.souvenirs[Rules.souvenir(pal)] == true
@@ -1487,7 +1487,7 @@ function Rules.palWorth(pal: Config.Pal, level: number): number
 	return pal.base + pal.step * (level - 1)
 end
 
--- Il bonus del compagno che segue, se è di questo tipo.
+-- Il bonus attivo, se è di questo tipo.
 function Rules.palBonus(save: Save, kind: "cash" | "luck" | "gift"): number
 	local pal = Rules.pal(save.pal)
 	return if pal and pal.kind == kind then Rules.palWorth(pal, (Rules.palLevel(save.pals[pal.id] or 0))) else 0
@@ -1503,7 +1503,7 @@ function Rules.call(save: Save, id: unknown): boolean
 	return true
 end
 
--- Dopo un lancio il compagno fa un passo, due con un PERFECT. Vero se è salito di livello.
+-- Dopo un lancio il bonus avanza di un passo, due con un PERFECT. Vero se è salito di livello.
 function Rules.stepPal(save: Save, perfect: boolean): boolean
 	local pal = Rules.pal(save.pal)
 	if not pal then
@@ -1590,6 +1590,13 @@ function Rules.rarity(size: number, mark: number): number
 	local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
 	local marks = EconomyMath.oddsPercent(Rules.markOutcomes(1))
 	return 1e4 / (sizes[Config.sizes[size].id] * marks[Config.marks[mark].id])
+end
+
+-- Altezza complessiva nel recinto, in stud. Il logaritmo mantiene leggibili anche i milioni.
+function Rules.petHeight(size: number, mark: number): number
+	local low = Rules.rarity(1, 1)
+	local high = Rules.rarity(#Config.sizes, #Config.marks)
+	return 4.2 + 15.3 * math.log(Rules.rarity(size, mark) / low) / math.log(high / low)
 end
 
 -- "COLOSSAL PARADOX", "AMBER", oppure vuoto.
@@ -1884,7 +1891,7 @@ local function givePrize(save: Save, prize: Config.Prize, month: string, royal: 
 	if prize.pal then
 		local id = if royal then `{month}royal` else month
 		save.souvenirs[`pal_{id}`] = true
-		save.pal = id -- segue subito
+		save.pal = id -- attiva subito
 	end
 	if prize.trail then
 		save.souvenirs[`trail_{month}`] = true

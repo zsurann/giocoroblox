@@ -126,8 +126,6 @@ local function sync(player: Player, session: Session, offline: number?)
 	local vip = Rules.owns(session.save, "vip")
 	player:SetAttribute("Vip", vip or nil)
 	World.setRoyal(session.plot, vip)
-	local pal = session.save.pal
-	player:SetAttribute("Pal", if pal ~= "" then `{pal},{Rules.palLevel(session.save.pals[pal] or 0)}` else nil)
 	session.income.Value = `${EconomyMath.formatNumber(income)}`
 	World.setIncome(session.plot, `{session.income.Value}/s`)
 	local state = table.clone(session.save)

@@ -24,7 +24,7 @@ function SeasonPanel.update(save: Rules.Save)
 end
 
 -- Un premio in due parole: icona, segno e quanto.
-local function show(prize: Config.Prize, look: string): (string, string, string)
+local function show(prize: Config.Prize): (string, string, string)
 	if prize.golden then
 		return "icon_golden", "⭐", `x{prize.golden}`
 	elseif prize.cash then
@@ -34,7 +34,7 @@ local function show(prize: Config.Prize, look: string): (string, string, string)
 	elseif prize.trail then
 		return "icon_trail", "🌈", "TRAIL"
 	end
-	return `pal_{look}`, "🐾", "PET"
+	return "icon_golden", "⭐", "BOOSTS"
 end
 
 function SeasonPanel.open(first: Rules.Save)
@@ -61,7 +61,7 @@ function SeasonPanel.open(first: Rules.Save)
 			}, panel) :: Frame
 			Ui.round(frame, 0.14, 2.5)
 			Ui.gloss(frame, 0.14)
-			local icon, emoji, words = show(prize, month.look)
+			local icon, emoji, words = show(prize)
 			if last then
 				Ui.icon(
 					frame,

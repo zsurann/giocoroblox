@@ -857,7 +857,7 @@ Config.guardianEvent = {
 Config.shard = { seconds = 60, golden = 3 }
 
 export type Pal = {
-	id: string, -- il modello è `pal_<id>`
+	id: string, -- modello della schiusa: `hatch_<id>`
 	name: string,
 	era: string, -- arriva con le cinque schegge di questa epoca
 	kind: "cash" | "luck" | "gift",
@@ -865,11 +865,10 @@ export type Pal = {
 	step: number, -- in più a ogni livello
 	species: string, -- la creatura che nasce dai lanci in questa epoca
 	gait: string, -- come si muove nel recinto (Pen)
-	seat: { number }, -- dove porta l'oggetto: altezza, avanti, larghezza rispetto a lei
-	look: string?, -- compagno di stagione: il modello (`pal_<look>`) e la materia di cui è fatto
+	look: string?, -- bonus di stagione: identificatore del bonus di base
 	mark: number?,
 }
--- I Compagni del tempo: uno alla volta segue il giocatore. Crescono a ogni lancio fatto insieme.
+-- Specie dei lanci e bonus passivi delle epoche. Si mantiene il nome Pal dei dati salvati.
 Config.pals = {
 	{
 		id = "ticktock",
@@ -880,7 +879,6 @@ Config.pals = {
 		step = 0.01,
 		species = "Mouse",
 		gait = "scurry",
-		seat = { 3.0, 0, 0.62 },
 	},
 	{
 		id = "parrot",
@@ -891,7 +889,6 @@ Config.pals = {
 		step = 0.05,
 		species = "Parrot",
 		gait = "flap",
-		seat = { 3.05, 0, 0.62 },
 	},
 	{
 		id = "kitsune",
@@ -902,7 +899,6 @@ Config.pals = {
 		step = 0.01,
 		species = "Fox",
 		gait = "bound",
-		seat = { 2.75, 0, 0.4 },
 	},
 	{
 		id = "dragonet",
@@ -913,7 +909,6 @@ Config.pals = {
 		step = 0.015,
 		species = "Drake",
 		gait = "flap",
-		seat = { 2.8, 0, 0.42 },
 	},
 	{
 		id = "raven",
@@ -924,7 +919,6 @@ Config.pals = {
 		step = 0.01,
 		species = "Raven",
 		gait = "flap",
-		seat = { 2.95, 0, 0.62 },
 	},
 	{
 		id = "scarab",
@@ -935,7 +929,6 @@ Config.pals = {
 		step = 0.02,
 		species = "Scarab",
 		gait = "scurry",
-		seat = { 2.65, 0, 0.42 },
 	},
 	{
 		id = "seahorse",
@@ -946,7 +939,6 @@ Config.pals = {
 		step = 0.02,
 		species = "Seahorse",
 		gait = "float",
-		seat = { 3.2, 0, 0.75 },
 	},
 	{
 		id = "mammoth",
@@ -957,7 +949,6 @@ Config.pals = {
 		step = 0.1,
 		species = "Mammoth",
 		gait = "stomp",
-		seat = { 3.2, 0, 0.62 },
 	},
 	{
 		id = "raptor",
@@ -968,7 +959,6 @@ Config.pals = {
 		step = 0.015,
 		species = "Raptor",
 		gait = "bound",
-		seat = { 3.1, 0, 0.72 },
 	},
 	{
 		id = "salamander",
@@ -979,7 +969,6 @@ Config.pals = {
 		step = 0.025,
 		species = "Salamander",
 		gait = "scurry",
-		seat = { 1.75, 0.3, 0.5 },
 	},
 	{
 		id = "nebula",
@@ -990,7 +979,6 @@ Config.pals = {
 		step = 0.02,
 		species = "Star Whale",
 		gait = "float",
-		seat = { 2.5, 0.6, 0.42 },
 	},
 	{
 		id = "hologato",
@@ -1001,7 +989,6 @@ Config.pals = {
 		step = 0.025,
 		species = "Neon Cat",
 		gait = "bound",
-		seat = { 2.7, 0, 0.5 },
 	},
 	{
 		id = "boltpup",
@@ -1012,7 +999,6 @@ Config.pals = {
 		step = 0.15,
 		species = "Robo Pup",
 		gait = "bound",
-		seat = { 2.75, 0, 0.5 },
 	},
 	{
 		id = "martian",
@@ -1023,7 +1009,6 @@ Config.pals = {
 		step = 0.02,
 		species = "Martian",
 		gait = "float",
-		seat = { 3.05, 0, 0.55 },
 	},
 	{
 		id = "eternal",
@@ -1034,10 +1019,9 @@ Config.pals = {
 		step = 0.03,
 		species = "Time Swan",
 		gait = "stomp",
-		seat = { 2.75, 0.75, 0.32 },
 	},
 } :: { Pal }
--- I compagni delle stagioni, due per mese: per tutti e della Premium. Il corpo è di un compagno, la materia no.
+-- Bonus stagionali gratuiti e Premium.
 Config.seasonPals = {} :: { Pal }
 Config.seasonTrails = {} :: { Style }
 for _, month in Config.season.months do

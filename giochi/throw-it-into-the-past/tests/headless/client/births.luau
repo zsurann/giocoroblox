@@ -92,7 +92,7 @@ return function(ranks)
 			return count
 		]],
 					show.open,
-					client([[return "pal_" .. require(shared.Config).pals[...].id]], case[2])
+					client([[return "hatch_" .. require(shared.Config).pals[...].id]], case[2])
 				)
 			)
 		until client("return _G.over")

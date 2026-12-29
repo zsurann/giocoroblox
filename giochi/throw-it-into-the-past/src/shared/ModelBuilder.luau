@@ -76,6 +76,11 @@ if RunService:IsClient() then
 end
 
 local Builder = {}
+local Hatchlings = require("./Hatchlings")
+
+function Builder.parts(name: string): { Meshes.Piece }
+	return Hatchlings[name] or Meshes.models[name]
+end
 
 -- Il pezzo `index` del modello, a grandezza 1 e nello spazio del modello. Se la mesh non c'è, un blocco della stessa misura.
 function Builder.piece(name: string, index: number): BasePart
@@ -84,11 +89,23 @@ function Builder.piece(name: string, index: number): BasePart
 	if source then
 		return source:Clone() :: BasePart
 	end
-	local data = Meshes.models[name][index]
+	local data = Builder.parts(name)[index]
 	local block = Instance.new("Part")
 	block.Name = `{name}_{index}`
 	block.Size = Vector3.new(data[5], data[6], data[7])
 	block.CFrame = CFrame.new(data[2], data[3], data[4])
+	if data[11] then
+		if data[11] == "disc" then
+			block.Shape = Enum.PartType.Cylinder
+			block.Size = Vector3.new(data[6], data[5], data[7])
+			block.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+		else
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = block
+			block.CFrame *= CFrame.Angles(math.rad(data[10]), 0, math.rad(data[9]))
+		end
+	end
 	block.TopSurface = Enum.SurfaceType.Smooth
 	block.Anchored = true
 	block.CanCollide, block.CanTouch, block.CanQuery = false, false, false
@@ -101,15 +118,19 @@ function Builder.finish(part: BasePart, kind: string, color: Color3)
 	part.Material, part.Reflectance, part.Transparency = finish.material, finish.reflectance, finish.transparency
 end
 
--- Un muso resta leggibile in ogni materia: occhi, bocca e riflessi non si ricolorano. Sui corpi neri si scambiano.
-local function face(color: Color3, mark: number, size: Vector3): Color3?
-	local bright = brightness(color)
-	if bright < 0.16 then
-		return if mark >= 5 then Color3.new(1, 1, 1) else color
-	elseif bright > 0.97 and math.max(size.X, size.Y) < 1.6 then
-		return if mark >= 5 then Color3.fromHex("17132B") else color
+-- Una stessa tinta ha lo stesso trattamento su entrambi i lati del corpo,
+-- anche per Paradox e Cosmic che di solito alternano i colori per indice.
+local function petTint(kind: string, hex: string): number
+	if kind == "Neon" then
+		return 2
 	end
-	return nil
+	if kind == "Metal" then
+		return 4
+	end
+	if hex == "FFF1D6" then
+		return 6
+	end
+	return 1
 end
 
 -- Aggiunge a `model` i pezzi di `name`. `tint` è il colore dei pezzi senza colore proprio (tetti, stendardi, schegge).
@@ -123,17 +144,19 @@ local function assemble(
 	alive: boolean?
 )
 	local look = LOOKS[mark]
-	for index, data in Meshes.models[name] do
+	for index, data in Builder.parts(name) do
 		local part = Builder.piece(name, index)
 		local kind, hex = string.match(data[1], "(%a+):(%x+)")
 		assert(kind and hex)
 		local color = if kind == "Era" and tint then tint else vivid(Color3.fromHex(hex))
 		if look and kind ~= "Glass" then
-			local kept = if alive and kind ~= "Neon" then face(color, mark, part.Size) else nil
-			if kept then
-				color = kept
+			if alive and (hex == "20183C" or hex == "FFFFFF") then
+				-- Inverti pupille e riflessi sui corpi scuri.
+				if mark >= 5 then
+					color = Color3.fromHex(if hex == "20183C" then "FFFFFF" else "17132B")
+				end
 			else
-				color, kind = look(color, index, kind)
+				color, kind = look(color, if alive then petTint(kind, hex) else index, kind)
 			end
 		end
 		Builder.finish(part, kind, color)
@@ -165,7 +188,7 @@ local function measure(name: string): Bounds
 		return known
 	end
 	local low: Vector3, high: Vector3 = Vector3.one * math.huge, Vector3.one * -math.huge
-	for _, data in Meshes.models[name] do
+	for _, data in Builder.parts(name) do
 		local center, half = Vector3.new(data[2], data[3], data[4]), Vector3.new(data[5], data[6], data[7]) / 2
 		low, high = low:Min(center - half) :: Vector3, high:Max(center + half) :: Vector3
 	end
@@ -181,10 +204,10 @@ local BODY, LOAD = 1.6, 1.9 -- grandezza dell'animale, altezza massima di ciò c
 function Builder.creature(key: string, origin: CFrame, scale: number, mark: number?): Model
 	local _, era = Rules.parse(key)
 	local pal = Config.pals[era or 1]
-	local body = `pal_{pal.id}`
-	local animal, relic = measure(body), measure(key)
-	local small = math.min(pal.seat[3] * animal.wide / relic.wide, LOAD / relic.tall)
-	local seat = Vector3.new(0, pal.seat[1] - relic.low * small, pal.seat[2])
+	local body = `hatch_{pal.id}`
+	local relic = measure(key)
+	local small = math.min(2.1 / relic.wide, LOAD / relic.tall)
+	local seat = Vector3.new(0, 3.145 - relic.low * small, 0)
 	local model = Instance.new("Model")
 	model.Name = key
 	assemble(model, body, origin, scale * BODY, mark or 1, nil, true)

@@ -16,7 +16,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
 local Kit = require(script.Parent.StageKit)
 local Lens = require(script.Parent.Lens)
-local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
 
@@ -42,7 +41,7 @@ local Births = {}
 function Births.actor(stage: Kit.Stage, model: Model, name: string): Actor
 	local new: Prop = { parts = {}, sizes = {}, rests = {}, stage = stage, shown = true }
 	local own: { Coat }, eyes: { boolean } = {}, {}
-	for index, data in Meshes.models[name] do
+	for index, data in Builder.parts(name) do
 		local part = model:FindFirstChild(`{name}_{index}`) :: BasePart
 		new.parts[index], new.sizes[index] = part, part.Size
 		new.rests[index] = stage.origin:ToObjectSpace(part.CFrame)

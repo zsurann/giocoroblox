@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local ModelBuilder = require(ReplicatedStorage.Shared.ModelBuilder)
 
 local NEAR = 95 -- oltre, i modelli stanno fermi; le cose giganti si muovono fino a REACH volte la loro grandezza
@@ -120,7 +119,7 @@ function Alive.entry(model: Model): Entry
 		if not name then
 			return
 		end
-		for index, data in Meshes.models[name] do
+		for index, data in ModelBuilder.parts(name) do
 			local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
 			if part then
 				if data[8] then
@@ -153,6 +152,11 @@ end
 local function trim(entry: Entry, distance: number)
 	local sized, limit, shown = entry.sized, distance * SPECK, entry.shown
 	local most = if sized[1] then math.max(3, MANY * (sized[1].size / distance) ^ 2) else 0
+	-- Il muso è composto da parti distinte: da vicino conserva anche i riflessi
+	-- sugli occhi. La soglia dipende dalla dimensione sullo schermo.
+	if entry.driven and sized[1] and distance < 15 * sized[1].size then
+		most, limit = #sized, 0
+	end
 	while shown > 0 and (shown > most or sized[shown].size < limit) do
 		sized[shown].part.LocalTransparencyModifier = 1
 		shown -= 1
