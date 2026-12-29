@@ -4,8 +4,8 @@ local Players = game:GetService("Players")
 local Config, Rules, Hall = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Hall)
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
-Players:GetPlayers()[2]:Kick() -- non guarda niente, e raddoppia il costo di ogni fotogramma
 require("./ready")
+Players:GetPlayers()[2]:Kick() -- non guarda niente, e raddoppia il costo di ogni fotogramma
 task.wait(3)
 local plot, origin
 for index = 1, Config.maxPlayers do
