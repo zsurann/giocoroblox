@@ -402,14 +402,16 @@ local function triumph(spot: CFrame, who: Actor, height: number, key: string, si
 	Ui.letters(banner, "drop")
 	Ui.letters(rare, "slam")
 	Overlay.streak(color, 0.55)
+	-- più è raro più è grande; la camera arretra un po' meno, e resta intero
+	local rarer = (Rules.grandeur(size, mark) - 1) / 2
 	Effects.animate(1.9, function(progress, time)
-		local grow = 0.55 + 0.45 * (1 - math.exp(-7 * time) * math.cos(time * 14))
+		local grow = (0.55 + 0.45 * (1 - math.exp(-7 * time) * math.cos(time * 14))) * (1 + rarer)
 		act(who, at * CFrame.new(0, math.sin(time * 3) * 0.3, 0) * CFrame.Angles(0, time * 1.6, 0), grow)
 		local kick = math.exp(-4 * time) -- si spalanca sul colpo e si posa
 		orbit(
 			spot,
 			angle + progress * 0.35,
-			(21 - progress * 2) * Lens.dolly(60, 60 + 16 * kick),
+			(21 - progress * 2) * Lens.dolly(60, 60 + 16 * kick) * (1 + 0.8 * rarer),
 			height + 6,
 			height + 3,
 			60 + 16 * kick

@@ -145,16 +145,17 @@ end
 
 local function raise(gallery: Gallery, spot: Spot)
 	local find = spot.find
-	local size = Config.sizes[find.size]
+	-- tetto 1.8: un reperto è largo fino a 7.6 e i posti distano 14 (Hall.PITCH), oltre i vicini si toccherebbero
+	local scale = Rules.grandeur(find.size, find.mark, 1.8)
 	local pad = Hall.pad(gallery.origin, spot.object, spot.era)
-	local wide = (1 + size.scale) / 2
+	local wide = (1 + scale) / 2
 	local height = PEDESTALS[find.mark] * wide
 	local pedestal = build(`pedestal_{string.lower(Config.marks[find.mark].id)}`, pad, wide)
 	pedestal.Name = spot.key
 	Hall.solid(Hall.disc(pedestal, "Solid", 3.4 * wide, height, pad * CFrame.new(0, height / 2, 0), Hall.MARBLE))
 	pedestal.Parent = gallery.pedestals
 	spot.home = pad * CFrame.new(0, height, 0)
-	local model = build(spot.key, spot.home, size.scale, find.mark)
+	local model = build(spot.key, spot.home, scale, find.mark)
 	model.Name = spot.key
 	sign(spot, model, Color3.fromHex(Rules.color(find.size, find.mark)))
 	write(spot, model)

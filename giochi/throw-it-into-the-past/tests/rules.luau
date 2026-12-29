@@ -270,6 +270,28 @@ assert(share(Rules.markOutcomes(60), 5) > 5 * share(Rules.markOutcomes(6), 5), "
 assert(Rules.rollSize(1, 0) == 1 and Rules.rollSize(24, 1) == #Config.sizes)
 assert(Rules.rollMark(1, 0) == 1 and Rules.rollMark(720, 1) == #Config.marks)
 assert(math.abs(Rules.rarity(4, 5) - 100 * 1000.03 / 0.3) < 1e-3 and Rules.rarity(1, 1) < 2)
+
+-- Più raro, più grande: da 1 (il comune) a 3 (Colossal Eclipse), senza mai tornare indietro; il tetto si sceglie.
+do
+	local all = {}
+	for size = 1, #Config.sizes do
+		for mark = 1, #Config.marks do
+			table.insert(
+				all,
+				{ rarity = Rules.rarity(size, mark), big = Rules.grandeur(size, mark), size = size, mark = mark }
+			)
+		end
+	end
+	table.sort(all, function(a, b)
+		return a.rarity < b.rarity
+	end)
+	for index = 2, #all do
+		assert(all[index].big > all[index - 1].big, "il più raro non è più grande")
+	end
+	assert(Rules.grandeur(1, 1) == 1 and math.abs(Rules.grandeur(#Config.sizes, #Config.marks) - 3) < 1e-9)
+	assert(math.abs(Rules.grandeur(#Config.sizes, #Config.marks, 1.8) - 1.8) < 1e-9)
+	assert(Rules.grandeur(2, 1) > 1.3 and Rules.grandeur(1, 2) > 1.3, "i primi gradini si devono vedere")
+end
 assert(Rules.title(1, 1) == "" and Rules.title(4, 5) == "COLOSSAL PARADOX" and Rules.title(1, 2) == "AMBER")
 local plain = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
 local lucky = EconomyMath.oddsPercent(Rules.sizeOutcomes(Rules.luck(1, true, 1, false)))

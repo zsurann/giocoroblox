@@ -443,10 +443,9 @@ local function newborn(
 	giant: boolean,
 	say: (Births.Phase) -> ()
 ): Newborn
-	local pal = `pal_{Config.pals[throw.era].id}`
 	local function make(): (Model, Births.Actor)
 		local new = Builder.creature(scene.key, STAGE, 1, throw.mark)
-		return new, Births.actor(scene, new, pal)
+		return new, Births.actor(scene, new, new:GetAttribute("Look") :: string)
 	end
 	local beast, body = make()
 	local entry, extents = Alive.entry(beast), beast:GetExtentsSize()
@@ -479,7 +478,10 @@ local function newborn(
 			body = body,
 			plain = {
 				prop = body.prop,
-				own = Births.actor(scene, Builder.creature(scene.key, STAGE, 1, 1), pal).own,
+				own = (function()
+					local model = Builder.creature(scene.key, STAGE, 1, 1)
+					return Births.actor(scene, model, model:GetAttribute("Look") :: string).own
+				end)(),
 				eyes = body.eyes,
 				wearing = "own",
 			},
@@ -527,7 +529,7 @@ local function newborn(
 	table.sort(order, function(a, b)
 		return if body.eyes[a] ~= body.eyes[b] then body.eyes[a] else a < b
 	end)
-	local dressed, worn = 0, false
+	local dressed, worn, cheered = 0, false, false
 	return {
 		extents = extents,
 		relic = relic,
@@ -574,6 +576,10 @@ local function newborn(
 			end
 		end,
 		pose = function(time)
+			if not cheered then -- appena nata fa festa, una volta
+				cheered = true
+				Alive.play(entry, "felice", time)
+			end
 			Alive.pose(entry, time)
 		end,
 	}
@@ -674,14 +680,15 @@ local function stage(
 	local grown, grownAt = 1, -math.huge
 	if reveal == "giant" then
 		grown = 1.45
-	elseif throw.size > 1 then
-		for size = 2, throw.size do
+	end
+	if throw.size > 1 or throw.mark > 1 then -- più è raro più cresce (Rules.grandeur): i colossi un gradino alla volta
+		for size = math.min(2, throw.size), throw.size do
 			table.insert(cues, {
-				at = birthAt + (if throw.full then 0.45 + (size - 2) * 0.35 else 0.1),
+				at = birthAt + (if throw.full then 0.45 + math.max(size - 2, 0) * 0.35 else 0.1),
 				run = function()
 					local info = Config.sizes[size]
 					local color = Color3.fromHex(info.color)
-					grown, grownAt = 1 + (info.scale - 1) * 0.65, os.clock()
+					grown, grownAt = Rules.grandeur(size, throw.mark), os.clock()
 					Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), color, 20 + size * 5, 0.5)
 					Overlay.flash(color, 0.25, 0.3)
 					Effects.shake = math.max(Effects.shake, 0.4 + size * 0.2)
@@ -896,7 +903,7 @@ local function stage(
 		local eye = Vector3.new(math.sin(view.angle) * far, view.height, math.cos(view.angle) * far)
 		local subject = (STAGE * CFrame.new(0, aim, 0)).Position
 		if quiet then
-			local height = math.max(22, child.extents.Y * 4.6 * (1 + (Config.sizes[throw.size].scale - 1) * 0.65))
+			local height = math.max(22, child.extents.Y * 4.6 * Rules.grandeur(throw.size, throw.mark))
 			local fixed = STAGE * CFrame.new(0, height * 0.19, height / 1.4)
 			shoot(fixed, FOV, subject)
 			if camera then
