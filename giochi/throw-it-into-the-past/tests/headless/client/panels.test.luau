@@ -30,9 +30,13 @@ local function icons(page: string, model: string)
 		local hud = game.Players.LocalPlayer.PlayerGui.Hud
 		local root = if page == "Hud" then hud else assert(hud:FindFirstChild(page, true), page)
 		local found = false
+		local picture = Instance.new("ImageLabel") -- le icone del gioco stanno tutte in un foglio solo
+		local drawn = require(game.Players.LocalPlayer.PlayerScripts.Client.Icons).draw(picture, model)
 		for _, item in root:GetDescendants() do
 			if item:IsA("ViewportFrame") and item:GetAttribute("Model") == model then
 				found = true
+			elseif drawn and item:IsA("ImageLabel") and item.Image == picture.Image then
+				found = found or item.ImageRectOffset == picture.ImageRectOffset
 			elseif item:IsA("TextLabel") then
 				local words = string.gsub(item.Text, utf8.char(0xFE0F), "")
 				if utf8.len(words) == 1 then
@@ -51,12 +55,12 @@ end
 
 -- Missioni e lanci d'oro compaiono dopo la prima scoperta: la prima si lancia senza interfaccia.
 headless.client(phone, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
-task.wait(Rules.show(2, true).total + 1)
+require("./landed")(phone)
 icons("Hud", "icon_train")
 press(phone, "Gifts")
 icons("GiftsPanel", "icon_gift")
 press(phone, "Tab_Season pass")
-icons("GiftsPanel", "icon_lock")
+icons("GiftsPanel", "icon_golden")
 press(phone, "Close")
 task.wait(0.3)
 press(phone, "PassShop")

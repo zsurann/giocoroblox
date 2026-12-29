@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
 require("./quick")
+Players:GetPlayers()[2]:Kick() -- non guarda niente, e raddoppia il costo di ogni fotogramma
 local rs = game:GetService("ReplicatedStorage").Shared
 local Net, Rules = require(rs.Net), require(rs.Rules)
 local function client(source, ...)

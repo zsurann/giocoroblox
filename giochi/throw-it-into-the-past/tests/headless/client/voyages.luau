@@ -5,6 +5,11 @@ local a = game:GetService("Players"):GetPlayers()[1]
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 headless.viewport = Vector2.new(1280, 720)
 require("./ready")
+-- il secondo giocatore qui non guarda niente: tenerlo raddoppia il costo di ogni fotogramma e sfora il limite di tempo
+local other = game:GetService("Players"):GetPlayers()[2]
+if other then
+	other:Kick()
+end
 task.wait(3)
 local function client(code, ...)
 	return headless.client(a, "local Client = game.Players.LocalPlayer.PlayerScripts.Client " .. code, ...)

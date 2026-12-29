@@ -35,6 +35,7 @@ assert(show.present > 0 and show.cross + show.present < show.tunnel, "nel viaggi
 
 local trip = Rules.reveal(Rules.key(first.object, era.id), first.size, first.mark, true)
 task.wait(Rules.show(first.era, true, trip, Rules.rank(first.size, first.mark), first.clicks, first.rarity).total + 0.5)
+assert(player.leaderstats.Finds.Value >= 1, "il lancio non porta nessun reperto")
 local second = throw([["sì"]])
 assert(second and second.era >= ahead and not second.first, "il secondo passaggio vale ancora come primo, o non parte")
 print("passaggio ok")

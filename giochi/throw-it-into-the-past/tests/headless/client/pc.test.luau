@@ -21,7 +21,7 @@ for _ = 1, 2 do -- la prima volta si mira, la seconda si lancia
 	task.wait(0.8) -- prima l'oggetto esce dalla Sacca
 end
 headless.screenshot(b, { Path = "5-pc-altro-giocatore" })
-task.wait(Rules.show(2, true).total + 0.5)
+require("./landed")(a)
 assert(a.leaderstats.Finds.Value == 1 and b.leaderstats.Finds.Value == 0, "il tasto E non lancia")
 headless.screenshot(a, { Path = "6-pc" })
 print("tastiera ok")

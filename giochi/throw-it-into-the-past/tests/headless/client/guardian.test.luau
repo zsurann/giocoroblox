@@ -11,7 +11,7 @@ headless.viewport = Vector2.new(844, 390)
 Config.eventTiming.seconds = 0 -- nessun evento, a qualunque ora parta la prova
 Config.guardian.warn = 0
 Config.guardian.stay = 0
-require("./ready") -- prima di ascoltare State: il primo messaggio spetta al gioco
+require("./quick") -- prima di ascoltare State: il primo messaggio spetta al gioco
 -- la stessa regola per il server e per i due client
 local function all(source)
 	source = "local Config = require(game.ReplicatedStorage.Shared.Config) " .. source

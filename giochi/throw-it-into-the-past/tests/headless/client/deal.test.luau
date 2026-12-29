@@ -50,7 +50,7 @@ end
 for _, player in { a, b } do
 	headless.client(player, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
 end
-task.wait(Rules.show(2, true).total + 0.5)
+require("./landed")(a, b)
 press(a, "Menu")
 press(a, "TradeButton")
 press(a, "Ask")

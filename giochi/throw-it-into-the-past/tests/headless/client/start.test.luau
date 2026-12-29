@@ -4,6 +4,7 @@ local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Hall = require(rs.Shared.Config), require(rs.Shared.Hall)
 local a = Players:GetPlayers()[1]
+Players:GetPlayers()[2]:Kick() -- non guarda niente, e raddoppia il costo di ogni fotogramma
 headless.viewport = Vector2.new(844, 390)
 headless.client(
 	a,
@@ -73,10 +74,8 @@ assert(ask('return gui.Tutorial:FindFirstChild("Story") == nil'), "storia obblig
 wait("lancio immediato", 2, 'return Ui.seen(gui:FindFirstChild("Throw", true))')
 step("THROW THE NET!")
 task.wait(1)
-for _, name in { "Throw", "Train" } do
-	assert(seen(name), `manca {name}`)
-end
-for _, name in { "Book", "PassShop", "Menu", "BagUpgrade", "PenButton", "Auto", "Golden", "Goal", "Event" } do
+assert(seen("Throw"), "manca Throw")
+for _, name in { "Train", "Book", "PassShop", "Menu", "BagUpgrade", "PenButton", "Auto", "Golden", "Brake", "Event" } do
 	local shown = if name == "Event"
 		then ask("return gui:FindFirstChild('Event', true):FindFirstChildOfClass('Frame').Visible")
 		else seen(name)

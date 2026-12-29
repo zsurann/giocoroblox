@@ -126,7 +126,8 @@ function Forge.prepare(
 	end
 
 	local bars, count = digits(scene, n, grade, color)
-	local spanX = math.clamp(2 * math.max(body.X, body.Z) / (3.8 * body.Y), 0.1 * count, 1.2)
+	-- oltre le 12 cifre si stringono: la fila resta larga uguale
+	local spanX = math.clamp(2 * math.max(body.X, body.Z) / (3.8 * body.Y), math.min(0.1 * count, 1.2), 1.2)
 	local long, short = prop(scene, "hand_long"), prop(scene, "hand_short")
 	-- Anche davanti al sole dell'eclissi il quadrante deve restare in ombra.
 	local shade = lump(scene, Enum.PartType.Cylinder, Vector3.new(0.035, 1, 1), hex("160D3C"), "Neon")

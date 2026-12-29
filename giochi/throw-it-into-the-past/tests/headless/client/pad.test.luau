@@ -83,7 +83,7 @@ task.wait(0.6)
 expect(chosen(), "", "nella mira non c'è niente da scegliere")
 shot("mira")
 hit(Key.ButtonA)
-task.wait(3)
+require("./landed")(a)
 assert(a.leaderstats.Finds.Value == 1, "A non lancia")
 
 -- Un salvataggio avanzato: tutti i tasti in vista, anche quando torna quello vero (chi è all'inizio non ha ancora il menu).
@@ -96,12 +96,14 @@ for _, object in Config.objects do
 end
 save.cash, save.rebirths, save.golden = 1e9, 2, 3
 Rules.repair(save)
-save.lifetime.throws = 900
 -- Il server ogni tanto manda il salvataggio vero, che è quasi vuoto (ritorno del viaggio, premi, visitatori): si riprova.
 local function rich(): boolean
 	return client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).cash()") > 1e8
 end
 for _ = 1, 6 do
+	save.lifetime.throws = 900
+	Net.State:FireClient(a, save, 1)
+	save.lifetime.throws += 4 -- quattro lanci con la stessa forza: compare TRAIN
 	Net.State:FireClient(a, save, 1)
 	task.wait(6.5) -- due rinascite in più: prima passa la loro scena
 	if rich() and client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).atHome()") then
@@ -135,6 +137,8 @@ assert(bought == 1, `R1 non potenzia la rete (soldi finti: {rich()})`)
 hit(Key.ButtonL1)
 expect(window(), "BagPanel", "L1 non apre la rete")
 hit(Key.ButtonB)
+Net.State:FireClient(a, save, 1) -- dopo l'acquisto il server ha rimandato quello vero, senza lanci d'oro
+task.wait(0.5)
 hit(Key.ButtonY)
 assert(client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).golden"), "Y non accende il lancio d'oro")
 hit(Key.ButtonY)

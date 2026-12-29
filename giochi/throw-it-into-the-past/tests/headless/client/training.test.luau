@@ -45,6 +45,9 @@ local function glasses(player)
 	)
 end
 b.Character:PivotTo(a.Character:GetPivot() * CFrame.new(12, 0, 0)) -- l'altro giocatore viene a guardare
+-- TRAIN compare dopo la prima creatura
+headless.client(a, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
+require("./landed")(a)
 press("Train")
 task.wait(1.4)
 assert(client(a, "return require(Client.Training).on and gui.Training.Visible") and not free(), "non ci si allena")

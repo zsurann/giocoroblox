@@ -464,6 +464,7 @@ local function newborn(
 		held[index] = { part = home, clear = home.Transparency, from = part, size = relic.prop.sizes[index] }
 	end
 	local step: ((number) -> ())?
+	local echoes: { Model } = {} -- le copie per la scena: entrano in scena con lei, mai prima dello scoppio
 	if throw.full then
 		for _, item in held do
 			item.part.Transparency = 1
@@ -488,7 +489,11 @@ local function newborn(
 					(model:FindFirstChild(item.Name) :: Instance):Destroy()
 				end
 				Kit.hide(actor.prop) -- si mostra quando la schiusa la muove
-				model.Parent = scene.root
+				if beast.Parent then
+					model.Parent = scene.root
+				else
+					table.insert(echoes, model)
+				end
 				return actor
 			end,
 			scale = scale,
@@ -508,6 +513,9 @@ local function newborn(
 		step = function(time: number) -- entrano in scena adesso: prima non si deve sapere chi nascerà
 			if not beast.Parent then
 				relicModel.Parent, beast.Parent = scene.root, scene.root
+				for _, model in echoes do
+					model.Parent = scene.root
+				end
 			end
 			act(time)
 		end
