@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Rules = require(ReplicatedStorage.Shared.Rules)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local ModelBuilder = require(ReplicatedStorage.Shared.ModelBuilder)
 
@@ -19,9 +20,11 @@ local GLITTER = 150 -- oltre, i reperti rari tengono il fascio di luce ma non le
 local TURN = math.pi * 2
 
 type Motion = { kind: string, axis: Vector3, pivot: CFrame, back: CFrame, amount: number, speed: number, phase: number }
-type Mover = { part: BasePart, rest: CFrame, motions: { Motion }, seat: Vector3, ratio: number } -- dove sta il modello di cui è un pezzo
+type Mover = { held: boolean, part: BasePart, rest: CFrame, motions: { Motion }, seat: Vector3, ratio: number } -- dove sta il modello di cui è un pezzo
 type Sized = { part: BasePart, size: number }
 export type Entry = {
+	object: number?,
+	era: number?,
 	model: Model,
 	scale: number,
 	movers: { Mover },
@@ -116,6 +119,8 @@ end
 function Alive.entry(model: Model): Entry
 	local entry: Entry = { model = model, scale = 1, movers = {}, sized = {}, shown = 0, driven = false }
 	entry.scale = (model:GetAttribute("Scale") :: number?) or 1
+	local heldKey = model:GetAttribute("Held")
+	entry.object, entry.era = Rules.parse(heldKey)
 	local function gatherPieces(name: string?, seat: Vector3, ratio: number)
 		if not name then
 			return
@@ -123,11 +128,13 @@ function Alive.entry(model: Model): Entry
 		for index, data in Meshes.models[name] do
 			local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
 			if part then
-				if data[8] then
+				local held = entry.object ~= nil and name == heldKey
+				if data[8] or held then
 					table.insert(entry.movers, {
 						part = part,
 						rest = restOf(name, index),
-						motions = prepare(data[8]),
+						held = held,
+						motions = if data[8] then prepare(data[8]) else {} :: { Motion },
 						seat = seat,
 						ratio = ratio,
 					})
@@ -174,8 +181,21 @@ local parts: { BasePart }, places: { CFrame } = {}, {}
 local function gather(entry: Entry, time: number, at: CFrame?)
 	local pivot = at or entry.model:GetPivot()
 	local scale = entry.scale * entry.model:GetScale()
+	local swing = CFrame.identity
+	if entry.object and entry.era then
+		local j = entry.object - 1
+		local u = TURN * time / 4
+		swing = CFrame.Angles(
+			0,
+			0.18 * math.sin((1 + j % 4) * u + (entry.era - 1) * 0.27) + 0.031 * j * math.sin(u),
+			-0.09 * math.cos((1 + j // 4) * u + j)
+		)
+	end
 	for _, mover in entry.movers do
 		local frame = offset(mover.motions, time) * mover.rest
+		if mover.held then
+			frame = swing * frame
+		end
 		table.insert(parts, mover.part)
 		table.insert(places, pivot * (frame - frame.Position + (mover.seat + frame.Position * mover.ratio) * scale))
 	end

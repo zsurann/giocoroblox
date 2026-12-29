@@ -27,7 +27,9 @@ export function pieces(draw, scale, height) { // [{ tint, geometry, motion }] ne
 const OBJECTS = { lotus: 'lotus', hourglass: 'hourglass', crown: 'crown', butterfly: 'butterfly', sword: 'sword', world: 'world', carousel: 'carousel', orrery: 'orrery',
   musicbox: 'musicbox', genie: 'genie', dragon: 'dragon', mask: 'mask', balloon: 'balloon', train: 'train', lighthouse: 'lighthouse', ship: 'ship' };
 const ERAS = ['viking', 'samurai', 'atlantis', 'neon', 'robot', 'mars', 'end'];
-const F2 = (await import('./friends2.mjs')).friends2, pals = names => Object.fromEntries(names.map(k => ['pal_' + k, F2['pal_' + k]])); // caricati in due volte
+import {make} from './vesper.mjs';
+const species = ["ticktock", "parrot", "kitsune", "dragonet", "raven", "scarab", "seahorse", "mammoth", "raptor", "salamander", "nebula", "hologato", "boltpup", "martian", "eternal"];
+const pals = names => Object.fromEntries(names.map(k => ['pal_' + k, ['',g=>make(species.indexOf(k),g)]]));
 const HERE = new URL('.', import.meta.url).pathname, GAME = HERE + '../', MARK = 10; // le tacche dicono scala e rotazione scelte da Roblox
 const num = v => String(+v.toFixed(3)).replace(/^-0$/, '0'), rgb = tint => { const h = parseInt(tint.split(':')[1], 16); return [h >> 16, h >> 8 & 255, h & 255].map(v => (v / 255) ** 2.2); };
 
@@ -54,7 +56,7 @@ async function main() {
     for (const [id, [name, draw]] of Object.entries((await import(`./era_${era}.mjs`))[era])) { const key = `${id}_${era}`, [s] = size(draw); names[key] = name; files[era].push([key, draw, Math.min(8.4 / s.y, 7.6 / s.x, 7.6 / s.z)]); }
   }
   const { places, stage } = await import('./stagecraft.mjs');
-  Object.assign(props, { places, stage, worlds: (await import('./worlds.mjs')).worlds, lands: (await import('./lands.mjs')).lands, friends: (await import('./friends.mjs')).friends, friends2: pals(['kitsune', 'seahorse', 'salamander']), friends3: pals(['hologato', 'boltpup', 'martian', 'eternal']), ahead: (await import('./ahead.mjs')).ahead, plaza: (await import('./plaza.mjs')).plaza, hall: (await import('./hall.mjs')).hall, gate: (await import('./gate.mjs')).gate, voyage: (await import('./voyage.mjs')).voyage, guardian: (await import('./guardian.mjs')).guardian, thirteen: (await import('./thirteen.mjs')).thirteen, paradox: (await import('./paradox.mjs')).paradox }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
+  Object.assign(props, { places, stage, worlds: (await import('./worlds.mjs')).worlds, lands: (await import('./lands.mjs')).lands, friends: {...(await import('./friends.mjs')).friends, ...pals(['ticktock','parrot','dragonet','raven','scarab','mammoth','raptor','nebula'])}, friends2: pals(['kitsune', 'seahorse', 'salamander']), friends3: pals(['hologato', 'boltpup', 'martian', 'eternal']), ahead: (await import('./ahead.mjs')).ahead, plaza: (await import('./plaza.mjs')).plaza, hall: (await import('./hall.mjs')).hall, gate: (await import('./gate.mjs')).gate, voyage: (await import('./voyage.mjs')).voyage, guardian: (await import('./guardian.mjs')).guardian, thirteen: (await import('./thirteen.mjs')).thirteen, paradox: (await import('./paradox.mjs')).paradox }); // le icone nuove stanno in un file loro: quelle vecchie sono già caricate
   // Le icone della UI non sono piu' modelli 3D: sono i PNG esatti del pack in src/shared/IconPack.luau (art/gen-icons.py).
   for (const k of ['places', 'stage', 'scenery', 'wonders', 'people', 'works', 'worlds', 'lands', 'friends', 'friends2', 'friends3', 'ahead', 'plaza', 'hall', 'gate', 'bags', 'regal', 'fair', 'voyage', 'guardian', 'thirteen', 'paradox', 'owner']) files[k] = Object.entries(props[k]).map(([key, [, draw]]) => [key, draw, 1]);
   fs.mkdirSync(HERE + 'out', { recursive: true }); fs.mkdirSync(GAME + 'tests/assets', { recursive: true }); let total = 0;
