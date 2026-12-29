@@ -18,4 +18,17 @@ for _, f in fs.readDir("src/client") do
 		end
 	end
 end
+
+local mint = require("@lune/luau").load("return " .. assert(string.match(src, "clips = ({.-\n\t}) ::")))()
+for _, a in mint do
+	assert(a[1] >= 0 and a[1] < a[2] and a[3] > 0 and a[3] <= 1)
+end
+for _, f in fs.readDir("src/client") do
+	if f:match("%.luau$") then
+		for new, old in fs.readFile("src/client/" .. f):gmatch('Sound%.moment%("(%w+)", "(%w+)"') do
+			assert(mint[new], new)
+			assert(clips[old], old)
+		end
+	end
+end
 print("34 SFX OK")

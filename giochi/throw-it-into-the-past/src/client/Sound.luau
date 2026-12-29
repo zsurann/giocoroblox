@@ -100,16 +100,33 @@ local reserve: { [string]: number } = {
 	pop = 91112438904505,
 }
 local sources: { [string]: Sound } = {}
-for name, clip in REGIONS do
+local function add(name: string, bank: string, clip: { number })
 	local source = Instance.new("Sound")
 	source.SoundGroup = effects
 	source.Name = name
-	source.SoundId = BANK
+	source.SoundId = bank
 	source.PlaybackRegionsEnabled = true
 	source.PlaybackRegion = NumberRange.new(clip[1], clip[2])
 	source.Volume = clip[3]
 	source.Parent = SoundService -- da qui Roblox lo scarica da solo: al primo uso è pronto
 	sources[name] = source
+end
+for name, clip in REGIONS do
+	add(name, BANK, clip)
+end
+-- Tre suoni CC0 di SFXMint, banca costruita da lavoro/suoni/sfxmint.py. id 0 = non caricata: suonano gli effetti di prima.
+Sound.mint = {
+	id = 105557222612383,
+	clips = {
+		throw = { 0.14, 0.86, 0.65 },
+		catch = { 1, 1.66, 0.93 },
+		burst = { 1.8, 2.41, 0.6 },
+	} :: { [string]: { number } },
+}
+if Sound.mint.id ~= 0 then
+	for name, clip in Sound.mint.clips do
+		add(name, `rbxassetid://{Sound.mint.id}`, clip)
+	end
 end
 
 -- Ogni suono parte da una copia, così due uguali possono sovrapporsi. `pitch` moltiplica la velocità, `loud` il volume.
@@ -125,9 +142,19 @@ function Sound.play(name: string, pitch: number?, loud: number?)
 	sound.Volume *= loud or 1
 	sound.PlayOnRemove = false
 	sound.Parent = SoundService
-	sound.TimePosition = if ready then REGIONS[name][1] else 0
+	sound.TimePosition = if ready then source.PlaybackRegion.Min else 0
 	sound:Play()
 	task.delay(8, sound.Destroy, sound)
+end
+
+-- Il suono di SFXMint se la sua banca è pronta; se no `old`, alla velocità `pitch` di sempre.
+function Sound.moment(name: string, old: string, pitch: number)
+	local source = sources[name]
+	if source and source.IsLoaded then
+		Sound.play(name)
+	else
+		Sound.play(old, pitch)
+	end
 end
 
 -- L'ambiente (Ambient), sintetizzato da lavoro/suoni/ambiente.py. Un numero 0 si salta.

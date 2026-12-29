@@ -576,7 +576,7 @@ function Trip.run(
 			closed = true
 			Effects.shake = 1.2
 			Sound.play("slam", 1.1)
-			Sound.play("swing", 0.7)
+			Sound.moment("catch", "swing", 0.7)
 			Sound.buzz("hit")
 		end
 	end)
