@@ -237,7 +237,7 @@ end
 
 function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	local found = Rules.discoveries(save)
-	local panel = Ui.panel("BookPanel", "TIME BOOK", Ui.BLUE, "icon_book", "📖")
+	local panel = Ui.panel("BookPanel", "TIME BOOK", Ui.BLUE, "icon_book", "")
 	local setTotal = Ui.bar(panel, 0.655, 0.03, 0.26, 0.085, Ui.GREEN)
 	-- le linguette: del futuro mai raggiunto ce n'è una sola, "???", e in fondo le ODDS
 	local crossed = Rules.crossed(save)
@@ -310,15 +310,23 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 		end
 		local plain = Color3.fromHex(info.color)
 		local count = Rules.eraFinds(save, tab)
-		local setBar = Ui.bar(page, 0, 0.885, 0.385, 0.115, plain)
-		local nextSet = (count // Config.set.every + 1) * Config.set.every
-		local bonus = `Cash x{Rules.setBonus(count)}`
-		setBar(
-			count / #Config.objects,
-			if nextSet <= #Config.objects
-				then `{bonus}   ({nextSet - count} more: x{Rules.setBonus(nextSet)})`
-				else `{bonus}   {count}/{#Config.objects}`
-		)
+		-- un gradino ogni quattro creature: si vede quanto manca al prossimo raddoppio dei soldi
+		local sets = #Config.objects // Config.set.every
+		local steps: Frame = make("Frame", {
+			Name = "Sets",
+			Position = UDim2.fromScale(0, 0.885),
+			Size = UDim2.fromScale(0.385, 0.115),
+			BackgroundTransparency = 1,
+		}, page)
+		Ui.sticker(steps, "icon_cash", "", 0.055, 0.5, 1.05)
+		for step = 1, sets do
+			local wide = 0.88 / sets
+			local share = math.clamp(count / Config.set.every - step + 1, 0, 1)
+			Ui.bar(steps, 0.12 + (step - 1) * wide, 0, wide * 0.94, 1, plain)(
+				share,
+				`x{Rules.setBonus(step * Config.set.every)}`
+			)
+		end
 		-- il potere dell'epoca: spento finché ne manca uno, d'oro da allora in poi
 		local owned = save.powers[info.id] == true
 		local chip: Frame = make("Frame", {
@@ -332,7 +340,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			Ui.gloss(chip, 0.3)
 			Ui.sweep(chip, 0.3)()
 		end
-		Ui.sticker(chip, if owned then "icon_bolt" else "icon_lock", if owned then "⚡" else "🔒", 0.09, 0.5, 0.93)
+		Ui.sticker(chip, if owned then "icon_bolt" else "icon_lock", if owned then "" else "", 0.09, 0.5, 0.93)
 		text(chip, 0.17, 0.1, 0.8, 0.8).Text = if owned
 			then Rules.powerText(info.id)
 			else `Find all {#Config.objects}: {Rules.powerText(info.id)}`
@@ -366,6 +374,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			}, detail)
 			round(stand, 0.1)
 			Ui.ramp(stand)
+			Ui.art(stand, "rays", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 			local _, spin = Ui.icon(stand, key, if find then find.mark else nil, nil, find == nil)
 			turn = spin
 			Ui.pop(stand, 0.85, 0.25)
@@ -400,12 +409,13 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 		end
 
 		local lines = math.ceil(#Config.objects / COLUMNS)
-		local shelf = Ui.shelf(page, UDim2.fromScale(-0.006, 0), UDim2.fromScale(0.69, 0.865), lines / ROWS)
+		-- CanvasSize si misura sulla pagina, non sulla vetrina: senza il fattore la seconda fila resta tagliata
+		local shelf = Ui.shelf(page, UDim2.fromScale(-0.006, 0), UDim2.fromScale(0.69, 0.865), lines / ROWS * 0.865)
 		local first = 1
 		for index, object in Config.objects do
 			local key = Rules.key(object.id, info.id)
 			local find = save.finds[key]
-			local cell = Ui.button(
+			local cell = Ui.card(
 				shelf,
 				key,
 				UDim2.fromScale(0.008 + (index - 1) % COLUMNS * 0.245, ((index - 1) // COLUMNS + 0.02) / lines),
@@ -415,6 +425,10 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 			marks[index] = cell:FindFirstChildOfClass("UIStroke") :: UIStroke
 			if find then
 				Ui.find(cell, key, find.size, find.mark, 0.66, 0.32)
+				if find.copies > 1 then
+					local tag = Ui.tag(cell, `x{find.copies}`, Ui.ORANGE)
+					tag.Position, tag.Size = UDim2.fromScale(0.18, 0.13), UDim2.fromScale(0.3, 0.22)
+				end
 				if new[key] then
 					new[key] = nil
 					first = index
@@ -422,7 +436,8 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 				end
 			else
 				Ui.icon(cell, key, nil, 0.72, true)
-				title(cell, 0.1, 0.14, 0.8, 0.42).Text = "???"
+				local mark = title(cell, 0.76, 0.05, 0.2, 0.32) -- nell'angolo: la sagoma si deve vedere
+				mark.Text, mark.TextColor3 = "?", Ui.GOLD
 				text(cell, 0.05, 0.72, 0.9, 0.24).Text = object.name
 			end
 			cell.Activated:Connect(function()
@@ -439,7 +454,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 	local start = Rules.farthest(save)
 	swap = Ui.button(panel, "Versions", UDim2.fromScale(0.779, 0.17), UDim2.fromScale(0.1, 0.155), Ui.TEAL)
 	swap.ZIndex = 2 -- il bollino passa sopra al tasto accanto
-	Ui.sticker(swap, "icon_style", "🎨", 0.5, 0.26, 0.56)
+	Ui.sticker(swap, "icon_style", "", 0.5, 0.26, 0.56)
 	text(swap, 0.05, 0.5, 0.9, 0.36).Text = "VERSIONS"
 	Ui.badge(swap)(if Book.fresh > 0 then tostring(Book.fresh) else "")
 	Book.fresh = 0

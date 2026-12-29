@@ -187,9 +187,16 @@ local function square(
 	color: Color3,
 	picture: string,
 	emoji: string,
-	caption: string
+	caption: string,
+	card: boolean?
 ): Square
-	local instance = button(parent, name, UDim2.fromScale(x, y), UDim2.fromScale(w, h), color)
+	local instance = (if card then Ui.card else button)(
+		parent,
+		name,
+		UDim2.fromScale(x, y),
+		UDim2.fromScale(w, h),
+		color
+	)
 	local holder = Ui.sticker(instance, picture, emoji, 0.5, 0.33, 0.78)
 	local label = title(instance, 0.05, 0.64, 0.9, 0.26)
 	label.Text = caption
@@ -234,7 +241,49 @@ Ui.keycap(auto.button, 0.12, 0.13, 0.32, Enum.KeyCode.ButtonL2)
 Ui.keycap(golden.button, 0.12, 0.13, 0.32, Enum.KeyCode.ButtonY, "G")
 Ui.keycap(train.button, 0.12, 0.13, 0.32, Enum.KeyCode.DPadDown, "R")
 
--- A destra, sopra il tasto di salto dei telefoni: i regali, le creature, tonde, e la Rete del Tempo da migliorare.
+-- A sinistra due colonne: negozio, libro, creature, regali e MENU, che tiene in un cassetto tutto il resto
+local column = group(
+	"Column",
+	Vector2.zero,
+	UDim2.fromScale(0.01, 0.17),
+	UDim2.fromScale(0.15, 0.46),
+	UDim2.fromScale(-0.3, 0),
+	0.66
+)
+-- Un quadrato della colonna: fondo sfumato con la trama, icona che sporge in alto, parola col bordo grosso.
+local function side(name: string, color: Color3, picture: string, emoji: string, caption: string): Square
+	local made = square(column, name, 0, 0, 0.48, 0.317, color, picture, emoji, caption)
+	Ui.ramp(made.button)
+	Ui.art(made.button, "sand", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
+	made.icon.Position, made.icon.Size = UDim2.fromScale(0.5, 0.29), UDim2.fromScale(0.86, 0.86)
+	made.caption.Position, made.caption.Size = UDim2.fromScale(0.01, 0.66), UDim2.fromScale(0.98, 0.32)
+	Ui.thickness(made.caption:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.4)
+	return made
+end
+local shop = side("PassShop", Ui.PINK, "icon_shop", "👑", "SHOP")
+local book = side("Book", Ui.BLUE, "icon_book", "📖", "BOOK")
+local penButton = side("PenButton", Ui.TEAL, "icon_pets", "🐾", "PETS")
+local gift = side("Gifts", PURPLE, "icon_gift", "🎁", "GIFTS")
+gift.caption.Name = "GiftClock"
+local menu = side("Menu", TILE, "icon_menu", "☰", "MENU")
+-- Due per riga, senza buchi per quelli non ancora arrivati
+local function lay()
+	local place = 0
+	for _, item in { shop, book, penButton, gift, menu } do
+		if item.button.Visible then
+			item.button.Position = UDim2.fromScale(0.24 + place % 2 * 0.52, 0.1585 + place // 2 * 0.341)
+			place += 1
+		end
+	end
+end
+lay()
+-- Le promozioni accese stanno a destra della colonna: partono da una guida invisibile nella sua metà.
+Offers.start(make("Frame", {
+	BackgroundTransparency = 1,
+	Position = UDim2.fromScale(0.56, 0),
+	Size = UDim2.fromScale(0.45, 1),
+}, column))
+-- A destra, sopra il tasto di salto dei telefoni: il visitatore e la Rete del Tempo da migliorare.
 local belt = group(
 	"Belt",
 	Vector2.new(1, 0),
@@ -243,16 +292,6 @@ local belt = group(
 	UDim2.fromScale(0.3, 0),
 	0.44
 )
-local gift = square(belt, "Gifts", 0.15, 0, 0.7, 0.28, Ui.BLUE, "icon_gift", "🎁", "GIFTS")
-gift.caption.Name = "GiftClock"
-local penButton: Square
-do
-	local instance = button(belt, "PenButton", UDim2.fromScale(0.16, 0.31), UDim2.fromScale(0.68, 0.299), Ui.TEAL, 0.5)
-	local caption = title(instance, 0, 0.62, 1, 0.26)
-	caption.Text, caption.ZIndex = "PETS", 4
-	penButton =
-		{ button = instance, icon = Ui.sticker(instance, "icon_pets", "🐾", 0.5, 0.34, 0.62), caption = caption }
-end
 local bagButton = button(belt, "BagUpgrade", UDim2.fromScale(0, 0.64), UDim2.fromScale(1, 0.36), GREY)
 local bagIcon: Frame = make(
 	"Frame",
@@ -262,22 +301,6 @@ local bagIcon: Frame = make(
 local bagLevel = title(bagButton, 0.06, 0.46, 0.88, 0.18)
 local bagPrice = title(bagButton, 0.06, 0.64, 0.88, 0.25)
 
--- A sinistra tre tasti: il negozio, il libro e MENU, che tiene in un cassetto tutto il resto
-local column = group(
-	"Column",
-	Vector2.zero,
-	UDim2.fromScale(0.01, 0.17),
-	UDim2.fromScale(0.15, 0.46),
-	UDim2.fromScale(-0.3, 0),
-	0.3
-)
-local function side(place: number, name: string, color: Color3, picture: string, emoji: string, caption: string): Square
-	return square(column, name, 0, (place - 1) * 0.35, 1, 0.3, color, picture, emoji, caption)
-end
-local shop = side(1, "PassShop", Ui.PINK, "icon_shop", "👑", "SHOP")
-local book = side(2, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
-local menu = side(3, "Menu", PURPLE, "icon_menu", "☰", "MENU")
-Offers.start(column)
 local over: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 25 }, gui) -- sopra anche alla carta del reperto
 Ui.screen(over)
 local shade: TextButton = make("TextButton", {
@@ -321,7 +344,7 @@ for index = 1, 2 do
 	}, pages[index])
 end
 local shelf, second = pages[1], pages[2]
-local more = square(shelf, "More", 0, 0, 0.23, 0.46, Ui.BLUE, "icon_plus", "+", "MORE")
+local more = square(shelf, "More", 0, 0, 0.23, 0.46, Ui.GREY, "icon_plus", "+", "MORE", true)
 more.button.LayoutOrder = 100
 local function turnDrawer(on: boolean)
 	shelf.Visible, second.Visible = not on, on
@@ -381,30 +404,30 @@ menu.button.Activated:Connect(function()
 	setDrawer(not drawer.Visible)
 end)
 local drawn = 0
-local function inside(name: string, picture: string, emoji: string, caption: string): Square
+local function inside(name: string, color: Color3, picture: string, emoji: string, caption: string): Square
 	drawn += 1
-	local made = square(shelf, name, 0, 0, 0.23, 0.46, TILE, picture, emoji, caption)
+	local made = square(shelf, name, 0, 0, 0.23, 0.46, color, picture, emoji, caption, true)
 	made.button.LayoutOrder = drawn
 	made.button.Activated:Connect(function() -- scelto: il cassetto lascia il posto
 		setDrawer(false)
 	end)
 	return made
 end
-local missions = inside("Missions", "icon_missions", "🎯", "QUESTS")
-local net = inside("BagOpen", "net", "", "NET")
-local rebirth = inside("Rebirth", "icon_rebirth", "🌀", "REBIRTH")
-local trade = inside("TradeButton", "icon_trade", "🤝", "TRADE")
-local workshop = inside("Workshop", "icon_forge", "⚒️", "FORGE")
-local voyage = inside("Voyage", "icon_voyage", "🎈", "EXPLORE")
-local settings = inside("Settings", "icon_settings", "⚙️", "SETTINGS")
-local floors = inside("Floors", "icon_lift", "🛗", "FLOORS")
+local missions = inside("Missions", Ui.RED, "icon_missions", "🎯", "QUESTS")
+local net = inside("BagOpen", Ui.BLUE, "net", "", "NET")
+local rebirth = inside("Rebirth", Ui.PINK, "icon_rebirth", "🌀", "REBIRTH")
+local trade = inside("TradeButton", Color3.fromHex("D98E04"), "icon_trade", "🤝", "TRADE")
+local workshop = inside("Workshop", PURPLE, "icon_forge", "⚒️", "FORGE")
+local voyage = inside("Voyage", Ui.TEAL, "icon_voyage", "🎈", "EXPLORE")
+local settings = inside("Settings", TILE, "icon_train", "⏳", "SETTINGS") -- niente ingranaggi
+local floors = inside("Floors", Color3.fromHex("2F9E44"), "icon_lift", "🛗", "FLOORS")
 for _, later in { penButton, gift, missions, floors, workshop, voyage } do
 	later.button.Visible = false
 end
 local function showOwner()
 	if (player:GetAttribute("Owner") or player:GetAttribute("Admin")) and not drawer:FindFirstChild("Owner", true) then
 		menu.button.Visible = true
-		local entry = inside("Owner", "icon_owner", "👑", "OWNER")
+		local entry = inside("Owner", Ui.GREY, "icon_owner", "👑", "OWNER")
 		entry.button.AutoLocalize = false
 		entry.button.Activated:Connect(OwnerPanel.open)
 	end
@@ -510,7 +533,7 @@ Ui.fit(function(phone)
 	local size = UDim2.fromScale
 	put(dock, size(0.68, 0.27), size(0.61, 0.15))
 	put(belt, size(0.18, 0.56), size(0.16, 0.54))
-	put(column, size(0.16, 0.66), size(0.15, 0.46))
+	put(column, size(0.18, 0.66), size(0.15, 0.46))
 	put(goalSpot, size(0.21, 0.13), size(0.17, 0.078))
 	put(stats, size(0.2, 0.27), size(0.2, 0.185))
 	put(drawer, size(0.92, 0.96), size(0.83, 0.8))
@@ -950,7 +973,7 @@ end
 local function drawGift(current: Rules.Save)
 	local ready, seconds = Gifts.ready(current), Gifts.wait(current)
 	setGiftBadge(if ready > 0 then tostring(ready) else "")
-	gift.button.BackgroundColor3 = if ready > 0 then GOLD else Ui.BLUE
+	gift.button.BackgroundColor3 = if ready > 0 then GOLD else PURPLE
 	gift.caption.Text = if ready > 0
 		then "CLAIM!"
 		elseif seconds then string.format("%d:%02d", seconds // 60, seconds % 60)
@@ -967,6 +990,7 @@ local function drawMissions(current: Rules.Save)
 	missions.button.Visible = current.lifetime.discoveries >= 1 or ready > 0 or current.rebirths > 0
 	gift.button.Visible = current.lifetime.throws >= Config.unlocks.shop or current.rebirths > 0
 	drawGift(current)
+	lay()
 	local done = missionsDone(current)
 	if missionDay ~= current.daily.day then
 		missionDay, seenMissions = current.daily.day, if missionDay == 0 then done else 0
@@ -984,13 +1008,7 @@ end
 local function drawBadges(current: Rules.Save)
 	drawOpen(current)
 	penButton.button.Visible = Rules.discoveries(current) >= 1 and Hud.shows(current, "pen")
-	local row = 0
-	for _, item in { shop, book, menu } do -- quelli non ancora arrivati non lasciano un buco
-		if item.button.Visible then
-			item.button.Position = UDim2.fromScale(0.5, row * 0.35 + 0.15)
-			row += 1
-		end
-	end
+	lay()
 	setPenBadge(if PenPanel.better(current) then "!" else "")
 	local settled = current.rebirths >= 1 or Rules.discoveries(current) >= 4
 	net.button.Visible = Hud.shows(current, "bag")
@@ -1260,6 +1278,29 @@ backButton.Activated:Connect(function()
 	end
 end)
 
+-- Una riga colorata delle finestre, con l'icona in un quadrato più chiaro a sinistra
+local function band(panel: Instance, x: number, y: number, w: number, h: number, color: Color3): Frame
+	local row: Frame = make("Frame", {
+		Position = UDim2.fromScale(x, y),
+		Size = UDim2.fromScale(w, h),
+		BackgroundColor3 = color,
+	}, panel)
+	round(row, 0.18, 2.5)
+	Ui.ramp(row)
+	return row
+end
+local function boxed(row: Frame, picture: string, emoji: string, x: number)
+	local box: Frame = make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(x, 0.5),
+		Size = UDim2.fromScale(0.84, 0.84),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = row.BackgroundColor3:Lerp(WHITE, 0.3),
+	}, row)
+	round(box, 0.2, 2)
+	Ui.sticker(box, picture, emoji, 0.5, 0.5, 0.9)
+end
+local ROW_COLORS = { Color3.fromHex("2464C4"), Color3.fromHex("7A3BC4"), Color3.fromHex("0E7F75") }
 rebirth.button.Activated:Connect(function()
 	if not save then
 		return
@@ -1268,12 +1309,14 @@ rebirth.button.Activated:Connect(function()
 	local found, needed = Rules.discoveries(current), Rules.rebirthFinds(current.rebirths)
 	local bonus = 1 + Config.rebirth.cashBonus * current.rebirths
 	local panel, close = Ui.panel("RebirthPanel", "REBIRTH", Ui.PINK, "icon_rebirth", "🌀")
-	local now = title(panel, 0.05, 0.18, 0.38, 0.21)
+	boxed(band(panel, 0.025, 0.18, 0.95, 0.3, Color3.fromHex("A8327A")), "icon_rebirth", "🌀", 0.012)
+	boxed(band(panel, 0.025, 0.49, 0.95, 0.165, ROW_COLORS[1]), "icon_train", "⏳", 0.012)
+	local now = title(panel, 0.17, 0.19, 0.26, 0.21)
 	now.Text = `x{bonus}`
 	Ui.symbol(title(panel, 0.43, 0.2, 0.14, 0.16), "▶")
 	local later = title(panel, 0.57, 0.16, 0.38, 0.25)
 	later.Text, later.TextColor3 = `x{bonus + Config.rebirth.cashBonus}`, GOLD
-	local forever = text(panel, 0.05, 0.405, 0.9, 0.07)
+	local forever = text(panel, 0.17, 0.405, 0.79, 0.07)
 	local _, coming = Rules.museum(current.rebirths)
 	local left = if coming then coming.from - current.rebirths else 0
 	forever.Text = if coming == nil
@@ -1281,9 +1324,9 @@ rebirth.button.Activated:Connect(function()
 		elseif left == 1 then `CASH FOREVER, and your museum becomes a {coming.name}!`
 		else `CASH FOREVER.  {left} more rebirths: {coming.name}!`
 	forever.TextColor3 = Ui.LIME
-	text(panel, 0.05, 0.48, 0.9, 0.096).Text =
+	text(panel, 0.13, 0.497, 0.83, 0.088).Text =
 		`Cash, force, hourglass, net and finds start over. Stars and Book powers stay!`
-	Ui.trailResetNotice(panel, 0.05, 0.58, 0.9, 0.07)
+	Ui.trailResetNotice(panel, 0.13, 0.585, 0.83, 0.065)
 	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
 	local seeds = Rules.seeds(current)
 	local grove = button(panel, "TimeTree", UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.205, 0.165), Ui.TEAL)
@@ -1331,14 +1374,8 @@ local MISSION_ICONS: { [string]: string } = {
 }
 local function questRow(panel: Instance, index: number, quest: Config.Mission, count: number, prize: number)
 	local done = count >= quest.goal
-	local row = make("Frame", {
-		Position = UDim2.fromScale(0.025, 0.14 + (index - 1) * 0.25),
-		Size = UDim2.fromScale(0.95, 0.225),
-		BackgroundColor3 = Ui.SLATE,
-	}, panel)
-	round(row, 0.18, 2.5)
-	Ui.ramp(row)
-	Ui.sticker(row, MISSION_ICONS[quest.id] or "icon_missions", "🎯", 0.05, 0.5, 0.95)
+	local row = band(panel, 0.025, 0.14 + (index - 1) * 0.25, 0.95, 0.225, ROW_COLORS[(index - 1) % #ROW_COLORS + 1])
+	boxed(row, MISSION_ICONS[quest.id] or "icon_missions", "🎯", 0.012)
 	left(text(row, 0.11, 0.08, 0.56, 0.42)).Text = quest.text
 	Ui.bar(row, 0.11, 0.56, 0.56, 0.32, if done then GREEN else Ui.PINK)(
 		count / quest.goal,

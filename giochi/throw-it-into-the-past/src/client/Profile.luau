@@ -379,7 +379,7 @@ local function records(page: Frame): (Rules.Save) -> ()
 end
 
 function Profile.open(save: Rules.Save): Frame
-	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_settings", "⚙️")
+	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_train", "⏳")
 	local pages = Profile.tabs(panel, { "Settings", "Styles", "Titles", "Records" }, Ui.TEAL)
 	controls(pages[1], settings :: Rules.Settings)
 	local drawRecords = records(pages[4])

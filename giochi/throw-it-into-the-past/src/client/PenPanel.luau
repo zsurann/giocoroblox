@@ -36,7 +36,7 @@ end
 
 function PenPanel.open(first: Rules.Save, firstFriends: number)
 	local save, friends = first, firstFriends
-	local panel = Ui.panel("PenPanel", "TIME CREATURES", Ui.GREEN, "icon_pets", "🐾")
+	local panel = Ui.panel("PenPanel", "TIME PETS", Ui.GREEN, "icon_pets", "")
 
 	local count = title(panel, 0.02, 0.175, 0.2, 0.075)
 	count.TextXAlignment = Enum.TextXAlignment.Left
@@ -110,7 +110,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end
 		end
 		if not find then
-			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw something: what comes back hatches into a creature!"
+			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw something: what comes back hatches into a pet!"
 			return
 		end
 		local _, era = Rules.parse(chosen)
@@ -121,6 +121,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		}, detail)
 		round(stand, 0.1)
 		Ui.ramp(stand)
+		Ui.art(stand, "rays", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 		local _, spin = Ui.icon(stand, `beast:{chosen}`, find.mark)
 		turn = spin
 		Ui.pop(stand, 0.85, 0.25)
@@ -201,7 +202,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end
 			local find = save.finds[key]
 			local inside = table.find(save.pen, key) ~= nil
-			local cell = Ui.button(
+			local cell = Ui.card(
 				grid,
 				key,
 				UDim2.fromScale((place - 1) % COLUMNS * 0.25, (place - 1) // COLUMNS * 0.38),
@@ -214,7 +215,8 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			cash.Text = `+{format(Rules.worth(save, key) * Rules.multiplier(save, friends))}/s`
 			cash.TextColor3 = Ui.LIME
 			if find.copies > 1 then
-				title(cell, 0.68, 0.02, 0.3, 0.2).Text = `x{find.copies}`
+				local tag = Ui.tag(cell, `x{find.copies}`, Ui.ORANGE, true)
+				tag.Position, tag.Size = UDim2.fromScale(0.82, 0.13), UDim2.fromScale(0.34, 0.24)
 			end
 			if inside then -- nel recinto: il bollino verde si legge senza parole
 				local tick: Frame = make("Frame", {

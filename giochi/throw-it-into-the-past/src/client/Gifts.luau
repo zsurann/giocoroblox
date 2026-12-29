@@ -10,6 +10,7 @@ local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Profile = require(script.Parent.Profile)
+local SeasonPanel = require(script.Parent.SeasonPanel)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 
@@ -19,6 +20,7 @@ local DAY = 86400
 local SPIN, TURNS = 4, 5 -- secondi di suspense e giri interi
 local SLICE = 360 / #Config.gifts.wheel
 local COLORS = { Ui.ORANGE, Ui.BLUE, Ui.PURPLE, Ui.TEAL }
+local CARDS = { Ui.BLUE, Ui.PURPLE, Ui.PINK, Ui.TEAL, Ui.PURPLE, Ui.BLUE, Ui.PINK, Ui.ORANGE } -- una carta, un colore
 
 local Gifts = {
 	onShop = function() end, -- la Premium si compra nel negozio
@@ -100,27 +102,38 @@ local function show(save: Rules.Save, prize: Config.Prize, look: string?): (stri
 	return icon, emoji, table.concat(words, "\n")
 end
 
-type Card = { button: TextButton, note: TextLabel, tick: Frame }
+type Card = { button: TextButton, note: TextLabel, tick: Frame, color: Color3 }
 
 -- Una carta che si ritira con un tocco: icona, premio e, in fondo, CLAIM o quanto manca.
-local function card(parent: Instance, name: string, x: number, y: number, w: number, h: number, look: { string }): Card
-	local button = Ui.button(parent, name, at(x, y), at(w, h), Ui.SLATE)
-	Ui.sticker(button, look[1], look[2], 0.5, 0.25, 0.46)
-	local words = if w < 0.1 then string.gsub(look[3], " GOLDEN", "") else look[3] -- nella stagione le carte sono strette
+local function card(
+	parent: Instance,
+	name: string,
+	color: Color3,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	look: { string }
+): Card
+	local button = Ui.card(parent, name, at(x, y), at(w, h), color)
+	Ui.sticker(button, look[1], look[2], 0.5, 0.24, 0.46)
+	local words = look[3]
 	if w > 0.2 then -- larga: tutto su una riga
 		words = string.gsub(words, "\n", "  ")
 	end
 	text(button, 0.04, 0.45, 0.92, 0.27).Text = words
-	local note = title(button, 0.05, 0.72, 0.9, 0.18)
+	local note = title(button, 0.05, 0.72, 0.9, 0.22)
 	note.Name = "Note"
 	local tick = Ui.sticker(button, "icon_check", "✔", 0.84, 0.16, 0.26)
 	tick.ZIndex = 4
-	return { button = button, note = note, tick = tick }
+	return { button = button, note = note, tick = tick, color = color }
 end
 
 local function paint(item: Card, state: "taken" | "ready" | "wait", words: string)
-	item.button.BackgroundColor3 = if state == "ready" then Ui.GREEN else Ui.SLATE
-	item.button.BackgroundTransparency = if state == "taken" then 0.5 else 0
+	item.button.BackgroundColor3 = if state == "ready"
+		then Ui.GREEN
+		elseif state == "taken" then item.color:Lerp(Ui.NIGHT, 0.65)
+		else item.color
 	item.tick.Visible = state == "taken"
 	item.note.Text = if state == "ready" then "CLAIM" elseif state == "taken" then "" else words
 end
@@ -142,7 +155,7 @@ local function minutes(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	local cards: { Card } = {}
 	for index, gift in Config.gifts.play do
 		local x, y = 0.02 + (index - 1) % 4 * 0.2425, (index - 1) // 4 * 0.39
-		cards[index] = card(page, `Play{index}`, x, y, 0.2325, 0.37, { show(save, gift.prize) })
+		cards[index] = card(page, `Play{index}`, CARDS[index], x, y, 0.2325, 0.37, { show(save, gift.prize) })
 		cards[index].button.Activated:Connect(function()
 			Net.Gift:FireServer("play", index)
 		end)
@@ -173,7 +186,16 @@ local function daily(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		local chest = index == last
 		local look = { show(save, prize) }
 		look[1], look[2] = if chest then "icon_gift" else look[1], if chest then "🎁" else look[2]
-		local item = card(page, `Day{index}`, 0.02 + (index - 1) * 0.128, 0, if chest then 0.192 else 0.12, 0.62, look)
+		local item = card(
+			page,
+			`Day{index}`,
+			if chest then Ui.GOLD else CARDS[index],
+			0.02 + (index - 1) * 0.128,
+			if chest then 0 else 0.05,
+			if chest then 0.192 else 0.12,
+			if chest then 0.62 else 0.57,
+			look
+		)
 		item.button.Activated:Connect(function()
 			Net.Gift:FireServer("streak")
 		end)
@@ -272,9 +294,17 @@ local function wheel(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		end
 	end
 
+	local board =
+		make("Frame", { Position = at(0.61, 0.01), Size = at(0.38, 0.57), BackgroundColor3 = Ui.PURPLE }, page)
+	Ui.round(board, 0.1, 2.5)
+	Ui.ramp(board)
 	local prize = title(page, 0.62, 0.04, 0.36, 0.38)
 	prize.Name = "Prize"
 	local note = text(page, 0.62, 0.44, 0.36, 0.13)
+	local waiting = Ui.sticker(page, "icon_gift", "🎁", 0.8, 0.22, 0.34) -- finche non si gira
+	prize:GetPropertyChangedSignal("Text"):Connect(function()
+		waiting.Visible = prize.Text == ""
+	end)
 	local spin = Ui.button(page, "Spin", at(0.62, 0.61), at(0.36, 0.38), Ui.GREEN)
 	spin.SelectionOrder = -1
 	local words = title(spin, 0.06, 0.2, 0.88, 0.54)
@@ -364,90 +394,76 @@ local function wheel(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 	end
 end
 
-local function season(page: Frame, save: Rules.Save): (Rules.Save) -> ()
-	local LEFT, STEP = 0.13, 0.0855 -- dove comincia la fila, quanto è larga una tappa
-	local _, month, seconds = Rules.month(os.time())
-	local bar = Ui.bar(page, LEFT, 0, 0.6, 0.13, Color3.fromHex(month.color))
-	local name = text(page, 0.01, 0, LEFT - 0.02, 0.13)
-	name.Text = month.name
-	text(page, 0.75, 0, 0.235, 0.13).Text = `{seconds // DAY}d {seconds % DAY // 3600}h left`
-	local cells: { { card: Card, tier: number, premium: boolean } } = {}
-	for row, caption in { "FREE", "PREMIUM" } do
-		local premium = row == 2
-		local y = 0.16 + (row - 1) * 0.31
-		title(page, 0.01, y + 0.08, LEFT - 0.02, 0.13).Text = caption
-		for tier, info in Config.season.tiers do
-			local look = { show(save, if premium then info.premium else info.free, month.look) }
-			local item = card(page, `{caption}_{tier}`, LEFT + (tier - 1) * STEP, y, STEP - 0.007, 0.295, look)
-			item.button.Activated:Connect(function()
-				Net.Gift:FireServer("season", tier, premium)
-			end)
-			table.insert(cells, { card = item, tier = tier, premium = premium })
-		end
-	end
-	local ways = {}
-	for _, source in Config.season.points do
-		table.insert(ways, `{source.text} +{source.points}`)
-	end
-	line(page, 0.36).Text = table.concat(ways, "   ")
-	local premium = Ui.button(page, "Premium", at(0.4, 0.77), at(0.25, 0.23), Ui.PURPLE)
-	title(premium, 0.06, 0.18, 0.88, 0.58).Text = "PREMIUM"
-	premium.Activated:Connect(function()
-		Gifts.onShop()
-	end)
-	local all = claimButton(page, "ClaimSeason", "CLAIM ALL", function()
-		Net.Gift:FireServer("season")
-	end)
-	return function(current)
-		local points, tier = Rules.seasonPoints(current), Rules.seasonTier(current)
-		local coming = Config.season.tiers[tier + 1]
-		local before = if tier > 0 then Config.season.tiers[tier].need else 0
-		bar(
-			if coming then (points - before) / (coming.need - before) else 1,
-			if coming then `{points}/{coming.need}` else "ALL DONE!"
-		)
-		for _, cell in cells do
-			local taken = cell.tier <= (if cell.premium then current.season.paid else current.season.free)
-			local open = cell.tier <= tier and (not cell.premium or current.season.premium)
-			paint(cell.card, if taken then "taken" elseif open then "ready" else "wait", tostring(cell.tier))
-		end
-		all.Visible = seasonReady(current) >= 2
-		premium.Visible = not current.season.premium
-	end
-end
-
-function Gifts.open(first: Rules.Save)
+-- `tab`: la pagina da cui partire (1..4). La quarta, SEASON PASS, è una finestra sua.
+function Gifts.open(first: Rules.Save, tab: number?)
 	local save = first
-	local panel = Ui.panel("GiftsPanel", "GIFTS", Ui.PURPLE, "icon_gift", "🎁")
-	local names = { "Free gifts", "Daily", "Wheel", "Season pass" }
-	local pages = Profile.tabs(panel, names, Ui.BLUE)
-	local badges, draws = {}, {}
-	for index, build in { minutes, daily, wheel, season } do
-		badges[index] = Ui.badge(panel:FindFirstChild(`Tab_{names[index]}`) :: GuiObject)
-		draws[index] = build(pages[index], save)
-	end
-	local function draw()
-		local _, day = Rules.streakDay(save, today())
-		for index, count in
-			{ playReady(live(save)), if day then 1 else 0, Rules.spins(save, today()), seasonReady(save) }
-		do
-			badges[index](if count > 0 then tostring(count) else "")
-			draws[index](save)
+	local panel: Frame
+	local draw: () -> ()
+	local sparkle: () -> ()
+	if tab == 4 then
+		local window, season, star = SeasonPanel.open(save, show, function()
+			Gifts.onShop()
+		end)
+		panel = window
+		Ui.turnPage = function(step: number) -- L1 e R1
+			Gifts.open(save, if step > 0 then 1 else 3)
 		end
+		draw = function()
+			season(save)
+		end
+		sparkle = function()
+			Ui.sparks(star, Ui.GOLD)
+		end
+	else
+		panel = Ui.panel("GiftsPanel", "GIFTS", Ui.PURPLE, "icon_gift", "🎁")
+		local names = { "Free gifts", "Daily", "Wheel", "Season pass" }
+		local pages = Profile.tabs(panel, names, Ui.BLUE)
+		local badges, draws = {}, {}
+		for index, name in names do
+			badges[index] = Ui.badge(panel:FindFirstChild(`Tab_{name}`) :: GuiObject)
+		end
+		for index, build in { minutes, daily, wheel } do
+			draws[index] = build(pages[index], save)
+		end
+		draw = function()
+			local _, day = Rules.streakDay(save, today())
+			for index, count in
+				{ playReady(live(save)), if day then 1 else 0, Rules.spins(save, today()), seasonReady(save) }
+			do
+				badges[index](if count > 0 then tostring(count) else "")
+				if draws[index] then
+					draws[index](save)
+				end
+			end
+		end
+		sparkle = function()
+			for index, page in pages do
+				if page.Visible then
+					Ui.sparks(panel:FindFirstChild(`Tab_{names[index]}`) :: GuiObject, Ui.GOLD)
+				end
+			end
+		end
+		if tab and tab > 1 then
+			(Ui.turnPage :: (number) -> ())(tab - 1)
+		end
+		pages[4]:GetPropertyChangedSignal("Visible"):Connect(function()
+			task.defer(function() -- dopo che le linguette hanno finito
+				if panel.Parent and pages[4].Visible then
+					Gifts.open(save, 4)
+				end
+			end)
+		end)
 	end
 	draw()
-	redraw = function(new)
+	local mine = function(new: Rules.Save)
 		save = new
 		draw()
 	end
+	redraw = mine
 	won = function(_, _)
 		Sound.play("jackpot", 1.2, 0.8)
 		Sound.buzz("hit")
-		for index, page in pages do
-			if page.Visible then
-				Ui.sparks(panel:FindFirstChild(`Tab_{names[index]}`) :: GuiObject, Ui.GOLD)
-			end
-		end
+		sparkle()
 	end
 	local open = true
 	task.spawn(function() -- il conto alla rovescia
@@ -459,7 +475,10 @@ function Gifts.open(first: Rules.Save)
 		end
 	end)
 	panel.Destroying:Once(function()
-		open, redraw, won = false, nil, nil
+		open = false
+		if redraw == mine then -- un'altra finestra dei regali può aver già preso il posto
+			redraw, won = nil, nil
+		end
 	end)
 end
 
