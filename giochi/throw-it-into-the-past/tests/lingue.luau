@@ -48,7 +48,7 @@ for _, phrase in phrases do
 end
 local composed = { -- righe montate a pezzi, in elenco già intere
 	["Claim {}"] = true,
-	["CREATURE PEN: {} {}"] = true,
+	["PET PEN: {} {}"] = true,
 	["Not found yet: {} + {}{}"] = true,
 	["NEW {}: {}! Wear it in SETTINGS > STYLES"] = true,
 	["Back in {}, even while you are away"] = true,

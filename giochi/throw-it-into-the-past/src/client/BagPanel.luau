@@ -122,7 +122,7 @@ function BagPanel.open(first: Rules.Save)
 			return
 		end
 		local got, missing = Rules.stars(save, object.id)
-		line.Text = `{object.name}: its creatures earn +{math.round((Rules.starCash(save, object.id) - 1) * 100)}% cash`
+		line.Text = `{object.name}: its pets earn +{math.round((Rules.starCash(save, object.id) - 1) * 100)}% cash`
 		more.Text = if missing
 			then `{missing} more throws for star {got + 1}. Stars stay forever!`
 			else "All stars earned: MASTER!"

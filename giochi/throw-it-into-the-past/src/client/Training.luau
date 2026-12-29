@@ -445,7 +445,7 @@ local function showGrain(till: number)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ring)
 	make("UIStroke", { Thickness = 3, Color = WHITE }, ring)
 	local tag = title(instance, -0.25, 0.7, 1.5, 0.36)
-	tag.Text, tag.TextColor3 = `x{Config.training.rush.sand} SAND!`, GOLD
+	tag.Text, tag.TextColor3 = `x{Config.training.rush.sand} FORCE`, GOLD
 	Ui.keycap(instance, 0.92, 0.1, 0.34, Enum.KeyCode.ButtonA, "E")
 	Ui.pop(instance, 0.1, 0.4)
 	grain = { button = instance, ring = make("UIScale", { Scale = 1.8 }, ring), turn = turn, till = till }

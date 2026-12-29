@@ -738,7 +738,7 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 			end
 		end
 	end
-	return "Stop at the very top for bigger finds!", nil
+	return "Stop at the very top for bigger pets!", nil
 end
 
 -- Quante creature si pescano insieme: un bollo sul tasto THROW, solo se sono più di una.
@@ -1159,7 +1159,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 		local stars = Rules.stars(newSave, object.id)
 		if stars > Rules.stars(old, object.id) then
 			local bonus = math.round((Rules.starCash(newSave, object.id) - 1) * 100)
-			Hud.toast(`{object.name} MASTERY {string.rep("★", stars)} Its creatures earn +{bonus}% forever`)
+			Hud.toast(`{object.name} MASTERY {string.rep("★", stars)} Its pets earn +{bonus}% forever`)
 			Sound.play("jackpot", 1.3)
 			Flair.stronger(GOLD)
 		end

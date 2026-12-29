@@ -36,7 +36,7 @@ end
 
 function PenPanel.open(first: Rules.Save, firstFriends: number)
 	local save, friends = first, firstFriends
-	local panel = Ui.panel("PenPanel", "TIME CREATURES", Ui.GREEN, "icon_pets", "🐾")
+	local panel = Ui.panel("PenPanel", "TIME PETS", Ui.GREEN, "icon_pets", "🐾")
 
 	local count = title(panel, 0.02, 0.175, 0.2, 0.075)
 	count.TextXAlignment = Enum.TextXAlignment.Left
@@ -110,7 +110,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end
 		end
 		if not find then
-			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw something: what comes back hatches into a creature!"
+			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw your net! It comes back with a pet!"
 			return
 		end
 		local _, era = Rules.parse(chosen)

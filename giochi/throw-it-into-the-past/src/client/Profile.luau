@@ -220,7 +220,7 @@ local function titles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 			table.insert(draws, function(current)
 				local selected = current.title == id
 				cell.BackgroundColor3 = if selected then Ui.GREEN else color
-				sub.Text = if selected then "✔ Equipped" elseif id == "auto" then "Use best rarity" else "Equip"
+				sub.Text = if selected then "✔ Equipped" elseif id == "auto" then "Use best rarity" else "EQUIP"
 			end)
 		end
 	end
@@ -320,8 +320,8 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 					then "✔ Equipped"
 					elseif item.pass and not open then "In the SHOP"
 					elseif item.price and not open then `${format(item.price)}: x{item.sand} sand`
-					elseif item.sand and item.sand > 1 then `Equip (x{item.sand} sand)`
-					elseif open or not need then "Equip"
+					elseif item.sand and item.sand > 1 then `EQUIP (x{item.sand} force)`
+					elseif open or not need then "EQUIP"
 					else `{need.name}: {format(math.min(Rules.progress(current, need), need.goal))}/{format(
 						need.goal
 					)}`

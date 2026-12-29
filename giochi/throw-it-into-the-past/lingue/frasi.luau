@@ -127,8 +127,6 @@ for _, words in
 		"TRAIN with the hourglass to throw further!",
 		"PEN: tap EQUIP BEST for more cash!",
 		"You can buy a new PEN SLOT!",
-		"UPGRADE your bag: {1} is coming!",
-		"Throw {1} objects at once: look in your bag!",
 		"TRAIN to reach {1}!",
 	}
 do

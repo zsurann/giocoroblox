@@ -374,7 +374,7 @@ Config.tree = {
 	{
 		id = "sprout",
 		name = "QUICK SPROUT",
-		text = "+%d%% sand from every hourglass flip",
+		text = "+%d%% force from every flip",
 		each = { 20 },
 		step = 0.2,
 		icon = "icon_reach",
@@ -474,11 +474,11 @@ ladder("streak", "PERFECT in a row", "icon_fire", { 12, 25 }, "UNSTOPPABLE")
 ladder("orbs", "Time orbs caught", "orb", { 200, 1000 }, "ORB CHASER")
 ladder("discoveries", "Different finds", "icon_book", { 48, 80, 128 }, "MASTER CURATOR")
 ladder("ages", "Complete ages", "icon_museum", { 1, 8 }, "AGE ARCHITECT")
-ladder("best", "Rarity (1 in N)", "icon_gem", { 10000, 100000 }, "LUCKY STAR")
+ladder("best", "Super rare pet", "icon_gem", { 10000, 100000 }, "LUCKY STAR")
 for _, mark in Config.marks do
 	ladder(
 		mark.id,
-		`Find {if mark.id == "Amber" or mark.id == "Eclipse" then "an" else "a"} {mark.id} relic`,
+		`Find {if mark.id == "Amber" or mark.id == "Eclipse" then "an" else "a"} {mark.id} pet`,
 		"icon_star",
 		{ 1 },
 		`{string.upper(mark.id)} SCOUT`
@@ -493,7 +493,7 @@ ladder("voyages", "Expeditions back home", "icon_voyage", { 1, 20 }, "EXPLORER")
 ladder("visitors", "Happy visitors", "icon_heart", { 10, 50 }, "STAR HOST")
 ladder("shards", "Time shards found", "icon_gem", { 5, 25, 45 }, "TIME EXPLORER")
 ladder("guardians", "Time Guardians beaten", "icon_statue", { 1, 10 }, "GUARDIAN SLAYER")
-ladder("touched", "Creatures touched by the 13th hour", "icon_clock", { 1, 30 }, "HOUR KEEPER")
+ladder("touched", "Pets touched by the 13th hour", "icon_clock", { 1, 30 }, "HOUR KEEPER")
 ladder("cracks", "Time cracks closed", "icon_bolt", { 1, 10 }, "TIME MENDER")
 ladder("trades", "Trades completed", "icon_trade", { 1, 25 }, "DEAL MAKER")
 ladder("rebirths", "Rebirths", "icon_rebirth", { 1, 5 }, "TIME LORD")
@@ -820,7 +820,7 @@ Config.events = {
 		id = "slow",
 		stars = 1,
 		name = "SLOW TIME",
-		text = "The marker is 2x slower",
+		text = "The marker goes half as fast",
 		color = "7FB2FF",
 		luck = 1,
 		copies = 1,
@@ -840,7 +840,7 @@ Config.events = {
 		id = "thirteen",
 		stars = 3,
 		name = "THE 13TH HOUR",
-		text = "The golden hand upgrades creatures",
+		text = "The golden hand upgrades pets",
 		color = "FFB02E",
 		luck = 1,
 		copies = 1,
