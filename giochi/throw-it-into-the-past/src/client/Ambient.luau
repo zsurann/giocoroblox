@@ -1211,6 +1211,7 @@ local function step(now: number, delta: number)
 	if not alive or not place then
 		return
 	end
+	debug.profilebegin("Ambient") -- il costo vero si legge nel MicroProfiler
 	delta = math.min(delta, 1 / 20)
 	if now > nextTick then
 		local since = math.clamp(now - nextTick + TICK, TICK, 0.5)
@@ -1228,6 +1229,7 @@ local function step(now: number, delta: number)
 		thing.weight = math.min(thing.weight + delta * 1.4, 1)
 		thing:step(now, delta)
 	end
+	debug.profileend()
 end
 
 ---------------------------------------------------------------------------------------------------------- accendere e spegnere

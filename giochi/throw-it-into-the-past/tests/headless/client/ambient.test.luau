@@ -254,7 +254,10 @@ do
 	task.wait(1)
 	local facing = -1
 	for _ = 1, 20 do
-		facing = math.max(facing, client([[
+		facing = math.max(
+			facing,
+			client(
+				[[
 			local _, model = next(workspace.Map[...].Creatures:GetChildren())
 			if not model then return -1 end
 			local pivot = model:GetPivot()
@@ -262,8 +265,13 @@ do
 			require(Client.Pen).notice(T.ask)
 			local to = (T.ask - pivot.Position) * Vector3.new(1, 0, 1)
 			return -(pivot.LookVector * Vector3.new(1, 0, 1)).Unit:Dot(to.Unit)
-		]], plot.Name))
-		if facing > 0.9 then break end
+		]],
+				plot.Name
+			)
+		)
+		if facing > 0.9 then
+			break
+		end
 		task.wait(0.5)
 	end
 	assert(facing > 0.9, `nessuna creatura si volta: {facing}`)

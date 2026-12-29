@@ -32,6 +32,8 @@ local ISLANDS = Hall.RADIUS + DEPTH + DECK + 116 -- dietro le pedane
 local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "E8D8B2", "FBF7FF"
 local SCENES = ISLANDS + 62 -- il cerchio delle scene d'epoca giganti
 local SCENE_SCALE = 3
+-- lavoro/COLORE.md: il fondale sta un gradino sotto. Caldo solo dove si è invitati (portale, sentieri, pedana).
+local HAZE, MEADOW, FRAME = Color3.fromHex("5C9DFF"), Color3.fromHex("23A060"), "8E6BFF"
 local SCREEN = { size = Vector3.new(17.6, 11.8, 0.2), at = Vector3.new(0, 8.6, 0.05) } -- lo schermo di `board`, a grandezza 1
 
 -- Ai lati di ogni scena d'epoca: i reperti stessi, giganteschi. { reperto, scala, x, z }
@@ -72,6 +74,15 @@ local SOLIDS: { [string]: Vector3 } = {
 
 local part, disc, decorative, solid = Hall.part, Hall.disc, Hall.decorative, Hall.solid
 local label, surface = Hall.label, Hall.surface
+
+-- Un fondale: senza ombre e tirato verso una tinta, senza diventare grigio.
+local function veil(model: Model, tint: Color3, share: number)
+	for _, piece in model:GetChildren() do
+		local block = piece :: BasePart
+		block.CastShadow = false
+		block.Color = block.Color:Lerp(tint, share)
+	end
+end
 
 local function ball(
 	parent: Instance,
@@ -190,7 +201,7 @@ local function buildPen(model: Instance, origin: CFrame)
 		"PenEdge",
 		Vector3.new(wide * 2 + 3, 1, deep * 2 + 3),
 		origin * CFrame.new(0, top - 0.7, 0),
-		GOLD,
+		FRAME,
 		Enum.Material.Metal
 	)
 	part(
@@ -327,7 +338,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		"Base",
 		Vector3.new(WIDTH + 16, 1, DEPTH + 6),
 		origin * CFrame.new(0, 0.2, 0),
-		GOLD,
+		FRAME,
 		Enum.Material.Metal
 	)
 	buildPen(model, origin)
@@ -337,7 +348,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		"YardEdge",
 		Vector3.new(WIDTH + 2, 1, 32),
 		origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17),
-		GOLD,
+		FRAME,
 		Enum.Material.Metal
 	)
 	part(
@@ -489,14 +500,14 @@ end
 local function buildRift(parent: Instance)
 	local ground = CFrame.identity
 	disc(parent, "ClockRim", 70, 1, ground * CFrame.new(0, 0.1, 0), GOLD, Enum.Material.Metal)
-	disc(parent, "ClockFace", 65, 1, ground * CFrame.new(0, 0.3, 0), CREAM, Enum.Material.Marble)
+	disc(parent, "ClockFace", 65, 1, ground * CFrame.new(0, 0.3, 0), "4A2FB0", Enum.Material.Marble)
 	disc(parent, "ClockInner", 42, 1, ground * CFrame.new(0, 0.5, 0), "8E6BFF", Enum.Material.Slate)
 	disc(parent, "ClockCenter", 38, 1, ground * CFrame.new(0, 0.7, 0), "6A3DF0", Enum.Material.Slate)
 	for hour = 1, 12 do
 		local long = hour % 3 == 0
 		local mark = CFrame.Angles(0, hour * math.pi / 6, 0) * CFrame.new(0, 0.9, 53)
 		local size = Vector3.new(if long then 6 else 3, 0.5, if long then 16 else 10)
-		decorative(part(parent, "Hour", size, mark, if long then "FF4D8D" else NIGHT))
+		decorative(part(parent, "Hour", size, mark, if long then "FF4D8D" else CREAM))
 	end
 	local rift = Instance.new("Model")
 	rift.Name = "Rift"
@@ -527,7 +538,7 @@ local function buildRift(parent: Instance)
 		local spot = CFrame.Angles(0, corner * math.pi / 3, 0)
 			* CFrame.new(36, 12, 0)
 			* CFrame.Angles(0, math.pi / 4, 0)
-		solid(part(parent, "Obelisk", Vector3.new(6, 24, 6), ground * spot, MARBLE, Enum.Material.Granite))
+		solid(part(parent, "Obelisk", Vector3.new(6, 24, 6), ground * spot, NIGHT, Enum.Material.Granite))
 	end
 	local center = CFrame.new(0, RIFT_HEIGHT, 0)
 	for _, name in { "portal_a", "portal_b", "portal_c", "portal_disc", "portal_swirl" } do
@@ -747,13 +758,11 @@ local function buildSquare(map: Instance)
 end
 
 local function buildScenery(map: Instance)
-	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "60DF27", Enum.Material.Grass)
+	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "3DBF45", Enum.Material.Grass)
 	for row = -1.5, 1.5 do -- prato a scacchi: una mesh ogni 392 caselle
 		for column = -1.5, 1.5 do
 			local lawn = build("lawn", CFrame.new(column * 280, 0.06, row * 280), 1)
-			for _, piece in lawn:GetChildren() do
-				(piece :: BasePart).CastShadow = false
-			end
+			veil(lawn, MEADOW, 0.45)
 			lawn.Parent = map
 		end
 	end
@@ -780,25 +789,15 @@ local function buildScenery(map: Instance)
 			radius,
 			5,
 			center * CFrame.new(0, 2.5, 0),
-			color:Lerp(Color3.new(), 0.2),
+			color:Lerp(HAZE, 0.2):Lerp(Color3.new(), 0.2),
 			Enum.Material.Sand
 		).CastShadow =
 			false
-		disc(
-			map,
-			"Island",
-			radius - 8,
-			7,
-			center * CFrame.new(0, 3.5, 0),
-			color:Lerp(Color3.new(1, 1, 1), 0.25),
-			Enum.Material.Grass
-		).CastShadow =
+		disc(map, "Island", radius - 8, 7, center * CFrame.new(0, 3.5, 0), color:Lerp(HAZE, 0.3), Enum.Material.Grass).CastShadow =
 			false
 		if scene then
 			local view = build(`era_{info.id}`, center * CFrame.new(0, 7, 0), SCENE_SCALE)
-			for _, piece in view:GetChildren() do
-				(piece :: BasePart).CastShadow = false
-			end
+			veil(view, HAZE, 0.25)
 			view.Parent = map
 		end
 		for place, statue in MONUMENTS[info.id] do
@@ -809,9 +808,7 @@ local function buildScenery(map: Instance)
 				then center * CFrame.new(if place == 2 then -106 else 106, 7, 34)
 				else base * CFrame.new(statue[3], 7, statue[4])
 			local monument = build(statue[1], frame, statue[2])
-			for _, piece in monument:GetChildren() do
-				(piece :: BasePart).CastShadow = false
-			end
+			veil(monument, HAZE, 0.25)
 			monument.Parent = map
 		end
 	end
@@ -824,7 +821,7 @@ local function buildScenery(map: Instance)
 	for step = 1, 24 do -- colline oltre i monumenti
 		local size = 130 + step % 4 * 40
 		local hill = CFrame.Angles(0, step * math.pi / 12, 0) * CFrame.new(0, -size * 0.22, ISLANDS + 230)
-		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "49D935" else "79EB32", Enum.Material.Grass))
+		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "2F9E8F" else "44B4A0", Enum.Material.Grass))
 	end
 	for step = 1, 14 do -- nuvole paffute
 		local cloud = CFrame.Angles(0, step * 2.4, 0) * CFrame.new(0, 170 + step % 5 * 22, 190 + step % 4 * 70)

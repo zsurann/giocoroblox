@@ -47,3 +47,5 @@ Poi, in ordine: finire le parti (al massimo 3-4 agenti insieme, 4 processori), p
 - **Pubblicando**: riavviare subito i server vecchi (`Update.luau`, 1 minuto) e non tornare più alla versione prima: il codice vecchio legge male le epoche dei salvataggi nuovi.
 - **Scelta**: chi aveva già creature del futuro guadagna molto di più (Neon da 4.000 a 30 milioni). Lasciato così: non toglie niente a nessuno e la beta è privata.
 - **Da correggere nelle prove client**: `shop.test:66` (`next == ""`, `#more == 0`), `season.test:58` (`Rules.claimSeason(save)`), `lingue/testi.luau:106,115` (FUTURE PORTAL).
+- **Mappa viva e colori**: finiti e riletti; 19 suoni caricati, numeri in `Sound.luau` (in revisione da Roblox alle 17:05). Da guardare nel gioco vero: colori di portale, prato e orizzonte; costo nel MicroProfiler, voce "Ambient" (tetto 0,5 ms).
+- **Agenti**: dal pomeriggio del 29/12 solo Sonnet, per volontà dell'utente; il capo controlla e corregge.

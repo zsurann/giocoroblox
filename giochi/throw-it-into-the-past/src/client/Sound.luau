@@ -130,30 +130,30 @@ function Sound.play(name: string, pitch: number?, loud: number?)
 	task.delay(8, sound.Destroy, sound)
 end
 
--- L'ambiente (Ambient), sintetizzato da lavoro/suoni/ambiente.py. Un numero 0 è un file ancora da caricare: quel suono si salta.
+-- L'ambiente (Ambient), sintetizzato da lavoro/suoni/ambiente.py. Un numero 0 si salta.
 -- I letti girano senza stacco, uno per file: { numero, volume }. I suoni brevi stanno tutti in una banca, come gli effetti.
 Sound.beds = {
-	plaza = { 0, 0.3 },
-	water = { 0, 0.4 },
-	portal = { 0, 0.32 },
-	space = { 0, 0.3 },
-	lava = { 0, 0.3 },
-	dino = { 0, 0.3 },
-	ice = { 0, 0.3 },
-	atlantis = { 0, 0.3 },
-	pharaoh = { 0, 0.3 },
-	viking = { 0, 0.3 },
-	castle = { 0, 0.3 },
-	samurai = { 0, 0.3 },
-	pirate = { 0, 0.3 },
-	grandpa = { 0, 0.3 },
-	neon = { 0, 0.3 },
-	robot = { 0, 0.3 },
-	mars = { 0, 0.3 },
-	["end"] = { 0, 0.3 },
+	plaza = { 105328910224393, 0.3 },
+	water = { 102896267534659, 0.4 },
+	portal = { 127259845238803, 0.32 },
+	space = { 127111029545313, 0.3 },
+	lava = { 134619735593081, 0.3 },
+	dino = { 94752409147717, 0.3 },
+	ice = { 115675081812176, 0.3 },
+	atlantis = { 86217568026016, 0.3 },
+	pharaoh = { 90780566317620, 0.3 },
+	viking = { 120725051791933, 0.3 },
+	castle = { 118835289190618, 0.3 },
+	samurai = { 104141927007601, 0.3 },
+	pirate = { 128354623894745, 0.3 },
+	grandpa = { 101983827292997, 0.3 },
+	neon = { 91053383629340, 0.3 },
+	robot = { 87843648666194, 0.3 },
+	mars = { 119961807773922, 0.3 },
+	["end"] = { 115750163491972, 0.3 },
 } :: { [string]: { number } }
 Sound.wild = {
-	id = 0,
+	id = 102485355859486,
 	clips = {
 		chirp1 = { 0.14, 0.42, 0.4 },
 		chirp2 = { 0.56, 0.99, 0.4 },
