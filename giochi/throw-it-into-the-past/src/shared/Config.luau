@@ -1452,8 +1452,8 @@ Config.steps = {
 	"Second throw",
 	"First hourglass",
 	"5 throws",
-	"5 pets",
-	"10 pets",
+	"5 creatures",
+	"10 creatures",
 	"First rebirth",
 }
 -- I distintivi di Roblox. `asset` 0: non ancora creato.

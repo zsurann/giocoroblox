@@ -9,8 +9,6 @@ PANEL = {"OwnerPanel.luau", "Owner.luau"}  # li vede solo il proprietario
 
 # (regola, pezzo di testo, motivo): senza motivo non si aggiunge. Una riga che non serve più è un errore.
 EXCEPT = [
-    ("nome", "creature per throw", "testo d'acquisto dei pass: si cambia solo col sì dell'utente"),
-    ("nome", "creatures per throw", "testo d'acquisto dei pass: si cambia solo col sì dell'utente"),
     ("nome", "FIRST CREATURE", "nome di un distintivo già creato su Roblox"),
     ("numeri", "1 IN 987654", "testo finto che serve solo a misurare la larghezza"),
     ("nome", "5 creatures", "nome del passo nelle statistiche (Config.steps), il giocatore non lo legge"),
