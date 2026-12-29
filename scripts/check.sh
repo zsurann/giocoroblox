@@ -12,6 +12,7 @@ stylua --config-path "$root/stylua.toml" --check src tests
 rojo sourcemap default.project.json -o sourcemap.json
 luau-lsp analyze --definitions=@roblox="$types" --sourcemap=sourcemap.json --base-luaurc="$root/.luaurc" src
 for t in tests/*.luau; do lune run "$t"; done
+python3 "$root/scripts/antislop.py" .
 mkdir -p build
 rojo build -o build/game.rbxl
 

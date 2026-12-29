@@ -1,0 +1,42 @@
+--- a/src/faults.luau
++++ b/src/faults.luau
+@@ -1240,6 +1240,9 @@
+ 		return function(o, what)
+ 			local found = native(o, what)
+ 			local class = found and raw(found, "ClassName")
++			if class == "DataModel" and raw(found, "Parent") == nil then
++				return found -- the topmost parent itself
++			end
+ 			if class == "DataModel" or class == "ROOT" then
+ 				local top = o
+ 				while true do
+--- a/src/clientworlds.luau
++++ b/src/clientworlds.luau
+@@ -190,6 +190,10 @@
+ 			if host.isDestroyed(p) or not p.Parent or not (keys.CFrame or keys.Anchored) then
+ 				continue
+ 			end
++			local base = copies[p]
++			if base and get(base, "Anchored") then
++				continue -- never owned, and asking regroups the whole world
++			end
+ 			local original = host.owned(p)
+ 			if original and original ~= p and not get(original, "Anchored") then
+ 				if p:IsGrounded() then
+--- a/src/physics.luau
++++ b/src/physics.luau
+@@ -3620,6 +3620,14 @@
+ 				return
+ 			end
+ 			local r = o:FindFirstAncestorWhichIsA("WorldRoot")
++			if r and (key == "Size" or key == "Massless" or key == "RootPriority") then
++				-- These only choose the root among joined parts: a part alone is its own.
++				local entry = cache[r]
++				local g = entry and entry.stamp == stamp and entry.own == (stamps[r] or 0) and entry.of[o]
++				if not isPart(o) or (g and #g.parts == 1) then
++					return
++				end
++			end
+ 			if r then
+ 				stamps[r] = (stamps[r] or 0) + 1
+ 			end

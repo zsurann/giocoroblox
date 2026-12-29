@@ -181,7 +181,7 @@ local function drawFuse(page: Frame, save: Rules.Save, turns: { () -> () })
 	local list = fusable(save)
 	if #list == 0 then
 		title(page, 0.05, 0.3, 0.9, 0.16).Text = "Nothing to fuse yet"
-		text(page, 0.05, 0.5, 0.9, 0.09).Text = "Catch the same creature again to get copies"
+		text(page, 0.05, 0.5, 0.9, 0.09).Text = "Catch the same pet again to get copies"
 		return
 	end
 	grid(page, list, function(item)
@@ -273,7 +273,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 		setBar(1 - left / Config.capsule.seconds)
 		hintLabel.Text = if not ready
 			then "It keeps aging while you are away"
-			elseif able then "Time has done its magic"
+			elseif able then "Ding! Time did the job."
 			else "Reach its age first"
 		go.BackgroundColor3 = if able then Ui.GREEN else Ui.GREY
 		goText.Text = if ready then "DIG IT UP!" else "AGING..."

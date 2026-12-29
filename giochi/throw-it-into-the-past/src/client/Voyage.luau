@@ -151,7 +151,7 @@ local function drawPick(page: Frame, save: Rules.Save, turns: { () -> () })
 			)
 			buttons[index] = button
 			title(button, 0.05, 0.08, 0.9, 0.5).Text = plural(trip.hours, "HOUR", "HOURS")
-			text(button, 0.04, 0.58, 0.92, 0.32).Text = plural(trip.finds, "creature", "creatures")
+			text(button, 0.04, 0.58, 0.92, 0.32).Text = plural(trip.finds, "pet", "pets")
 			button.Activated:Connect(function()
 				lastTrip = index
 				draw()

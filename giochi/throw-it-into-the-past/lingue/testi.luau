@@ -14,7 +14,7 @@ WELCOME GIFT
 YOUR FRIEND {1} JOINED! +{2} GOLDEN THROWS
 INVITE A FRIEND
 You both get golden throws!
-{1}: its creatures earn +{2}% cash
+{1}: its pets earn +{2}% cash
 {1} more throws for star {2}. Stars stay forever!
 All stars earned: MASTER!
 {1}  LV {2}
@@ -61,8 +61,7 @@ No stop
 BRAKE ON: YOU STOP AT
 A PERFECT REACHES
 {1}  THE END OF TIME
-Stop near the top for bigger finds!
-Stop at the very top for bigger finds!
+Stop at the very top for bigger pets!
 THROW!
 TRAIN
 TRAIN!
@@ -101,7 +100,7 @@ YOUR MUSEUM IS NOW A {1}!
 You earned a TIME SEED! Plant it in REBIRTH > TIME TREE
 {1} FOREVER
 {1}: {2}, forever!
-{1} MASTERY {2} Its creatures earn +{3}% forever
+{1} MASTERY {2} Its pets earn +{3}% forever
 NEW PORTAL: {1}! Wear it in SETTINGS > STYLES
 NEW TRAIL: {1}! Wear it in SETTINGS > STYLES
 NEW PARTY: {1}! Wear it in SETTINGS > STYLES
@@ -147,8 +146,8 @@ TIME CRACK CLOSED!
 THROW TO CLOSE THE CRACK! {1}%
 NEXT: {1}
 MUSEUM FLOORS
-CREATURE PEN: {1} creature
-CREATURE PEN: {1} creatures
+PET PEN: {1} pet
+PET PEN: {1} pets
 HERE
 GO!
 WALK THROUGH TIME
@@ -168,11 +167,11 @@ CASH FOREVER, and sand x{1}!
 ✅ stars, Book powers, pen slots, throws
 {1}/{2} rebirths
 BREAK TIME!
-TIME CREATURES
+TIME PETS
 EQUIP BEST
 +1 SLOT
 SELL EXTRAS
-Throw something: what comes back hatches into a creature!
+Throw your net! It comes back with a pet!
 +${1}/s   +{2}% pen cash
 TAKE OUT
 EXPLORING
@@ -201,8 +200,7 @@ TRAIL
 PARTY
 In the SHOP
 ${1}: x{2} sand
-Equip (x{1} sand)
-Equip
+EQUIP (x{1} force)
 +{1}% cash
 +{1}% luck
 +{1}% visitor gifts
@@ -278,7 +276,6 @@ TIME FORCE
 +{1} every flip
 SAND RUSH! x{1}
 SAND RUSH x{1}
-x{1} SAND!
 NEW AGE! {1}
 TIME TREE
 GROW!
@@ -388,7 +385,7 @@ Really ages for {1} hours
 It leaves the museum until then
 BURY IT!
 It keeps aging while you are away
-Time has done its magic
+Ding! Time did the job.
 DIG IT UP!
 AGING...
 TIME WORKSHOP
@@ -422,7 +419,7 @@ THE HAND TOUCHED YOUR {1}: {2}!
 THE HAND LEFT YOU A GOLDEN THROW!
 MISSION DONE: {1}! +{2} GOLDEN THROWS
 {1} IS YOURS! Thank you!
-Could not load your museum. Please rejoin.
+Oops! Your museum got lost in time. Please rejoin.
 Your museum was opened on another server. Please rejoin.
 This server is full. Please join another one.
 DAILY GIFT: {1} GOLDEN THROWS!
@@ -432,7 +429,7 @@ Wait a second and try again
 {1} was reborn! x{2} cash forever
 was reborn! x{1} cash forever
 broke time! PARADOX {1}: x{2} cash forever
-This code doesn't work
+Hmm, that code doesn't work
 You already used this code
 +{1} GOLDEN THROWS!
 Something from the {1}!
@@ -453,7 +450,6 @@ RECORDS
 DAILY
 ACHIEVEMENTS
 EFFECTS  {1}%
-MUSIC  {1}%
 {1}\n${2}/s  x{3}
 {1} found
 ✔ x{1} CASH, always
@@ -467,8 +463,8 @@ Rebirths
 Throws
 Trades
 +${1}  +{2} GOLDEN THROWS
-1 creature
-{1} creatures
+1 pet
+{1} pets
 {1} broke time! PARADOX {2}: x{3} cash forever
 VERSIONS
 Versions
@@ -478,7 +474,6 @@ Achievements
 Fill a row: cash forever
 ✔ +{1}% cash forever
 MOST PERFECTS THIS WEEK
-+{1} GOLDEN
 New weekly quests in {1}d {2}h
 LAST WEEK YOU FINISHED #{1}! +{2} GOLDEN THROWS
 WEEKLY QUEST DONE: {1}! +{2} GOLDEN THROWS
@@ -508,11 +503,11 @@ Luck boosts
 SEASON
 FREE
 PREMIUM
+GET PREMIUM
 Ends in {1}d {2}h
 ALL PRIZES WON!
 {1} min
 x2 cash
-TRAIL
 PET
 ALL x{1}  {2}
 SEASON: 1 new prize!
@@ -552,7 +547,7 @@ CATCH\nAT ONCE
 A new treasure always comes first!
 NET LV {1}
 NET  LV {1}
-Catch the same creature again to get copies
+Catch the same pet again to get copies
 Reach its age first
 CLAIM ALL
 UPGRADE YOUR NET: new treasure!

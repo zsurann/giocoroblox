@@ -110,7 +110,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end
 		end
 		if not find then
-			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw something: what comes back hatches into a pet!"
+			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw your net! It comes back with a pet!"
 			return
 		end
 		local _, era = Rules.parse(chosen)

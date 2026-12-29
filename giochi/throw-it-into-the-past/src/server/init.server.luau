@@ -449,7 +449,7 @@ local function onPlayerAdded(player: Player)
 	})
 	if not profile then
 		if not ProfileStore.IsClosing then
-			player:Kick("Could not load your museum. Please rejoin.")
+			player:Kick("Oops! Your museum got lost in time. Please rejoin.")
 		end
 		return
 	end
@@ -487,7 +487,7 @@ local function onPlayerAdded(player: Player)
 	end
 	if player.Parent ~= Players or save.pending or not profile:IsActive() then
 		if player.Parent == Players and not ProfileStore.IsClosing then
-			player:Kick("Could not load your museum. Please rejoin.")
+			player:Kick("Oops! Your museum got lost in time. Please rejoin.")
 		end
 		profile:EndSession()
 		return

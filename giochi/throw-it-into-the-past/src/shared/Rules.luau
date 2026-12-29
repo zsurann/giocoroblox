@@ -2905,7 +2905,7 @@ function Rules.redeem(save: Save, text: string, codes: { [string]: number }): (n
 	local code = string.upper((string.gsub(text, "%s", "")))
 	local reward = codes[code]
 	if not reward then
-		return nil, "This code doesn't work"
+		return nil, "Hmm, that code doesn't work"
 	elseif save.codes[code] then
 		return nil, "You already used this code"
 	end
