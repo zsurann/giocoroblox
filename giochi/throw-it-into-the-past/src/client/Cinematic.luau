@@ -416,6 +416,7 @@ end
 local canSkip, skipped = false, false
 function Cinematic.skip()
 	if canSkip then
+		Sound.play("close")
 		skipped, canSkip = true, false
 	end
 end

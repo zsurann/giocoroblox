@@ -543,6 +543,7 @@ function Ui.field(field: TextBox)
 	rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	rim.Transparency = 0.45
 	field.Focused:Connect(function()
+		Sound.play("focus")
 		rim.Color = Ui.GOLD
 		rim.Transparency = 0
 	end)
@@ -579,7 +580,7 @@ function Ui.button(
 		rim.Color = if active then Ui.GOLD else Ui.WHITE
 		rim.Transparency = if active then 0 else 0.36
 	end
-	local down = false -- dito o mouse hanno già dato suono e schiacciata
+	local cue = Sound.cue(name)
 	local function resize(to: number, seconds: number, style: Enum.EasingStyle)
 		if not Ui.calm() then
 			Ui.tween(scale, seconds, style, { Scale = to })
@@ -603,23 +604,20 @@ function Ui.button(
 		resize(1, 0.12, Enum.EasingStyle.Quad)
 	end)
 	instance.Activated:Connect(function() -- con il controller arriva solo questo
-		if not down and Ui.pad() then
-			Sound.play("click")
+		Sound.play(cue)
+		if Ui.pad() then
 			Sound.buzz("tap")
 			if not Ui.calm() then
 				scale.Scale = 0.88
 			end
 			resize(if GuiService.SelectedObject == instance then 1.08 else 1, 0.35, Enum.EasingStyle.Elastic)
 		end
-		down = false
 	end)
 	instance.Activated:Connect(function()
 		Ui.wave(instance, Ui.WHITE)
 	end)
 	instance.MouseButton1Down:Connect(function()
 		focus(true)
-		down = true
-		Sound.play("click")
 		resize(0.9, 0.06, Enum.EasingStyle.Quad)
 	end)
 	instance.MouseButton1Up:Connect(function()

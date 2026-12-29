@@ -397,6 +397,9 @@ local function setDrawer(open: boolean)
 		Ui.window, Ui.back = nil, nil
 	end
 end
+shade.Activated:Connect(function()
+	Sound.play("close")
+end)
 for _, control in { cross, shade, shop.button } do
 	control.Activated:Connect(function()
 		setDrawer(false)
@@ -519,6 +522,7 @@ local guestWish = text(guestCard, 0.04, 0.1, 0.92, 0.44)
 local guestPrize = text(guestCard, 0.04, 0.56, 0.92, 0.36)
 guestPrize.TextColor3 = GOLD
 guest.Activated:Connect(function()
+	Sound.play("pet")
 	guestCard.Visible = not guestCard.Visible
 	if guestCard.Visible then
 		Ui.pop(guestCard, 0.5, 0.35)
@@ -1068,6 +1072,7 @@ local function drawWay(current: Rules.Save)
 end
 
 brakeButton.Activated:Connect(function()
+	Sound.play("gear")
 	if save then
 		Brake.open(save, Hud.forward, Hud.brake, function(era)
 			Hud.brake = era
@@ -1090,7 +1095,7 @@ function Hud.turnWay()
 		end
 		Hud.forward = not Hud.forward
 		Hud.brake = nil
-		Sound.play("click", if Hud.forward then 1.5 else 0.9)
+
 		Ui.pop(way.button, 1.25, 0.35)
 		drawWay(save)
 	end

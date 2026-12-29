@@ -144,7 +144,7 @@ local acts: { [Enum.KeyCode]: Act } = {
 	[Enum.KeyCode.ButtonB] = function()
 		if Ui.window then
 			if Ui.back then
-				Sound.play("click", 0.8)
+				Sound.play("close")
 				Ui.back()
 			end
 		elseif not Hud.atHome() then
@@ -168,7 +168,7 @@ for key, step in { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 } d
 	acts[key] = function()
 		if Ui.window then
 			if Ui.turnPage then
-				Sound.play("click", 1.2)
+				Sound.play("page")
 				Ui.turnPage(step)
 			end
 		elseif Hud.atHome() then

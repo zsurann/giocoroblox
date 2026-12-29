@@ -336,7 +336,6 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 	for index, item in pages do
 		tabs[index].Activated:Connect(function()
 			open = item.id
-			Sound.play("click")
 			draw()
 		end)
 	end
@@ -360,7 +359,6 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 			return a.UserId < b.UserId
 		end)
 		friend = others[(if friend then table.find(others, friend) or 0 else 0) + 1]
-		Sound.play("click", if friend then 1.4 else 1)
 		Ui.pop(gift, 1.15, 0.3)
 		draw()
 	end)

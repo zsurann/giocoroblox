@@ -68,7 +68,10 @@ function Brake.open(save: Rules.Save, ahead: boolean, chosen: number?, pick: (nu
 		task.delay(0.16, layer.Destroy, layer)
 	end
 	open = close
-	outside.Activated:Connect(close)
+	outside.Activated:Connect(function()
+		Sound.play("close")
+		close()
+	end)
 
 	local before, farthest = Rules.before(ahead), Rules.farthest(save, ahead)
 	local rows = farthest - before + 1
