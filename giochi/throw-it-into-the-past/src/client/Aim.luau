@@ -265,7 +265,7 @@ function Aim.release(thrown: boolean): (CFrame?, Web.Net?)
 		Effects.puff(root.Position - Vector3.new(0, 2.4, 0))
 		Effects.stars(hands, color, if struckPerfect then 3 else 2)
 		Effects.shake = if struckPerfect then 1.6 else 1.1
-		Sound.play("swing", 0.9)
+		Sound.moment("throw", "swing", 0.9)
 		Sound.play("boom", 1.7, 0.6)
 		Sound.buzz("hit")
 	end

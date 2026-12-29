@@ -950,7 +950,7 @@ end
 -- Il colpo dello scoppio: esplode il colore della rarità, più pieno quanto più è rara.
 local function pop(stage: Kit.Stage, cast: Cast)
 	cast.cue(0, function()
-		Sound.play("shatter", 1.1)
+		Sound.moment("burst", "shatter", 1.1)
 		wave(stage, CENTER.Y, true, cast.color, 26, 0.5)
 	end)
 	cast.cue(0.05, function() -- un attimo dopo quello di Cinematic; resta profondo, o coprirebbe creatura e numero
