@@ -474,7 +474,7 @@ ladder("streak", "PERFECT in a row", "icon_fire", { 12, 25 }, "UNSTOPPABLE")
 ladder("orbs", "Time orbs caught", "orb", { 200, 1000 }, "ORB CHASER")
 ladder("discoveries", "Different finds", "icon_book", { 48, 80, 128 }, "MASTER CURATOR")
 ladder("ages", "Complete ages", "icon_museum", { 1, 8 }, "AGE ARCHITECT")
-ladder("best", "Super rare pet", "icon_gem", { 10000, 100000 }, "LUCKY STAR")
+ladder("best", "Catch a pet as rare as 1 in", "icon_gem", { 10000, 100000 }, "LUCKY STAR")
 for _, mark in Config.marks do
 	ladder(
 		mark.id,
