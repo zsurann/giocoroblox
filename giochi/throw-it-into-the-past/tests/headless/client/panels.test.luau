@@ -120,19 +120,26 @@ assert(
 )
 press(phone, "Golden")
 task.wait(0.5)
+-- mirando resta solo la barra (lavoro/UI.md): che il lancio sia d'oro lo dice il tasto, prima
+local function on()
+	return gui(
+		phone,
+		[[for _, words in hud:FindFirstChild("Golden", true):GetDescendants() do
+			if words:IsA("TextLabel") and words.Text == "ON!" then
+				return true
+			end
+		end
+		return false]]
+	)
+end
+assert(on(), "il tasto non dice che il lancio d'oro è acceso")
 headless.screenshot(phone, { Path = "4-oro", Scale = 2 })
 press(phone, "Throw")
 task.wait(0.7)
-assert(
-	gui(
-		phone,
-		[[return string.find(hud:FindFirstChild("Launch", true).Parent:FindFirstChild("Luck").Text, "⭐ LUCK x", 1, true) ~= nil]]
-	),
-	"mirando non si vede la fortuna del lancio d'oro"
-)
 headless.screenshot(phone, { Path = "4-mira-oro", Scale = 2 })
 press(phone, "Back")
 task.wait(0.4)
+assert(on(), "annullare la mira spegne il lancio d'oro")
 press(phone, "Book")
 task.wait(0.3)
 headless.screenshot(phone, { Path = "4-libro", Scale = 2 })
