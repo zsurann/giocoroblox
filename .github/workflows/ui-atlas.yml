@@ -1,17 +1,34 @@
-name: Throw audio
+name: Vesper models
 on:
   push:
-    branches: [codex/throw-audio-fx]
+    branches: [codex/vesper-pet-models]
 permissions:
   contents: read
 jobs:
   atlas:
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: [friends, friends2, friends3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verifica lo stato degli effetti di Throw It Into The Past
+      - name: Carica i pet di Throw It Into The Past
         env:
           KEY: ${{ secrets.ROBLOX_API_KEY }}
         run: |
           set -eu
-          curl -sS -H "x-api-key: $KEY" https://apis.roblox.com/assets/v1/assets/94685091406538 | jq '{moderationResult,assetId,code,message}'
+          curl -sS -H "x-api-key: $KEY" -F 'request={"assetType":"Model","displayName":"Vesper ${{ matrix.pack }}","description":"Pet models for Throw It Into The Past","creationContext":{"creator":{"userId":"1152196653"}}};type=application/json' -F 'fileContent=@${{ matrix.pack }}.glb;type=model/gltf-binary' https://apis.roblox.com/assets/v1/assets > op.json
+          id=$(jq -r '.operationId // empty' op.json)
+          if [[ ! "$id" =~ ^[a-zA-Z0-9-]+$ ]]; then jq '{code,message,errors,error}' op.json; exit 1; fi
+          echo "Operation $id"
+          for i in {1..30}; do
+            sleep 4
+            curl -fsS -H "x-api-key: $KEY" "https://apis.roblox.com/assets/v1/operations/$id" > result.json
+            if jq -e '.done' result.json; then
+              jq '{error,assetId:.response.assetId,status:.response.moderationResult,details:.response.assetType}' result.json
+              jq -e '.response.assetId' result.json && exit 0
+              exit 1
+            fi
+          done
+          exit 1
