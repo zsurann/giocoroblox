@@ -9,22 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Carica gli effetti originali di Throw It Into The Past
+      - name: Verifica lo stato degli effetti di Throw It Into The Past
         env:
           KEY: ${{ secrets.ROBLOX_API_KEY }}
         run: |
           set -eu
-          curl -sS -H "x-api-key: $KEY" -F 'request={"assetType":"Audio","displayName":"Time Museum Effects","description":"Original action sound effects for Throw It Into The Past","creationContext":{"creator":{"userId":"1152196653"}}};type=application/json' -F 'fileContent=@effects.ogg;type=audio/ogg' https://apis.roblox.com/assets/v1/assets > op.json
-          id=$(jq -r '.operationId // empty' op.json)
-          if [[ ! "$id" =~ ^[a-zA-Z0-9-]+$ ]]; then jq '{code,message,errors,error}' op.json; exit 1; fi
-          echo "Operation $id"
-          for i in {1..30}; do
-            sleep 4
-            curl -fsS -H "x-api-key: $KEY" "https://apis.roblox.com/assets/v1/operations/$id" > result.json
-            if jq -e '.done' result.json; then
-              jq '{error,assetId:.response.assetId,status:.response.moderationResult,details:.response.assetType}' result.json
-              jq -e '.response.assetId' result.json && exit 0
-              exit 1
-            fi
-          done
-          exit 1
+          curl -sS -H "x-api-key: $KEY" https://apis.roblox.com/assets/v1/assets/94685091406538 | jq '{moderationResult,assetId,code,message}'
