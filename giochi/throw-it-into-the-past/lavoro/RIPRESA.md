@@ -22,6 +22,8 @@ Sul ramo `claude/funny-ramanujan-jc3zpa`, PR in bozza. **Non unire: non è finit
 | Owner Panel come nel video | solo specifica | a739c5982ccc97993 |
 | Controllo qualità, fase A | iniziato | a7bf225f688ce4326 |
 
+Incarichi completi, aggiunte e ultimi passi di ogni agente: `lavoro/incarichi/ripresa/<nome>.md`. Si riprende con SendMessage al codice in tabella; se la macchina è stata azzerata, agente nuovo con quel file.
+
 Decisioni dell'utente: x2 FORCE 99, WELCOME PACK 9; tutti i prodotti vanno creati (`python3 scripts/prodotti.py --crea`, subito prima di pubblicare); +1/+2 THROW come prodotti nascosti, non pass; niente fortuna nel VIP. Da nascondere a mano nel Creator Hub: prodotti di fortuna e tutti i "Gift:".
 
 Poi, in ordine: finire le parti (al massimo 3-4 agenti insieme, 4 processori), passaggio colori sulla mappa fissa, unione, tutte le prove (`boosts`: tasto PassShop alto 41,7 px invece di 44; `back`: scaduto a 20 minuti, da rifare), controllare che la prova `future` tolta sia coperta, 45 lingue (`lingue/traduci.py`), `scripts/check.sh`, prodotti, merge, `scripts/lean beta`, `tests/engine/run.sh`.
