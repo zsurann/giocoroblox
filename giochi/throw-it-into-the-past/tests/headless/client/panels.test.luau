@@ -64,7 +64,7 @@ icons("GiftsPanel", "icon_golden")
 press(phone, "Close")
 task.wait(0.3)
 press(phone, "PassShop")
-icons("ShopPanel", "icon_vip")
+icons("ShopPanel", "icon_shop") -- il VIP ora ha il suo quadro
 press(phone, "Close")
 task.wait(0.3)
 press(phone, "Menu")

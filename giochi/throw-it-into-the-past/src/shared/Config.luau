@@ -1185,7 +1185,7 @@ Config.passes = {
 		gift = 0,
 		icon = "icon_rocket",
 		emoji = "🚀",
-		text = "One more creature per throw",
+		text = "One more pet per throw",
 		unlisted = true,
 	},
 	{
@@ -1196,7 +1196,7 @@ Config.passes = {
 		gift = 0,
 		icon = "icon_rocket",
 		emoji = "🚀",
-		text = "Another creature per throw",
+		text = "Another pet per throw",
 		unlisted = true,
 	},
 	{
@@ -1207,7 +1207,7 @@ Config.passes = {
 		gift = 0,
 		icon = "icon_rocket",
 		emoji = "🚀",
-		text = "Two more creatures per throw",
+		text = "Two more pets per throw",
 		unlisted = true,
 	},
 } :: { Pass }
@@ -1452,8 +1452,8 @@ Config.steps = {
 	"Second throw",
 	"First hourglass",
 	"5 throws",
-	"5 creatures",
-	"10 creatures",
+	"5 pets",
+	"10 pets",
 	"First rebirth",
 }
 -- I distintivi di Roblox. `asset` 0: non ancora creato.
