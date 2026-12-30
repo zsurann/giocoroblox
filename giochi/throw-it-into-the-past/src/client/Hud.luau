@@ -383,7 +383,10 @@ local function setDrawer(open: boolean)
 		turnDrawer(false)
 		arrange()
 		if not Ui.calm() then
-			Ui.pop(drawer, 0.9, 0.2)
+			-- arriva dal fondo come le altre finestre
+			Ui.pop(drawer, 0.55, 0.34)
+			drawer.Rotation = -5
+			Ui.tween(drawer, 0.34, Enum.EasingStyle.Back, { Rotation = 0 })
 		end
 		Ui.window, Ui.back =
 			drawer, function() -- con il controller è una finestra: ci si resta dentro e B la chiude
@@ -537,7 +540,7 @@ Ui.fit(function(phone)
 	put(belt, size(0.18, 0.56), size(0.16, 0.54))
 	put(column, size(0.18, 0.66), size(0.15, 0.46))
 	put(goalSpot, size(0.21, 0.135), size(0.17, 0.082))
-	put(stats, size(0.2, 0.27), size(0.2, 0.185))
+	put(stats, size(0.2, 0.19), size(0.2, 0.185))
 	put(drawer, size(0.92, 0.96), size(0.83, 0.8))
 	put(backButton, size(0.13, 0.14), size(0.11, 0.075))
 	backButton.Position = size(0.01 + backButton.Size.X.Scale / 2, 0.98 - backButton.Size.Y.Scale / 2)
@@ -549,7 +552,7 @@ Ui.fit(function(phone)
 		{
 			[belt] = size(0.99, if phone then 0.165 else 0.11),
 			[column] = size(0.01, if phone then 0.04 else 0.17),
-			[stats] = if phone then size(0.108, 0.66) else size(0.01, 0.985),
+			[stats] = if phone then size(0.108, 0.7) else size(0.01, 0.985),
 		}
 	do
 		for _, each in groups do

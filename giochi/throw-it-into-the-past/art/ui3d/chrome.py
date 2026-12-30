@@ -306,7 +306,8 @@ def neutro(im):
     lum = rgb @ [.3, .55, .15]
     k = 246 / np.percentile(lum[(a[..., 3] > 250) & (lum > 90)], 92)
     peso = np.clip((lum - 50)/50, 0, 1)[..., None]
-    rgb[:] = rgb*(1-peso) + np.clip(lum*k, 0, 255)[..., None]*peso
+    viva = 255*(np.clip(lum*k, 0, 255)/255)**.6      # ombre leggere: tingendo, il grigio spegne il colore
+    rgb[:] = rgb*(1-peso) + viva[..., None]*peso
     return Image.fromarray(a.round().astype(np.uint8), 'RGBA')
 
 def rendi(nome):

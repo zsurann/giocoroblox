@@ -424,11 +424,10 @@ end
 
 -- Un'ombra leggera verso il basso: moltiplica BackgroundColor3, che resta libero di cambiare.
 function Ui.ramp(target: GuiObject): UIGradient
-	return Ui.make(
-		"UIGradient",
-		{ Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("E4E1F2")) },
-		target
-	)
+	local ramp = Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("E4E1F2")) })
+	Skin.flat(ramp)
+	ramp.Parent = target
+	return ramp
 end
 
 -- Un riflesso che attraversa l'elemento a ogni chiamata. Restituisce la funzione che lo fa passare.
@@ -1034,8 +1033,8 @@ function Ui.medal(parent: GuiObject, badge: GuiObject)
 			local wing = Skin.put(medal, name, 0)
 			local side = if index == 1 then -1 else 1
 			wing.AnchorPoint = Vector2.new(0.5, 0.5)
-			wing.Size = UDim2.fromScale(0.8, 0.8)
-			wing.Position = UDim2.fromScale(0.5 + side * 0.52, 0.42)
+			wing.Size = UDim2.fromScale(0.7, 0.7)
+			wing.Position = UDim2.fromScale(0.5 + side * 0.48, 0.36)
 			wings[index] = wing
 		end
 		Skin.put(medal, "quadrante", 1)
@@ -1084,7 +1083,9 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 		panel
 	)
 	edge(head, 0.09, 3)
-	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("A9A4C4")) }, head)
+	local ramp = Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("A9A4C4")) })
+	Skin.flat(ramp)
+	ramp.Parent = head
 	Skin.flat(stripes(head, 0.86, 25))
 	local drip = Ui.art(head, "drip", UDim2.fromScale(0.012, 0.96), UDim2.fromScale(0.976, 0.3)) -- da bordo a bordo: non si vede tagliata
 	if drip then
@@ -1097,14 +1098,14 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 		-- la cornice d'oro sta fuori: il contenuto resta dov'era
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-		local frame = Skin.put(body, "finestra", -2, 0.9)
-		frame.Position, frame.Size = UDim2.fromScale(-0.022 / aspect, -0.01), UDim2.fromScale(1 + 0.044 / aspect, 1.032)
+		local frame = Skin.put(body, "finestra", -2, 0.72)
+		frame.Position, frame.Size = UDim2.fromScale(-0.045 / aspect, -0.02), UDim2.fromScale(1 + 0.09 / aspect, 1.07)
 		Skin.dress(head, "testata")
 	end)
 	local badge = Ui.sticker(head, icon, emoji, 0.085 / aspect, 0.4, 1.4)
 	badge.Rotation = -8
 	Ui.medal(head, badge)
-	local words = Ui.title(head, 0.21 / aspect, 0.17, 0.62 - 0.21 / aspect, 0.66)
+	local words = Ui.title(head, 0.3 / aspect, 0.17, 0.62 - 0.3 / aspect, 0.66)
 	Ui.thickness(words:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.8)
 	words.Text = title
 	words.TextXAlignment = Enum.TextXAlignment.Left
@@ -1297,7 +1298,9 @@ end
 -- Una carta: il tasto di sempre con sfumatura, raggi, riflesso, bordo chiaro e fondo scuro sotto il nome (ultimo terzo).
 function Ui.card(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): TextButton
 	local card = Ui.button(parent, name, position, size, color, 0.14, "carta")
-	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("B4AECF")) }, card)
+	local ramp = Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("B4AECF")) })
+	Skin.flat(ramp)
+	ramp.Parent = card
 	Ui.art(card, "rays", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.68))
 	local plate, shine =
 		patch(card, 0, 0.68, 1, 0.32, Color3.new(), 0.68), patch(card, 0.05, 0.04, 0.9, 0.2, Ui.WHITE, 0.82)

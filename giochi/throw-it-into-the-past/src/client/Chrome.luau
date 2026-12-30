@@ -37,4 +37,4 @@ local pieces: { [string]: { number } } = {
 	tubo = { 688, 868, 256, 64, 40, 30, 40, 30 },
 }
 
-return { sheet = "rbxassetid://140397599044448", pieces = pieces }
+return { sheet = "rbxassetid://137012645482923", pieces = pieces }

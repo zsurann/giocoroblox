@@ -9,6 +9,7 @@ local Skin = {}
 local DARK = Color3.fromHex("1B1433") -- il bordo di sempre (Ui.DARK)
 local FLAT = "Flat" -- attributo: un ornamento della versione piatta, che il 3D sostituisce
 local FINE = 0.29 -- quanto è fine il disegno rispetto allo schermo
+local SLIM = 0.72 -- i bordi fermi occupano al massimo questa parte del pezzo: i tasti piccoli restano colore, non cornice
 
 local ready = false
 local waiting: { () -> () } = {}
@@ -50,8 +51,11 @@ function Skin.put(parent: Instance, name: string, layer: number, fine: number?):
 		-- i bordi fermi non devono mai essere più grandi del pezzo: si accavallerebbero
 		local function fit()
 			local size = image.AbsoluteSize
-			local scale =
-				math.min(unit() * FINE * (fine or 1), size.X / (piece[5] + piece[7]), size.Y / (piece[6] + piece[8]))
+			local scale = math.min(
+				unit() * FINE * (fine or 1),
+				size.X * SLIM / (piece[5] + piece[7]),
+				size.Y * SLIM / (piece[6] + piece[8])
+			)
 			if scale > 0 and math.abs(scale - image.SliceScale) > 0.01 then
 				image.SliceScale = scale
 			end
@@ -71,7 +75,9 @@ local function undress(target: GuiObject)
 	target.BackgroundTransparency = 1
 	for _, child in target:GetChildren() do
 		if child:GetAttribute(FLAT) then
-			(child :: GuiObject).Visible = false
+			if child:IsA("GuiObject") then
+				child.Visible = false
+			end
 		elseif child:IsA("UIStroke") and child.Name ~= "Rim" then
 			local function mark()
 				child.Enabled = child.Color ~= DARK
@@ -82,8 +88,28 @@ local function undress(target: GuiObject)
 	end
 end
 
-function Skin.flat(target: GuiObject)
+function Skin.flat(target: Instance)
 	target:SetAttribute(FLAT, true)
+end
+
+-- La faccia prende il colore di `target` e la sua sfumatura vera (campioni di colore, cieli): quelle di solo rilievo sono Flat.
+local function follow(face: ImageLabel, target: GuiObject)
+	local function tint()
+		face.ImageColor3 = target.BackgroundColor3
+	end
+	target:GetPropertyChangedSignal("BackgroundColor3"):Connect(tint)
+	tint()
+	local function take(child: Instance)
+		if child:IsA("UIGradient") and not child:GetAttribute(FLAT) then
+			child.Parent = face
+		end
+	end
+	target.ChildAdded:Connect(function(child)
+		task.defer(take, child)
+	end)
+	for _, child in target:GetChildren() do
+		take(child)
+	end
 end
 
 -- Veste `target` con `<kind>_faccia`, tinta come il suo BackgroundColor3 (che resta quello da cambiare), e `<kind>_orlo` d'oro.
@@ -99,11 +125,7 @@ function Skin.dress(target: GuiObject, kind: string, fine: number?): (down: bool
 		undress(target)
 		local front = Skin.put(target, `{kind}_faccia`, -2, fine)
 		face, rim = front, Skin.put(target, `{kind}_orlo`, -1, fine)
-		local function tint()
-			front.ImageColor3 = target.BackgroundColor3
-		end
-		target:GetPropertyChangedSignal("BackgroundColor3"):Connect(tint)
-		tint()
+		follow(front, target)
 	end)
 	return function(down)
 		local front, edge = face, rim
@@ -130,11 +152,7 @@ function Skin.back(target: GuiObject, name: string, fine: number?, tinted: boole
 			undress(target)
 			local made = Skin.put(target, name, -2, fine)
 			if tinted then
-				local function tint()
-					made.ImageColor3 = target.BackgroundColor3
-				end
-				target:GetPropertyChangedSignal("BackgroundColor3"):Connect(tint)
-				tint()
+				follow(made, target)
 			end
 		end
 	end)
