@@ -266,7 +266,7 @@ end
 function Present.out(net: Web.Net, seconds: number, shoot: Shoot): Scene
 	local core, stand = Effects.core.Position, standOf(Players.LocalPlayer.UserId)
 	local base = axes(stand)
-	local eye = base * Vector3.new(9, -10, 58)
+	local eye = base * Vector3.new(9, 14, 58) -- dall'alto: davanti fluttuano i cristalli
 	Effects.facing = stand
 	Effects.swallow(AMBER)
 	Effects.tintRift(AMBER, 12)

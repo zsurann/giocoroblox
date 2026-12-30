@@ -1,6 +1,7 @@
 --!strict
 -- L'interfaccia. Mostra lo stato e avvisa quando si preme qualcosa; non decide nulla.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -162,7 +163,7 @@ local dock = group(
 )
 local throwButton = button(dock, "Throw", UDim2.fromScale(0.25, 0), UDim2.fromScale(0.5, 1), ORANGE)
 local throwSweep = Ui.sweep(throwButton, 0.2)
-local throwText = title(throwButton, 0.28, 0.16, 0.55, 0.62)
+local throwText = title(throwButton, 0.32, 0.16, 0.53, 0.62)
 throwText.Text = "THROW!"
 throwText.ZIndex = 3
 local throwIcon: Frame = make("Frame", {
@@ -298,7 +299,8 @@ local shade: TextButton = make("TextButton", {
 	Text = "",
 	Selectable = false,
 	AutoButtonColor = false,
-	Size = UDim2.fromScale(1, 1),
+	Position = UDim2.fromScale(-0.5, -0.5), -- anche i bordi fuori dall'area sicura
+	Size = UDim2.fromScale(2, 2),
 	BackgroundColor3 = Ui.DARK,
 	BackgroundTransparency = 0.32,
 	Visible = false,
@@ -317,6 +319,13 @@ local drawer: Frame = make("Frame", {
 local SHAPE, MOST = 1.75, 8 -- quanto è largo il cassetto, quante caselle per pagina
 local cross = Ui.shell(drawer, "MENU", PURPLE, "icon_menu", "☰", SHAPE)
 cross.Name = "CloseMenu"
+make("TextButton", { -- un tocco nel vuoto del cassetto si ferma qui: se no arriva allo sfondo e lo chiude
+	Text = "",
+	Selectable = false,
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	ZIndex = 0,
+}, drawer)
 local pages: { Frame } = {}
 for index = 1, 2 do
 	pages[index] = make("Frame", {
@@ -369,6 +378,7 @@ local function setDrawer(open: boolean)
 	end
 	drawer.Visible, shade.Visible = open, open
 	if open then
+		GuiService.TouchControlsEnabled = false -- come Ui.panel
 		Hud.setAuto(false)
 		turnDrawer(false)
 		arrange()
@@ -381,6 +391,7 @@ local function setDrawer(open: boolean)
 			end
 	elseif Ui.window == drawer then
 		Ui.window, Ui.back = nil, nil
+		GuiService.TouchControlsEnabled = true
 	end
 end
 shade.Activated:Connect(function()
@@ -507,7 +518,7 @@ guest.Activated:Connect(function()
 	end
 end)
 
--- In basso a sinistra i conti: solo scritte, il pollice ci passa sopra per muoversi
+-- I conti: in basso a sinistra; sui telefoni lì c'è il joystick, e stanno accanto all'ultima riga della colonna
 local stats = group(
 	"Stats",
 	Vector2.new(0, 1),
@@ -534,12 +545,16 @@ Ui.fit(function(phone)
 		put(bar, size(0.43, 0.1), ROW)
 	end
 	toastPill.Position = size(0.5 - toastPill.Size.X.Scale / 2, 0.012)
-	for frame, height in { [belt] = if phone then 0.165 else 0.11, [column] = if phone then 0.04 else 0.17 } do
+	for frame, spot in
+		{
+			[belt] = size(0.99, if phone then 0.165 else 0.11),
+			[column] = size(0.01, if phone then 0.04 else 0.17),
+			[stats] = if phone then size(0.108, 0.66) else size(0.01, 0.985),
+		}
+	do
 		for _, each in groups do
 			if each.frame == frame then
-				local x = each.away.X.Scale - each.home.X.Scale
-				each.home = size(each.home.X.Scale, height)
-				each.away = size(each.home.X.Scale + x, height)
+				each.home, each.away = spot, spot + each.away - each.home
 				frame.Position = if mode == "home" then each.home else each.away
 			end
 		end

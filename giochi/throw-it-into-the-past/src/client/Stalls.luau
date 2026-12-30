@@ -153,14 +153,14 @@ function Stalls.open(kind: Kind, first: Rules.Save)
 	local show: Frame = make("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.05, 0.03),
-		Size = UDim2.fromScale(0.9, 0.42),
+		Size = UDim2.fromScale(0.9, 0.39),
 		ZIndex = 3,
 	}, stage)
-	local name = title(stage, 0.04, 0.45, 0.92, 0.12)
-	local change = title(stage, 0.04, 0.57, 0.92, 0.1)
+	local name = title(stage, 0.04, 0.42, 0.92, 0.115)
+	local change = title(stage, 0.04, 0.535, 0.92, 0.095)
 	change.Name, change.TextColor3 = "Change", Ui.LIME
-	local each = text(stage, 0.04, 0.675, 0.92, 0.065)
-	local buy = Ui.button(stage, "Buy", UDim2.fromScale(0.06, 0.76), UDim2.fromScale(0.88, 0.2), Ui.GREEN)
+	local each = text(stage, 0.04, 0.633, 0.92, 0.065)
+	local buy = Ui.button(stage, "Buy", UDim2.fromScale(0.06, 0.785), UDim2.fromScale(0.88, 0.175), Ui.GREEN)
 	buy.SelectionOrder = -1 -- il controller parte da qui
 	local fill: Frame = make("Frame", { -- quanto manca al prezzo
 		Size = UDim2.fromScale(0, 1),
@@ -231,6 +231,10 @@ function Stalls.open(kind: Kind, first: Rules.Save)
 			0.12
 		)
 		picture(cell, kind, index, 0.5)
+		local view = cell:FindFirstChildOfClass("ViewportFrame")
+		if view then -- un po' a destra: a sinistra c'è quanto moltiplica
+			view.Position += UDim2.fromScale(0.2, 0)
+		end
 		title(cell, 0.03, 0.02, 0.4, 0.22).Text = `{times(info.power)}`
 		text(cell, 0.04, 0.5, 0.92, 0.22).Text = info.name
 		local cost = title(cell, 0.04, 0.71, 0.92, 0.24)

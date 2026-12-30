@@ -71,7 +71,8 @@ function Profile.tabs(panel: Frame, names: { string }, color: Color3): { Frame }
 			if index == 1 then color else Ui.SLATE,
 			0.5
 		)
-		Ui.title(tab, 0.07, 0.16, 0.86, 0.65).Text = string.upper(name)
+		local words = Ui.translate(name) -- nella tabella delle lingue alcuni nomi sono in minuscolo, altri in maiuscolo
+		Ui.title(tab, 0.07, 0.16, 0.86, 0.65).Text = if words == name then string.upper(name) else words
 		buttons[index] = tab
 		pages[index] = Ui.make("Frame", {
 			Name = name,

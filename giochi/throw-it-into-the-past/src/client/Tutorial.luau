@@ -665,6 +665,7 @@ local function draw(step: number)
 				end
 			end
 		end
+		shown = silent or not Ui.window -- mai sopra a una finestra o al cassetto del MENU
 	else
 		shown = false -- c'è uno spettacolo: si guarda e basta
 	end

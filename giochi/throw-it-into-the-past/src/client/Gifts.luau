@@ -117,7 +117,7 @@ local function card(
 ): Card
 	local button = Ui.card(parent, name, at(x, y), at(w, h), color)
 	Ui.sticker(button, look[1], look[2], 0.5, 0.24, 0.46)
-	local words = look[3]
+	local words = Ui.lines(look[3])
 	if w > 0.2 then -- larga: tutto su una riga
 		words = string.gsub(words, "\n", "  ")
 	end
@@ -270,7 +270,7 @@ local function wheel(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		Ui.round(pad, 0.5, 2)
 		local icon, emoji, words = show(save, slice.prize)
 		Ui.sticker(pad, icon, emoji, 0.5, 0.1, 0.5)
-		text(pad, 0.02, 0.32, 0.96, 0.3).Text = string.gsub(words, " GOLDEN", "")
+		text(pad, 0.02, 0.32, 0.96, 0.3).Text = Ui.lines((string.gsub(words, " GOLDEN", "")))
 		local odds = title(pad, 0.08, 0.6, 0.84, 0.36)
 		odds.Name, odds.Text, odds.TextColor3 = "Odds", `{slice.weight}%`, Ui.GOLD
 		pads[index] = pad
@@ -344,7 +344,7 @@ local function wheel(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 		turnTo(-(index - 1) * SLICE)
 		turning = false
 		local _, _, got = show(current, gift)
-		prize.Text, prize.TextColor3 = got, Ui.GOLD
+		prize.Text, prize.TextColor3 = Ui.lines(got), Ui.GOLD
 		pads[index].BackgroundColor3 = Ui.GREEN
 		Ui.pop(pads[index], 1.4, 0.4)
 		Ui.pop(prize, 0.3, 0.5)
