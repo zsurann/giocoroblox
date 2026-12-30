@@ -56,15 +56,31 @@ function Ui.phone(): boolean
 	return camera ~= nil and camera.ViewportSize.Y < 520
 end
 
--- Misure diverse per lo schermo basso e per gli altri, rifatte quando lo schermo cambia.
-function Ui.fit(place: (phone: boolean) -> ())
-	place(Ui.phone())
-	local camera = workspace.CurrentCamera
-	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			place(Ui.phone())
-		end)
+-- Anche la camera può essere sostituita durante il caricamento o al rientro in gioco.
+local function watchViewport(refresh: () -> ())
+	local connection: RBXScriptConnection?
+	local function bind()
+		if connection then
+			connection:Disconnect()
+			connection = nil
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
+			refresh()
+		end
 	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bind)
+	bind()
+	if not workspace.CurrentCamera then
+		refresh()
+	end
+end
+
+function Ui.fit(place: (phone: boolean) -> ())
+	watchViewport(function()
+		place(Ui.phone())
+	end)
 end
 
 -- Chi ha chiesto meno movimento non vede dondolii, raggi e piogge.
@@ -118,16 +134,15 @@ local function outline(target: Instance, thickness: number, color: Color3?, bord
 	strokes[stroke] = thickness
 	return stroke
 end
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-		for stroke, thickness in strokes do
-			stroke.Thickness = thickness * unit()
-		end
-		for corner in corners do
-			corner.CornerRadius = UDim.new(0, CORNER * unit())
-		end
-	end)
-end
+watchViewport(function()
+	local scale = unit()
+	for stroke, thickness in strokes do
+		stroke.Thickness = thickness * scale
+	end
+	for corner in corners do
+		corner.CornerRadius = UDim.new(0, CORNER * scale)
+	end
+end)
 
 function Ui.thickness(stroke: UIStroke, thickness: number)
 	strokes[stroke] = thickness

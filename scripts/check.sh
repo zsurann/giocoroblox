@@ -7,6 +7,21 @@ types="$root/.tools/globalTypes.d.luau"
 [ -f "$types" ] || { echo "Manca $types: esegui scripts/setup.sh" >&2; exit 1; }
 cd "${1:?uso: scripts/check.sh giochi/<nome>}"
 
+# Con nomi espliciti si restringono solo le prove client. La CI senza argomenti le esegue tutte.
+shift
+clients=(tests/headless/client/*.test.luau)
+if (( $# )); then
+	clients=()
+	for name in "$@"; do
+		[[ $name =~ ^[a-zA-Z0-9_-]+$ && -f tests/headless/client/$name.test.luau ]] || {
+			echo "Prova client sconosciuta: $name" >&2
+			exit 2
+		}
+		clients+=("tests/headless/client/$name.test.luau")
+	done
+	echo "Prove mirate client: $*"
+fi
+
 [ ! -f wally.toml ] || wally install
 stylua --config-path "$root/stylua.toml" --check src tests
 rojo sourcemap default.project.json -o sourcemap.json
@@ -50,7 +65,7 @@ elif command -v rbx-headless >/dev/null; then
 		return "$code"
 	}
 	running=0
-	for t in tests/headless/client/*.test.luau; do
+	for t in "${clients[@]}"; do
 		[ -f "$t" ] || continue
 		if [ "$running" -ge "$(nproc)" ]; then
 			wait -n || rc=1

@@ -29,13 +29,23 @@ end
 local function tap(name)
 	local at, size = find(name)
 	assert(at, `manca il tasto {name}`)
-	assert(math.min(size.X, size.Y) >= 43, `{name} è piccolo per un dito: {size}`)
+	assert(math.min(size.X, size.Y) >= 44, `{name} è piccolo per un dito: {size}`)
 	headless.tap(a, at)
 	task.wait(0.5)
 end
 local function shot(name)
 	headless.screenshot(a, { Path = "46-" .. name, Scale = 2 })
 end
+
+local bottom = 0
+for _, name in { "PassShop", "Book", "Menu" } do
+	local center, size = find(name)
+	assert(center, `manca il tasto {name}`)
+	assert(size.X >= 44 and size.Y >= 44, `{name} è piccolo per un dito: {size}`)
+	assert(center.Y - size.Y / 2 >= bottom, `{name} si sovrappone al tasto precedente`)
+	bottom = center.Y + size.Y / 2
+end
+assert(bottom <= headless.viewport.Y, "il menu esce dallo schermo")
 
 tap("PassShop")
 shot("negozio")

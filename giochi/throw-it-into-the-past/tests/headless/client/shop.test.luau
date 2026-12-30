@@ -51,7 +51,13 @@ headless.client(
 	a,
 	[[
 	_G.threw = {}
-	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)
+	_G.stateLeak = false
+	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save)
+		_G.save = save
+		if save.next ~= "" or #save.more ~= 0 then
+			_G.stateLeak = true
+		end
+	end)
 	game.ReplicatedStorage.Threw.OnClientEvent:Connect(function(throw) table.insert(_G.threw, throw) end)
 ]]
 )
@@ -79,7 +85,15 @@ assert(headless.client(a, "return next(_G.save.owned) == nil"), "un pass senza n
 tap("Close")
 
 -- Un lancio vero: due oggetti
-assert(headless.client(a, "return _G.save.next == '' and #_G.save.more == 0"), "si sa già che cosa esce dalla rete")
+assert(
+	headless.client(a, "return require(game.ReplicatedStorage.Shared.Rules).hands(_G.save) == 2"),
+	"la sacca non è pronta per un lancio multiplo"
+)
+assert(
+	headless.client(a, "return _G.save.next == '' and #_G.save.more == 0"),
+	"lo stato espone il contenuto della sacca"
+)
+assert(headless.client(a, "return not _G.stateLeak"), "un aggiornamento dello stato espone il contenuto della sacca")
 local era = Config.eras[1].id
 headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
 task.wait(0.3)
@@ -99,6 +113,7 @@ for _, id in pair do
 end
 
 -- Con un numero vero il VIP si compra dalla finestra di Roblox, e il server consegna solo ciò che Roblox conferma
+assert(headless.client(a, "return not _G.stateLeak"), "il lancio multiplo espone la prossima uscita")
 local income = Rules.income(headless.client(a, "return _G.save"), 0)
 for _, pass in Config.passes do
 	pass.asset = if pass.id == "vip" then 777001 else 0
