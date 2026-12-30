@@ -9,6 +9,7 @@ art/pets-assets.json, il modello finto di tests/assets.
 import io
 import json
 import os
+import re
 import struct
 import sys
 from pathlib import Path
@@ -260,8 +261,13 @@ def main():
     ids = json.loads(p.read_text()) if (p := ART / "pets-assets.json").exists() else {}
     folders = sorted(f for f in source.iterdir() if (f / f"{f.name}_anim.json").exists())
     assert folders, f"nessun pet in {source}"
-    blocks = "\n".join(pet(f, ids) for f in folders)
-    (GAME / "src/shared/Pets.luau").write_text(f"""--!strict
+    # i pet che non sono in `source` restano com'erano: se ne puo' rifare o aggiungere uno solo
+    target = GAME / "src/shared/Pets.luau"
+    old = target.read_text() if target.exists() else ""
+    blocks = {m[1]: m[0] for m in re.finditer(r"^Pets\.(\w+) = \{$.*?^\}$", old, re.M | re.S)}
+    blocks.update((f.name, pet(f, ids)) for f in folders)
+    blocks = "\n".join(blocks[name] for name in sorted(blocks))
+    target.write_text(f"""--!strict
 -- Generato da art/pets-build.py: non modificarlo a mano. I pet fatti in Blender; chi non ha il numero resta quello vecchio.
 -- stylua: ignore start
 -- `data`: per ogni campione, per ogni pezzo nell'ordine di `names`, x y z e tre gradi (CFrame.fromEulerAnglesXYZ) sul riposo.
