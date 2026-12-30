@@ -11,6 +11,8 @@ Storia, decisioni e incarichi fino al 27/12: `lavoro/STORIA.md` (da cercare, non
 - **Tutto unito sul ramo** `claude/funny-ramanujan-jc3zpa`: interfaccia di `lavoro/UI2.md`, suoni, lancio animato, 15 pet di Blender (caricati, numeri in `art/pets-assets.json`), grandezza che cresce con la rarità (`Rules.grandeur`). Niente lavoro solo locale: a fine consegna sempre push.
 - **Beta del 30/12, 00:42**: l'ha pubblicata Codex da `codex/beta-29`, con l'interfaccia e i pet vecchi. L'utente l'ha bocciata: la sostituisce questo ramo.
 - **Mai tornare a versioni prima del 29/12**: il codice vecchio legge male le epoche dei salvataggi nuovi. Dopo ogni pubblicazione, UPDATE OLD SERVERS dal pannello Owner.
+- **Gameplay solo Forza** (utente, 30/12): via il livello della rete, 16 tesori in ogni epoca, clessidre e scie solo alle bancarelle con le frecce; copia `/home/user/wt-forza`, entra nella stessa beta.
+- **Prove su GitHub**: primo giro 35 minuti contro 52+ (28 con il simulatore in cache). Il limite ora è `pad` (26 minuti): dividere in due `pad`, `guardian` e `full-*` dopo l'unione del gameplay.
 - **Una sola beta** (utente, 30/12): si pubblica solo quando sono uniti anche mondo (`/home/user/wt-mondo`), scoperta del pet (`/home/user/wt-scoperta`) e viaggio nel tempo (`/home/user/wt-viaggio`), con tutte le prove verdi sull'insieme.
 - **Prodotti** (`python3 scripts/prodotti.py --crea`): solo quando i server vecchi sono chiusi; poi i numeri in `Config` e una seconda pubblicazione.
 - **Modo di lavorare**: skill `delega`, sempre.
