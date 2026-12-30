@@ -253,7 +253,9 @@ Config.discoveryBonus = 0.1
 Config.set = { every = 4, bonus = 2 } -- ogni 4 reperti diversi della stessa epoca, i suoi soldi raddoppiano
 Config.friendBonus = 0.1
 
--- I poteri del Libro: tutti gli oggetti di un'epoca, e l'epoca lascia un potere che resta anche dopo le rinascite.
+-- I poteri del Libro: abbastanza tesori diversi di un'epoca, e l'epoca lascia un potere che resta anche dopo le rinascite.
+-- Otto e non tutti: i più rari escono una volta ogni migliaia di lanci.
+Config.powerFinds = 8
 -- Tipo e quantità seguono il posto in fila, come `income`. `amount` si somma: parti di soldi, sabbia, fortuna e regali; ore da
 -- spento; posti nel recinto; lanci d'oro al giorno.
 export type Power = { kind: string, amount: number, name: string }
@@ -285,7 +287,7 @@ Config.powerTexts = { -- %d è `amount`, in percento dove è una parte
 } :: { [string]: string }
 
 -- Rinascita: azzera soldi, forza, clessidre, oggetti e museo; aggiunge +100% soldi e +50% sabbia per sempre.
-Config.rebirth = { firstFinds = 34, moreFinds = 8, cashBonus = 1, sandBonus = 0.5 }
+Config.rebirth = { firstFinds = 34, moreFinds = 9, cashBonus = 1, sandBonus = 0.5 }
 
 -- Il Paradosso, la seconda rinascita: si rinuncia anche alle rinascite e all'Albero del Tempo. Ogni volta i soldi crescono di
 -- altre nove volte, la sabbia di altre due, e il museo si apre sotto un cielo nuovo (i fondali di art/paradox.mjs, nell'ordine).

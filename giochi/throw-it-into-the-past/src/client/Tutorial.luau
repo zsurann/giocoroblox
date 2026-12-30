@@ -668,6 +668,7 @@ local function draw(step: number)
 	else
 		shown = false -- c'è uno spettacolo: si guarda e basta
 	end
+	silent = silent or Ui.gui:FindFirstChild("News") ~= nil -- prima si legge chi è nato: mano e frecce restano
 	if target and not aim and not Ui.isPanelOpen() or target and target.Name == "Buy" then
 		aim = onButton(target)
 	end

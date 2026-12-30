@@ -327,7 +327,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 				`x{Rules.setBonus(step * Config.set.every)}`
 			)
 		end
-		-- il potere dell'epoca: spento finché ne manca uno, d'oro da allora in poi
+		-- il potere dell'epoca: spento finché non bastano i tesori, d'oro da allora in poi
 		local owned = save.powers[info.id] == true
 		local chip: Frame = make("Frame", {
 			Name = "Power",
@@ -343,7 +343,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 		Ui.sticker(chip, if owned then "icon_bolt" else "icon_lock", if owned then "" else "", 0.09, 0.5, 0.93)
 		text(chip, 0.17, 0.1, 0.8, 0.8).Text = if owned
 			then Rules.powerText(info.id)
-			else `Find all {#Config.objects}: {Rules.powerText(info.id)}`
+			else `Find {Config.powerFinds}: {Rules.powerText(info.id)}`
 
 		-- Il dettaglio di ciò che si tocca
 		local detail: Frame = make("Frame", {

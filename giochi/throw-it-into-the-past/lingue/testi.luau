@@ -40,7 +40,7 @@ Each throw rolls a luck level, a size and a mark. Golden throw, or {1} NORMAL in
 TIME BOOK
 Cash x{1}
 Cash x{1}   ({2} more: x{3})
-Find all {1}: {2}
+Find {1}: {2}
 {1}  1 in {2}
 {1}  1 IN {2}
 in the pen

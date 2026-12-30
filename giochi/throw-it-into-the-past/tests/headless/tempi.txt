@@ -22,7 +22,8 @@ loading 54
 museum 335
 odds 600
 owner 496
-pad 1552
+pad-1 850
+pad-2 850
 panel-pc 323
 panel-phone 502
 panel-tablet 407

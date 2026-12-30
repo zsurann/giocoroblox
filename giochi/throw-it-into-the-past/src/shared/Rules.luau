@@ -691,9 +691,9 @@ function Rules.hands(save: Save): number
 	return math.min(save.hands + extra, Config.hands.most)
 end
 
--- Un'epoca con tutti i suoi oggetti lascia il suo potere.
+-- Un'epoca con abbastanza tesori lascia il suo potere.
 local function empower(save: Save, era: number)
-	if Rules.eraFinds(save, era) == #Config.objects then
+	if Rules.eraFinds(save, era) >= Config.powerFinds then
 		save.powers[Config.eras[era].id] = true
 	end
 end

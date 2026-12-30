@@ -107,7 +107,7 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 34, poi 8 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- Serve un numero di scoperte: 34, poi 9 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
 - Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a circa mezz'ora) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
@@ -136,7 +136,7 @@
 
 ## Potenziamenti del Libro
 
-- Completare un'epoca (16 reperti su 16) accende il suo potere per sempre, anche dopo la rinascita (`Config.powers`): soldi, sabbia, fortuna, posti nel recinto, ore di riposo, regali dei visitatori, un lancio d'oro al giorno. Si legge in fondo alla pagina dell'epoca, prima ancora di averlo.
+- Trovare 8 tesori diversi di un'epoca (`Config.powerFinds`) accende il suo potere per sempre, anche dopo la rinascita (`Config.powers`): soldi, sabbia, fortuna, posti nel recinto, ore di riposo, regali dei visitatori, un lancio d'oro al giorno. Si legge in fondo alla pagina dell'epoca, prima ancora di averlo.
 - La scena: i reperti dell'epoca escono da terra uno a uno, girano come le ore di un orologio e si fondono nel potere (`Moments.power`).
 
 ## Libro delle versioni

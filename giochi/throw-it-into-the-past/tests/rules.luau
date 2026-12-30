@@ -1458,7 +1458,7 @@ do
 end
 print("pass ok")
 
--- I poteri del Libro: uno per epoca, arrivano con l'ultimo oggetto e restano dopo la rinascita.
+-- I poteri del Libro: uno per epoca, arrivano con l'ottavo tesoro e restano dopo la rinascita.
 do
 	local kinds: { [string]: number } = {}
 	for _, era in Config.eras do
@@ -1473,7 +1473,10 @@ do
 	local luck = Rules.throwLuck(save, Rules.aim(10, 0.5), 0, false)
 	for eraIndex, era in Config.eras do
 		for index, object in Config.objects do
-			assert(not save.powers[era.id], "il potere è arrivato in anticipo")
+			assert(
+				(save.powers[era.id] == true) == (index > Config.powerFinds),
+				"il potere arriva con l'ottavo tesoro, né prima né dopo"
+			)
 			assert(index > 1 or Rules.eraFinds(save, eraIndex) == 0)
 			Rules.record(save, Rules.key(object.id, era.id), 1, 1, 1)
 		end
