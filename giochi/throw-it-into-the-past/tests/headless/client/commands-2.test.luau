@@ -19,6 +19,8 @@ for _, days in { 1, 7, -1 } do
 end
 sends("reset", `reset {other}`, true)
 sends("wipe", `wipe {other}`, true)
+write("join", "Friend_1")
+sends("TpServer", "tpserver nil Friend_1")
 for _, action in { "ages", "glasses", "trails", "pen", "throw" } do
 	sends(action, `{action} {other}`)
 end

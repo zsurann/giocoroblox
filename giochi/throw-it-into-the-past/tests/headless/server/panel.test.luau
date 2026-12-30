@@ -77,6 +77,7 @@ local OWNERS = {
 	{ "update" },
 	{ "code", nil, "QUACK", false },
 	{ "addadmin", nil, b.Name },
+	{ "tpserver", nil, "Someone" },
 	{ "removeadmin", nil, other },
 	{ "cash", other, 1e6 },
 	{ "golden", other },
@@ -393,6 +394,30 @@ act("throw", other)
 headless.client(b, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
 task.wait(1.5)
 assert(maxed(), "BEST THROW")
+
+-- TP SERVER: solo verso chi sta giocando a questo gioco in un altro server.
+local FAR, went = 987654, nil
+headless.users[FAR] = { Name = "FarFriend" }
+Owner.travel = function(player, where)
+	went = { player, where }
+end
+Owner.where = function()
+	error("offline")
+end
+bad("tpserver", nil, "FarFriend")
+Owner.where = function()
+	return game.PlaceId + 1, "elsewhere"
+end
+bad("tpserver", nil, "FarFriend")
+Owner.where = function()
+	return game.PlaceId, "server-2"
+end
+bad("tpserver", nil, "no")
+bad("tpserver", nil, b.Name)
+bad("tpserver", other, "FarFriend")
+assert(not went, "TP SERVER parte senza una destinazione")
+act("tpserver", nil, "FarFriend")
+assert(went and went[1] == a and went[2] == "server-2", "TP SERVER")
 
 -- La coda delle scritture ha un limite: se Roblox tace a lungo restano le ultime.
 local function uses()

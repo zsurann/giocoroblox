@@ -99,6 +99,7 @@ local current, target, all = 1, player.UserId, false
 local length, wait = 30, 0 -- di TIME CHAOS, in minuti
 local object, era, mark, good, style, color = 1, 1, 1, 1, 3, 1
 local typed: { [string]: string } = { seconds = "8", count = "10", minutes = "15" }
+local friends: { string }, friendsAt = {}, -math.huge -- amici che giocano in un altro server, e quando li si è chiesti
 local goods: { Config.Product } = {}
 for _, product in Config.products do
 	if not product.everyone then
@@ -549,6 +550,42 @@ function OwnerPanel.open()
 		done(into)
 		if not owner then
 			return
+		end
+		into = card("TP SERVER: JOIN A PLAYER IN ANOTHER SERVER")
+		slots = line(into, { 5, 2 })
+		write(slots[1], "join", "Username")
+		local function join(who: string)
+			tell("SEARCHING...")
+			Net.Owner:FireServer("tpserver", nil, who)
+		end
+		key(slots[2], "TpServer", "TP SERVER", GO, function()
+			join(typed.join or "")
+		end)
+		for from = 1, #friends, 3 do
+			slots = line(into, { 1, 1, 1 })
+			for index = from, math.min(from + 2, #friends) do
+				key(slots[index - from + 1], `Join{friends[index]}`, `@{friends[index]}`, BLUE, function()
+					join(friends[index])
+				end)
+			end
+		end
+		done(into)
+		if os.clock() - friendsAt > 30 then -- Roblox tiene la risposta per 30 secondi
+			friendsAt = os.clock()
+			task.spawn(function()
+				local ok, online = pcall(player.GetFriendsOnlineAsync, player, 200)
+				local found = {}
+				for _, friend in if ok then online :: { any } else {} do
+					if friend.PlaceId == game.PlaceId and not Players:GetPlayerByUserId(friend.VisitorId) then
+						table.insert(found, friend.UserName)
+					end
+				end
+				local same = table.concat(found, " ") == table.concat(friends, " ")
+				friends = found
+				if not same and panel.Parent and TABS[current].name == "PLAYERS" and not ask then
+					draw()
+				end
+			end)
 		end
 		into = card("GIFTS")
 		slots = line(into, { 1, 1, 1, 1, 1 })

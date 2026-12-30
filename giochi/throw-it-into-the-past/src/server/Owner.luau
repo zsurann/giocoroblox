@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 local TextService = game:GetService("TextService")
 local UserService = game:GetService("UserService")
 
@@ -47,6 +48,18 @@ end
 
 function Owner.unban(id: number)
 	Players:UnbanAsync({ UserIds = { id }, ApplyToUniverse = true })
+end
+
+-- Posto e server dove sta giocando adesso, anche se non è questo. Errore se è offline.
+function Owner.where(id: number): (number?, string?)
+	local _, _, place, server = TeleportService:GetPlayerPlaceInstanceAsync(id)
+	return place, server
+end
+
+function Owner.travel(player: Player, server: string)
+	local options = Instance.new("TeleportOptions")
+	options.ServerInstanceId = server
+	TeleportService:TeleportAsync(game.PlaceId, { player }, options)
 end
 
 local function fly(character: Model, on: boolean)
@@ -226,6 +239,22 @@ local function find(who: unknown): (number?, string)
 	end
 	local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, who)
 	return if ok and type(id) == "number" then id else nil, `CAN'T FIND {who}`
+end
+
+-- TP SERVER: il creatore entra nel server dove sta giocando qualcuno.
+local function join(player: Player, who: unknown): (boolean, string?)
+	local id, problem = find(who)
+	if not id then
+		return false, problem
+	elseif Players:GetPlayerByUserId(id) then
+		return false, `{who} IS ALREADY IN THIS SERVER: USE GO TO`
+	end
+	local known, place, server = pcall(Owner.where, id)
+	if not known or place ~= game.PlaceId or not server or server == "" then
+		return false, `{who} IS NOT PLAYING RIGHT NOW`
+	end
+	local ok = pcall(Owner.travel, player, server)
+	return ok, if ok then `JOINING {who}...` else "ROBLOX DID NOT ANSWER, TRY AGAIN"
 end
 
 -- Anche un ban di prima, o di un altro server. Chi è qui non è bandito, se non l'ha appena bandito il pannello.
@@ -730,6 +759,13 @@ function Owner.start(host: Host)
 	workspace:SetAttribute("StartedAt", workspace:GetServerTimeNow() - time())
 	hear(host)
 	Net.Feedback.OnServerEvent:Connect(feedback)
+	TeleportService.TeleportInitFailed:Connect(function(player, result)
+		if Owner.role(player) == "OWNER" then
+			local full = result == Enum.TeleportResult.GameFull
+			local message = if full then "THAT SERVER IS FULL" else "COULD NOT JOIN, TRY AGAIN"
+			Net.Owner:FireClient(player, false, bans, "tpserver", message)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		busy[player], last[player], asked[player], noted[player], heard[player] = nil, nil, nil, nil, nil
 	end)
@@ -787,6 +823,8 @@ function Owner.start(host: Host)
 			elseif action == "give" and b == nil and c == nil and d == nil and all == nil then
 				ok, done, message = pcall(give, host, player, id, a)
 				message = if ok then message else "Try again in a moment"
+			elseif action == "tpserver" and alone and b == nil then
+				ok, done, message = pcall(join, player, a)
 			elseif (action == "code" or action == "addadmin" or action == "removeadmin") and alone then
 				ok, done, message = pcall(manage, action, a, b)
 			else
