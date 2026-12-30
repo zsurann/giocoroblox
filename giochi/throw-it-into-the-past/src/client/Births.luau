@@ -17,6 +17,7 @@ local Effects = require(script.Parent.Effects)
 local Kit = require(script.Parent.StageKit)
 local Lens = require(script.Parent.Lens)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
@@ -35,7 +36,14 @@ local FACE = "20183C" -- in tutti gli animali occhi e bocca hanno questo colore
 local SAND = hex("E8B96A")
 
 -- Un personaggio della scena: un modello a cui si cambia materia a piacere e che poi ritrova la sua.
-type Coat = { color: Color3, material: Enum.Material, reflectance: number, transparency: number }
+type Coat = {
+	color: Color3,
+	material: Enum.Material,
+	reflectance: number,
+	transparency: number,
+	texture: string?, -- solo i pet di Blender
+	surface: Instance?,
+}
 export type Actor = { prop: Prop, own: { Coat }, eyes: { boolean }, wearing: string }
 
 local Births = {}
@@ -99,8 +107,12 @@ function Births.actor(stage: Kit.Stage, model: Model, name: string): Actor
 			material = part.Material,
 			reflectance = part.Reflectance,
 			transparency = part.Transparency,
+			texture = if part:IsA("MeshPart") then part.TextureID else nil,
+			surface = part:FindFirstChildOfClass("SurfaceAppearance"),
 		}
-		eyes[index] = string.find(data[1], FACE, 1, true) ~= nil
+		-- nei pet di Blender gli occhi stanno nella texture della testa
+		local pet = model:GetAttribute("Pet") :: string?
+		eyes[index] = string.find(data[1], FACE, 1, true) ~= nil or pet ~= nil and Pets[pet].names[index] == "testa"
 	end
 	return { prop = new, own = own, eyes = eyes, wearing = "own" }
 end
@@ -117,6 +129,12 @@ local function coat(actor: Actor, color: Color3, kind: string, transparency: num
 		local light = real.R * 0.3 + real.G * 0.59 + real.B * 0.11
 		Builder.finish(part, kind, color:Lerp(BLACK, 0.42 * (1 - light)):Lerp(WHITE, 0.18 * light))
 		part.Transparency = transparency or 0
+		if actor.own[index].texture and part:IsA("MeshPart") then -- la texture dei pet coprirebbe la materia
+			part.TextureID = ""
+		end
+		if actor.own[index].surface then
+			(actor.own[index].surface :: Instance).Parent = nil
+		end
 	end
 end
 
@@ -125,6 +143,13 @@ function Births.bare(actor: Actor, index: number)
 	local part, own = actor.prop.parts[index], actor.own[index]
 	part.Color, part.Material = own.color, own.material
 	part.Reflectance, part.Transparency = own.reflectance, own.transparency
+	if own.texture and part:IsA("MeshPart") then
+		part.TextureID = own.texture :: string
+	end
+	local surface = own.surface
+	if surface then
+		surface.Parent = part
+	end
 end
 function Births.restore(actor: Actor)
 	if actor.wearing ~= "own" then

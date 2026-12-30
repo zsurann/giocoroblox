@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local ModelBuilder = require(ReplicatedStorage.Shared.ModelBuilder)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 
 local NEAR = 95 -- oltre, i modelli stanno fermi; le cose giganti si muovono fino a REACH volte la loro grandezza
 local REACH = 3
@@ -16,16 +17,34 @@ local MOST = if TOUCH then 170 else 320 -- pezzi in movimento insieme
 local SPECK = if TOUCH then 0.02 else 0.011 -- un pezzo che da qui si vede più piccolo (misura / distanza) non si disegna
 local MANY = if TOUCH then 430 else 3200 -- pezzi disegnati per quanto un modello occupa la vista, (misura / distanza)²: da lontano basta la sagoma
 local GLITTER = 150 -- oltre, i reperti rari tengono il fascio di luce ma non le scintille
+local DETAILED = if TOUCH then 10 else 32 -- pet a pezzi insieme, i più vicini: gli altri sono un pezzo solo
+local DETAIL = if TOUCH then 70 else 130 -- oltre (per ogni unità di grandezza del pet) basta il pezzo solo
+local FADE = 0.25 -- secondi di dissolvenza fra un'animazione e l'altra
 local TURN = math.pi * 2
 
 type Motion = { kind: string, axis: Vector3, pivot: CFrame, back: CFrame, amount: number, speed: number, phase: number }
 type Mover = { part: BasePart, rest: CFrame, motions: { Motion }, seat: Vector3, ratio: number } -- dove sta il modello di cui è un pezzo
 type Sized = { part: BasePart, size: number }
+type Track = { secs: number, loop: boolean, frames: { { CFrame } } } -- per campione, per pezzo
+type Puppet = {
+	tracks: { [string]: Track },
+	bones: { Mover }, -- i pezzi del pet, nell'ordine delle tracce
+	head: number, -- quale pezzo porta il carico
+	far: Mover?, -- il pezzo solo per quando è lontano
+	lod: boolean,
+	name: string,
+	since: number,
+	from: string?, -- da quale si sta dissolvendo
+	fromSince: number,
+	phase: number, -- due pet uguali non si muovono all'unisono
+}
 export type Entry = {
 	model: Model,
 	scale: number,
 	movers: { Mover },
 	sized: { Sized },
+	root: BasePart, -- a lui si attaccano cartello e scintille: si muove sempre
+	pet: Puppet?,
 	shown: number,
 	glitter: ParticleEmitter?,
 	driven: boolean, -- la muove qualcun altro (Alive.drive): qui si scelgono solo i pezzi da disegnare
@@ -117,9 +136,109 @@ local function restOf(name: string, index: number): CFrame
 	return rests[key]
 end
 
+-- Le tracce di un pet, lette una volta sola per specie.
+local decoded: { [string]: { [string]: Track } } = {}
+local function tracksOf(id: string): { [string]: Track }
+	local tracks = decoded[id]
+	if not tracks then
+		tracks = {}
+		local pet = Pets[id]
+		for name, anim in pet.anims do
+			local values: { number } = {}
+			for word in string.gmatch(anim.data, "%S+") do
+				table.insert(values, tonumber(word) :: number)
+			end
+			local frames: { { CFrame } } = {}
+			local at = 0
+			for sample = 1, anim.samples do
+				local frame: { CFrame } = table.create(#pet.pieces, CFrame.identity)
+				for piece = 1, #pet.pieces do
+					frame[piece] = CFrame.new(values[at + 1], values[at + 2], values[at + 3])
+						* CFrame.fromEulerAnglesXYZ(
+							math.rad(values[at + 4]),
+							math.rad(values[at + 5]),
+							math.rad(values[at + 6])
+						)
+					at += 6
+				end
+				frames[sample] = frame
+			end
+			tracks[name] = { secs = anim.secs, loop = anim.loop, frames = frames }
+		end
+		decoded[id] = tracks
+	end
+	return tracks
+end
+
+-- Dove sta un pezzo in quel momento della traccia.
+local function sample(track: Track, time: number, piece: number): CFrame
+	local frames = track.frames
+	local at = if track.loop
+		then time % track.secs / track.secs * #frames
+		else math.clamp(time / track.secs, 0, 1) * (#frames - 1)
+	local low = math.floor(at)
+	local first = frames[low % #frames + 1][piece]
+	local second = frames[if track.loop then (low + 1) % #frames + 1 else math.min(low + 2, #frames)][piece]
+	return first:Lerp(second, at - low)
+end
+
+-- Cambia animazione con una dissolvenza. `felice` si fa una volta intera; chi non vola cammina.
+function Alive.play(entry: Entry, name: string, now: number)
+	local pet = entry.pet
+	if not pet then
+		return
+	end
+	if name == "volo" and not pet.tracks.volo then
+		name = "passo"
+	end
+	local current = pet.tracks[pet.name]
+	if name == pet.name or not pet.tracks[name] or current and not current.loop and now - pet.since < current.secs then
+		return
+	end
+	pet.from, pet.fromSince = pet.name, pet.since
+	pet.name, pet.since = name, now
+end
+
 function Alive.entry(model: Model): Entry
-	local entry: Entry = { model = model, scale = 1, movers = {}, sized = {}, shown = 0, driven = false }
+	local entry: Entry = {
+		model = model,
+		scale = 1,
+		movers = {},
+		sized = {},
+		root = model.PrimaryPart :: any,
+		shown = 0,
+		driven = false,
+	}
 	entry.scale = (model:GetAttribute("Scale") :: number?) or 1
+	local id = model:GetAttribute("Pet") :: string?
+	if id then
+		local function bone(name: string, index: number): Mover?
+			local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
+			if not part then
+				return nil
+			end
+			return { part = part, rest = restOf(name, index), motions = {}, seat = Vector3.zero, ratio = 1 }
+		end
+		local pet: Puppet = {
+			tracks = tracksOf(id),
+			bones = {},
+			head = table.find(Pets[id].names, "testa") or 1,
+			far = bone(`pet_{id}_far`, 1),
+			lod = false,
+			name = "idle",
+			since = 0,
+			fromSince = 0,
+			phase = math.random() * 10,
+		}
+		for index in Pets[id].pieces do
+			pet.bones[index] = bone(`pet_{id}`, index) :: Mover
+		end
+		entry.pet = pet
+		if pet.far then
+			pet.far.part.LocalTransparencyModifier = 1
+		end
+		entry.root = (pet.far or pet.bones[1]).part
+	end
 	local function gatherPieces(name: string?, seat: Vector3, ratio: number)
 		if not name then
 			return
@@ -127,11 +246,11 @@ function Alive.entry(model: Model): Entry
 		for index, data in Meshes.models[name] do
 			local part = model:FindFirstChild(`{name}_{index}`) :: BasePart?
 			if part then
-				if data[8] then
+				if data[8] or id then -- ciò che porta un pet segue la sua testa
 					table.insert(entry.movers, {
 						part = part,
 						rest = restOf(name, index),
-						motions = prepare(data[8]),
+						motions = prepare(data[8] or {}),
 						seat = seat,
 						ratio = ratio,
 					})
@@ -140,7 +259,9 @@ function Alive.entry(model: Model): Entry
 			end
 		end
 	end
-	gatherPieces(model:GetAttribute("Look") :: string?, Vector3.zero, 1)
+	if not id then
+		gatherPieces(model:GetAttribute("Look") :: string?, Vector3.zero, 1)
+	end
 	gatherPieces(
 		model:GetAttribute("Held") :: string?, -- ciò che porta una creatura (ModelBuilder)
 		(model:GetAttribute("HeldAt") or Vector3.zero) :: Vector3,
@@ -150,6 +271,9 @@ function Alive.entry(model: Model): Entry
 		return a.size > b.size
 	end)
 	entry.shown = #entry.sized
+	if not id and entry.sized[1] then
+		entry.root = entry.sized[1].part
+	end
 	return entry
 end
 
@@ -178,10 +302,45 @@ local parts: { BasePart }, places: { CFrame } = {}, {}
 local function gather(entry: Entry, time: number, at: CFrame?)
 	local pivot = at or entry.model:GetPivot()
 	local scale = entry.scale * entry.model:GetScale()
+	local function put(part: BasePart, frame: CFrame)
+		table.insert(parts, part)
+		table.insert(places, pivot * (frame.Rotation + frame.Position * scale))
+	end
+	local pet = entry.pet
+	local ride = CFrame.identity
+	if pet and pet.far then
+		put(pet.far.part, pet.far.rest)
+	end
+	if pet and not pet.lod then
+		local track = pet.tracks[pet.name]
+		if track and not track.loop and time - pet.since >= track.secs then -- finita la festa si torna calmi
+			pet.from, pet.fromSince, pet.name, pet.since = pet.name, pet.since, "idle", time
+			track = pet.tracks.idle
+		end
+		local old = if pet.from and time - pet.since < FADE then pet.tracks[pet.from] else nil
+		local share = math.clamp((time - pet.since) / FADE, 0, 1)
+		local function delta(piece: number): CFrame
+			if not track then
+				return CFrame.identity
+			end
+			local at = sample(track, if track.loop then time + pet.phase else time - pet.since, piece)
+			if old then
+				local before = if old.loop then time + pet.phase else time - pet.fromSince
+				return sample(old, before, piece):Lerp(at, share)
+			end
+			return at
+		end
+		for index, bone in pet.bones do
+			local moved = delta(index)
+			if index == pet.head then
+				ride = moved
+			end
+			put(bone.part, moved * bone.rest)
+		end
+	end
 	for _, mover in entry.movers do
 		local frame = offset(mover.motions, time) * mover.rest
-		table.insert(parts, mover.part)
-		table.insert(places, pivot * (frame - frame.Position + (mover.seat + frame.Position * mover.ratio) * scale))
+		put(mover.part, ride * (frame.Rotation + mover.seat + frame.Position * mover.ratio))
 	end
 end
 local function flush()
@@ -206,6 +365,11 @@ end
 -- Porta tutto il modello in `pivot`, pezzi mobili compresi. Si vede solo dopo `flush`: così un recinto intero è uno spostamento solo.
 Alive.flush = flush
 function Alive.drive(entry: Entry, pivot: CFrame, time: number)
+	if entry.pet then -- di un pet gather sposta già tutto
+		gather(entry, time, pivot)
+		entry.model.WorldPivot = pivot
+		return
+	end
 	local still = entry.still
 	if not still then
 		local new: { { part: BasePart, rest: CFrame } } = {}
@@ -260,6 +424,7 @@ type Near = { entry: Entry, distance: number }
 -- Due volte al secondo sceglie i modelli più vicini da muovere e i pezzi che vale la pena disegnare.
 local function choose(eye: Vector3)
 	local close: { Near } = {}
+	local pets: { Near } = {}
 	for _, entry in entries do
 		if not entry.model.Parent then -- un piano del museo messo da parte (Museum)
 			continue
@@ -270,7 +435,11 @@ local function choose(eye: Vector3)
 		if Alive.light and (distance > 145 or entry.model:GetAttribute("Optional")) then
 			distance = math.huge
 		end
-		if #entry.movers > 0 and not entry.driven and distance < math.max(NEAR, entry.sized[1].size * REACH) then
+		if entry.pet then
+			table.insert(pets, { entry = entry, distance = distance / math.max(entry.scale / 1.6, 1) })
+		end
+		local biggest = if entry.sized[1] then entry.sized[1].size else 0
+		if (entry.pet or #entry.movers > 0) and not entry.driven and distance < math.max(NEAR, biggest * REACH) then
 			table.insert(close, { entry = entry, distance = distance })
 		end
 		trim(entry, if Alive.light then distance * 1.8 else distance)
@@ -279,13 +448,33 @@ local function choose(eye: Vector3)
 			near(entry, distance)
 		end
 	end
+	table.sort(pets, function(a: Near, b: Near)
+		return a.distance < b.distance
+	end)
+	for rank, item in pets do
+		local pet = item.entry.pet :: Puppet
+		local lod = pet.far ~= nil
+			and (
+				rank > (if Alive.light then 5 else DETAILED)
+				or item.distance > (if Alive.light then 0.6 else 1) * DETAIL
+			)
+		if lod ~= pet.lod then
+			pet.lod = lod
+			for _, bone in pet.bones do
+				bone.part.LocalTransparencyModifier = if lod then 1 else 0
+			end
+			local far = pet.far :: Mover
+			far.part.LocalTransparencyModifier = if lod then 0 else 1
+		end
+	end
 	table.sort(close, function(a: Near, b: Near)
 		return a.distance < b.distance
 	end)
 	table.clear(active)
 	local count = 0
 	for _, item in close do
-		count += #item.entry.movers
+		local pet = item.entry.pet
+		count += #item.entry.movers + (if pet and not pet.lod then #pet.bones else 0)
 		if count > (if Alive.light then 85 else MOST) then
 			break
 		end

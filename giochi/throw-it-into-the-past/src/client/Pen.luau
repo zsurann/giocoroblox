@@ -18,15 +18,18 @@ local Museum = require(script.Parent.Museum)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Kit = require(script.Parent.StageKit)
+local Ui = require(script.Parent.Ui)
 
 local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local SIGHT = if TOUCH then 300 else 520
 local CROWD = if TOUCH then 12 else 24 -- creature disegnate nel recinto di un altro, le più rare prima
-local SCALES = { 0.62, 0.85, 1.2, 1.75 } -- quanto è grande nel recinto, per taglia
+local SCALE = 0.8 -- la più comune nel recinto; le rare crescono con Rules.grandeur
 local PAY = 4 -- secondi fra un salto e l'altro, con i soldi che ne escono
 local GREET = 20 -- ogni quanto una creatura risaluta il padrone
 local TURN = math.pi * 2
 local GREEN = Color3.fromHex("7CFF6B")
+
+local FELICE = 2.2 -- quanto dura la festa dopo un salto
 
 -- Come si muove ogni specie: velocità, passi al secondo, prontezza nel girarsi, e la posa a un certo punto del passo.
 -- `stir`: 0 ferma, 1 in piena corsa. `bank`: quanto sta curvando.
@@ -154,6 +157,8 @@ local function free(at: Vector3, radius: number, from: Vector3?): boolean
 	if math.abs(at.X) > Hall.PEN.X - radius or math.abs(at.Z) > Hall.PEN.Z - radius then
 		return false
 	end
+	-- la strada si accontenta del margine con cui si viene scansati (live), o i grandi spinti vicino restano fermi
+	local clear = if from then radius * 0.75 else radius
 	for _, nook in Hall.NOOKS do
 		local center = Vector3.new(nook.X, 0, nook.Y)
 		local near = at
@@ -161,7 +166,7 @@ local function free(at: Vector3, radius: number, from: Vector3?): boolean
 			local way = at - from
 			near = from + way * math.clamp((center - from):Dot(way) / math.max(way:Dot(way), 0.01), 0, 1)
 		end
-		if (center - near).Magnitude < nook.Z + radius then
+		if (center - near).Magnitude < nook.Z + clear then
 			return false
 		end
 	end
@@ -195,7 +200,7 @@ local function worth(beast: Beast): number
 end
 
 local function sign(beast: Beast, mine: boolean)
-	local root = beast.entry.sized[1].part :: BasePart
+	local root = beast.entry.root :: BasePart
 	local find = beast.find
 	local color = Color3.fromHex(Rules.color(find.size, find.mark))
 	local gui = Instance.new("BillboardGui")
@@ -227,10 +232,10 @@ end
 
 local function raise(pen: Pen, key: string, find: Rules.Find, at: Vector3?): Beast
 	local _, era = Rules.parse(key)
-	local scale = SCALES[find.size]
-	local model = Builder.creature(key, CFrame.identity, scale, find.mark)
+	local scale = SCALE * Rules.grandeur(find.size, find.mark)
+	local model = Builder.creature(key, CFrame.identity, scale, find.mark, true)
 	local extents = model:GetExtentsSize()
-	local radius = math.clamp(math.max(extents.X, extents.Z) * 0.5, 1.4, 7)
+	local radius = math.clamp(math.max(extents.X, extents.Z) * 0.5, 1.4, 10)
 	local gait = GAITS[Config.pals[era or 1].gait]
 	local now = os.clock()
 	local beast: Beast = {
@@ -495,10 +500,22 @@ RunService.RenderStepped:Connect(function(delta)
 				continue
 			end
 			live(pen, beast, now, step, master)
-			local pivot = place(pen, beast)
-				* CFrame.Angles(0, beast.turn, 0)
-				* jump(beast, now)
-				* beast.gait.pose(beast.stride, beast.stir, beast.bank)
+			local species = beast.gait
+			local own = beast.entry.pet ~= nil -- ha le sue animazioni: del passo gli serve solo la quota di volo
+			local pose = if own
+				then CFrame.new(
+					0,
+					if species == GAITS.flap then 2.2 * beast.stir elseif species == GAITS.float then 1.5 else 0,
+					0
+				) * CFrame.Angles(0, 0, -beast.bank * 0.2)
+				else species.pose(beast.stride, beast.stir, beast.bank)
+			if own then
+				local happy = now < beast.joy or now >= beast.leap and now - beast.leap < FELICE
+				local flies = species == GAITS.flap or species == GAITS.float
+				local going = if beast.stir > 0.15 then (if flies then "volo" else "passo") else "idle"
+				Alive.play(beast.entry, if happy and not Ui.calm() then "felice" else going, now)
+			end
+			local pivot = place(pen, beast) * CFrame.Angles(0, beast.turn, 0) * jump(beast, now) * pose
 			Alive.drive(beast.entry, pivot, now)
 			if mine and now > beast.pay then
 				beast.pay = now + PAY
@@ -537,7 +554,8 @@ function Pen.await(key: string, seconds: number): (CFrame?, boolean)
 						pen.beasts[key] = nil -- è solo di passaggio: chi legge il recinto non deve toccarla
 						arrive(pen, guest)
 						local nest = pen.origin * Hall.NEST
-						Effects.animate(2.2, function(_, time)
+						Alive.play(guest.entry, "felice", os.clock())
+						Effects.animate(FELICE, function(_, time)
 							Alive.drive(
 								guest.entry,
 								nest * jump(guest, os.clock()) * guest.gait.pose(time, 0, 0),

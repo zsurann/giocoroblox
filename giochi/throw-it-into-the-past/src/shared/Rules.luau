@@ -1789,6 +1789,15 @@ function Rules.rarity(size: number, mark: number): number
 	return known
 end
 
+-- Quanto è grande nel mondo: 1 per il più comune, `top` per il più raro (Colossal Eclipse), e cresce con ogni
+-- reperto più raro. La radice alza i gradini bassi: un Big o un Amber si devono già vedere.
+function Rules.grandeur(size: number, mark: number, top: number?): number
+	local common = Rules.rarity(1, 1)
+	local share = math.log(Rules.rarity(size, mark) / common)
+		/ math.log(Rules.rarity(#Config.sizes, #Config.marks) / common)
+	return 1 + ((top or 3) - 1) * math.sqrt(math.max(share, 0))
+end
+
 -- "COLOSSAL PARADOX", "AMBER", oppure vuoto.
 function Rules.title(size: number, mark: number): string
 	local words = {}
