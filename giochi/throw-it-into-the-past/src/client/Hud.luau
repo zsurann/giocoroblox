@@ -456,7 +456,7 @@ local goalSpot = group(
 	"Goal",
 	Vector2.new(1, 0),
 	UDim2.fromScale(0.99, 0.012),
-	UDim2.fromScale(0.17, 0.078),
+	UDim2.fromScale(0.17, 0.082),
 	UDim2.fromScale(0.3, 0)
 )
 local brakeButton = button(goalSpot, "Brake", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), DARK)

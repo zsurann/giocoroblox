@@ -561,6 +561,7 @@ end
 
 local guideOrigin: CFrame?
 local refreshAt = 0
+local party = false -- durante la festa finale la guida alla prossima bancarella aspetta
 local function draw(step: number)
 	shownTime += step
 	local now, current = lesson, save
@@ -568,6 +569,7 @@ local function draw(step: number)
 		local route = Hud.route
 		if
 			route
+			and not party
 			and Hud.atHome()
 			and not Tutorial.telling
 			and not Training.on
@@ -692,6 +694,7 @@ end
 
 -- L'ultimo passo: la festa e i lanci d'oro.
 local function celebrate()
+	party = true
 	hide()
 	if Ui.back then -- la clessidra è presa: il negozio si fa da parte
 		Ui.back()
@@ -711,6 +714,7 @@ local function celebrate()
 		for _, label in { banner, prize } do
 			label:Destroy()
 		end
+		party = false
 	end)
 end
 

@@ -37,15 +37,18 @@ local function shot(name)
 	headless.screenshot(a, { Path = "46-" .. name, Scale = 2 })
 end
 
-local bottom = 0
+local boxes = {}
 for _, name in { "PassShop", "Book", "Menu" } do
 	local center, size = find(name)
 	assert(center, `manca il tasto {name}`)
 	assert(size.X >= 44 and size.Y >= 44, `{name} è piccolo per un dito: {size}`)
-	assert(center.Y - size.Y / 2 >= bottom, `{name} si sovrappone al tasto precedente`)
-	bottom = center.Y + size.Y / 2
+	assert(center.Y + size.Y / 2 <= headless.viewport.Y, `{name} esce dallo schermo`)
+	for _, box in boxes do
+		local apart = (center - box.center):Abs() - (size + box.size) / 2
+		assert(math.max(apart.X, apart.Y) >= -0.5, `{name} si sovrappone a un altro tasto`)
+	end
+	table.insert(boxes, { center = center, size = size })
 end
-assert(bottom <= headless.viewport.Y, "il menu esce dallo schermo")
 
 tap("PassShop")
 shot("negozio")

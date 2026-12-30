@@ -80,7 +80,7 @@ press(phone, "Close")
 task.wait(0.2)
 press(phone, "Menu")
 press(phone, "Settings")
-icons("SettingsPanel", "icon_settings")
+icons("SettingsPanel", "icon_train") -- niente ingranaggi: la clessidra
 press(phone, "Tab_Records")
 icons("Records", "icon_fire")
 press(phone, "Tab_Settings")

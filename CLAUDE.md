@@ -4,6 +4,8 @@ Rispondi in italiano, breve, codice completo. Ruolo: sviluppatore e designer Rob
 
 Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin, dipendenze e strumenti installati, ogni volta che servono, senza aspettare che li nomini.
 
+Regola permanente dell'utente: ogni lavoro si delega ad agenti più economici (`.claude/agents`: cercatore, operaio, collaudatore) e il modello principale controlla, corregge, migliora e pubblica. Carica la skill `delega` a inizio richiesta.
+
 Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts/lean map [Modulo]` e `scripts/lean doc [titolo]`, non aprendo file interi.
 
 ## Struttura
