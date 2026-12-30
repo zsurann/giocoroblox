@@ -115,7 +115,8 @@ function Forge.prepare(scene: Kit.Stage, grade: number, n: number, quiet: boolea
 		local come = back(span(after + roll, 0, 0.3))
 		local last = glyphs[#glyphs].order
 		local gap = math.min(0.45, (after + remaining) * 0.35) / last -- all'uscita del pet le cifre battono una per una
-		local base = hex(Config.odds[reached].color)
+		-- il grado più basso è crema: in 3D si perde sugli sfondi chiari, qui è blu acceso
+		local base = hex(if reached == 1 then "2F7BFF" else Config.odds[reached].color)
 		for index, one in glyphs do
 			local final = one.order == last
 			local since = after - (one.order - 1) * gap

@@ -898,6 +898,7 @@ end
 local openPanel: GuiObject?
 Ui.onOpen = nil :: (() -> ())? -- si sta aprendo una finestra
 Ui.window = nil :: Frame? -- la finestra aperta
+Ui.staged = false -- una scoperta è in scena: gli avvisi aspettano
 Ui.back = nil :: (() -> ())? -- come si chiude
 Ui.turnPage = nil :: ((step: number) -> ())? -- pagina prima (-1) o dopo (1), se ne ha
 Ui.urgent = nil :: GuiObject? -- il tasto di una richiesta che aspetta risposta
@@ -1112,11 +1113,12 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 	Ui.thickness(words:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.8)
 	words.Text = title
 	words.TextXAlignment = Enum.TextXAlignment.Left
+	local side = if Ui.phone() then 0.155 else 0.143 -- sul telefono almeno 44 px, per un dito
 	local cross = Ui.button(
 		panel,
 		"Close",
-		UDim2.fromScale(1 - 0.153 / aspect, 0.01),
-		UDim2.fromScale(0.143 / aspect, 0.143),
+		UDim2.fromScale(1 - (side + 0.01) / aspect, 0.01),
+		UDim2.fromScale(side / aspect, side),
 		Ui.RED
 	)
 	cross.ZIndex = 5
@@ -1208,7 +1210,8 @@ function Ui.panel(
 	local panel: Frame = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = if Ui.phone() then UDim2.fromScale(0.46, 0.48) else UDim2.fromScale(0.415, 0.47),
+		-- la cornice d'oro sporge del 5% sotto: sul telefono resta comunque nello schermo
+		Size = if Ui.phone() then UDim2.fromScale(0.46, 0.445) else UDim2.fromScale(0.415, 0.47),
 		BackgroundTransparency = 1,
 	}, shade)
 	local scale = Ui.make("UIScale", {}, panel)
@@ -1375,7 +1378,7 @@ function Ui.sideTabs(
 	local ratio = panel:FindFirstChildOfClass("UIAspectRatioConstraint")
 	local aspect = if ratio then ratio.AspectRatio else 2.35
 	local tall = math.min(0.98 / #items, 0.235) -- di ogni linguetta, sull'altezza della finestra
-	local wide = 0.225 / aspect -- della colonna, sulla larghezza della finestra
+	local wide = (if Ui.phone() then 0.31 else 0.225) / aspect -- della colonna, sulla larghezza della finestra
 	local room = wide + 0.012
 	panel.AnchorPoint = Vector2.new(0.5 - room / 2, 0.5) -- finestra e colonna insieme stanno al centro
 	panel.Size = UDim2.fromScale(math.min(panel.Size.X.Scale, 0.48 / (1 + room)), panel.Size.Y.Scale)

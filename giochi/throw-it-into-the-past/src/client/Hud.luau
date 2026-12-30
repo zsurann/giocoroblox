@@ -569,7 +569,10 @@ Ui.fit(function(phone)
 		{
 			[belt] = size(0.99, if phone then 0.165 else 0.11),
 			[column] = size(0.01, if phone then 0.04 else 0.17),
-			[stats] = if phone then size(0.108, 0.7) else size(0.01, 0.985),
+			[stats] = if phone
+				then size(0.108, 0.7)
+				elseif UserInputService.TouchEnabled then size(0.108, 0.69) -- anche il tablet ha lì il joystick
+				else size(0.01, 0.985),
 		}
 	do
 		for _, each in groups do
@@ -635,7 +638,11 @@ local function nextToast()
 		return
 	end
 	local item = toasts[1]
-	if item.kind and (not player:GetAttribute("Loaded") or player.PlayerGui:FindFirstChild("Loading") or Ui.window) then
+	if
+		Ui.staged
+		or item.kind
+			and (not player:GetAttribute("Loaded") or player.PlayerGui:FindFirstChild("Loading") or Ui.window)
+	then
 		if not waitingToast then
 			waitingToast = true
 			task.delay(0.3, function()

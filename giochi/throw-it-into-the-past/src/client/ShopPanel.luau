@@ -148,7 +148,7 @@ local function buyButton(parent: GuiObject, id: string, x: number, y: number, w:
 			return
 		end
 		label.Text = if has
-			then "✔ YOURS"
+			then "✓ YOURS"
 			elseif free() then if friend then "GIFT  FREE" else "FREE"
 			elseif asset == 0 then `SOON  {ROBUX}{price}`
 			else `GIFT  {ROBUX}{price}`

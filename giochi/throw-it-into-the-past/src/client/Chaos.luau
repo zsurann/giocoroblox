@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
+local Hud = require(script.Parent.Hud)
 local Net = require(ReplicatedStorage.Shared.Net)
 local News = require(script.Parent.News)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -23,13 +24,18 @@ local Chaos = {}
 local banner: Frame = Ui.make("Frame", {
 	Name = "ChaosBanner",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0.1), -- sotto la riga degli eventi
-	Size = UDim2.fromScale(0.46, 0.065),
+	-- sotto la riga degli eventi, stretto: ruota e scritta OWNER restano scoperte
+	Size = UDim2.fromScale(0.34, 0.045),
 	BackgroundColor3 = Ui.DARK,
 	Visible = false,
 	ZIndex = 7,
 }, Ui.gui)
 Ui.round(banner, 0.5, 3)
+local under = 0.086
+Ui.fit(function(phone) -- sul telefono la riga degli eventi è più alta
+	under = if phone then 0.118 else 0.086
+	banner.Position = UDim2.fromScale(0.5, under)
+end)
 local function words(name: string, x: number, w: number, tint: Color3?): TextLabel
 	local label = Ui.title(banner, x, 0.14, w, 0.72)
 	label.Name, label.ZIndex, label.TextColor3 = name, 8, tint or Ui.WHITE
@@ -70,8 +76,9 @@ local function card(over: string, name: string, color: Color3)
 	local box: Frame = Ui.make("Frame", {
 		Name = "ChaosTitle",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.09), -- copre il banner per un attimo, e non scende verso il centro
-		Size = UDim2.fromScale(0.6, 0.14),
+		Position = UDim2.fromScale(0.5, under), -- copre il banner per un attimo, e non scende verso il centro
+		Size = UDim2.fromScale(0.36, 0.1),
+		Visible = Hud.atHome(),
 		BackgroundColor3 = Ui.DARK,
 		ZIndex = 9,
 	}, Ui.gui)
@@ -165,7 +172,13 @@ local function look()
 		end
 		shown = phase
 	end
-	banner.Visible = phase ~= nil
+	-- in mira, in viaggio e sulla scoperta si toglie: lì sopra c'è l'avanzamento dell'epoca
+	local home = Hud.atHome()
+	banner.Visible = phase ~= nil and home
+	local shownCard = Ui.gui:FindFirstChild("ChaosTitle") :: Frame?
+	if shownCard then
+		shownCard.Visible = home
+	end
 	if not phase then
 		return
 	end
@@ -222,6 +235,15 @@ end
 local function watch(child: Instance)
 	if child.Name == "Parcels" then
 		child.ChildAdded:Connect(function(model)
+			model:GetAttributeChangedSignal("Gone"):Once(function()
+				Effects.animate(0.5, function(progress)
+					for _, part in model:GetDescendants() do
+						if part:IsA("BasePart") then
+							part.Transparency = progress
+						end
+					end
+				end)
+			end)
 			task.defer(fall, model)
 		end)
 	end

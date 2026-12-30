@@ -314,7 +314,12 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 			hide(column)
 		else
 			column.parts[1].Color = tint:Lerp(WHITE, 0.3)
-			put(column, CFrame.new(0, 12, -1.5) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(1, beam, beam))
+			-- 14 stud oltre il pet, visto dalla camera: dietro al numero 3D, che sta a 10
+			local camera = workspace.CurrentCamera
+			local eye = if camera then stage.origin:PointToObjectSpace(camera.CFrame.Position) else Vector3.zAxis
+			local away = -Vector3.new(eye.X, 0, eye.Z).Unit * 14
+			local wide = beam * 1.6 -- più lontana: la allargo perché sembri la stessa
+			put(column, CFrame.new(away.X, 12, away.Z) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(1, wide, wide))
 			fade(column, 0.72)
 		end
 		local burst, from = math.huge, tint

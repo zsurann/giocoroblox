@@ -99,15 +99,6 @@
     "ColorMap": "rbxassetid://81204273780667",
     "StudsPerTile": 12
    }
-  },
-  {
-   "Name": "TIITP_Water",
-   "ClassName": "MaterialVariant",
-   "Properties": {
-    "BaseMaterial": "Glass",
-    "ColorMap": "rbxassetid://82397972656642",
-    "StudsPerTile": 16
-   }
   }
  ]
 }

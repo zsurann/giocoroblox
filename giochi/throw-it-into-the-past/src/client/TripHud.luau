@@ -270,6 +270,7 @@ function TripHud.grab()
 end
 
 function TripHud.start(throw: Net.Throw)
+	Ui.staged = true
 	for _, orb in table.clone(orbs) do
 		remove(orb)
 	end
@@ -596,6 +597,7 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 end
 
 function TripHud.hide()
+	Ui.staged = false
 	trip.Visible, stage.Visible = false, false
 	if counter then
 		counter.root:Destroy()

@@ -165,6 +165,10 @@ for _, size in { Vector2.new(844, 390), Vector2.new(1024, 768), Vector2.new(1280
 			until client("assert(not _G.problem, _G.problem) return _G.phase == ...", phase)
 			task.wait(0.15)
 			headless.screenshot(player, { Path = `odds-{size.X}-{case}-{phase}` })
+			client([[
+				require(client.Hud).toast("x")
+				assert(not Ui.gui.Toast.Visible, "avviso sopra la scoperta")
+			]])
 			client("_G.check(...) _G.phase = nil", values[grade], phase, grade, mode)
 		end
 		repeat

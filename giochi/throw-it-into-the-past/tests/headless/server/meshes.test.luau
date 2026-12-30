@@ -26,6 +26,29 @@ end
 assert(folder:GetAttribute("Count") == count, `Count {folder:GetAttribute("Count")} invece di {count}`)
 assert(#folder:GetChildren() == count, "ci sono modelli di troppo")
 
+-- materie nere: ali e coda colorate ma non Neon (il Neon non ha ombre), salvo i pezzi nati Neon
+local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
+local Builder, Pets = require(rs.Shared.ModelBuilder), require(rs.Shared.Pets)
+local lit = 0
+for era, info in Config.eras do
+	local id = Config.pals[era].id
+	for _, mark in Pets[id] and { 5, 6 } or {} do
+		local beast = Builder.creature(Rules.key(Config.objects[1].id, info.id), CFrame.identity, 1, mark)
+		for index, data in Meshes.models[`pet_{id}`] do
+			local part = beast[`pet_{id}_{index}`]
+			local part_name = Pets[id].names[index]
+			if part_name:match("^ala") or part_name:match("^coda") then
+				local native = data[1]:match("^Neon") ~= nil
+				assert(native or part.Material ~= Enum.Material.Neon, `{id} {part_name}: piatto`)
+				assert(native or part.Color ~= Color3.new(1, 1, 1), `{id} {part_name}: senza colore`)
+				lit += 1
+			end
+		end
+		beast:Destroy()
+	end
+end
+assert(lit > 0, "nessuna ala o coda controllata")
+
 for index in Meshes.models.lotus do
 	folder[`lotus_{index}`]:Destroy()
 end

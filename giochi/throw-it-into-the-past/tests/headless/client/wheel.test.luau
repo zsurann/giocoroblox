@@ -20,6 +20,9 @@ headless.client(
 	a,
 	"_G.spins = {} game:GetService('ReplicatedStorage'):WaitForChild('Gift', 30).OnClientEvent:Connect(function(...) table.insert(_G.spins, { ... }) end)"
 )
+for _, player in { a, b } do -- la schermata nasce dopo i remote
+	headless.client(player, "assert(game.Players.LocalPlayer.PlayerGui:WaitForChild('Hud', 25), 'manca la schermata')")
+end
 local function gui(player, source, ...)
 	return headless.client(
 		player,
@@ -201,6 +204,15 @@ do
 	shot("casa-" .. name)
 	press("WheelIcon")
 	shot("finestra-" .. name)
+	-- con la cornice d'oro (5% sotto il riquadro) sta tutta nello schermo
+	local out = gui(
+		a,
+		[[
+		local panel = hud.WheelPanel:FindFirstChildOfClass("Frame")
+		return panel.AbsolutePosition.Y + panel.AbsoluteSize.Y * 1.05 - (hud.AbsolutePosition.Y + hud.AbsoluteSize.Y)
+	]]
+	)
+	assert(out <= 0, `{name}: la ruota esce in basso di {out}`)
 	press("Close")
 end
 headless.viewport = Vector2.new(844, 390)

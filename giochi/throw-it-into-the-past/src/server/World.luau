@@ -236,10 +236,7 @@ local function buildPen(model: Instance, origin: CFrame)
 		material: Enum.Material?
 	)
 		local frame = origin * CFrame.new(x, top - 0.15 + up, z)
-		local made = decorative(disc(model, name, radius, 0.3, frame, color, material))
-		if material == Enum.Material.Glass then
-			Palette.skin(made, material, "Water")
-		end
+		decorative(disc(model, name, radius, 0.3, frame, color, material))
 	end
 	for step = 0, 5 do -- il sentiero dal nido alla clessidra
 		flat("Trail", math.sin(step * 1.3) * 3.4, 15 - step * 6.6, 3.6 - step % 2 * 0.7, 0.05, SAND)

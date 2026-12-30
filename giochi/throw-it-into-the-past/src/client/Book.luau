@@ -397,7 +397,9 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 					`{find.copies} {if find.copies == 1 then "copy" else "copies"}: each one +{Config.copyBonus * 100}%`
 			else
 				name.Text = "???"
-				rare.Text = `{object.name} + {if Rules.reached(save, tab) then info.name else "???"}`
+				rare.Text = `{Ui.translate(object.name)} + {if Rules.reached(save, tab)
+					then Ui.translate(info.name)
+					else "???"}`
 				rare.TextColor3 = Ui.GOLD
 				earns.Text = `+{Config.discoveryBonus * 100}% cash forever`
 				earns.TextColor3 = Ui.LIME
