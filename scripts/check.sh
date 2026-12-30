@@ -29,6 +29,7 @@ fi
 [ ! -f wally.toml ] || wally install
 if [ -z "${TURNO:-}" ]; then # la CI li fa una volta sola, nel controllo veloce
 	stylua --config-path "$root/stylua.toml" --check src tests
+	[ ! -f selene.toml ] || selene src
 	rojo sourcemap default.project.json -o sourcemap.json
 	luau-lsp analyze --definitions=@roblox="$types" --sourcemap=sourcemap.json --base-luaurc="$root/.luaurc" src &
 	types_pid=$!
