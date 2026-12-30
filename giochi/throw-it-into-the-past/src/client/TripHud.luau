@@ -309,10 +309,16 @@ function TripHud.omen(index: number)
 end
 
 -- Un passo del viaggio (Trip.Move).
-function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number)
+function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number, braking: boolean?)
 	trip.Visible = true
 	clock = time
 	yearsLabel.Text = TripHud.yearsText(math.floor(years), era)
+	if braking and yearsLabel.TextColor3 ~= GOLD then -- ci siamo: il contatore si ferma sull'anno giusto
+		yearsLabel.TextColor3 = GOLD
+		Ui.pop(yearsLabel, 1.7, 0.45)
+	elseif not braking then
+		yearsLabel.TextColor3 = WHITE
+	end
 	-- la tappa: sale con il viaggio, ma nell'ultima epoca non va oltre quella del lancio
 	local stage = math.clamp(math.floor(fraction * Config.stages) + 1, 1, Config.stages)
 	if flown and flown.era == era then
@@ -330,6 +336,7 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		eraLabel.Text = string.upper(Rules.stageName(era, stage))
 		eraLabel.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.3)
 		Ui.letters(eraLabel, "unfold")
+		Ui.pop(yearsLabel, 1.1 + 0.5 * (era - 1) / (#Config.eras - 1), 0.3)
 		for _, fill in fills do
 			fill.BackgroundColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.15)
 		end

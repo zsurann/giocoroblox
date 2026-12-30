@@ -303,8 +303,8 @@ local function when(throw: Net.Throw, course: number): (number, number)
 	return era, years
 end
 
--- `onMove`: epoca, anni, epoca appena cambiata, secondi dall'inizio, frazione dell'epoca.
-export type Move = (number, number, boolean, number, number) -> ()
+-- `onMove`: epoca, anni, epoca appena cambiata, secondi dall'inizio, frazione dell'epoca, se sta frenando davanti all'ombra.
+export type Move = (number, number, boolean, number, number, boolean?) -> ()
 
 -- Il lancio della rete: `cross` e `gap` dicono quando si attraversa il presente e per quanto (0 se non succede), `back` quanto dura il
 -- ritorno, `begin` lo annuncia.
@@ -357,7 +357,7 @@ function Trip.run(
 	local function dive(into: boolean)
 		world.Parent = if into then workspace else nil
 		atmosphere.Density = if into then 0 else HAZE -- la foschia della mappa coprirebbe il cielo del viaggio
-		weather.Rate = if into and throw.full then 45 else 0
+		weather.Rate = if into and throw.full then 30 + 45 * (throw.era - 1) / (#Config.eras - 1) else 0
 		for _, ribbon in ribbons do
 			ribbon.trail:Clear()
 		end
@@ -378,6 +378,9 @@ function Trip.run(
 		piece.part.Parent = if throw.full then world else nil
 	end
 	local passed = 0
+	local far = 0 -- quanto è lontana l'epoca che si attraversa: più lontano, colpi più grandi
+	local punch = if Lens.calm then 0 else 1 -- con meno movimento il campo visivo non scatta
+	local braked, brakeAt, caughtAt = false, math.huge, math.huge
 	local kick, kickAt = 0, -1
 	local top, low = WHITE, WHITE
 	local fresh = true -- il cielo prende il colore dell'epoca di colpo, invece di sfumare
@@ -539,14 +542,18 @@ function Trip.run(
 		local now = SHOTS[math.floor(along) % #SHOTS + 1]
 		local swoop = math.sin(math.clamp((along % 1 - 0.1) / 0.9, 0, 1) * math.pi) ^ 2 * pace * (1 - slow)
 		local turn = LEVEL.turn + (now.turn - LEVEL.turn) * swoop + 0.16 * slow
-		local fov = LEVEL.fov + (now.fov - LEVEL.fov) * swoop + 14 * since + 6 * progress
-		fov += (46 - fov) * slow
-		local back = LEVEL.back + (now.back - LEVEL.back) * swoop + 9 * since
+		local burst = math.exp(-5 * time) -- appena dentro: il risucchio dello strappo
+		local jolt = math.exp(-7 * math.max(time - brakeAt, 0)) * (if braked then 1 else 0)
+		local snap = if closed then math.exp(-9 * (time - caughtAt)) else 0
+		local fov = LEVEL.fov + (now.fov - LEVEL.fov) * swoop + 6 * progress
+		fov += punch * ((10 + 12 * far) * since + 30 * burst)
+		fov += (46 - fov) * slow - punch * (12 * jolt + 9 * snap)
+		local back = LEVEL.back + (now.back - LEVEL.back) * swoop + punch * (9 * since - 14 * burst)
 		back += (22 * Lens.dolly(LEVEL.fov, 46) - back) * slow
 		local up = LEVEL.up + (now.up - LEVEL.up) * swoop - 2 * slow
 		local eye = CFrame.new(0, 0, -depth) * CFrame.Angles(0, turn, 0) * CFrame.new(0, up, back)
 		local target = Vector3.new(0, -2 - 2 * slow, -depth - 34 + 14 * slow) -- un po' in giù: la rete resta sopra alla scritta degli anni
-		local roll = CFrame.Angles(0, 0, -turn * 0.35 + kick * since * 0.4)
+		local roll = CFrame.Angles(0, 0, -turn * 0.35 + punch * (kick * since * (0.3 + 0.4 * far) - 0.5 * burst))
 		shoot(
 			TRACK * CFrame.lookAt(eye.Position, target) * roll,
 			fov,
@@ -559,24 +566,30 @@ function Trip.run(
 			passed = era
 			local eraColor = Color3.fromHex(Config.eras[era].color)
 			kick, kickAt = if era % 2 == 0 then 1 else -1, time
+			far = (era - 1) / (#Config.eras - 1)
 			Lens.look("travel", Color3.fromHex(LOOKS[Config.eras[era].id].low), 0.5)
 			Lens.pulse(5)
 			if throw.full and era > 1 and not Lens.calm then
-				Overlay.flash(eraColor, 0.3, 0.3)
-				Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), eraColor, 30, 0.5)
+				Overlay.flash(eraColor, 0.3, 0.3 + 0.4 * far)
+				Effects.shockwave(place * CFrame.Angles(math.pi / 2, 0, 0), eraColor, 30 + 45 * far, 0.5)
 			end
 			dye(era)
 			Sound.play("era", 0.8 + era * 0.07)
 			Sound.buzz("tap")
-			Effects.shake = math.max(Effects.shake, 0.6)
+			Effects.shake = math.max(Effects.shake, 0.4 + 0.8 * far)
 			onMove(era, years, true, time, 0)
 		else
-			onMove(era, years, false, time, math.clamp(course / SECTION - era + 1, 0, 1))
+			onMove(era, years, false, time, math.clamp(course / SECTION - era + 1, 0, 1), braked)
 		end
 
 		if throw.full and time >= slowFrom and kick ~= 0 then -- qualcosa si muove, là in fondo
 			kick = 0
+			braked, brakeAt = true, time
+			Sound.play("zoom", 0.55)
 			Sound.play("riser", 1.6, 0.8)
+			Sound.buzz("hit")
+			Effects.shake = math.max(Effects.shake, 0.8)
+			Overlay.streak(color)
 			Overlay.lines(0)
 			Overlay.bars(true, true)
 			Overlay.focus(true)
@@ -586,8 +599,13 @@ function Trip.run(
 			end
 		end
 		if share > 0.85 and not closed then
-			closed = true
-			Effects.shake = 1.2
+			closed, caughtAt = true, time
+			Effects.shake = 1.2 + 0.6 * far
+			Lens.pulse(8)
+			Overlay.streak(AMBER)
+			if lairAt then
+				Effects.shockwave(lairAt, AMBER, 26 + 20 * far, 0.45)
+			end
 			Sound.play("slam", 1.1)
 			Sound.moment("catch", "swing", 0.7)
 			Sound.buzz("hit")

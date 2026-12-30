@@ -291,23 +291,47 @@ local function flight(throw: Net.Throw, net: Web.Net, start: CFrame, onOmen: (nu
 	Lens.look("travel", color, 0.3)
 	Lens.pulse(8)
 	Effects.tintRift(color, 7)
-	local slowed, dived = false, false
+	local era = Color3.fromHex(Config.eras[throw.era].color)
+	local slowed, hushed, ripped = false, false, false
 	local around = if throw.full then 1.4 else 0.85 -- una scoperta merita il giro di profilo, con il Portale sullo sfondo
 	Effects.fly(throw, net, function(position, direction, progress)
 		local slow = smooth((progress - 0.34) / 0.24) * (1 - smooth((progress - 0.74) / 0.13))
-		local dive = smooth((progress - 0.76) / 0.24)
+		local dive = smooth((progress - 0.82) / 0.18)
+		-- la soglia: la rete è quasi ferma sulla bocca del Portale, il presente tace e si piega; poi lo strappo
+		local approach = if throw.full then smooth((progress - 0.52) / 0.22) else 0
+		local hush = approach * (1 - dive)
 		local heading = CFrame.lookAt(position, position + direction)
 		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - around * slow, 0)
 		local eye = (heading * orbit * CFrame.new(0, 3.5 - 2.5 * slow, 15 - 3 * slow + 6 * dive)).Position
 		local look = position:Lerp(Effects.core.Position, 0.25 - 0.15 * slow + 0.4 * dive)
-		local roll = CFrame.Angles(0, 0, 0.22 * slow - 0.5 * dive)
+		local roll = CFrame.Angles(0, 0, if Lens.calm then 0 else 0.22 * slow - 0.75 * dive)
 		local chase = CFrame.lookAt(eye, look) * roll
-		shoot(
-			start:Lerp(chase, smooth((progress - 0.03) / 0.2)),
-			48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive,
-			if slow > 0.3 then position else nil
-		)
-		Overlay.lines((1 - slow) * 0.8 + dive * 0.2)
+		local fov = 48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive
+		if approach > 0 then -- di fronte al Portale, dalla parte di chi lancia: si vede da dove si parte e dove si va
+			local core = Effects.core.Position
+			local back = (start.Position - core) * Vector3.new(1, 0, 1)
+			local narrow, far = 56, 62
+			if not Lens.calm then -- vertigine: il Portale resta grande uguale, il mondo dietro gli si piega addosso
+				narrow = 66 - 30 * smooth((progress - 0.6) / 0.22)
+				far = 52 * Lens.dolly(66, narrow)
+				far += (16 - far) * dive
+				narrow += (112 - narrow) * dive
+			end
+			local door = core + back.Unit * far + Vector3.new(0, -4, 0)
+			chase = chase:Lerp(CFrame.lookAt(door, core:Lerp(position, 0.3 * (1 - dive))) * roll, approach)
+			fov += (narrow - fov) * approach
+		end
+		shoot(start:Lerp(chase, smooth((progress - 0.03) / 0.2)), fov, if slow > 0.3 then position else nil)
+		Overlay.lines((1 - slow) * 0.8 * (1 - hush) + dive)
+		if hush > 0 and not hushed then
+			hushed = true
+			Lens.look("hush", era, 0.2)
+			Overlay.focus(true)
+			Overlay.bars(true, true)
+			Sound.buzz("tap")
+			local face = Effects.core.CFrame * CFrame.Angles(math.pi / 2, 0, 0)
+			Effects.shockwave(face, era, 60, 0.4, true) -- il presente viene risucchiato
+		end
 		if slow > 0.5 and not slowed then
 			slowed = true
 			Sound.play("riser", 3.2, 0.6)
@@ -322,10 +346,16 @@ local function flight(throw: Net.Throw, net: Web.Net, start: CFrame, onOmen: (nu
 				Sound.buzz("hit")
 				onOmen(level)
 			end
-		elseif dive > 0.05 and not dived then
-			dived = true
-			Sound.play("zoom", 1.6, 0.7)
-			Effects.shake = 1
+		elseif dive > 0 and not ripped then
+			ripped = true
+			Lens.look("travel", era, 0.12)
+			Lens.pulse(9)
+			Overlay.focus(false)
+			Overlay.bars(true)
+			Overlay.streak(era, 0.5)
+			Effects.shockwave(Effects.core.CFrame * CFrame.Angles(math.pi / 2, 0, 0), era, 90, 0.5)
+			Sound.play("zoom", 1.6)
+			Effects.shake = if throw.full then 1.6 else 1
 		end
 	end)
 	Effects.tintRift(nil)

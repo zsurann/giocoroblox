@@ -165,7 +165,8 @@ end
 -- Un anello luminoso che si allarga e si assottiglia. `frame` guarda in su: l'anello sta sul suo piano XZ.
 -- È fatto di segmenti, vuoto al centro: un disco pieno coprirebbe la scena quando la camera gli sta davanti.
 local SEGMENTS = 16
-function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds: number)
+-- `inward`: l'anello si stringe e si accende, per ciò che viene risucchiato.
+function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds: number, inward: boolean?)
 	local ring: { Part } = {}
 	for index = 1, SEGMENTS do
 		local piece = Instance.new("Part")
@@ -177,7 +178,8 @@ function Effects.shockwave(frame: CFrame, color: Color3, radius: number, seconds
 		ring[index] = piece
 	end
 	task.spawn(function()
-		animate(seconds, function(progress)
+		animate(seconds, function(time)
+			local progress = if inward then 1 - time else time
 			local reach = radius * (0.2 + 0.8 * (1 - (1 - progress) ^ 3))
 			local width = (0.4 + radius * 0.022) * (1 - progress) + 0.05
 			for index, piece in ring do
