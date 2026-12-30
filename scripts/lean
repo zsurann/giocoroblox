@@ -27,13 +27,13 @@ case "$cmd" in
   check)
     log=$(mktemp "$dir/check.XXXXXX")
     rc=0
-    env -u SKIP_HEADLESS XDG_CACHE_HOME="$dir/cache" scripts/check.sh "$game" >"$log" 2>&1 || rc=$?
+    env -u SKIP_HEADLESS XDG_CACHE_HOME="$dir/cache" scripts/check.sh "$game" "$@" >"$log" 2>&1 || rc=$?
     "$0" summary "$log" "$rc"
     exit "$rc" ;;
   summary)
     echo "Log: $1"
     if [[ ${2:?exit code} == 0 ]]; then
-      grep -Ei 'WARN|SALTATO|built project|error' "$1" | cut -c1-240 | tail -10 || :
+      grep -Ei 'WARN|SALTATO|built project|error|^client |^Prove mirate' "$1" | cut -c1-240 | tail -10 || :
     else
       grep -Ei 'error|fail|exception|assert|diff in|exit=[1-9]' "$1" | cut -c1-240 | head -8 || :
       tail -15 "$1" | cut -c1-240
@@ -69,5 +69,5 @@ case "$cmd" in
     job=$(gh api "$api/runs/$run/jobs" --jq '.jobs[]|select(.name=="publish" and .conclusion=="success")|.id')
     [[ -n "$job" ]] || exit 1
     gh api "$api/jobs/$job/logs" | grep -Eo 'Pubblicata: revisionId=[0-9]+ isPublished=True' ;;
-  *) echo 'scripts/lean map [MODULO] | doc [TITOLO] | graph query NAME | git status | gain | usage | context | check | summary LOG EXIT | tokens <FILE | beta [SHA]' ;;
+  *) echo 'scripts/lean map [MODULO] | doc [TITOLO] | graph query NAME | git status | gain | usage | context | check [boosts shop ...] | summary LOG EXIT | tokens <FILE | beta [SHA]' ;;
 esac

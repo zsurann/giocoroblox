@@ -272,7 +272,9 @@ local column = group(
 	0.3
 )
 local function side(place: number, name: string, color: Color3, picture: string, emoji: string, caption: string): Square
-	return square(column, name, 0, (place - 1) * 0.35, 1, 0.3, color, picture, emoji, caption)
+	local control = square(column, name, 0, (place - 1) * 0.35, 1, 0.3, color, picture, emoji, caption)
+	make("UISizeConstraint", { MinSize = Vector2.new(44, 44) }, control.button)
+	return control
 end
 local shop = side(1, "PassShop", Ui.PINK, "icon_shop", "👑", "SHOP")
 local book = side(2, "Book", Ui.BLUE, "icon_book", "📖", "BOOK")
