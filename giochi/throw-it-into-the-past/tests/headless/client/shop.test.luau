@@ -75,6 +75,23 @@ assert(headless.client(a, "return _G.save.hands") == 2, "il secondo posto non è
 tap("Hand4") -- un posto dei Robux porta al negozio
 assert(find("ShopPanel"), "il negozio non si apre dalla rete")
 headless.screenshot(a, { Path = "negozio-telefono", Scale = 2 })
+-- Un prodotto senza numero non vende nulla, anche se Roblox direbbe di sì
+for _, list in { Config.passes, Config.products } do
+	for _, thing in list do
+		thing.asset = 0
+	end
+end
+headless.client(
+	a,
+	[[
+	local Config = require(game.ReplicatedStorage.Shared.Config)
+	for _, list in { Config.passes, Config.products } do
+		for _, thing in list do
+			thing.asset = 0
+		end
+	end
+]]
+)
 for _, name in { "Buy_vip", "Buy_cash2", "Buy_starter", "Buy_hand4", "Buy_hands", "Odds" } do
 	tap(name)
 	if name == "Odds" then
