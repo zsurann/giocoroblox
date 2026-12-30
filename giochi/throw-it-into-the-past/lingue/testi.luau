@@ -588,4 +588,18 @@ DAILY VIP GIFT: ${1}!
 FEEDBACK
 TOMORROW
 1 free spin every day, more from gifts
++{1} SPIN
+BACK
+CANCEL
+CLAIM!
+CLICK!
+GIFTS
+MORE
+PRESS!
+SEND
+SKIP
+SPIN!
+TAP!
+Wheel
+x2 CASH 15m
 ]==]

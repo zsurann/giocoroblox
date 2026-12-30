@@ -58,10 +58,26 @@ save.lifetime.throws += 1500
 Rules.claimSeason(save)
 rs.State:FireClient(a, save, 0)
 task.wait(0.3)
+-- Finestra o cassetto aperti: joystick e salto spariscono, poi tornano
+local function touch(on: boolean)
+	assert(headless.client(a, "return game:GetService('GuiService').TouchControlsEnabled") == on, `controlli: non {on}`)
+end
 tap("Menu")
 shot("menu")
+touch(false)
+headless.tap(
+	a,
+	headless.client(
+		a,
+		"local d = game.Players.LocalPlayer.PlayerGui.Hud:FindFirstChild('Drawer', true) return d.AbsolutePosition + d.AbsoluteSize * Vector2.new(0.5, 0.97)"
+	)
+)
+task.wait(0.4)
+touch(false) -- un tocco nel vuoto del MENU non lo chiude
 tap("CloseMenu")
+touch(true)
 tap("Gifts")
+touch(false)
 tap("Tab_Season pass")
 rs.State:FireClient(a, save, 0)
 task.wait(0.4)
@@ -71,6 +87,7 @@ tap("PassShop")
 tap("Tab_season")
 shot("negozio")
 tap("Close")
+touch(true)
 
 -- Un regalo annullato non devia l'acquisto dopo
 headless.purchase = false

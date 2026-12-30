@@ -304,6 +304,10 @@ if texts then
 		translator = texts:GetTranslator(LocalizationService.RobloxLocaleId)
 	end)
 end
+-- Anche una scritta di più righe: si traduce una riga alla volta.
+function Ui.lines(words: string): string
+	return (string.gsub(words, "[^\n]+", Ui.translate))
+end
 function Ui.translate(words: string): string
 	if not translator then
 		return words
@@ -965,7 +969,10 @@ function Ui.art(parent: Instance, name: string, position: UDim2, size: UDim2): I
 		image.ScaleType = Enum.ScaleType.Tile
 		local function tile()
 			local high = math.max(image.AbsoluteSize.Y * if name == "sand" then 0.8 else 1, 1)
-			image.TileSize = UDim2.fromOffset(high * if name == "sand" then 1 else 8, high)
+			-- la colata è un filo più alta del riquadro: se no in fondo riaffiora il bordo della ripetizione
+			image.TileSize = if name == "sand"
+				then UDim2.fromOffset(high, high)
+				else UDim2.fromOffset(high * 8, high * 1.08)
 		end
 		image:GetPropertyChangedSignal("AbsoluteSize"):Connect(tile)
 		tile()
@@ -996,8 +1003,7 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 	Ui.round(head, 0.09, 3)
 	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("A9A4C4")) }, head)
 	stripes(head, 0.86, 25)
-	Ui.art(head, "drip", UDim2.fromScale(0.28, -0.11), UDim2.fromScale(0.45, 0.3))
-	Ui.art(head, "drip", UDim2.fromScale(0.04, 0.96), UDim2.fromScale(0.7, 0.3))
+	Ui.art(head, "drip", UDim2.fromScale(0.012, 0.96), UDim2.fromScale(0.976, 0.3)) -- da bordo a bordo: non si vede tagliata
 	local badge = Ui.sticker(head, icon, emoji, 0.085 / aspect, 0.4, 1.4)
 	badge.Rotation = -8
 	local words = Ui.title(head, 0.21 / aspect, 0.17, 0.62 - 0.21 / aspect, 0.66)
@@ -1056,6 +1062,7 @@ function Ui.panel(
 		ZIndex = 20,
 	}, Ui.gui)
 	openPanel = shade
+	GuiService.TouchControlsEnabled = false -- joystick e salto starebbero sopra ai tasti della finestra
 	local panel: Frame = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -1071,6 +1078,7 @@ function Ui.panel(
 		end
 		openPanel = nil
 		Ui.window, Ui.back, Ui.turnPage = nil, nil, nil
+		GuiService.TouchControlsEnabled = true
 		Ui.tween(shade, 0.14, Enum.EasingStyle.Quad, { BackgroundTransparency = 1 })
 		Ui.tween(scale, 0.14, Enum.EasingStyle.Quad, { Scale = 0.05 })
 		task.delay(0.13, shade.Destroy, shade)

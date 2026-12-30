@@ -92,12 +92,12 @@ function SeasonPanel.open(save: Rules.Save, show: Show, premium: () -> ()): (Fra
 	Ui.sticker(star, "icon_star", "⭐", 0.5, 0.5, 1.15)
 	local level = Ui.title(star, 0.2, 0.2, 0.6, 0.65)
 	level.Name, level.ZIndex = "Level", 4
-	local bar = Ui.bar(panel, 0.268, 0.2, 0.33, 0.088, Ui.GOLD)
+	local bar = Ui.bar(panel, 0.268, 0.2, 0.23, 0.088, Ui.GOLD)
 	local ways = {}
 	for _, source in Config.season.points do
 		table.insert(ways, `{source.text} +{source.points}`)
 	end
-	local how = Ui.text(panel, 0.606, 0.18, 0.19, 0.128)
+	local how = Ui.text(panel, 0.51, 0.18, 0.295, 0.128)
 	how.TextWrapped, how.Text = true, table.concat(ways, "   ")
 	local all = Ui.button(panel, "ClaimSeason", at(0.815, 0.178), at(0.163, 0.14), Ui.GREEN)
 	Ui.title(all, 0.07, 0.17, 0.86, 0.66).Text = "CLAIM ALL"
@@ -158,7 +158,7 @@ function SeasonPanel.open(save: Rules.Save, show: Show, premium: () -> ()): (Fra
 				Ui.SLATE
 			)
 			Ui.sticker(card, icon, emoji, 0.5, 0.26, 0.45)
-			Ui.text(card, 0.04, 0.47, 0.92, 0.21).Text = (string.gsub(words, " GOLDEN", ""))
+			Ui.text(card, 0.04, 0.47, 0.92, 0.21).Text = Ui.lines((string.gsub(words, " GOLDEN", "")))
 			local note = Ui.title(card, 0.05, 0.72, 0.9, 0.23)
 			note.Name = "Note"
 			local tick = Ui.sticker(card, "icon_check", "✔", 0.83, 0.16, 0.3)
@@ -188,11 +188,11 @@ function SeasonPanel.open(save: Rules.Save, show: Show, premium: () -> ()): (Fra
 	local quests: { { words: TextLabel, fill: (number, string?) -> () } } = {}
 	for index, color in { Ui.BLUE, Ui.PURPLE, Ui.PINK } do
 		local box = block(panel, `Quest{index}`, at(0.197 + (index - 1) * 0.263, 0.848), at(0.255, 0.125), color)
-		local words = Ui.text(box, 0.04, 0.05, 0.72, 0.46)
+		local words = Ui.text(box, 0.04, 0.03, 0.75, 0.6)
 		words.TextXAlignment = Enum.TextXAlignment.Left
 		local points = Ui.title(box, 0.78, 0.18, 0.2, 0.64)
 		points.Text, points.TextColor3 = `+{worth}`, Ui.GOLD
-		quests[index] = { words = words, fill = Ui.bar(box, 0.04, 0.56, 0.72, 0.36, Ui.LIME) }
+		quests[index] = { words = words, fill = Ui.bar(box, 0.04, 0.66, 0.72, 0.28, Ui.LIME) }
 	end
 
 	-- il controller cambia pagina anche da qui: si vede con quali tasti
@@ -241,6 +241,7 @@ function SeasonPanel.open(save: Rules.Save, show: Show, premium: () -> ()): (Fra
 		end
 		count(if ready > 0 then tostring(ready) else "")
 		all.Visible = ready >= 2
+		how.Size = at(if all.Visible then 0.295 else 0.468, 0.128) -- senza CLAIM ALL c'è posto per scritte più grandi
 		buy.Visible = not current.season.premium
 		yours.Visible = current.season.premium
 		for index, mission in Rules.missions(current.daily.day) do

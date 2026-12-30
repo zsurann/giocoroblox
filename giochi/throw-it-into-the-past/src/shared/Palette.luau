@@ -56,8 +56,9 @@ Palette.GROUND = {
 function Palette.skin(part: BasePart, material: Enum.Material?, variant: string?)
 	local kind = material or part.Material
 	local name = `TIITP_{variant or kind.Name}`
-	if MaterialService:FindFirstChild(name) then
-		part.Material, part.MaterialVariant = kind, name
+	local found = MaterialService:FindFirstChild(name) :: MaterialVariant?
+	if found then -- la materia è quella su cui è dipinta la variante: con un'altra Roblox la scarta
+		part.Material, part.MaterialVariant = found.BaseMaterial, name
 	end
 end
 
