@@ -160,10 +160,18 @@ local function bend(target: GuiObject, radius: number)
 	end
 end
 
-function Ui.round(target: GuiObject, radius: number, stroke: number?)
+local function edge(target: GuiObject, radius: number, stroke: number?)
 	bend(target, radius)
 	if stroke then
 		outline(target, math.min(stroke, EDGE), nil, true)
+	end
+end
+
+-- Un riquadro pieno col bordo è una piastra 3D; tondi, pillole e fondi trasparenti restano lisci.
+function Ui.round(target: GuiObject, radius: number, stroke: number?)
+	edge(target, radius, stroke)
+	if stroke and radius < 0.45 and target:IsA("Frame") then
+		Skin.back(target, "piastra", 0.8, true)
 	end
 end
 
@@ -455,7 +463,7 @@ function Ui.bar(parent: Instance, x: number, y: number, w: number, h: number, co
 		Size = UDim2.fromScale(w, h),
 		BackgroundColor3 = Color3.fromHex("0C0918"),
 	}, parent)
-	Ui.round(track, 0.5, 2)
+	edge(track, 0.5, 2)
 	Skin.back(track, "tubo", 0.8)
 	local fill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color }, track)
 	Ui.round(fill, 0.5)
@@ -527,7 +535,7 @@ function Ui.badge(parent: Instance): (string) -> ()
 		Visible = false,
 		ZIndex = 4,
 	}, parent)
-	Ui.round(dot, 0.5, 2)
+	edge(dot, 0.5, 2)
 	Skin.back(dot, "palla")
 	local label = Ui.text(dot, 0.12, 0.1, 0.76, 0.8)
 	return function(words)
@@ -609,10 +617,10 @@ function Ui.button(
 		Size = size,
 		BackgroundColor3 = color,
 	}, parent)
-	Ui.round(instance, radius or 0.17, 2.6)
+	edge(instance, radius or 0.17, 2.6)
 	Ui.rim(instance)
 	Ui.gloss(instance, radius or 0.17)
-	local press = Skin.dress(instance, skin or "tasto")
+	local press = Skin.dress(instance, skin or if radius and radius >= 0.45 then "pillola" else "tasto")
 	local scale = Ui.make("UIScale", {}, instance)
 	local rim = instance:FindFirstChild("Rim") :: UIStroke
 	local function focus(active: boolean)
@@ -1067,7 +1075,7 @@ end
 function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoji: string, aspect: number): TextButton
 	Ui.make("UIAspectRatioConstraint", { AspectRatio = aspect }, panel)
 	local body = Ui.make("Frame", { Size = UDim2.fromScale(1, 1) }, panel)
-	Ui.round(body, 0.045, 3)
+	edge(body, 0.045, 3)
 	Ui.surface(body)
 	Ui.art(body, "sand", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 	local head = Ui.make(
@@ -1075,7 +1083,7 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 		{ Name = "Head", Size = UDim2.fromScale(1, 0.16), BackgroundColor3 = color:Lerp(Ui.WHITE, 0.2) },
 		panel
 	)
-	Ui.round(head, 0.09, 3)
+	edge(head, 0.09, 3)
 	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("A9A4C4")) }, head)
 	Skin.flat(stripes(head, 0.86, 25))
 	local drip = Ui.art(head, "drip", UDim2.fromScale(0.012, 0.96), UDim2.fromScale(0.976, 0.3)) -- da bordo a bordo: non si vede tagliata
@@ -1312,7 +1320,7 @@ function Ui.tag(parent: GuiObject, words: string, color: Color3, right: boolean?
 	ribbon.AnchorPoint = Vector2.new(0.5, 0.5)
 	ribbon.Rotation = if right then 8 else -8
 	ribbon.ZIndex = 5
-	Ui.round(ribbon, 0.25, 2)
+	edge(ribbon, 0.25, 2)
 	Skin.back(ribbon, "nastro", 0.7, true)
 	Ui.title(ribbon, 0.05, 0.08, 0.9, 0.84).Text = words
 	return ribbon
@@ -1333,7 +1341,7 @@ function Ui.pips(
 	local marks: { Frame } = {}
 	for index = 1, total do
 		marks[index] = patch(row, (index - 1) / total, 0, 1 / total * 0.86, 1, Ui.DARK, 0)
-		Ui.round(marks[index], 0.25, 1.5)
+		edge(marks[index], 0.25, 1.5)
 		Skin.back(marks[index], "tacca", 0.7, true)
 	end
 	return function(filled)

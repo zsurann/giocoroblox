@@ -126,7 +126,7 @@ end
 -- Un pezzo solo (casella, nastro, tubo...) al posto del fondo piatto. `tinted`: segue BackgroundColor3.
 function Skin.back(target: GuiObject, name: string, fine: number?, tinted: boolean?)
 	whenReady(function()
-		if target.Parent and target.BackgroundTransparency < 1 then
+		if target.Parent and target.BackgroundTransparency == 0 then
 			undress(target)
 			local made = Skin.put(target, name, -2, fine)
 			if tinted then

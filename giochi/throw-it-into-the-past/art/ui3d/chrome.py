@@ -229,6 +229,12 @@ def casella():
     P(R(120, 120, 22), 10, mat("170D3E", .5, coat=.1), 3, -8)
     P(R(120, 120, 22), 16, mat("4A3AA0", .25), 6.5, 0, holes=[R(104, 104, 15)])
 
+def piastra():      # righe e riquadri: spessore sotto, bordo rialzato, fondo appena incavato
+    P(R(122, 118, 24, 0, -3), 16, bianco("8C8C8C"), 5, -14)
+    P(R(122, 114, 24, 0, 3), 14, bianco("E6E6E6"), 6, 0)
+    P(R(106, 98, 17, 0, 3), 12, bianco(), 3, 2)
+    lucido(60, 0, 53, 3, 10)
+
 def pedana():
     viola, scuro, g = mat("8A3FF0", .22), mat("4B1FA0", .3), GOLD()
     def d(r0, r1, y0, y1, m, b=4):
@@ -286,12 +292,13 @@ pezzo('riflesso', 256, 64, riflesso, [48, 30, 48, 30], 'pil')
 pezzo('levetta_on', 160, 88, partial(levetta, True)); pezzo('levetta_off', 160, 88, partial(levetta, False))
 pezzo('nastro', 192, 80, nastro, [60, 24, 60, 30])
 pezzo('casella', 128, 128, casella, [32, 32, 32, 32])
+pezzo('piastra', 128, 128, piastra, [34, 32, 34, 40])
 pezzo('tacca', 48, 32, tacca, [16, 14, 16, 14])
 pezzo('pedana', 256, 128, pedana)
 pezzo('moneta', 64, 64, moneta)
 pezzo('scintilla', 64, 64, scintilla, None, 'pil')
 pezzo('granello', 32, 32, granello)
-TINGIBILI = {n for n, p in PEZZI.items() if p[3] == 'faccia'} | {'liquido', 'nastro', 'tacca'}
+TINGIBILI = {n for n, p in PEZZI.items() if p[3] == 'faccia'} | {'liquido', 'nastro', 'tacca', 'piastra'}
 
 def neutro(im):
     """Grigio neutro e chiaro per i pezzi da tingere (moltiplica); il contorno d'inchiostro resta com'e'."""

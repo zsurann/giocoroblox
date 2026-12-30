@@ -161,7 +161,7 @@ local dock = group(
 	UDim2.fromScale(0, 0.5),
 	7
 )
-local throwButton = button(dock, "Throw", UDim2.fromScale(0.25, 0), UDim2.fromScale(0.5, 1), ORANGE)
+local throwButton = button(dock, "Throw", UDim2.fromScale(0.25, 0), UDim2.fromScale(0.5, 1), ORANGE, nil, "pillola")
 local throwSweep = Ui.sweep(throwButton, 0.2)
 local throwText = title(throwButton, 0.32, 0.16, 0.53, 0.62)
 throwText.Text = "THROW!"

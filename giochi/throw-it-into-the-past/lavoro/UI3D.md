@@ -21,3 +21,10 @@ L'utente: "ricrea la UI e i menu completamente [...] devono essere 3D, curati in
 - **Finestra**: arriva dal fondo ruotando appena, atterra con un rimbalzo, il fregio in cima si apre, le carte entrano una dopo l'altra, scintille d'oro dagli angoli. Chiusura rapida, 0,15 s.
 - **Profondità**: con mouse o levetta (telefono: giroscopio solo se c'è) strati diversi si spostano di quantità diverse: fondo, cornice, contenuto, icone, fregio.
 - **Vita**: le icone respirano sfasate, il fregio batte i secondi, la sabbia scende. Fermo con SETTINGS > calma. Niente lavoro per ciò che non si vede.
+
+## Ruota della fortuna (chiesta il 30/12/2026)
+L'utente: fuori dai menu; compare appena si entra, a ogni ingresso, anche se il giro gratis è già usato (per comprare giri); un giro gratis ogni 24 ore; altri 3 giri a 49 Robux; icona sempre in alto a destra con quanto manca; probabilità reali e in vista; il premio più raro dev'essere bello; 3D e curata.
+- `src/client/Wheel.luau`, finestra `WheelPanel`, icona `WheelIcon`. Prodotto `spins_3`. Premio raro: il pet esclusivo `peacock` (la coda è una ruota); chi l'ha già vede e vince 40 lanci d'oro.
+- Pesi: 32, 22, 16, 12, 8, 5, 3, 2 = 100. Il numero su ogni spicchio è il peso vero, prima di pagare.
+- Dove la legge limita gli oggetti casuali a pagamento (`CanBuyThrows` falso) il tasto d'acquisto non esiste, e senza giro gratis la ruota non compare da sola.
+- Si chiude con un tocco. Mai durante il tutorial, un lancio o un'altra finestra. Niente "ultima occasione", niente vicino-al-premio finto: si ferma dove ha deciso il server.
