@@ -21,6 +21,7 @@ Eccezione: una modifica di poche righe già individuata, o una risposta. Spiegar
 1. **Capire.** Leggi `lavoro/RIPRESA.md` e i ricordi. Se serve cercare, `cercatore`.
 2. **Dividere.** Parti indipendenti insieme, al massimo 4 agenti. Due agenti mai sugli stessi file: a ciascuno la sua copia, `git worktree add --detach /home/user/wt-<nome>`.
 3. **Incarico**, breve e completo: obiettivo, cartella, file da cui partire, cosa non toccare, prove da fare, cosa consegnare. L'agente non vede la conversazione.
+   Prove dell'agente: Lune, tipi e formato, più la sola simulazione che riguarda la sua modifica. Tutte le altre le fa il capo su GitHub dopo l'unione: quattro agenti che simulano insieme qui si rallentano a vicenda.
 4. **Controllare.** `git diff` della copia, la foto o il foglio di ogni cosa che si vede, l'esito delle prove. Il rapporto dell'agente non basta mai. Difetto piccolo: lo correggi tu. Difetto grande: `SendMessage` allo stesso agente, che ricorda già tutto.
 5. **Salvare subito.** Commit della copia e unione nel ramo di lavoro, poi push. Un lavoro solo locale è un lavoro che un'altra sessione non vede: il 30/12/2026 Codex ha pubblicato la beta con l'interfaccia vecchia per questo.
 6. **Pubblicare** solo con le prove verdi, nell'ordine di RIPRESA.md, e controllare con `scripts/lean beta`.
