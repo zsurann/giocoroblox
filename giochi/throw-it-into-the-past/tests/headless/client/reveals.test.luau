@@ -75,32 +75,33 @@ local names = headless.client(
 	local calm = Ui.calm
 	local function run(rank, still, stop)
 		Ui.calm = function() return still end
-		local root, cues, key, pal = Instance.new("Folder"), {}, "crown_dino", nil
+		local root, cues, key = Instance.new("Folder"), {}, "crown_dino"
 		root.Parent = workspace
 		local function cue(at, act) table.insert(cues, { at = at, run = act }) end
 		local scene = {
 			origin = origin, root = root, key = key, color = Color3.new(1, 0.5, 0), view = {},
 			paint = function() end, plinth = function() end, cue = cue,
 		}
-		for index, era in Config.eras do
-			if era.id == "dino" then pal = `pal_{Config.pals[index].id}` end
-		end
 		local function creature()
 			local model = Builder.creature(key, origin, 1, 1)
 			model.Parent = root
 			return model
 		end
+		local function actor()
+			local model = creature()
+			return Births.actor(scene, model, model:GetAttribute("Look"))
+		end
 		local relic = Builder.build(key, origin, 1, 1)
 		relic.Parent = root
 		local treasure = Births.actor(scene, relic, key)
-		local body = Births.actor(scene, creature(), pal)
+		local body = actor()
 		local others = { creature(), creature(), creature() }
 		local net = Web.new(workspace, 5)
 		local length = Config.show.hatch[rank]
 		local cast = {
 			relic = treasure, body = body, plain = body, scale = 1, tall = 6, wide = 5, net = net, others = others,
 			length = length, color = scene.color, cue = cue, say = function() end,
-			twin = function() return Births.actor(scene, creature(), pal) end,
+			twin = actor,
 		}
 		local step = Births.scenes[rank](scene, cast)
 		assert(net.model:IsDescendantOf(root), "la rete non appartiene al palco")
