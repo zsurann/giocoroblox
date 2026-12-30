@@ -292,8 +292,9 @@ local stopButton = button(dock, "Stop", UDim2.fromScale(0, 0), UDim2.fromScale(0
 title(stopButton, 0.08, 0.16, 0.84, 0.64).Text = "STOP"
 stopButton.SelectionOrder = -1
 Ui.keycap(stopButton, 0.95, 0.9, 0.4, Enum.KeyCode.ButtonB, "Q")
-local throwButton = button(dock, "ThrowNow", UDim2.fromScale(0.39, 0), UDim2.fromScale(0.61, 1), GOLD)
-title(throwButton, 0.08, 0.14, 0.84, 0.68).Text = "THROW!"
+local launch =
+	require(script.Parent.ThrowButton)(dock, "ThrowNow", UDim2.fromScale(0.405, 0), UDim2.fromScale(0.585, 1))
+local throwButton = launch.button
 
 local shout = title(layer, 0.27, 0.2, 0.46, 0.12) -- tappe raggiunte e frenesia
 shout.ZIndex, shout.Visible = 8, false
@@ -531,6 +532,7 @@ function Training.setSave(new: Rules.Save)
 	if not Training.on then
 		return
 	end
+	launch.draw(Rules.netLook(new), Hud.golden, true)
 	drawForce(new)
 end
 
@@ -543,6 +545,7 @@ function Training.stop()
 		return
 	end
 	Training.on = false
+	launch.draw(Rules.netLook(save :: Rules.Save), Hud.golden, false)
 	Net.Train:FireServer("stop")
 	dropGrain()
 	drop(player) -- senza aspettare il server
@@ -604,6 +607,7 @@ function Training.start()
 	combo, rushTill, shownForce = 0, 0, power
 	last = { gained = 0, force = current.force }
 	reachedEra, reachedStage = goal(current)
+	launch.draw(Rules.netLook(current), Hud.golden, true)
 	drawForce(current)
 	Net.Train:FireServer("start")
 
@@ -635,6 +639,7 @@ function Training.start()
 		end
 		local now = os.clock()
 		local time, rush = now - start, rushing()
+		launch.breathe(time)
 		heat += ((if rush then 1 else 0) - heat) * math.min(1, step * 5)
 		local trainee = trainees[player]
 		local pose = if trainee then trainee.pose else Hourglass.motion(math.huge)

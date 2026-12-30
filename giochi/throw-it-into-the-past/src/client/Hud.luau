@@ -42,7 +42,7 @@ local Voyage = require(script.Parent.Voyage)
 
 local make, round, text, title, button, icon = Ui.make, Ui.round, Ui.text, Ui.title, Ui.button, Ui.icon
 local DARK, GREEN, GREY, GOLD, PURPLE, WHITE = Ui.DARK, Ui.GREEN, Ui.GREY, Ui.GOLD, Ui.PURPLE, Ui.WHITE
-local ORANGE, TILE = Ui.ORANGE, Color3.fromHex("5B6CFF") -- il lancio; le caselle del MENU
+local TILE = Color3.fromHex("5B6CFF") -- le caselle del MENU
 local gui = Ui.gui
 local format = EconomyMath.formatNumber
 local player = Players.LocalPlayer
@@ -162,20 +162,11 @@ local dock = group(
 	UDim2.fromScale(0, 0.5),
 	7
 )
-local throwButton = button(dock, "Throw", UDim2.fromScale(0.25, 0), UDim2.fromScale(0.5, 1), ORANGE, nil, "pillola")
+local launch =
+	require(script.Parent.ThrowButton)(dock, "Throw", UDim2.fromScale(0.255, -0.06), UDim2.fromScale(0.49, 1.06))
+local throwButton = launch.button
 local throwSweep = Ui.sweep(throwButton, 0.2)
-local throwText = title(throwButton, 0.32, 0.16, 0.53, 0.62)
-throwText.Text = "THROW!"
-throwText.ZIndex = 3
-local throwIcon: Frame = make("Frame", {
-	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.12, 0.42),
-	Size = UDim2.fromScale(1.3, 1.3),
-	SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	ZIndex = 4,
-}, throwButton)
-Ui.keycap(throwButton, 0.925, 0.47, 0.38, Enum.KeyCode.ButtonR2, "E")
+launch.draw(1, false, false)
 
 -- Il disegno resta sopra la didascalia anche nella griglia a cinque colonne.
 type Square = { button: TextButton, icon: Frame, caption: TextLabel }
@@ -790,7 +781,7 @@ local setHands: (number) -> ()
 do
 	local stamp: Frame = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.055, 0.2),
+		Position = UDim2.fromScale(0.052, 0.12),
 		Size = UDim2.fromScale(0.52, 0.52),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Ui.PINK,
@@ -818,9 +809,10 @@ local function drawNet(current: Rules.Save)
 	if form ~= shownForm then -- la rete sporge anche dal tasto THROW: è lei che si lancia
 		local was = shownForm
 		shownForm = form
-		for _, holder in { throwIcon, net.icon } do
-			Ui.net(holder, Color3.fromHex(Config.nets[form].color))
-			Ui.pop(holder, 0.3)
+		Ui.net(net.icon, Color3.fromHex(Config.nets[form].color))
+		Ui.pop(net.icon, 0.3)
+		if not Ui.calm() then
+			Ui.pop(launch.icon, 0.3)
 		end
 		if was > 0 and form > was then -- cresciuta da sola: si festeggia con il proprio tesoro più raro
 			Sound.play("found")
@@ -874,7 +866,7 @@ local function drawGolden(current: Rules.Save)
 	golden.button.BackgroundColor3 = if Hud.golden then GREEN else PURPLE
 	golden.caption.Text = if Hud.golden then "ON!" else "GOLDEN"
 	setGoldenCount(tostring(current.golden))
-	throwButton.BackgroundColor3 = if Hud.golden then GOLD else ORANGE
+	launch.draw(shownForm, Hud.golden, mode == "home")
 end
 
 function Hud.toggleGolden()
@@ -884,7 +876,9 @@ function Hud.toggleGolden()
 		if Hud.golden then
 			Sound.play("sparkle", 1.2)
 			Overlay.flash(GOLD, 0.3, 0.35)
-			Ui.pop(throwButton, 0.8)
+			if not Ui.calm() then
+				Ui.pop(throwButton, 0.8)
+			end
 		end
 	end
 end
@@ -1603,6 +1597,7 @@ drawGuest(Rules.readVisit((Effects.plotOf(player.UserId) or workspace):GetAttrib
 function Hud.setMode(new: "home" | "aim" | "show")
 	local from = mode
 	mode = new
+	launch.draw(shownForm, Hud.golden, new == "home" and save ~= nil)
 	Hud.aiming = new == "aim"
 	aimPanel.Visible = new == "aim"
 	autoStop.Visible = Hud.auto and new ~= "home"
@@ -1611,7 +1606,9 @@ function Hud.setMode(new: "home" | "aim" | "show")
 	nextToast()
 	if new == "home" then
 		main.Visible = true
-		throwSweep()
+		if not Ui.calm() then
+			throwSweep()
+		end
 	end
 	if new ~= "home" then
 		setDrawer(false)
@@ -1633,7 +1630,7 @@ function Hud.setMode(new: "home" | "aim" | "show")
 			end)
 		end
 	end
-	if new == "home" and from ~= "home" then
+	if new == "home" and from ~= "home" and not Ui.calm() then
 		Ui.pop(throwButton, 0.7)
 	elseif new == "aim" and save then
 		PowerBar.open()
@@ -1772,11 +1769,11 @@ RunService.RenderStepped:Connect(function(step)
 			arrow.Position = UDim2.fromOffset(center.X, at.Y - gap)
 		end
 	end
+	launch.breathe(time)
 	if calm then
 		return
 	end
 	train.icon.Rotation = math.sin(time * 10) * 10 * math.max(0, math.sin(time * 2))
-	throwIcon.Rotation = math.sin(time * 2.6) * 6
 	if Hud.auto then
 		auto.icon.Rotation = time * 200 % 360
 	end
