@@ -251,7 +251,7 @@ end
 
 local function openPlayers()
 	local panel = Ui.panel("PlayersPanel", "TRADING", Ui.PURPLE, "icon_trade", "🤝")
-	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.GOLD)
+	local past = Ui.button(panel, "History", UDim2.fromScale(0.72, -0.012), UDim2.fromScale(0.2, 0.165), Ui.BLUE)
 	past.ZIndex = 3
 	past.SelectionOrder = 1
 	Ui.text(past, 0.06, 0.15, 0.88, 0.7).Text = "HISTORY"
@@ -298,7 +298,7 @@ local function openPlayers()
 end
 Hud.tradeButton.Activated:Connect(openPlayers)
 
--- Richiesta in arrivo: un riquadro piccolo sotto la sacca. Il centro resta libero, e il salto del telefono anche.
+-- Richiesta in arrivo: un riquadro piccolo a destra, sopra ai tasti del lancio. Il centro resta libero, e il salto del telefono anche.
 local request: Frame?
 Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 	local other = Players:GetPlayerByUserId(userId)
@@ -310,18 +310,18 @@ Net.TradeAsk.OnClientEvent:Connect(function(userId: number)
 	end
 	local box: Frame = Ui.make("Frame", {
 		Name = "TradeRequest",
-		Position = UDim2.fromScale(0.63, 0.585),
-		Size = UDim2.fromScale(0.25, 0.235),
+		Position = UDim2.fromScale(0.63, 0.455),
+		Size = UDim2.fromScale(0.25, 0.28),
 		BackgroundColor3 = Ui.NIGHT,
 		ZIndex = 10,
 	}, Ui.gui)
 	request = box
 	Ui.round(box, 0.1, 4)
-	Ui.text(box, 0.05, 0.08, 0.9, 0.36).Text = `{other.DisplayName} wants to trade`
+	Ui.text(box, 0.05, 0.08, 0.9, 0.32).Text = `{other.DisplayName} wants to trade`
 	for index, answer in { "ask", "decline" } do
 		local x = 0.05 + (index - 1) * 0.47
 		local color = if index == 1 then Ui.GREEN else Ui.RED
-		local choice = Ui.button(box, answer, UDim2.fromScale(x, 0.48), UDim2.fromScale(0.43, 0.46), color)
+		local choice = Ui.button(box, answer, UDim2.fromScale(x, 0.44), UDim2.fromScale(0.43, 0.5), color)
 		Ui.text(choice, 0.08, 0.15, 0.84, 0.7).Text = if index == 1 then "TRADE" else "NO"
 		if index == 1 then
 			Ui.urgent = choice

@@ -31,6 +31,7 @@ local Owner = require(script.Owner)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Shop = require(script.Shop)
+local Staff = require(script.Staff)
 local Trade = require(script.Trade)
 local World = require(script.World)
 
@@ -79,7 +80,10 @@ type Session = {
 }
 
 ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Config.autosave) -- 6 scritture al minuto a testa: Roblox ne concede 20
-local store = ProfileStore.New(`PlayerData{Config.saves}`, Rules.newSave() :: any)
+-- Reconcile riempie i campi che mancano: un salvataggio vecchio deve restare al formato 0, se no Rules.repair non lo converte.
+local template = Rules.newSave()
+template.format = 0
+local store = ProfileStore.New(`PlayerData{Config.saves}`, template :: any)
 local profiles: { [Player]: any } = {}
 local sessions: { [Player]: Session } = {}
 finishAssets()
@@ -112,18 +116,14 @@ local function sync(player: Player, session: Session, offline: number?)
 	for _, challenge in Rules.payWeek(session.save) do
 		Net.Notice:FireClient(player, `WEEKLY QUEST DONE: {challenge.text}! +{Config.week.golden} GOLDEN THROWS`)
 	end
-	Rules.startSeason(session.save, os.time())
-	local free, premium = Rules.paySeason(session.save)
-	if free + premium > 0 then
-		Net.Notice:FireClient(player, `SEASON: {free + premium} new prize{if free + premium > 1 then "s" else ""}!`)
+	local left = Rules.startSeason(session.save, os.time())
+	if left > 0 then
+		Net.Notice:FireClient(player, `SEASON: {left} new prize{if left > 1 then "s" else ""}!`)
 	end
 	Rules.graduate(session.save) -- il premio lo annuncia la festa del tutorial
-	Rules.fill(session.save, roll) -- un posto appena comprato ha già il suo oggetto
 	showPen(session)
 	session.analytics.progress()
-	session.badges()
 	session.invites.check()
-	session.finds.Value = Rules.discoveries(session.save)
 	session.rebirths.Value = session.save.rebirths
 	local income = Rules.income(session.save, session.friends)
 	session.nextAward = Rules.trackIncome(session.save, income)
@@ -132,8 +132,12 @@ local function sync(player: Player, session: Session, offline: number?)
 	local vip = Rules.owns(session.save, "vip")
 	player:SetAttribute("Vip", vip or nil)
 	World.setRoyal(session.plot, vip)
-	session.income.Value = `${EconomyMath.formatNumber(income)}`
-	World.setIncome(session.plot, `{session.income.Value}/s`)
+	if not session.trip then -- con la rete in volo distintivi, scoperte e guadagno direbbero già cosa c'è dentro
+		session.badges()
+		session.finds.Value = Rules.discoveries(session.save)
+		session.income.Value = `${EconomyMath.formatNumber(income * Rules.live.cash)}`
+		World.setIncome(session.plot, `{session.income.Value}/s`)
+	end
 	local state = table.clone(session.save)
 	state.seen = {}
 	state.history, state.pending = {}, nil :: any -- lo storico pesa e cambia di rado: viaggia da solo
@@ -305,7 +309,7 @@ local function land(player: Player, session: Session)
 	end
 	sync(player, session)
 	local function tell(key: string, size: number, mark: number, isNew: boolean, full: boolean)
-		local rarity = Rules.rarity(size, mark)
+		local rarity = Rules.rarity(size, mark, key)
 		local news: Net.News = {
 			userId = player.UserId,
 			name = player.DisplayName,
@@ -399,6 +403,16 @@ local shop = {
 	profileOf = function(player: Player): any
 		return if sessions[player] then profiles[player] else nil
 	end,
+	look = function(userId: number): Rules.Save?
+		local profile = store:GetAsync(`User_{userId}`)
+		if not profile then
+			return nil
+		end
+		profile:Reconcile()
+		Rules.repair(profile.Data)
+		Rules.startSeason(profile.Data, os.time()) -- la Premium del mese scorso non conta
+		return profile.Data
+	end,
 	send = function(userId: number, message: any): boolean
 		return store:MessageAsync(`User_{userId}`, message)
 	end,
@@ -433,7 +447,7 @@ local function onPlayerAdded(player: Player)
 	})
 	if not profile then
 		if not ProfileStore.IsClosing then
-			player:Kick("Could not load your museum. Please rejoin.")
+			player:Kick("Oops! Your museum got lost in time. Please rejoin.")
 		end
 		return
 	end
@@ -471,7 +485,7 @@ local function onPlayerAdded(player: Player)
 	end
 	if player.Parent ~= Players or save.pending or not profile:IsActive() then
 		if player.Parent == Players and not ProfileStore.IsClosing then
-			player:Kick("Could not load your museum. Please rejoin.")
+			player:Kick("Oops! Your museum got lost in time. Please rejoin.")
 		end
 		profile:EndSession()
 		return
@@ -498,7 +512,8 @@ local function onPlayerAdded(player: Player)
 	local analytics = Analytics.new(player, save, fresh)
 	task.spawn(Tuning.join, player)
 	local offline = Rules.settleOffline(save, os.time())
-	local gift = Rules.startDay(save, os.time())
+	local gift = if Rules.startDay(save, os.time()) then Rules.vipGift(save) else 0
+	Rules.tickGifts(save, 0, os.time() // 86400)
 
 	World.setOwner(plot, player, save.rebirths, save.paradoxes)
 
@@ -531,11 +546,9 @@ local function onPlayerAdded(player: Player)
 	end
 	sync(player, session, offline)
 	showBest(player, session)
-	if gift then
+	if gift > 0 then
 		task.delay(5, function() -- dopo l'avviso dei soldi guadagnati da spenti
-			local cash = Rules.vipGift(save)
-			local more = if cash > 0 then ` and ${EconomyMath.formatNumber(cash)}` else ""
-			Net.Notice:FireClient(player, `DAILY GIFT: {Rules.dailyGift(save)} GOLDEN THROWS{more}!`)
+			Net.Notice:FireClient(player, `DAILY VIP GIFT: ${EconomyMath.formatNumber(gift)}!`)
 		end)
 	end
 	Shop.listen(shop, player, profile)
@@ -661,135 +674,127 @@ local function train(player: Player, session: Session)
 	end
 end
 
--- La fortuna in più del VIP vale solo dove gli oggetti casuali a pagamento sono permessi.
-local function paidLuck(player: Player, save: Rules.Save): boolean
-	return Rules.owns(save, "vip") and player:GetAttribute("CanBuyThrows") == true
-end
-
-Net.Throw.OnServerEvent:Connect(
-	function(player: Player, pressedAt: unknown, wantsGolden: unknown, forward: unknown, brake: unknown)
-		local session = sessions[player]
-		if Update.closing(6) or not session or Trade.isTrading(player) then
-			return
-		end
-		if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
-			return
-		end
-		if os.clock() < session.nextThrow then
-			return
-		end
-
-		if not Rules.face(session.save, forward == true) then
-			return -- il Portale del Futuro è ancora chiuso
-		end
-		local bestNext = session.bestNext
-		session.bestNext = false
-		stopTraining(player, session)
-
-		-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
-		-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
-		local serverTime = workspace:GetServerTimeNow()
-		local at = math.clamp(pressedAt, serverTime - Config.maxThrowLag, serverTime)
-		local event, active = Rules.eventAt(at)
-
-		land(player, session) -- la rete può far arrivare questo lancio un attimo prima della caduta del precedente
-		local save, now = session.save, os.time()
-		Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
-		local golden = wantsGolden == true and save.golden >= 1
-		Rules.settle(save, now, session.friends)
-		local limit = if type(brake) == "number" and Config.eras[brake] then brake else nil
-		local aim = Rules.aim(Rules.power(save), Rules.cursor(at), save.forward, limit)
-		local luck, streak = Rules.throwLuck(save, aim, at, golden, workspace:GetAttribute("ServerLuck"))
-		save.streak = streak
-		Rules.trainPen(save, aim.perfect)
-		save.golden -= if golden then 1 else 0
-		-- THROW dell'Owner: fortuna infinita, oggetto più forte al massimo, JACKPOT e spettacolo completo.
-		if bestNext then
-			luck = 1e9
-		end
-		-- gli oggetti li ha scelti la sacca, mai il client
-		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, roll, bestNext)
-		local hero = table.remove(rolls, 1) :: Rules.Roll
-		local key, size, mark, rarity, isNew = hero.key, hero.size, hero.mark, hero.rarity, hero.isNew
-		local sure = golden or Rules.luckyIn(save) == 0
-		local level, clicks
-		if bestNext then
-			level, clicks = #Config.orb.levels, Config.orb.levels[#Config.orb.levels].clicks[2]
-		else
-			level, clicks = Rules.rollLevel(luck, sure, paidLuck(player, save), roll)
-		end
-		save.dry = if level == 1 then math.min(save.dry + 1, Config.orb.pity) else 0
-		local full = bestNext or isNew or math.round(rarity) >= Config.show.rare or level > 1
-		clicks = if full then clicks else 0
-		local show = Rules.throwShow(aim.era, full, key, size, mark, clicks, rolls)
-		local trip: Trip = {
-			startedAt = os.clock(),
-			show = show,
-			key = key,
-			era = aim.era,
-			size = size,
-			mark = mark,
-			streak = streak,
-			perfect = aim.perfect,
-			isNew = isNew,
-			full = full,
-			luck = luck,
-			units = hero.units,
-			rest = rolls,
-			clicks = clicks,
-			orbs = Rules.orbs(show, clicks),
-			caught = 0,
-		}
-		watchFeats(serverTime)
-		push(player, aim.perfect)
-		session.trip = trip
-		session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
-		local rest: { Net.Extra } = {}
-		for index, extra in rolls do
-			rest[index] = {
-				object = extra.object,
-				size = extra.size,
-				mark = extra.mark,
-				rarity = extra.rarity,
-				isNew = extra.isNew,
-				copies = save.finds[extra.key].copies,
-			}
-		end
-		Net.Threw:FireAllClients({
-			userId = player.UserId,
-			starter = Rules.firstThrow(save) and not bestNext,
-			object = hero.object,
-			era = aim.era,
-			stage = aim.stage,
-			years = aim.years,
-			perfect = aim.perfect,
-			frame = aim.frame,
-			size = size,
-			mark = mark,
-			isNew = isNew,
-			full = full,
-			golden = golden,
-			copies = save.finds[key].copies,
-			rarity = rarity,
-			luck = luck,
-			clicks = clicks,
-			featured = show.featured,
-			rest = if #rest > 0 then rest else nil,
-		} :: Net.Throw)
-		sync(player, session)
-
-		task.spawn(function()
-			while sessions[player] == session and session.trip == trip do
-				local left = trip.startedAt + trip.show.landAt - os.clock() -- una sfera può cambiare la rivelazione
-				if left <= 0 then
-					land(player, session)
-				else
-					task.wait(left)
-				end
-			end
-		end)
+Net.Throw.OnServerEvent:Connect(function(player: Player, pressedAt: unknown, wantsGolden: unknown, brake: unknown)
+	local session = sessions[player]
+	if Update.closing(6) or not session or Trade.isTrading(player) then
+		return
 	end
-)
+	if type(pressedAt) ~= "number" or pressedAt ~= pressedAt then
+		return
+	end
+	if os.clock() < session.nextThrow then
+		return
+	end
+
+	local bestNext = session.bestNext
+	session.bestNext = false
+	stopTraining(player, session)
+
+	-- Il client dice solo quando ha toccato; dov'era il cursore lo calcola il server.
+	-- shortcut: un bot con riflessi perfetti può comunque aspettare il PERFECT; serve l'analisi dei ritmi se succede.
+	local serverTime = workspace:GetServerTimeNow()
+	local at = math.clamp(pressedAt, serverTime - Config.maxThrowLag, serverTime)
+	local event, active = Rules.eventAt(at)
+
+	land(player, session) -- la rete può far arrivare questo lancio un attimo prima della caduta del precedente
+	local save, now = session.save, os.time()
+	Rules.startDay(save, now) -- mezzanotte può passare mentre si gioca
+	local golden = wantsGolden == true and save.golden >= 1
+	Rules.settle(save, now, session.friends)
+	local limit = if type(brake) == "number" and Config.eras[brake] then brake else nil
+	local aim = Rules.aim(Rules.power(save), Rules.cursor(at), limit)
+	local first = Rules.isAhead(aim.era) and not Rules.crossed(save)
+	local luck, streak = Rules.throwLuck(save, aim, at, golden, workspace:GetAttribute("ServerLuck"))
+	save.streak = streak
+	Rules.trainPen(save, aim.perfect)
+	save.golden -= if golden then 1 else 0
+	-- THROW dell'Owner: fortuna infinita, oggetto più forte al massimo, JACKPOT e spettacolo completo.
+	if bestNext then
+		luck = 1e9
+	end
+	-- gli oggetti li ha scelti la sacca, mai il client
+	local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, roll, bestNext)
+	local hero = table.remove(rolls, 1) :: Rules.Roll
+	local key, size, mark, rarity, isNew = hero.key, hero.size, hero.mark, hero.rarity, hero.isNew
+	local sure = golden or Rules.luckyIn(save) == 0
+	local level, clicks
+	if bestNext then
+		level, clicks = #Config.orb.levels, Config.orb.levels[#Config.orb.levels].clicks[2]
+	else
+		level, clicks = Rules.rollLevel(luck, sure, roll)
+	end
+	save.dry = if level == 1 then math.min(save.dry + 1, Config.orb.pity) else 0
+	local full = bestNext or isNew or math.round(rarity) >= Config.show.rare or level > 1
+	clicks = if full then clicks else 0
+	local show = Rules.throwShow(aim.era, full, key, size, mark, clicks, rolls)
+	local trip: Trip = {
+		startedAt = os.clock(),
+		show = show,
+		key = key,
+		era = aim.era,
+		size = size,
+		mark = mark,
+		streak = streak,
+		perfect = aim.perfect,
+		isNew = isNew,
+		full = full,
+		luck = luck,
+		units = hero.units,
+		rest = rolls,
+		clicks = clicks,
+		orbs = Rules.orbs(show, clicks),
+		caught = 0,
+	}
+	watchFeats(serverTime)
+	push(player, aim.perfect)
+	session.trip = trip
+	session.nextThrow = trip.startedAt + show.total - Config.cooldownSlack
+	local rest: { Net.Extra } = {}
+	for index, extra in rolls do
+		rest[index] = {
+			object = extra.object,
+			size = extra.size,
+			mark = extra.mark,
+			rarity = extra.rarity,
+			isNew = extra.isNew,
+			copies = save.finds[extra.key].copies,
+		}
+	end
+	Net.Threw:FireAllClients({
+		userId = player.UserId,
+		starter = Rules.firstThrow(save) and not bestNext,
+		object = hero.object,
+		era = aim.era,
+		stage = aim.stage,
+		years = aim.years,
+		first = first,
+		perfect = aim.perfect,
+		frame = aim.frame,
+		size = size,
+		mark = mark,
+		isNew = isNew,
+		full = full,
+		golden = golden,
+		copies = save.finds[key].copies,
+		rarity = rarity,
+		luck = luck,
+		clicks = clicks,
+		featured = show.featured,
+		rest = if #rest > 0 then rest else nil,
+	} :: Net.Throw)
+	sync(player, session)
+
+	task.spawn(function()
+		while sessions[player] == session and session.trip == trip do
+			local left = trip.startedAt + trip.show.landAt - os.clock() -- una sfera può cambiare la rivelazione
+			if left <= 0 then
+				land(player, session)
+			else
+				task.wait(left)
+			end
+		end
+	end)
+end)
 
 -- Una sfera presa al volo rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare.
 -- `seen` è da quanti secondi la vedeva chi l'ha toccata: vale solo entro gli scarti di rete, e decide se era nel verde.
@@ -816,18 +821,19 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 		return
 	end
 	local luck = trip.luck * Rules.orbLuck(Rules.levelOf(trip.clicks), trip.caught, trip.clicks)
-	local size, mark = Rules.rollSize(luck, trip.units[1]), Rules.rollMark(luck, trip.units[2])
+	local size = math.max(Rules.rollSize(luck, trip.units[1]), trip.size) -- anche se intanto è finito un potenziamento
+	local mark = math.max(Rules.rollMark(luck, trip.units[2]), trip.mark)
 	if size ~= trip.size or mark ~= trip.mark then
 		Rules.settle(save, os.time(), session.friends)
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
-		Rules.recordBest(save, trip.key, Rules.rarity(size, mark))
+		Rules.recordBest(save, trip.key, Rules.rarity(size, mark, trip.key))
 		trip.show = Rules.throwShow(trip.era, true, trip.key, size, mark, trip.clicks, trip.rest)
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
 	Net.Orb:FireClient(
 		player,
-		{ size = size, mark = mark, rarity = Rules.rarity(size, mark), featured = trip.show.featured }
+		{ size = size, mark = mark, rarity = Rules.rarity(size, mark, trip.key), featured = trip.show.featured }
 	)
 end)
 
@@ -849,7 +855,6 @@ local function onBuy(remote: RemoteEvent, sku: string, buy: (Rules.Save, unknown
 end
 onBuy(Net.BuyHourglass, "hourglass", Rules.buyHourglass)
 onBuy(Net.BuyTrail, "trail", Rules.buyTrail)
-onBuy(Net.BuyBag, "bag", Rules.buyBag)
 onBuy(Net.BuyHand, "hand", Rules.buyHand)
 onBuy(Net.Tree, "tree", Rules.grow)
 
@@ -909,6 +914,24 @@ Owner.start({
 		return sessions[player] ~= nil
 	end,
 	luck = serverLuck,
+	settle = function()
+		for _, session in sessions do
+			Rules.settle(session.save, os.time(), session.friends)
+		end
+	end,
+	sync = function()
+		for player, session in table.clone(sessions) do
+			sync(player, session)
+		end
+	end,
+	look = function(id)
+		local player = Players:GetPlayerByUserId(id)
+		local session = if player then sessions[player] else nil
+		return if session then session.save else shop.look(id)
+	end,
+	give = function(...)
+		return Shop.give(shop, ...)
+	end,
 	event = function()
 		table.clear(tries)
 		workspace:SetAttribute("Crack", nil)
@@ -1030,7 +1053,9 @@ Net.Train.OnServerEvent:Connect(function(player: Player, what: unknown)
 		and not training
 		and not session.trip
 		and not Trade.isTrading(player)
+		and os.clock() - (session.lastAction[Net.Train] or -1) > 0.3 -- ogni stop costa uno stato intero
 	then
+		session.lastAction[Net.Train] = os.clock()
 		task.spawn(train, player, session)
 	elseif what == "stop" and training then
 		stopTraining(player, session)
@@ -1091,6 +1116,40 @@ Net.Claim.OnServerEvent:Connect(function(player: Player, id: unknown)
 	end
 end)
 
+-- I premi per chi gioca: il client dice solo quale, qui si contano tempo, giorno e sorte.
+Net.Gift.OnServerEvent:Connect(function(player: Player, what: unknown, a: unknown, b: unknown)
+	local session = action(player, Net.Gift)
+	if not session then
+		return
+	end
+	local save, today = session.save, os.time() // 86400
+	local changed = Rules.tickGifts(save, 0, today)
+	local prizes: { Config.Prize } = {}
+	if what == "play" and (a == nil or type(a) == "number") then
+		prizes = Rules.claimPlayGifts(save, a :: number?)
+	elseif what == "streak" then
+		prizes = Rules.claimStreak(save, today, roll)
+	elseif what == "season" then
+		prizes = Rules.claimSeason(save, a, b)
+	elseif what == "quests" then
+		local count = Rules.claimAll(save)
+		prizes = if count > 0 then { { golden = count * Config.achievementReward } } else {}
+	elseif what == "spin" then
+		local slice, prize = Rules.spin(save, today, roll)
+		if slice then
+			changed = true
+			Net.Gift:FireClient(player, "spin", slice, prize) -- prima dello stato: il client fa girare la ruota
+		end
+	end
+	if #prizes > 0 then
+		changed = true
+		Net.Gift:FireClient(player, what, prizes)
+	end
+	if changed then
+		sync(player, session)
+	end
+end)
+
 Net.Code.OnServerEvent:Connect(function(player: Player, text: unknown)
 	local session = sessions[player]
 	if not session or type(text) ~= "string" or #text > Config.codes.maxLength then
@@ -1101,8 +1160,9 @@ Net.Code.OnServerEvent:Connect(function(player: Player, text: unknown)
 		return
 	end
 	session.lastCode = os.clock()
-	local reward, message = Rules.redeem(session.save, text, Codes)
+	local reward, message = Rules.redeem(session.save, text, Staff.codes(Codes))
 	if reward then
+		Staff.used(string.upper((string.gsub(text, "%s", ""))))
 		sync(player, session)
 	end
 	Net.Code:FireClient(player, reward ~= nil, message)
@@ -1282,6 +1342,11 @@ task.spawn(function()
 			then
 				sync(player, session)
 			end
+			if Rules.tickGifts(session.save, passed, os.time() // 86400) then
+				Rules.settle(session.save, os.time(), session.friends)
+				Rules.startDay(session.save, os.time())
+				sync(player, session)
+			end
 			session.invites.check()
 			watchHand(now, player, session)
 			if session.nextAward and os.time() >= session.nextAward then
@@ -1299,7 +1364,7 @@ task.spawn(function()
 				end
 			elseif not visit and now >= session.save.nextVisit and Rules.discoveries(session.save) >= 1 then
 				local new: Rules.Visit = {
-					era = random:NextInteger(1, #Config.eras),
+					era = random:NextInteger(1, if Rules.crossed(session.save) then #Config.eras else Config.past),
 					from = math.floor(now),
 					till = math.floor(now) + Config.visitor.stay,
 					wish = Rules.wish(session.save, random:NextNumber(), random:NextNumber()),

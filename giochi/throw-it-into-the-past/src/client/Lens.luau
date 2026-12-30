@@ -20,6 +20,10 @@ local MOODS: { [string]: Mood } = {
 	-- il mondo si oscura e brilla solo ciò che conta: chi lancia, il Portale
 	dusk = { saturation = 0.12, contrast = 0.2, brightness = -0.13, tint = 0.22 },
 	travel = { saturation = 0.18, contrast = 0.07, brightness = 0, tint = 0.1 },
+	aim = { saturation = 0.04, contrast = 0.12, brightness = -0.07, tint = 0.08 }, -- il lazo: la piazza fa un passo indietro
+	present = { saturation = 0.22, contrast = 0.05, brightness = 0, tint = 0 }, -- il cielo vero, limpido
+	grab = { saturation = 0.05, contrast = 0.2, brightness = -0.12, tint = 0.38 }, -- la presa: un solo colore freddo e scuro
+	haul = { saturation = 0.12, contrast = 0.24, brightness = -0.15, tint = 0.12 }, -- il recupero: tutto buio, calda solo la corda
 }
 
 local Lens = {

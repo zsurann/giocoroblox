@@ -45,6 +45,9 @@ local function glasses(player)
 	)
 end
 b.Character:PivotTo(a.Character:GetPivot() * CFrame.new(12, 0, 0)) -- l'altro giocatore viene a guardare
+-- TRAIN compare dopo la prima creatura
+headless.client(a, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
+require("./landed")(a)
 press("Train")
 task.wait(1.4)
 assert(client(a, "return require(Client.Training).on and gui.Training.Visible") and not free(), "non ci si allena")
@@ -71,9 +74,11 @@ task.wait(1)
 assert(free() and a:GetAttribute("Flip") == nil, "STOP non ferma")
 assert(glasses(a) == 0 and glasses(b) == 0, "la clessidra resta nel mondo")
 shot("casa")
--- dalla Clessidra dritti al lancio
-press("Train")
+-- dalla Clessidra dritti al lancio (TRAIN, appena allenati, si nasconde: si torna con R)
+headless.key(a, Enum.KeyCode.R, true)
+headless.key(a, Enum.KeyCode.R, false)
 task.wait(1)
+assert(client(a, "return require(Client.Training).on"), "R non riporta alla Clessidra")
 press("ThrowNow")
 task.wait(0.7)
 assert(client(a, "return require(Client.Hud).aiming"), "THROW dalla Clessidra non apre la mira")

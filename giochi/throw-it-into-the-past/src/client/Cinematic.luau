@@ -21,8 +21,10 @@ local Reveals = require(script.Parent.Reveals)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
+local Present = require(script.Parent.Present)
 local TripHud = require(script.Parent.TripHud)
 local Ui = require(script.Parent.Ui)
+local Web = require(script.Parent.Web)
 local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
@@ -279,40 +281,64 @@ function Cinematic.restore(frame: CFrame)
 	Lens.rest()
 end
 
--- La camera parte accanto alle mani, si lancia dietro l'oggetto, gli gira attorno mentre il tempo rallenta
--- davanti allo squarcio e ci si tuffa dentro con lui.
-local function flight(throw: Net.Throw, start: CFrame, onOmen: (number) -> ())
+-- La camera parte accanto alle mani, si lancia dietro la rete, le gira attorno mentre il tempo rallenta
+-- davanti allo squarcio e ci si tuffa dentro con lei. Si parte sempre dalla notte dei tempi: dove si arriva non lo dice nulla.
+local function flight(throw: Net.Throw, net: Web.Net, start: CFrame, onOmen: (number) -> ())
 	local level = Rules.levelOf(throw.clicks)
-	local color = Color3.fromHex(Config.eras[throw.era].color)
+	local color = Color3.fromHex(Config.eras[1].color)
 	Sound.play("zoom", 1.1)
 	Overlay.bars(true)
 	Lens.look("travel", color, 0.3)
 	Lens.pulse(8)
-	Effects.tintRift(color, 7, Rules.isAhead(throw.era))
-	local slowed, dived = false, false
+	Effects.tintRift(color, 7)
+	local era = Color3.fromHex(Config.eras[throw.era].color)
+	local slowed, hushed, ripped = false, false, false
 	local around = if throw.full then 1.4 else 0.85 -- una scoperta merita il giro di profilo, con il Portale sullo sfondo
-	Effects.fly(throw, function(position, direction, progress)
+	Effects.fly(throw, net, function(position, direction, progress)
 		local slow = smooth((progress - 0.34) / 0.24) * (1 - smooth((progress - 0.74) / 0.13))
-		local dive = smooth((progress - 0.76) / 0.24)
+		local dive = smooth((progress - 0.82) / 0.18)
+		-- la soglia: la rete è quasi ferma sulla bocca del Portale, il presente tace e si piega; poi lo strappo
+		local approach = if throw.full then smooth((progress - 0.52) / 0.22) else 0
+		local hush = approach * (1 - dive)
 		local heading = CFrame.lookAt(position, position + direction)
 		local orbit = CFrame.Angles(0, 0.55 * (1 - smooth(progress / 0.35)) - around * slow, 0)
 		local eye = (heading * orbit * CFrame.new(0, 3.5 - 2.5 * slow, 15 - 3 * slow + 6 * dive)).Position
-		local look = position:Lerp(Effects.target(throw.era).Position, 0.25 - 0.15 * slow + 0.4 * dive)
-		local roll = CFrame.Angles(0, 0, 0.22 * slow - 0.5 * dive)
+		local look = position:Lerp(Effects.core.Position, 0.25 - 0.15 * slow + 0.4 * dive)
+		local roll = CFrame.Angles(0, 0, if Lens.calm then 0 else 0.22 * slow - 0.75 * dive)
 		local chase = CFrame.lookAt(eye, look) * roll
-		shoot(
-			start:Lerp(chase, smooth((progress - 0.03) / 0.2)),
-			48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive,
-			if slow > 0.3 then position else nil
-		)
-		Overlay.lines((1 - slow) * 0.8 + dive * 0.2)
+		local fov = 48 + 50 * smooth(progress / 0.25) * (1 - slow) + 6 * slow + 14 * dive
+		if approach > 0 then -- di fronte al Portale, dalla parte di chi lancia: si vede da dove si parte e dove si va
+			local core = Effects.core.Position
+			local back = (start.Position - core) * Vector3.new(1, 0, 1)
+			local narrow, far = 56, 62
+			if not Lens.calm then -- vertigine: il Portale resta grande uguale, il mondo dietro gli si piega addosso
+				narrow = 66 - 30 * smooth((progress - 0.6) / 0.22)
+				far = 52 * Lens.dolly(66, narrow)
+				far += (16 - far) * dive
+				narrow += (112 - narrow) * dive
+			end
+			local door = core + back.Unit * far + Vector3.new(0, -4, 0)
+			chase = chase:Lerp(CFrame.lookAt(door, core:Lerp(position, 0.3 * (1 - dive))) * roll, approach)
+			fov += (narrow - fov) * approach
+		end
+		shoot(start:Lerp(chase, smooth((progress - 0.03) / 0.2)), fov, if slow > 0.3 then position else nil)
+		Overlay.lines((1 - slow) * 0.8 * (1 - hush) + dive)
+		if hush > 0 and not hushed then
+			hushed = true
+			Lens.look("hush", era, 0.2)
+			Overlay.focus(true)
+			Overlay.bars(true, true)
+			Sound.buzz("tap")
+			local face = Effects.core.CFrame * CFrame.Angles(math.pi / 2, 0, 0)
+			Effects.shockwave(face, era, 60, 0.4, true) -- il presente viene risucchiato
+		end
 		if slow > 0.5 and not slowed then
 			slowed = true
 			Sound.play("riser", 3.2, 0.6)
 			if level > 1 and level < #Config.orb.levels then -- il Portale cambia colore: questo lancio è fortunato
 				local omen = Color3.fromHex(Config.orb.levels[level].color)
-				local core = Effects.target(throw.era)
-				Effects.tintRift(omen, 4 + 5 * level, Rules.isAhead(throw.era))
+				local core = Effects.core
+				Effects.tintRift(omen, 4 + 5 * level)
 				Effects.shockwave(core.CFrame * CFrame.Angles(math.pi / 2, 0, 0), omen, 40 + 20 * level, 0.6)
 				Effects.stars(core.Position, omen, 1 + level)
 				Overlay.streak(omen, 0.4)
@@ -320,10 +346,16 @@ local function flight(throw: Net.Throw, start: CFrame, onOmen: (number) -> ())
 				Sound.buzz("hit")
 				onOmen(level)
 			end
-		elseif dive > 0.05 and not dived then
-			dived = true
-			Sound.play("zoom", 1.6, 0.7)
-			Effects.shake = 1
+		elseif dive > 0 and not ripped then
+			ripped = true
+			Lens.look("travel", era, 0.12)
+			Lens.pulse(9)
+			Overlay.focus(false)
+			Overlay.bars(true)
+			Overlay.streak(era, 0.5)
+			Effects.shockwave(Effects.core.CFrame * CFrame.Angles(math.pi / 2, 0, 0), era, 90, 0.5)
+			Sound.play("zoom", 1.6)
+			Effects.shake = if throw.full then 1.6 else 1
 		end
 	end)
 	Effects.tintRift(nil)
@@ -338,7 +370,7 @@ local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ()
 	local level = #Config.orb.levels
 	local count = Config.orb.levels[level].clicks[2]
 	local color = Color3.fromHex(Config.orb.levels[level].color)
-	local core = Effects.target(throw.era)
+	local core = Effects.core
 	local camera = workspace.CurrentCamera
 	local away = if camera then camera.CFrame.Position - core.Position else core.CFrame.LookVector
 	local face = CFrame.lookAt(core.Position, core.Position - Vector3.new(away.X, 0, away.Z)) -- +Z verso chi guarda
@@ -351,7 +383,7 @@ local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ()
 	end
 	local lit, black, struck = 0, false, false
 	Lens.look("dusk", color, 0.2)
-	Effects.tintRift(color, 14, Rules.isAhead(throw.era))
+	Effects.tintRift(color, 14)
 	Sound.play("riser", 1.4)
 	local ok, problem = pcall(Effects.animate, seconds, function(_, time)
 		Lighting.ClockTime = (clock + night * smooth(time / 0.4)) % 24
@@ -385,7 +417,7 @@ local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ()
 			Lens.look("burst", color, 0.1)
 			Lens.pulse(9)
 			Effects.shake = 1.6
-			Effects.swallow(color, throw.era)
+			Effects.swallow(color)
 			Effects.shockwave(face, color, 160, 1.2)
 			Effects.party(core.Position + Vector3.new(0, 8, 0), 1)
 			Sound.play("jackpot", 1.1)
@@ -424,27 +456,27 @@ end
 -- La creatura e i suoi attrezzi: chi recita nella schiusa (Births) e cosa resta quando è nata.
 type Newborn = {
 	extents: Vector3,
+	reach: () -> number, -- la cima di adesso sopra il palco: orecchie, ali, reperto, animazione
 	relic: Births.Actor,
 	step: ((number) -> ())?, -- la schiusa, solo negli spettacoli interi
 	free: () -> (), -- è nata: da qui è un modello come gli altri
 	place: (frame: CFrame, scale: number) -> (),
 	dress: (after: number) -> (), -- ritrova i colori, occhi per primi, e i pezzi del reperto le si ricompongono addosso
-	pose: (time: number) -> (),
+	pose: (number, boolean) -> (),
 }
 local function newborn(
 	scene: Reveals.Stage,
 	throw: Net.Throw,
 	show: Rules.Show,
+	net: Web.Net,
 	relicModel: Model,
-	relicTall: number,
 	scale: number,
 	giant: boolean,
 	say: (Births.Phase) -> ()
 ): Newborn
-	local pal = `pal_{Config.pals[throw.era].id}`
 	local function make(): (Model, Births.Actor)
 		local new = Builder.creature(scene.key, STAGE, 1, throw.mark)
-		return new, Births.actor(scene, new, pal)
+		return new, Births.actor(scene, new, new:GetAttribute("Look") :: string)
 	end
 	local beast, body = make()
 	local entry, extents = Alive.entry(beast), beast:GetExtentsSize()
@@ -462,17 +494,25 @@ local function newborn(
 		held[index] = { part = home, clear = home.Transparency, from = part, size = relic.prop.sizes[index] }
 	end
 	local step: ((number) -> ())?
+	local echoes: { Model } = {} -- le copie per la scena: entrano in scena con lei, mai prima dello scoppio
 	if throw.full then
 		for _, item in held do
 			item.part.Transparency = 1
 		end
 		local birth = Births.scenes[Rules.rank(throw.size, throw.mark)]
+		local others: { Model } = {}
+		for index, extra in throw.rest or {} do
+			others[index] = Builder.creature(Rules.key(extra.object, Config.eras[throw.era].id), STAGE, 1, extra.mark)
+		end
 		local cast: Births.Cast = {
 			relic = relic,
 			body = body,
 			plain = {
 				prop = body.prop,
-				own = Births.actor(scene, Builder.creature(scene.key, STAGE, 1, 1), pal).own,
+				own = (function()
+					local model = Builder.creature(scene.key, STAGE, 1, 1)
+					return Births.actor(scene, model, model:GetAttribute("Look") :: string).own
+				end)(),
 				eyes = body.eyes,
 				wearing = "own",
 			},
@@ -482,13 +522,18 @@ local function newborn(
 					(model:FindFirstChild(item.Name) :: Instance):Destroy()
 				end
 				Kit.hide(actor.prop) -- si mostra quando la schiusa la muove
-				model.Parent = scene.root
+				if beast.Parent then
+					model.Parent = scene.root
+				else
+					table.insert(echoes, model)
+				end
 				return actor
 			end,
 			scale = scale,
 			tall = (high - low) * scale,
 			wide = wide * scale,
-			relicTall = relicTall,
+			net = net,
+			others = others,
 			giant = giant,
 			length = show.twist + show.hatch,
 			color = scene.color,
@@ -501,6 +546,9 @@ local function newborn(
 		step = function(time: number) -- entrano in scena adesso: prima non si deve sapere chi nascerà
 			if not beast.Parent then
 				relicModel.Parent, beast.Parent = scene.root, scene.root
+				for _, model in echoes do
+					model.Parent = scene.root
+				end
 			end
 			act(time)
 		end
@@ -512,9 +560,22 @@ local function newborn(
 	table.sort(order, function(a, b)
 		return if body.eyes[a] ~= body.eyes[b] then body.eyes[a] else a < b
 	end)
-	local dressed, worn = 0, false
+	local dressed, worn, cheered = 0, false, false
 	return {
 		extents = extents,
+		reach = function()
+			local high = 0
+			for _, part in beast:GetChildren() do
+				if part:IsA("BasePart") and part.Transparency < 1 then
+					local turned, size = part.CFrame, part.Size
+					local half = math.abs(turned.RightVector.Y) * size.X
+						+ math.abs(turned.UpVector.Y) * size.Y
+						+ math.abs(turned.LookVector.Y) * size.Z
+					high = math.max(high, turned.Position.Y + half / 2 - STAGE.Position.Y)
+				end
+			end
+			return high
+		end,
 		relic = relic,
 		step = step,
 		free = function()
@@ -558,7 +619,11 @@ local function newborn(
 				Effects.stars((STAGE * CFrame.new(0, extents.Y, 0)).Position, scene.color, 1)
 			end
 		end,
-		pose = function(time)
+		pose = function(time, cheer)
+			if cheer and not cheered then -- la festa arriva dopo che si è accorta di te
+				cheered = true
+				Alive.play(entry, "felice", time)
+			end
 			Alive.pose(entry, time)
 		end,
 	}
@@ -567,6 +632,7 @@ end
 -- Il palco: la rivelazione della sua rarità (Reveals), il colpo di scena, poi il reperto che gira nella festa.
 local function stage(
 	throw: Net.Throw,
+	net: Web.Net,
 	reveal: string,
 	show: Rules.Show,
 	onReveal: () -> (),
@@ -594,7 +660,6 @@ local function stage(
 	local root = Instance.new("Folder")
 	root.Name = "Reveal"
 	local model = build(key, STAGE, 1, throw.mark)
-	local extents = model:GetExtentsSize()
 	local entry = Alive.entry(model)
 	local function place(frame: CFrame, scale: number)
 		model.Parent = root
@@ -636,9 +701,9 @@ local function stage(
 	}
 	root.Parent = scenery
 	scene.plinth(true)
+	Births.take(scene, net)
 	local step = Reveals[reveal](scene)
 	if throw.full then -- colori spenti e quadro stretto finché non si apre
-		Lens.look("hush", bright, 0.35)
 		Overlay.bars(true)
 		Overlay.focus(true)
 		scene.cue(birthAt + hold - EXIT * 0.65, function()
@@ -659,14 +724,15 @@ local function stage(
 	local grown, grownAt = 1, -math.huge
 	if reveal == "giant" then
 		grown = 1.45
-	elseif throw.size > 1 then
-		for size = 2, throw.size do
+	end
+	if throw.size > 1 or throw.mark > 1 then -- più è raro più cresce (Rules.grandeur): i colossi un gradino alla volta
+		for size = math.min(2, throw.size), throw.size do
 			table.insert(cues, {
-				at = birthAt + (if throw.full then 0.45 + (size - 2) * 0.35 else 0.1),
+				at = birthAt + (if throw.full then 0.45 + math.max(size - 2, 0) * 0.35 else 0.1),
 				run = function()
 					local info = Config.sizes[size]
 					local color = Color3.fromHex(info.color)
-					grown, grownAt = 1 + (info.scale - 1) * 0.65, os.clock()
+					grown, grownAt = Rules.grandeur(size, throw.mark), os.clock()
 					Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), color, 20 + size * 5, 0.5)
 					Overlay.flash(color, 0.25, 0.3)
 					Effects.shake = math.max(Effects.shake, 0.4 + size * 0.2)
@@ -676,7 +742,7 @@ local function stage(
 		end
 	end
 
-	local child = newborn(scene, throw, show, model, extents.Y, grown, reveal == "giant", onTwist)
+	local child = newborn(scene, throw, show, net, model, grown, reveal == "giant", onTwist)
 
 	local dance = DANCES[reveal] or ORBIT
 	local forge =
@@ -685,6 +751,9 @@ local function stage(
 	local revealed, born, again = false, false, 0
 	local last = scene.view
 	local shownSize = grown
+	-- La recita della neonata: chi è più raro ha più tempo per farla. `acted` conta i suoni già partiti.
+	local slow, acted = math.clamp(hold / 1.4, 1, 1.8), 0
+	local close = 0 -- quanto la camera le si avvicina quando si accorge di te
 	local portrait = 1
 	local lastTime = 0
 	local function open()
@@ -775,7 +844,7 @@ local function stage(
 		-- l'uscita: si accuccia e schizza in alto. Nella scena dopo cade dal cielo sul suo piedistallo.
 		local exit = if throw.full then math.clamp((real - show.reveal) / EXIT + 1, 0, 1) else 0
 		local hop = if exit < 0.35 then -0.7 * smooth(exit / 0.35) else -0.7 + 46 * ((exit - 0.35) / 0.65) ^ 2
-		local centerY, fitted = 0, shownSize
+		local fitted, crest = shownSize, child.extents.Y -- `crest`: la cima più alta vista, a grandezza 1
 		local kick, tense = 0, if throw.full then 1 - 0.09 * smooth(time / show.open) else 1
 		if time >= show.open then
 			if not revealed then
@@ -795,28 +864,58 @@ local function stage(
 				local bounce = 1 + 0.12 * math.exp(-6 * (os.clock() - grownAt))
 				local lift = math.sin(after * 3) * 0.2 + 0.35 * smooth(after / 0.4) + hop
 				local frame, size
-				if throw.full then -- appena nata si gonfia, fa una capriola su sé stessa, poi saluta dondolando
-					local leap = if quiet then 0 else math.sin(math.min(after / 0.6, 1) * math.pi) * (2.5 + rank * 0.4)
-					local puff = 1 + (0.1 + rank * 0.02) * math.exp(-5 * after) * math.cos(after * 14)
-					frame = CFrame.new(0, lift + leap, 0)
+				local clock, cheer = time, true
+				if throw.full and not quiet then
+					-- salto con capriola, fermo-immagine all'atterraggio, si scrolla, ti nota e si sporge, salta di gioia
+					local raw = after / slow
+					local u = if raw < 0.36 then raw else math.max(0.36, raw - 0.09)
+					if raw >= 0.36 and raw < 0.45 then
+						clock = time - (raw - 0.36) * slow
+					end
+					local shake = math.sin(math.clamp((u - 0.37) / 0.2, 0, 1) * math.pi)
+					local notice = smooth((u - 0.55) / 0.14)
+					local joy = math.clamp((u - 0.7) / 0.5, 0, 1)
+					local tall = child.extents.Y * shownSize -- i salti sono in proporzione, o coprirebbero il numero
+					local leap = math.sin(math.min(u / 0.36, 1) * math.pi) * tall * (0.1 + rank * 0.01)
+					local jump = math.abs(math.sin(joy * TURN)) * (1 - 0.5 * joy) * tall * 0.1
+					local puff = 1 + (0.1 + rank * 0.02) * math.exp(-7 * u) * math.cos(u * 20)
+					frame = CFrame.new(0, lift + leap + jump, 0)
 						* CFrame.Angles(
 							0,
-							TURN * smooth(after / 0.6) + math.sin(after * 1.1) * 0.4,
-							math.sin(after * 5) * 0.09
+							TURN * smooth(u / 0.36) + last.angle * notice + math.sin(u * 55) * 0.3 * shake,
+							0
 						)
+						* CFrame.Angles(0.2 * notice * (1 - joy), 0, math.sin(u * 43) * 0.2 * shake)
 					size = shownSize * bounce * puff
+					close = smooth((u - 0.55) / 0.3)
+					local beat = if u >= 0.7 then 3 elseif u >= 0.55 then 2 elseif u >= 0.37 then 1 else 0
+					if beat > acted and not skipped then
+						acted = beat
+						local head = (STAGE * CFrame.new(0, tall, 0)).Position
+						if beat == 1 then
+							Sound.play("rubble", 2.4, 0.35)
+							Effects.puff(STAGE.Position)
+						elseif beat == 2 then
+							Sound.play("pop", 1.3)
+						else
+							Sound.play("sparkle", 1.3, 0.8)
+							Effects.stars(head, bright, 0.8 + rank * 0.2)
+						end
+					end
+					cheer = u >= 0.7
 				else
 					frame = CFrame.new(0, lift, 0)
 						* CFrame.Angles(0, -2.4 * math.exp(-after * 2.6) + math.sin(after * 1.1) * 0.5, 0)
 					size = shownSize * bounce * (0.4 + 0.6 * pop)
 				end
 				fitted = math.max(shownSize, size)
-				centerY = frame.Y - hop + child.extents.Y * size * 0.5
 				child.place(frame, math.max(size, 0.05))
-				child.pose(time)
+				child.pose(clock, cheer)
 				if throw.full then
 					child.dress(after)
 				end
+				-- misurata dal vero, salti esclusi; solo in su, così la camera non trema
+				crest = math.max(crest, (child.reach() - frame.Y) / math.max(size, 0.05))
 			end
 			local body = child.extents
 			if born and throw.rarity >= Config.newsRarity then -- arcobaleno e coriandoli a raffica
@@ -870,19 +969,29 @@ local function stage(
 		local far = view.distance * portrait * tense * Lens.dolly(view.fov, fov) * (1 - push * 0.012)
 		local aim = view.look
 		if born then
-			-- La capriola resta fra il quadrante e il nome anche al cambio di taglia.
+			-- Il pet sta nella sua fascia: la cima (orecchie e reperto compresi) sempre sotto il numero "1 in N", i piedi sopra
+			-- il nome. Più è raro più la riempie.
 			local fit = child.extents * fitted
-			local height = math.max(fit.Y * (if show.grade >= 6 then 3.8 else 3.1), math.max(fit.X, fit.Z) * 1.75, 13)
-			far = math.max(far, height / (2 * math.tan(math.rad(fov) / 2)))
-			local inset = if camera then 1 - Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 0
-			local offset = if show.grade >= 6 then 0.045 + inset * 0.36 else inset * 0.22
-			aim = centerY + math.max(hop, 0) * 0.3 + height * offset
+			local fill = math.min(0.36 + 0.09 * (Rules.grandeur(throw.size, throw.mark) - 1), 0.52) -- fino a mezzo schermo
+			local height = math.max(crest * fitted / fill, math.max(fit.X, fit.Z) * 1.1, 8)
+			-- la distanza vale per il muso, che è più vicino del centro
+			local tight = (height / (2 * math.tan(math.rad(fov) / 2)) + math.max(fit.X, fit.Z) * 0.5)
+				* portrait
+				* (1 - 0.04 * close)
+			far = tight + math.max(far - tight, 0) * math.exp(-8 * math.max(real - show.born, 0)) -- dalla schiusa senza strappi
+			local safe = if camera then Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 1
+			local roof = 1 - safe * (if show.grade >= 6 then 0.66 else 0.73) -- dove arriva il numero, da 0 (in alto) a 1
+			-- la mira giusta anche guardando dal basso: conta il muso (più vicino) e un margine per la sua festa
+			local peak = 0.55 + crest * fitted * 1.04 - view.height
+			local near = far - math.max(fit.X, fit.Z) * 0.5
+			local lift = math.atan(peak / near) - math.atan((1 - 2 * roof) * math.tan(math.rad(fov) / 2))
+			aim = view.height + far * math.tan(lift) + math.max(hop, 0) * 0.3
 		end
 		local eye = Vector3.new(math.sin(view.angle) * far, view.height, math.cos(view.angle) * far)
 		local subject = (STAGE * CFrame.new(0, aim, 0)).Position
-		if quiet then
-			local height = math.max(22, child.extents.Y * 4.6 * (1 + (Config.sizes[throw.size].scale - 1) * 0.65))
-			local fixed = STAGE * CFrame.new(0, height * 0.19, height / 1.4)
+		if quiet then -- ferma e diritta: nata, con la stessa fascia delle altre
+			local height = math.max(22, child.extents.Y * 4.6 * Rules.grandeur(throw.size, throw.mark))
+			local fixed = STAGE * (if born then CFrame.new(0, aim, far) else CFrame.new(0, height * 0.19, height / 1.4))
 			shoot(fixed, FOV, subject)
 			if camera then
 				camera.CFrame = fixed
@@ -976,24 +1085,32 @@ export type Script = {
 	onLand: () -> (),
 }
 
--- `back` è dove torna la camera alla fine.
-function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
+-- `back` è dove torna la camera alla fine; `thrown` la rete appena lanciata (Aim.release), da qui in poi di questa scena.
+function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web.Net?)
+	local net = thrown or Web.new(workspace, 1)
 	local key = Rules.key(throw.object, Config.eras[throw.era].id)
 	local trip = Rules.show(throw.era, throw.full, nil, nil, throw.clicks)
 	local camera = workspace.CurrentCamera
 	if not camera then
+		net:destroy()
 		return
 	end
 	local start = camera.CFrame
 	Effects.awaiting = if throw.full then key else nil
 	local home = back or start
 	local ok, problem = pcall(function()
-		flight(throw, start, on.onOmen)
+		flight(throw, net, start, on.onOmen)
 		if trip.omen > 0 then
 			jackpot(throw, trip.omen, on.onOmen)
 		end
-		local round = if throw.full then { seconds = trip.back, key = key, begin = on.onRewind } else nil
-		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, round)
+		net.model.Parent = workspace
+		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, {
+			net = net,
+			cross = trip.cross,
+			gap = Present.seconds(throw),
+			back = trip.back,
+			begin = on.onRewind,
+		})
 		-- solo adesso il reperto è deciso: le sfere prese in viaggio possono averlo migliorato
 		local rest, featured = throw.rest, throw.featured
 		if rest and featured then
@@ -1016,12 +1133,13 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script)
 		local show =
 			Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark), throw.clicks, throw.rarity)
 		on.onStage(show.born, show.twist > 0)
-		stage(throw, reveal, show, on.onReveal, on.onTwist)
+		stage(throw, net, reveal, show, on.onReveal, on.onTwist)
 		on.onLand()
 		if throw.full then
 			landing(throw, show.total - show.landAt, home)
 		end
 	end)
+	net:destroy() -- già scoppiata, oppure lo spettacolo si è interrotto
 	Effects.awaiting = nil
 	Overlay.lines(0)
 	Overlay.bars(false)
@@ -1048,6 +1166,7 @@ function Cinematic.preview(n: number, capture: ((string) -> ())?)
 		era = 7,
 		stage = 2,
 		years = 12000,
+		first = false,
 		perfect = true,
 		frame = false,
 		size = 1,
@@ -1064,7 +1183,7 @@ function Cinematic.preview(n: number, capture: ((string) -> ())?)
 	local show = Rules.show(throw.era, true, reveal, rank, 0, n)
 	TripHud.start(throw)
 	TripHud.arrive(throw, show.born, show.twist > 0)
-	local ok, problem = pcall(stage, throw, reveal, show, function()
+	local ok, problem = pcall(stage, throw, Web.new(workspace, 1), reveal, show, function()
 		TripHud.reveal(throw, nil)
 	end, function(phase)
 		TripHud.twist(throw, phase)

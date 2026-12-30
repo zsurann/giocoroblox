@@ -174,6 +174,11 @@ local function controls(page: Frame, options: Rules.Settings)
 			Profile.onGuide()
 		end
 	end)
+	local write = Ui.button(page, "Feedback", scale(0.605, 0.02), scale(0.172, 0.285), Ui.BLUE, 0.3)
+	Ui.title(write, 0.08, 0.2, 0.84, 0.6).Text = "FEEDBACK"
+	write.Activated:Connect(function()
+		(require(script.Parent.Buffs) :: any).feedback() -- qui dentro: Buffs arriva dopo
+	end)
 	volume(0.345, "music")
 	volume(0.675, "effects")
 	toggle(0.345, "light", "LIGHT GRAPHICS")
@@ -215,7 +220,7 @@ local function titles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 			table.insert(draws, function(current)
 				local selected = current.title == id
 				cell.BackgroundColor3 = if selected then Ui.GREEN else color
-				sub.Text = if selected then "✔ Equipped" elseif id == "auto" then "Use best rarity" else "Equip"
+				sub.Text = if selected then "✔ Equipped" elseif id == "auto" then "Use best rarity" else "EQUIP"
 			end)
 		end
 	end
@@ -315,8 +320,8 @@ local function styles(page: Frame, save: Rules.Save): (Rules.Save) -> ()
 					then "✔ Equipped"
 					elseif item.pass and not open then "In the SHOP"
 					elseif item.price and not open then `${format(item.price)}: x{item.sand} sand`
-					elseif item.sand and item.sand > 1 then `Equip (x{item.sand} sand)`
-					elseif open or not need then "Equip"
+					elseif item.sand and item.sand > 1 then `EQUIP (x{item.sand} force)`
+					elseif open or not need then "EQUIP"
 					else `{need.name}: {format(math.min(Rules.progress(current, need), need.goal))}/{format(
 						need.goal
 					)}`
@@ -359,7 +364,11 @@ local function records(page: Frame): (Rules.Save) -> ()
 			if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
 			if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
 		)
-		tile("icon_book", `{stats.discoveries}/{#Config.objects * #Config.eras}`, "Discoveries")
+		tile(
+			"icon_book",
+			`{stats.discoveries}/{#Config.objects * (if Rules.crossed(save) then #Config.eras else Config.past)}`,
+			"Discoveries"
+		)
 		tile("icon_bolt", `${format(stats.income)}`, "Best cash / sec")
 		tile("icon_cash", `${format(stats.cash)}`, "Lifetime cash")
 		tile("icon_trade", format(stats.trades), "Trades")
@@ -370,7 +379,7 @@ local function records(page: Frame): (Rules.Save) -> ()
 end
 
 function Profile.open(save: Rules.Save): Frame
-	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_settings", "⚙️")
+	local panel = Ui.panel("SettingsPanel", "SETTINGS", Ui.TEAL, "icon_train", "⏳")
 	local pages = Profile.tabs(panel, { "Settings", "Styles", "Titles", "Records" }, Ui.TEAL)
 	controls(pages[1], settings :: Rules.Settings)
 	local drawRecords = records(pages[4])
@@ -428,6 +437,11 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			row.BackgroundColor3 = if claim.Visible then Ui.TEAL else Ui.SLATE
 		end
 	end
+	local all = Ui.button(page, "ClaimAll", scale(0.67, 0), scale(0.305, 0.23), Ui.GREEN)
+	Ui.title(all, 0.06, 0.16, 0.88, 0.62).Text = "CLAIM ALL"
+	all.Activated:Connect(function()
+		Net.Gift:FireServer("quests")
+	end)
 	refresh = function(current)
 		local position = 0
 		for group = 1, 3 do
@@ -443,6 +457,9 @@ function Profile.achievements(page: Frame, save: Rules.Save)
 			end
 			if group == 1 then
 				badge(if position > 0 then tostring(position) else "")
+				all.Visible = position >= 2 -- in alto, e la lista le fa posto
+				shelf.Position = scale(0.012, if all.Visible then 0.25 else 0)
+				shelf.Size = scale(0.976, if all.Visible then 0.75 else 1)
 			end
 		end
 	end

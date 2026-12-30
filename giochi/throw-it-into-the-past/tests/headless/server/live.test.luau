@@ -35,9 +35,9 @@ save.lifetime.throws = 5
 events.progress()
 events.progress()
 assert(save.step == 7)
-Rules.record(save, "lotus_grandpa", 1, 6, 1)
+Rules.record(save, "lotus_space", 1, 6, 1)
 events.progress()
-Rules.record(save, "crown_grandpa", 1, 2, 1)
+Rules.record(save, "crown_space", 1, 2, 1)
 save.lifetime.rebirths, save.rebirths = 1, 1
 events.progress()
 local old = Rules.newSave()

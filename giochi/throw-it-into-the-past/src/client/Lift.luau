@@ -174,8 +174,7 @@ function Lift.open(plot: Instance)
 				BackgroundColor3 = Color3.fromHex("5FA04F"),
 			}, go)
 			Ui.round(pen, 0.2, 2.5)
-			Ui.text(pen, 0.03, 0.18, 0.94, 0.64).Text =
-				`CREATURE PEN: {many} {if many == 1 then "creature" else "creatures"}`
+			Ui.text(pen, 0.03, 0.18, 0.94, 0.64).Text = `PET PEN: {many} {if many == 1 then "pet" else "pets"}`
 		end
 		for place = 1, Config.museum.eras do
 			local era = (floor - 2) * Config.museum.eras + place

@@ -2,10 +2,10 @@
 -- Le versioni nel Libro, le sfide della settimana e il tabellone dei PERFECT, su un telefono.
 local Players = game:GetService("Players")
 local rs = game:GetService("ReplicatedStorage")
+headless.viewport = Vector2.new(844, 390)
 require("./ready")
 local a = Players:GetPlayers()[1]
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
-headless.viewport = Vector2.new(844, 390)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 task.wait(1)
 
@@ -74,7 +74,12 @@ press("Versions")
 task.wait(0.4)
 headless.screenshot(a, { Path = "45-versioni", Scale = 2 })
 assert(reads("+1% cash forever"), "la pagina completa non lo dice")
-assert(reads(`{save.lifetime.versions}/1440`), "manca il conto delle versioni")
+assert(
+	reads(
+		`{save.lifetime.versions}/{(if Rules.crossed(save) then #Config.eras else Config.past) * #Config.objects * #Config.marks}`
+	),
+	"manca il conto delle versioni"
+)
 local size = gui("return hud:FindFirstChild('Versions', true).AbsoluteSize")
 assert(size.X >= 44 and size.Y >= 44, `VERSIONS è piccolo: {size}`)
 press("Tab2")

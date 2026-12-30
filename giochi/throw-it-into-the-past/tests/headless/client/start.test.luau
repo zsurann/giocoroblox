@@ -4,6 +4,7 @@ local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Hall = require(rs.Shared.Config), require(rs.Shared.Hall)
 local a = Players:GetPlayers()[1]
+local b = Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
 headless.client(
 	a,
@@ -59,6 +60,11 @@ end
 while not headless.client(a, [[return game.Players.LocalPlayer:GetAttribute("Loaded") == true]]) do
 	task.wait(0.1)
 end
+-- non guarda niente e raddoppia il costo di ogni fotogramma; via solo a caricamento finito, o le sue attese restano appese
+while not headless.client(b, [[return game.Players.LocalPlayer:GetAttribute("Loaded") == true]]) do
+	task.wait(0.1)
+end
+b:Kick()
 -- solo adesso: chi ascolta per primo si prende gli eventi già in coda, e il gioco resterebbe senza
 headless.client(
 	a,
@@ -71,12 +77,11 @@ headless.client(
 )
 assert(ask('return gui.Tutorial:FindFirstChild("Story") == nil'), "storia obbligatoria all'ingresso")
 wait("lancio immediato", 2, 'return Ui.seen(gui:FindFirstChild("Throw", true))')
-step("THROW YOUR TREASURE!")
+step("THROW THE NET!")
 task.wait(1)
-for _, name in { "Throw", "Train" } do
-	assert(seen(name), `manca {name}`)
-end
-for _, name in { "Book", "PassShop", "Menu", "BagUpgrade", "PenButton", "Auto", "Golden", "Goal", "Event" } do
+assert(seen("Throw"), "manca Throw")
+assert(ask('return gui:FindFirstChild("BagUpgrade", true) == nil'), "il tasto della rete c'è ancora")
+for _, name in { "Train", "Book", "PassShop", "Menu", "PenButton", "Auto", "Golden", "Brake", "Event" } do
 	local shown = if name == "Event"
 		then ask("return gui:FindFirstChild('Event', true):FindFirstChildOfClass('Frame').Visible")
 		else seen(name)

@@ -15,7 +15,9 @@ tune()
 
 local function updateEvent()
 	local id, at = string.match(tostring(workspace:GetAttribute("OwnerEvent")), "^(%a+),([%d.]+)$")
-	if id and tonumber(at) then
+	if id == "stop" and tonumber(at) then
+		Rules.stopEvent(tonumber(at) :: number)
+	elseif id and tonumber(at) then
 		Rules.startEvent(id, tonumber(at) :: number)
 	end
 end

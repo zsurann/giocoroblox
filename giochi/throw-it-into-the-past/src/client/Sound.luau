@@ -100,16 +100,33 @@ local reserve: { [string]: number } = {
 	pop = 91112438904505,
 }
 local sources: { [string]: Sound } = {}
-for name, clip in REGIONS do
+local function add(name: string, bank: string, clip: { number })
 	local source = Instance.new("Sound")
 	source.SoundGroup = effects
 	source.Name = name
-	source.SoundId = BANK
+	source.SoundId = bank
 	source.PlaybackRegionsEnabled = true
 	source.PlaybackRegion = NumberRange.new(clip[1], clip[2])
 	source.Volume = clip[3]
 	source.Parent = SoundService -- da qui Roblox lo scarica da solo: al primo uso è pronto
 	sources[name] = source
+end
+for name, clip in REGIONS do
+	add(name, BANK, clip)
+end
+-- Tre suoni CC0 di SFXMint, banca costruita da lavoro/suoni/sfxmint.py. id 0 = non caricata: suonano gli effetti di prima.
+Sound.mint = {
+	id = 105557222612383,
+	clips = {
+		throw = { 0.14, 0.86, 0.65 },
+		catch = { 1, 1.66, 0.93 },
+		burst = { 1.8, 2.41, 0.6 },
+	} :: { [string]: { number } },
+}
+if Sound.mint.id ~= 0 then
+	for name, clip in Sound.mint.clips do
+		add(name, `rbxassetid://{Sound.mint.id}`, clip)
+	end
 end
 
 -- Ogni suono parte da una copia, così due uguali possono sovrapporsi. `pitch` moltiplica la velocità, `loud` il volume.
@@ -125,9 +142,72 @@ function Sound.play(name: string, pitch: number?, loud: number?)
 	sound.Volume *= loud or 1
 	sound.PlayOnRemove = false
 	sound.Parent = SoundService
-	sound.TimePosition = if ready then REGIONS[name][1] else 0
+	sound.TimePosition = if ready then source.PlaybackRegion.Min else 0
 	sound:Play()
 	task.delay(8, sound.Destroy, sound)
+end
+
+-- Il suono di SFXMint se la sua banca è pronta; se no `old`, alla velocità `pitch` di sempre.
+function Sound.moment(name: string, old: string, pitch: number)
+	local source = sources[name]
+	if source and source.IsLoaded then
+		Sound.play(name)
+	else
+		Sound.play(old, pitch)
+	end
+end
+
+-- L'ambiente (Ambient), sintetizzato da lavoro/suoni/ambiente.py. Un numero 0 si salta.
+-- I letti girano senza stacco, uno per file: { numero, volume }. I suoni brevi stanno tutti in una banca, come gli effetti.
+Sound.beds = {
+	plaza = { 105328910224393, 0.3 },
+	water = { 102896267534659, 0.4 },
+	portal = { 127259845238803, 0.32 },
+	space = { 127111029545313, 0.3 },
+	lava = { 134619735593081, 0.3 },
+	dino = { 94752409147717, 0.3 },
+	ice = { 115675081812176, 0.3 },
+	atlantis = { 86217568026016, 0.3 },
+	pharaoh = { 90780566317620, 0.3 },
+	viking = { 120725051791933, 0.3 },
+	castle = { 118835289190618, 0.3 },
+	samurai = { 104141927007601, 0.3 },
+	pirate = { 128354623894745, 0.3 },
+	grandpa = { 101983827292997, 0.3 },
+	neon = { 91053383629340, 0.3 },
+	robot = { 87843648666194, 0.3 },
+	mars = { 119961807773922, 0.3 },
+	["end"] = { 115750163491972, 0.3 },
+} :: { [string]: { number } }
+Sound.wild = {
+	id = 102485355859486,
+	clips = {
+		chirp1 = { 0.14, 0.42, 0.4 },
+		chirp2 = { 0.56, 0.99, 0.4 },
+		chirp3 = { 1.13, 1.615, 0.36 },
+		chirp4 = { 1.755, 2.315, 0.36 },
+		rustle1 = { 2.455, 2.836, 0.4 },
+		rustle2 = { 2.976, 3.484, 0.4 },
+		rustle3 = { 3.624, 3.956, 0.4 },
+		creak1 = { 4.096, 4.646, 0.32 },
+		creak2 = { 4.786, 5.486, 0.32 },
+		flap = { 5.626, 6.216, 0.45 },
+		splash = { 6.356, 6.716, 0.4 },
+		gust = { 6.856, 8.156, 0.45 },
+		knock = { 8.296, 8.606, 0.45 },
+	} :: { [string]: { number } },
+}
+
+-- Un suono d'ambiente vuoto, fermo, che segue il volume degli effetti. Chi lo chiede lo riusa e lo toglie.
+function Sound.ambient(parent: Instance): Sound
+	local sound = Instance.new("Sound")
+	sound.SoundGroup = effects
+	sound.Name = "Ambient"
+	sound.Volume = 0
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 14, 130
+	sound.Parent = parent
+	return sound
 end
 
 -- La vibrazione di telefoni e controller, nei momenti forti. Chi non ce l'ha non sente nulla.

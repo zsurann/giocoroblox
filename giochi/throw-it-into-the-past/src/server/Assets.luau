@@ -6,6 +6,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
+require(ReplicatedStorage.Shared.Pets) -- aggiunge a Meshes i pet fatti in Blender
 
 local TRIES = 4
 local WAIT = 25 -- oltre, il gioco parte con blocchi semplici al posto dei modelli mancanti
@@ -58,11 +59,20 @@ local function straighten(asset: Instance, names: { string }, folder: Folder)
 		local piece = model and Meshes.models[model] and Meshes.models[model][tonumber(index) :: number]
 		if part and piece then
 			local straight = part:Clone()
-			straight:ClearAllChildren()
+			local pet = string.find(name, "^pet_") ~= nil -- i pet di Blender tengono la loro texture
+			for _, child in straight:GetChildren() do
+				if not (pet and child:IsA("SurfaceAppearance")) then
+					child:Destroy()
+				end
+			end
 			straight.Name = name
 			straight.Size = part.Size * scale
 			straight.CFrame = CFrame.new(piece[2], piece[3], piece[4]) * axes:Inverse() * part.CFrame.Rotation
-			straight.TextureID = ""
+			if pet then
+				straight.DoubleSided = false -- il contorno è un guscio rovesciato dentro la stessa mesh
+			else
+				straight.TextureID = ""
+			end
 			straight.Anchored = true
 			straight.CanCollide, straight.CanTouch, straight.CanQuery = false, false, false
 			straight.Parent = folder

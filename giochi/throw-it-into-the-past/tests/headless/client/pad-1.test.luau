@@ -1,0 +1,1 @@
+require("./pad")(1)

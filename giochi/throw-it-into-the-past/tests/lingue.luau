@@ -48,7 +48,7 @@ for _, phrase in phrases do
 end
 local composed = { -- righe montate a pezzi, in elenco già intere
 	["Claim {}"] = true,
-	["CREATURE PEN: {} {}"] = true,
+	["PET PEN: {} {}"] = true,
 	["Not found yet: {} + {}{}"] = true,
 	["NEW {}: {}! Wear it in SETTINGS > STYLES"] = true,
 	["Back in {}, even while you are away"] = true,
@@ -56,6 +56,10 @@ local composed = { -- righe montate a pezzi, in elenco già intere
 	["BASE · 1 IN 987654"] = true,
 	["SOON  {}{}"] = true,
 	["GIFT  {}{}"] = true,
+	-- parti del corpo (Web), non scritte
+	["Right Shoulder"] = true,
+	["Left Shoulder"] = true,
+	["Right Arm"] = true,
 }
 local forgotten = {}
 for _, name in fs.readDir("src/client") do

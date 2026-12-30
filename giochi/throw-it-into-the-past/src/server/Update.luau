@@ -28,8 +28,8 @@ function Update.closing(seconds: number): boolean
 	return left <= seconds and left > -15
 end
 
--- Chiamare solo dopo l'autorizzazione Owner. Nessun parametro arriva dal client.
-function Update.request(): (boolean, string)
+-- Chiamare solo dopo l'autorizzazione Owner. `everyone`: anche i server già aggiornati, non solo quelli vecchi.
+function Update.request(everyone: boolean?): (boolean, string)
 	local now = workspace:GetServerTimeNow()
 	if game:GetService("RunService"):IsStudio() or game.GameId <= 0 or game.PlaceId <= 0 then
 		return false, "LIVE ONLY"
@@ -51,7 +51,7 @@ function Update.request(): (boolean, string)
 			Headers = { ["Content-Type"] = "application/json", ["x-api-key"] = key },
 			Body = http:JSONEncode({
 				bleedOffDurationMinutes = 1,
-				places = { [tostring(game.PlaceId)] = { excludeCurrentVersion = true } },
+				places = { [tostring(game.PlaceId)] = { excludeCurrentVersion = not everyone } },
 			}),
 		})
 	end)

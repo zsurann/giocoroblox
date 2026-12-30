@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 
 local Config = require("./Config")
 local Meshes = require("./Meshes")
+local Pets = require("./Pets")
+local Palette = require("./Palette")
 local Rules = require("./Rules")
 local glow = require("./Glow")
 local vivid = require("./Vivid")
@@ -145,15 +147,11 @@ local function assemble(
 				Color3.new(math.min(1, color.R * factor), math.min(1, color.G * factor), math.min(1, color.B * factor))
 		end
 		Builder.finish(part, kind, color)
-		if kind == "Paint" or kind == "Era" then
-			-- Stessa tinta, materia diversa a rotazione deterministica: le lastre
-			-- grandi (tetti, corpi) smettono di essere uniforme plastica.
-			part.Material = if index % 3 == 0
-				then Enum.Material.Slate
-				elseif index % 3 == 1 then Enum.Material.Concrete
-				else Enum.Material.SmoothPlastic
-		elseif kind == "Metal" then
-			part.Reflectance = 0.15 + (hash % 3) * 0.1
+		if kind == "Metal" then
+			part.Reflectance = 0.04 + (hash % 3) * 0.03 -- lucido dipinto, non a specchio
+			Palette.skin(part)
+		elseif kind == "Paint" and Palette.KIT[hex] then
+			Palette.skin(part, Palette.KIT[hex])
 		end
 		local rest = part.CFrame
 		part.Size *= scale
@@ -193,19 +191,130 @@ local function measure(name: string): Bounds
 	return bounds
 end
 
+-- Il pet fatto in Blender, se ha il numero ed è arrivato tutto; altrimenti resta quello vecchio.
+local function pet(id: string): Pets.Pet?
+	local info = Pets[id]
+	if not info or info.id <= 0 or not Meshes.models[`pet_{id}`] then
+		return nil
+	end
+	folder = folder or ReplicatedStorage:FindFirstChild("Meshes")
+	for index in info.pieces do
+		if not (folder and folder:FindFirstChild(`pet_{id}_{index}`)) then
+			return nil
+		end
+	end
+	return info
+end
+
+-- Le materie dei pet: la tinta passa dove la seconda texture è trasparente (Pets.tints: 1 chiara, 2 Paradox, 3 Eclipse).
+type Skin = {
+	tint: number,
+	color: string,
+	transparency: number?,
+	reflectance: number?,
+	neon: { string }?,
+	light: string?,
+}
+local SKINS: { [number]: Skin } = {
+	[2] = { tint = 1, color = "FF9A1F", transparency = 0.22, reflectance = 0.15 }, -- ambra: dorata e traslucida
+	[3] = { tint = 1, color = "55D6FF", transparency = 0.12, reflectance = 0.3 },
+	[4] = { tint = 1, color = "8A45FF", light = "B060FF" },
+	[5] = { tint = 2, color = "1B1730", neon = { "FF3D9A", "3DF0FF" } }, -- nero, con ali e coda al neon
+	[6] = { tint = 3, color = "17121F", reflectance = 0.1, neon = { "FFC43D" }, light = "FFB52E" }, -- sole nero, corona d'oro
+	[7] = { tint = 1, color = "FFB21F", reflectance = 0.25 },
+}
+local APPENDAGES = { "ala", "pinna", "coda", "extra" } -- nelle materie nere si accendono
+
+local function dress(part: BasePart, id: string, index: number, data: { any }, skin: Skin?)
+	local kind, hex = string.match(data[1], "(%a+):(%x+)")
+	assert(kind and hex)
+	part.Color, part.Material = Color3.new(1, 1, 1), Enum.Material.SmoothPlastic
+	local name = Pets[id].names[index] or ""
+	local glows: string? = if kind == "Neon" then hex else nil
+	if skin and skin.neon then
+		for order, prefix in APPENDAGES do
+			if string.find(name, prefix, 1, true) == 1 then
+				glows = skin.neon[order % #skin.neon + 1]
+			end
+		end
+	end
+	local mesh = if part:IsA("MeshPart") then part else nil
+	if glows then
+		if mesh then
+			mesh.TextureID = ""
+			local surface = mesh:FindFirstChildOfClass("SurfaceAppearance")
+			if surface then
+				surface:Destroy()
+			end
+		end
+		Builder.finish(part, "Neon", Color3.fromHex(glows))
+		return
+	end
+	if not skin then
+		return
+	end
+	part.Color = Color3.fromHex(skin.color)
+	part.Transparency, part.Reflectance = skin.transparency or 0, skin.reflectance or 0
+	local source = folder and folder:FindFirstChild(`pet_{id}_tint_{skin.tint}`)
+	if mesh and source and source:IsA("MeshPart") then
+		mesh.TextureID = source.TextureID
+		local old, new =
+			mesh:FindFirstChildOfClass("SurfaceAppearance"), source:FindFirstChildOfClass("SurfaceAppearance")
+		if old then
+			old:Destroy()
+		end
+		if new then
+			local copy = new:Clone()
+			copy.AlphaMode = Enum.AlphaMode.Overlay
+			copy.Parent = mesh
+		end
+	end
+end
+
 -- Una creatura del tempo: l'animale della sua epoca che porta il reperto da cui è nato, fatti della stessa materia.
 -- A grandezza 1 è alta quanto un reperto. Alive legge gli attributi e muove tutti e due.
 local BODY, LOAD = 1.6, 1.9 -- grandezza dell'animale, altezza massima di ciò che porta
-function Builder.creature(key: string, origin: CFrame, scale: number, mark: number?): Model
+-- `far`: aggiunge la versione in un pezzo solo, che Alive mostra da lontano al posto dei pezzi.
+function Builder.creature(key: string, origin: CFrame, scale: number, mark: number?, far: boolean?): Model
 	local _, era = Rules.parse(key)
 	local pal = Config.pals[era or 1]
-	local body = `pal_{pal.id}`
+	local new = pet(pal.id)
+	local body = if new then `pet_{pal.id}` else `pal_{pal.id}`
 	local animal, relic = measure(body), measure(key)
-	local small = math.min(animal.tall * 0.52 / relic.wide, animal.tall * 0.43 / relic.tall, LOAD / relic.tall)
-	local seat = Vector3.new(0, animal.low + animal.tall + 0.18 - relic.low * small, 0)
+	local small = math.min(pal.seat[3] * animal.wide / relic.wide, LOAD / relic.tall)
+	local height, ahead = pal.seat[1], pal.seat[2]
+	if new then
+		height, ahead = new.seat[1], new.seat[2]
+	end
+	local seat = Vector3.new(0, height - relic.low * small, ahead)
 	local model = Instance.new("Model")
 	model.Name = key
-	assemble(model, body, origin, scale * BODY, mark or 1, nil, true)
+	if new then
+		local skin = SKINS[mark or 1]
+		local function add(name: string, index: number, data: { any })
+			local part = Builder.piece(name, index)
+			dress(part, pal.id, index, data, skin)
+			local rest = part.CFrame
+			part.Size *= scale * BODY
+			part.CFrame = origin * (CFrame.new(rest.Position * scale * BODY) * rest.Rotation)
+			part.CastShadow = math.max(part.Size.X, part.Size.Y, part.Size.Z) > SHADOW
+			part.Parent = model
+		end
+		for index, data in Meshes.models[body] do
+			add(body, index, data)
+		end
+		if far and new.far and folder and folder:FindFirstChild(`{body}_far_1`) then
+			add(`{body}_far`, 1, new.far)
+		end
+		if skin and skin.light then
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = Color3.fromHex(skin.light), 10 + 4 * scale, 2
+			light.Parent = model:FindFirstChild(`{body}_1`)
+		end
+		model:SetAttribute("Pet", pal.id)
+	else
+		assemble(model, body, origin, scale * BODY, mark or 1, nil, true)
+	end
 	assemble(model, key, origin * CFrame.new(seat * scale * BODY), scale * BODY * small, mark or 1)
 	model.WorldPivot = origin
 	model:SetAttribute("Look", body)

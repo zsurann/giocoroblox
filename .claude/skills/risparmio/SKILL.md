@@ -22,7 +22,7 @@ Costa ciò che entra nel contesto, e si ripaga a ogni messaggio. Mai però salta
 - Uscite lunghe su file, poi `tail` o `grep` degli errori. Niente riletture di ciò che è appena stato scritto.
 - Foto: una sola, quella della schermata toccata.
 - Lavoro ripetitivo (traduzioni, rinomine, conteggi): uno script, non il modello.
-- Ricerche lunghe con tanto da leggere e poco da riportare: un subagente economico, solo se l'utente lo ha chiesto.
+- Ricerche lunghe con tanto da leggere e poco da riportare: l'agente `cercatore` (skill `delega`).
 
 ## Provare
 

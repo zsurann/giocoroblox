@@ -19,7 +19,6 @@ local function parts()
 		return count
 	]])
 end
-local before = parts()
 for name, call in
 	{
 		stronger = "Flair.stronger(Ui.GREEN)",
@@ -30,12 +29,13 @@ for name, call in
 		sparks = "Flair.sparks(root.Position + root.CFrame.LookVector * 6, Ui.GOLD, 1)",
 	}
 do
+	local before = parts() -- a ogni giro: la scena di casa può perdere pezzi suoi nel frattempo
 	client(call)
 	task.wait(0.5)
 	assert(parts() > before, `{name}: non si vede niente`)
 	headless.screenshot(a, { Path = `flair-{name}` })
 	task.wait(2)
-	assert(parts() == before, `{name}: {parts() - before} pezzi rimasti in giro`)
+	assert(parts() <= before, `{name}: {parts() - before} pezzi rimasti in giro`)
 end
 print("gesti ok")
 local net = require(game.ReplicatedStorage.Shared.Net)

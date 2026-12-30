@@ -2,7 +2,6 @@ start()
 task.wait(1)
 local save = Rules.newSave()
 for _, o in Config.objects do
-	save.objects[o.id] = true
 	for i, e in Config.eras do
 		save.finds[Rules.key(o.id, e.id)] = { size = i % 4 + 1, mark = i % 6 + 1, copies = 7 }
 	end

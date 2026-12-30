@@ -14,15 +14,10 @@ WELCOME GIFT
 YOUR FRIEND {1} JOINED! +{2} GOLDEN THROWS
 INVITE A FRIEND
 You both get golden throws!
-TIME BAG
-THROW\nAT ONCE
-{1} joins at bag level {2}
-A new object always comes out first!
-{1}: its creatures earn +{2}% cash
+{1}: its pets earn +{2}% cash
 {1} more throws for star {2}. Stars stay forever!
 All stars earned: MASTER!
 {1}  LV {2}
-+{1}% cash from the bag
 LV {1}
 WORLD TOP · LIVE
 RAREST FINDS
@@ -45,7 +40,7 @@ Each throw rolls a luck level, a size and a mark. Golden throw, or {1} NORMAL in
 TIME BOOK
 Cash x{1}
 Cash x{1}   ({2} more: x{3})
-Find all {1}: {2}
+Find {1}: {2}
 {1}  1 in {2}
 {1}  1 IN {2}
 in the pen
@@ -53,10 +48,7 @@ when in the pen
 {1} copy: each one +{2}%
 {1} copies: each one +{2}%
 +{1}% cash forever
-Reach it from the Future Portal
 TRAIN: it takes {1} force
-{1}: bag level {2}
-Throw the {1} there!
 NEW
 NEW!
 ODDS
@@ -68,8 +60,7 @@ No stop
 BRAKE ON: YOU STOP AT
 A PERFECT REACHES
 {1}  THE END OF TIME
-Stop near the top for bigger finds!
-Stop at the very top for bigger finds!
+Stop at the very top for bigger pets!
 THROW!
 TRAIN
 TRAIN!
@@ -80,8 +71,6 @@ STOP
 CLICK OR PRESS E!
 PRESS TO THROW!
 TAP TO THROW!
-UPGRADE BAG
-MY OBJECTS
 BOOK
 PETS
 SHOP
@@ -98,12 +87,9 @@ You need ${1}
 Not found yet: {1} + {2}
 Not found yet: {1} + {2} = x{3} cash!
 MAX!
-{1} is in your bag: it comes out on your next throw!
-You have the {1}!
 ON!
 You are now #{1} in the world!
 FUTURE
-The FUTURE PORTAL wakes up at {1} force: TRAIN!
 PEN FULL! {1} waits in the PEN window
 PEN FULL
 x{1} CASH FOREVER
@@ -111,12 +97,9 @@ NEW SKY: {1}!
 NEW SKY: {1}
 YOUR MUSEUM IS NOW A {1}!
 You earned a TIME SEED! Plant it in REBIRTH > TIME TREE
-THROW FORWARD IN TIME
-THE FUTURE PORTAL IS OPEN! Throw forward in time
 {1} FOREVER
 {1}: {2}, forever!
-You now throw {1} objects at once!
-{1} MASTERY {2} Its creatures earn +{3}% forever
+{1} MASTERY {2} Its pets earn +{3}% forever
 NEW PORTAL: {1}! Wear it in SETTINGS > STYLES
 NEW TRAIL: {1}! Wear it in SETTINGS > STYLES
 NEW PARTY: {1}! Wear it in SETTINGS > STYLES
@@ -124,7 +107,6 @@ NEW PARTY: {1}! Wear it in SETTINGS > STYLES
 CASH FOREVER
 CASH FOREVER, and your museum becomes a {1}!
 CASH FOREVER.  {1} more rebirths: {2}!
-You start over: cash, force, hourglass, bag and finds go away. Stars and Book powers stay! Sand x{1} and 1 🌱
 ❌ Cash trails   ✅ Pass and season trails
 {1}/{2} finds
 TREE
@@ -163,8 +145,8 @@ TIME CRACK CLOSED!
 THROW TO CLOSE THE CRACK! {1}%
 NEXT: {1}
 MUSEUM FLOORS
-CREATURE PEN: {1} creature
-CREATURE PEN: {1} creatures
+PET PEN: {1} pet
+PET PEN: {1} pets
 HERE
 GO!
 WALK THROUGH TIME
@@ -184,11 +166,11 @@ CASH FOREVER, and sand x{1}!
 ✅ stars, Book powers, pen slots, throws
 {1}/{2} rebirths
 BREAK TIME!
-TIME CREATURES
+TIME PETS
 EQUIP BEST
 +1 SLOT
 SELL EXTRAS
-Throw something: what comes back hatches into a creature!
+Throw your net! It comes back with a pet!
 +${1}/s   +{2}% pen cash
 TAKE OUT
 EXPLORING
@@ -217,8 +199,7 @@ TRAIL
 PARTY
 In the SHOP
 ${1}: x{2} sand
-Equip (x{1} sand)
-Equip
+EQUIP (x{1} force)
 +{1}% cash
 +{1}% luck
 +{1}% visitor gifts
@@ -237,8 +218,6 @@ x{1} CASH, always
 +{1}% hourglass sand
 Daily cash: 30 minutes
 Daily cash: 30 minutes (${1})
-Golden name, crown, bag, trail and pad
-LUCKY and up weigh x{1}, 2 clicks at least
 ✔ YOURS
 SOON  {1}
 HOURGLASSES
@@ -296,7 +275,6 @@ TIME FORCE
 +{1} every flip
 SAND RUSH! x{1}
 SAND RUSH x{1}
-x{1} SAND!
 NEW AGE! {1}
 TIME TREE
 GROW!
@@ -396,7 +374,6 @@ Back in {1} hours, even while you are away
 {1} TREASURE!
 Your explorer is back from the {1}! Open the chest!
 Nothing to fuse yet
-Throw the same object into the same age to get copies
 {1}/{2} copies
 x{1} cash for this find
 {1}/{2} spare copies
@@ -407,8 +384,7 @@ Really ages for {1} hours
 It leaves the museum until then
 BURY IT!
 It keeps aging while you are away
-Time has done its magic
-Reach its age and own its object first
+Ding! Time did the job.
 DIG IT UP!
 AGING...
 TIME WORKSHOP
@@ -442,7 +418,7 @@ THE HAND TOUCHED YOUR {1}: {2}!
 THE HAND LEFT YOU A GOLDEN THROW!
 MISSION DONE: {1}! +{2} GOLDEN THROWS
 {1} IS YOURS! Thank you!
-Could not load your museum. Please rejoin.
+Oops! Your museum got lost in time. Please rejoin.
 Your museum was opened on another server. Please rejoin.
 This server is full. Please join another one.
 DAILY GIFT: {1} GOLDEN THROWS!
@@ -452,7 +428,7 @@ Wait a second and try again
 {1} was reborn! x{2} cash forever
 was reborn! x{1} cash forever
 broke time! PARADOX {1}: x{2} cash forever
-This code doesn't work
+Hmm, that code doesn't work
 You already used this code
 +{1} GOLDEN THROWS!
 Something from the {1}!
@@ -473,7 +449,6 @@ RECORDS
 DAILY
 ACHIEVEMENTS
 EFFECTS  {1}%
-MUSIC  {1}%
 {1}\n${2}/s  x{3}
 {1} found
 ✔ x{1} CASH, always
@@ -481,16 +456,14 @@ MUSIC  {1}%
 ✔ +{1}% hourglass sand
 ✔ Daily cash: 30 minutes
 ✔ Daily cash: 30 minutes (${1})
-✔ Golden name, crown, bag, trail and pad
-✔ LUCKY and up weigh x{1}, 2 clicks at least
 Companion
 Discoveries
 Rebirths
 Throws
 Trades
 +${1}  +{2} GOLDEN THROWS
-1 creature
-{1} creatures
+1 pet
+{1} pets
 {1} broke time! PARADOX {2}: x{3} cash forever
 VERSIONS
 Versions
@@ -500,7 +473,6 @@ Achievements
 Fill a row: cash forever
 ✔ +{1}% cash forever
 MOST PERFECTS THIS WEEK
-+{1} GOLDEN
 New weekly quests in {1}d {2}h
 LAST WEEK YOU FINISHED #{1}! +{2} GOLDEN THROWS
 WEEKLY QUEST DONE: {1}! +{2} GOLDEN THROWS
@@ -518,7 +490,6 @@ FOR {1}
 +${1}  •  {2}
 Luck boost
 Your pen is full!
-Need more cash?
 +{1} pen slot
 {1} already has it!
 {1} can't receive this gift
@@ -530,25 +501,22 @@ Luck boosts
 SEASON
 FREE
 PREMIUM
+GET PREMIUM
 Ends in {1}d {2}h
 ALL PRIZES WON!
 {1} min
 x2 cash
-TRAIL
 PET
 ALL x{1}  {2}
 SEASON: 1 new prize!
 SEASON: {1} new prizes!
 🍀 {1} gave everyone x{2} LUCK! Say thanks!
 The {1} trail now, then {2} golden throws, {3}h of cash, {4} boosts and {5} at the end. Prizes you already passed come right away!
-THROW IT!
 BACK IN TIME!
-HATCH A PET!
 EARN CASH!
 LET'S GO!
 TAP AT THE VERY TOP!
 TOP = BIGGER PETS!
-THROW YOUR TREASURE!
 TRAIN TO THROW FURTHER!
 EVERY FLIP MAKES YOU STRONGER!
 NOW THROW AGAIN!
@@ -570,4 +538,54 @@ STARTER GIFT
 BIG CRYSTAL+  •  x{1} BASE CASH
 FIRST THROW • BIG CRYSTAL OR BETTER!
 LUCKY ≤ {1} THROWS  •  ALL GREEN x{2}
+Live event
+Throw past today!
+CATCH\nAT ONCE
+Catch the same pet again to get copies
+Reach its age first
+CLAIM ALL
+MY TREASURES
+TREASURES
+{1}/{2} FOUND
+Golden throw: {1}
+Throw there to find it!
+TREASURES: catch {1} at once!
+Cash, force, hourglass and finds start over. Stars and Book powers stay!
+NEW HOURGLASS: FOLLOW THE ARROWS!
+NEW TRAIL: FOLLOW THE ARROWS!
+{1} / {2} · NEXT x{3}
+YOUR NET HAS A NEW LOOK!
+YOU REACHED THE FUTURE
+You now catch {1} at once!
+THROW THE NET!
+CATCH A PET!
+Golden name, crown, net, trail and pad
+✔ Golden name, crown, net, trail and pad
+❌ rebirths, Time Tree, cash, force, net, finds
+GIFT  FREE
+BEST VALUE
+Played today: {1} min
+DAY {1}
+DAY {1}: everything on the card, and +{2} golden throws
+You can miss one day: you go on from here
+Next prize in {1}h {2}m
+SPIN! x{1}
+ALL DONE!
+Free gifts
+Season pass
+Activated by
+What would make the game better?
+Only the creator of the game reads it
+Thank you! Your message was sent
+One message every 10 minutes
+Write {1} to {2} characters
+You already have it!
+{1} never played this game
+GIFT SENT: {1} to {2}!
+You already have {1}: here is its value in cash!
+{1} IS YOURS!
+DAILY VIP GIFT: ${1}!
+FEEDBACK
+TOMORROW
+1 free spin every day, more from gifts
 ]==]

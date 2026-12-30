@@ -1,12 +1,12 @@
 --!strict
--- Le schiuse: come il reperto tornato dal passato diventa creatura. Una per rarità, sempre più grande.
---   1 polvere: si sgretola in un mucchio che respira, e la creatura ne esce
---   2 clessidra: si macina nell'ampolla alta e la sabbia che scende modella la creatura
---   3 riavvolgimento: scoppia, il tempo si ferma con le schegge in aria, poi torna indietro e si ricompone in lei
---   4 una vita in tre secondi: nasce cucciolo, corre in tondo fra i suoi echi e a ogni giro cresce
---   5 l'incontro: da due portali arrivano quella del passato e quella del futuro, e si fondono a mezz'aria
+-- Le catture: come la creatura esce dalla rete. Fino allo scoppio sono tutte uguali (Reveals); poi una per rarità, sempre più grande.
+--   1 polvere: la rete cade in sabbia, il mucchio respira, e la creatura ne salta fuori
+--   2 clessidra: la luce della rete finisce nell'ampolla alta e la sabbia che scende modella la creatura
+--   3 riavvolgimento: la rete scoppia, si ferma a mezz'aria, si richiude su di lei e si strappa per davvero
+--   4 una vita in tre secondi: salta fuori un cucciolo, corre in tondo fra i suoi echi e a ogni giro cresce
+--   5 l'incontro: la rete si divide fra due portali; ne tornano quella del passato e quella del futuro, e si fondono a mezz'aria
 --   6 clessidra eterna: si capovolge due volte, poi buio, due occhi aperti, e il vetro esplode
--- Ogni funzione prepara la scena e restituisce il passo da eseguire a ogni fotogramma, con i secondi da quando è comparso il reperto.
+-- Ogni funzione prepara la scena e restituisce il passo da eseguire a ogni fotogramma, con i secondi dallo scoppio.
 -- A `length` secondi la creatura è nata: da lì il suo corpo lo muove Cinematic; il passo continua solo per far uscire gli attrezzi.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,15 +17,18 @@ local Effects = require(script.Parent.Effects)
 local Kit = require(script.Parent.StageKit)
 local Lens = require(script.Parent.Lens)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 local Overlay = require(script.Parent.Overlay)
 local Sound = require(script.Parent.Sound)
+local Ui = require(script.Parent.Ui)
+local Web = require(script.Parent.Web)
 
 type Prop = Kit.Prop
 type Step = Kit.Step
 
 local WHITE, TURN, DENSITY = Kit.WHITE, Kit.TURN, Kit.DENSITY
 local hex, many, hash, span, smooth = Kit.hex, Kit.many, Kit.hash, Kit.span, Kit.smooth
-local back, elastic, shades = Kit.back, Kit.elastic, Kit.shades
+local back, shades = Kit.back, Kit.shades
 local prop, lump, put, hide = Kit.prop, Kit.lump, Kit.put, Kit.hide
 local swarm, shell, wave = Kit.swarm, Kit.shell, Kit.wave
 local BLACK = Color3.new()
@@ -33,10 +36,63 @@ local FACE = "20183C" -- in tutti gli animali occhi e bocca hanno questo colore
 local SAND = hex("E8B96A")
 
 -- Un personaggio della scena: un modello a cui si cambia materia a piacere e che poi ritrova la sua.
-type Coat = { color: Color3, material: Enum.Material, reflectance: number, transparency: number }
+type Coat = {
+	color: Color3,
+	material: Enum.Material,
+	reflectance: number,
+	transparency: number,
+	texture: string?, -- solo i pet di Blender
+	surface: Instance?,
+}
 export type Actor = { prop: Prop, own: { Coat }, eyes: { boolean }, wearing: string }
 
 local Births = {}
+
+-- La rete gonfia sul palco: stesso posto e stessa grandezza per tutte, o si capirebbe chi c'è dentro.
+local RADIUS = 3.6
+local CENTER = CFrame.new(0, RADIUS + 0.7, 0)
+local ROPE = CFrame.new(0, 40, 0) -- la corda sale fuori campo
+local TEAR = 0.6 -- secondi dello scoppio
+Births.RADIUS, Births.CENTER = RADIUS, CENTER
+type Sack = { stage: Kit.Stage, net: Web.Net, at: number, gone: boolean }
+local held: Sack?
+
+-- La rete di questo palco: quella tornata dal viaggio, o una nuova. Appartiene al palco: comunque finisca, sparisce con lui.
+function Births.take(stage: Kit.Stage, net: Web.Net?): Sack
+	local sack = held
+	if sack and sack.stage == stage then
+		return sack
+	end
+	local web = net or Web.new(stage.root, 1)
+	web.model.Parent = stage.root
+	web:rope((stage.origin * ROPE).Position)
+	local new: Sack = { stage = stage, net = web, at = 0, gone = false }
+	held = new
+	return new
+end
+
+-- La rete che si dibatte.
+function Births.struggle(stage: Kit.Stage, strength: number, time: number)
+	local sack = Births.take(stage)
+	local sway = if Ui.calm() then 0 else math.sin(time * 2.1) * 0.05
+	sack.net:sack(stage.origin * CENTER * CFrame.Angles(0, 0, sway), RADIUS, strength, time)
+	sack.net:step(math.max(time - sack.at, 0))
+	sack.at = time
+end
+
+-- La rete che scoppia: `share` può anche tornare indietro, finché non è `final`.
+function Births.tear(stage: Kit.Stage, share: number, final: boolean)
+	local sack = Births.take(stage)
+	if sack.gone then
+		return
+	end
+	sack.net:burst(share)
+	sack.net:step(0)
+	if final and share >= 1 then
+		sack.gone = true
+		sack.net:destroy()
+	end
+end
 
 -- `model` è già sul palco, a grandezza 1; `name` il nome dei suoi pezzi in Meshes.
 function Births.actor(stage: Kit.Stage, model: Model, name: string): Actor
@@ -51,8 +107,12 @@ function Births.actor(stage: Kit.Stage, model: Model, name: string): Actor
 			material = part.Material,
 			reflectance = part.Reflectance,
 			transparency = part.Transparency,
+			texture = if part:IsA("MeshPart") then part.TextureID else nil,
+			surface = part:FindFirstChildOfClass("SurfaceAppearance"),
 		}
-		eyes[index] = string.find(data[1], FACE, 1, true) ~= nil
+		-- nei pet di Blender gli occhi stanno nella texture della testa
+		local pet = model:GetAttribute("Pet") :: string?
+		eyes[index] = string.find(data[1], FACE, 1, true) ~= nil or pet ~= nil and Pets[pet].names[index] == "testa"
 	end
 	return { prop = new, own = own, eyes = eyes, wearing = "own" }
 end
@@ -69,6 +129,12 @@ local function coat(actor: Actor, color: Color3, kind: string, transparency: num
 		local light = real.R * 0.3 + real.G * 0.59 + real.B * 0.11
 		Builder.finish(part, kind, color:Lerp(BLACK, 0.42 * (1 - light)):Lerp(WHITE, 0.18 * light))
 		part.Transparency = transparency or 0
+		if actor.own[index].texture and part:IsA("MeshPart") then -- la texture dei pet coprirebbe la materia
+			part.TextureID = ""
+		end
+		if actor.own[index].surface then
+			(actor.own[index].surface :: Instance).Parent = nil
+		end
 	end
 end
 
@@ -77,6 +143,13 @@ function Births.bare(actor: Actor, index: number)
 	local part, own = actor.prop.parts[index], actor.own[index]
 	part.Color, part.Material = own.color, own.material
 	part.Reflectance, part.Transparency = own.reflectance, own.transparency
+	if own.texture and part:IsA("MeshPart") then
+		part.TextureID = own.texture :: string
+	end
+	local surface = own.surface
+	if surface then
+		surface.Parent = part
+	end
 end
 function Births.restore(actor: Actor)
 	if actor.wearing ~= "own" then
@@ -99,15 +172,15 @@ local function wake(actor: Actor)
 end
 
 export type Cast = {
-	relic: Actor, -- il reperto, appena comparso
+	relic: Actor, -- il tesoro: resta nascosto finché non glielo mette addosso Cinematic
 	body: Actor, -- la creatura, senza ciò che porta
 	plain: Actor, -- lei stessa coi colori di una qualunque, per il falso finale
 	twin: () -> Actor, -- un'altra uguale
 	scale: number,
 	tall: number, -- la creatura a grandezza `scale`
 	wide: number,
-	relicTall: number,
-	giant: boolean, -- il reperto è già al suo posto: niente saltello
+	net: Web.Net?, -- la rete tornata dal viaggio
+	others: { Model }?, -- le altre creature dello stesso lancio, a grandezza 1
 	length: number, -- quando nasce
 	color: Color3, -- della rarità
 	cue: (number, () -> ()) -> (),
@@ -116,13 +189,10 @@ export type Cast = {
 export type Phase = "card" | "stop" | "back"
 export type Birth = (Kit.Stage, Cast) -> Step
 
--- Il reperto appena comparso: rimbalza e si gira verso chi guarda.
-local function hello(cast: Cast, time: number): (CFrame, number)
-	if cast.giant then
-		return CFrame.Angles(0, time * 0.2, 0), cast.scale
-	end
-	local frame = CFrame.new(0, 0.35 + math.sin(time * 3) * 0.2, 0) * CFrame.Angles(0, -2.4 * math.exp(-time * 2.6), 0)
-	return frame, cast.scale * (0.4 + 0.6 * elastic(time / 0.9))
+-- La creatura che prende forma sta nel colore opposto a quello della scena, così si stacca.
+local function opposite(color: Color3): Color3
+	local hue, saturation = color:ToHSV()
+	return Color3.fromHSV((hue + 0.5) % 1, math.max(saturation, 0.65), 1)
 end
 
 local function boom(stage: Kit.Stage, y: number, color: Color3, size: number)
@@ -131,17 +201,17 @@ local function boom(stage: Kit.Stage, y: number, color: Color3, size: number)
 	Sound.buzz(if size > 1 then "boom" else "hit")
 end
 
--- 1. Polvere: il reperto si affloscia in sabbia, il mucchio respira due volte, la creatura si tira su impastandosi.
+-- 1. Polvere: la rete cade in sabbia, il mucchio respira, la creatura ne salta fuori impastandosi.
 local function dust(stage: Kit.Stage, cast: Cast): Step
-	local relic, body = cast.relic, cast.body
+	local body, calm = cast.body, Ui.calm()
 	local heap = lump(stage, Enum.PartType.Ball, Vector3.one, SAND:Lerp(BLACK, 0.1), "Paint")
 	local grains = swarm(stage, many(40), "chunk", shades(SAND), "Paint")
-	local FALL, RISE, EYES = 0.35, cast.length * 0.53, cast.length - 0.2
-	cast.cue(FALL, function()
+	local FALL, RISE, EYES = 0.35, cast.length * 0.5, cast.length - 0.2
+	cast.cue(0.1, function()
 		Sound.play("rubble", 1.3, 0.8)
 		Effects.puff(stage.origin.Position)
 	end)
-	cast.cue(FALL + 0.36, function()
+	cast.cue(FALL + 0.1, function()
 		Sound.play("heart", 1.2, 0.8)
 	end)
 	cast.cue(RISE, function()
@@ -149,25 +219,16 @@ local function dust(stage: Kit.Stage, cast: Cast): Step
 		Sound.play("riser", 2.6 / (cast.length - RISE), 0.5)
 		boom(stage, 0.3, SAND, 0.6)
 	end)
-	cast.cue(EYES, function()
+	cast.cue(EYES, function() -- atterra
+		Sound.play("slam", 1.4, 0.7)
 		Sound.play("bell", 1.7, 0.5)
+		Effects.puff(stage.origin.Position)
 	end)
 	return function(time)
 		local up = span(time, RISE, EYES)
-		if time < FALL + 0.32 then
-			local frame, scale = hello(cast, time)
-			local melt = smooth(span(time, FALL, FALL + 0.32))
-			if melt > 0 then
-				coat(relic, SAND, "Paint")
-			end
-			local shiver = CFrame.new(math.sin(time * 60) * 0.12 * span(time, 0.1, FALL), 0, 0)
-			put(relic.prop, frame * shiver, scale * Vector3.new(1 + 0.6 * melt, 1 - 0.95 * melt, 1 + 0.6 * melt))
-		else
-			hide(relic.prop)
-		end
-		local pile = smooth(span(time, FALL + 0.05, FALL + 0.35)) * (1 - smooth(up))
+		local pile = smooth(span(time, 0.05, FALL)) * (1 - smooth(up))
 		if pile > 0.02 then
-			local breath = 1 + 0.22 * math.abs(math.sin((time - FALL - 0.3) * 11)) * span(time, FALL + 0.3, FALL + 0.4)
+			local breath = 1 + 0.22 * math.abs(math.sin((time - FALL) * 11)) * span(time, FALL, FALL + 0.1)
 			local wide = cast.wide * 1.25 * pile / math.sqrt(breath)
 			put(heap, CFrame.new(0, 0.05, 0), Vector3.new(wide, cast.tall * 0.62 * pile * breath, wide))
 		else
@@ -182,16 +243,27 @@ local function dust(stage: Kit.Stage, cast: Cast): Step
 			local wobble = math.sin(up * 22) * 0.1 * (1 - up)
 			put(
 				body.prop,
-				CFrame.Angles(0, (1 - up) * 1.6, wobble),
+				CFrame.new(0, math.sin(up * math.pi) * cast.tall * 0.55, 0)
+					* CFrame.Angles(0, if calm then 0 else (1 - up) * 1.6, wobble),
 				cast.scale * Vector3.new(1.35 - 0.35 * grow, math.max(grow, 0.04), 1.35 - 0.35 * grow)
 			)
 		elseif time < cast.length then
 			hide(body.prop)
 		end
-		for index, grain in grains do -- granelli che le salgono attorno mentre prende forma
+		for index, grain in grains do -- la rete che cade in polvere, poi granelli che salgono attorno a lei
+			if up == 0 then
+				local drop = span(time, 0, FALL + 0.1 * hash(index))
+				local spot = shell(index, RADIUS, RADIUS) + Vector3.new(0, 0.7, 0)
+				put(
+					grain,
+					CFrame.new(spot:Lerp(Vector3.new(spot.X * 0.4, 0.2, spot.Z * 0.4), drop * drop)),
+					if drop < 1 then 0.2 + 0.25 * hash(index + 3) else 0
+				)
+				continue
+			end
 			local at = (hash(index) + up * 1.6) % 1
 			local shown = math.sin(math.clamp(up, 0, 1) * math.pi)
-			local angle = index * 2.4 + up * 9
+			local angle = index * 2.4 + (if calm then 0 else up * 9)
 			local radius = cast.wide * (0.75 - 0.3 * at) + 0.4
 			put(
 				grain,
@@ -200,7 +272,7 @@ local function dust(stage: Kit.Stage, cast: Cast): Step
 				(0.12 + 0.2 * hash(index + 3)) * shown
 			)
 		end
-		local near = smooth(span(time, FALL, RISE))
+		local near = smooth(span(time, 0, RISE))
 		stage.view = {
 			angle = 0.4 * near - 0.6 * smooth(up),
 			distance = 11 + cast.tall * (1.35 - 0.35 * near + 0.2 * up),
@@ -214,26 +286,34 @@ end
 -- 2 e 6. La clessidra. `pours`: quando comincia e finisce ogni colata; fra l'una e l'altra si capovolge.
 type Pour = { from: number, till: number, color: Color3 }
 local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: number?): Step
-	local relic = cast.relic
 	local bodies = { cast.body, if #pours > 1 then cast.twin() else cast.body }
 	local size = math.max(cast.tall / 0.95, cast.wide / 1.2) -- il modello è alto 3, un'ampolla 1,2
 	local floor, neck, top = 0.27 * size, 1.5 * size, 3 * size
 	local center = CFrame.new(0, neck, 0)
 	local glass = prop(stage, "hourglass", cast.color)
+	-- la sagoma si legge intera anche attraverso il vetro e al buio: contorno del colore della rarità
+	local rim = Instance.new("Highlight")
+	rim.FillColor, rim.OutlineColor = cast.color, cast.color
+	rim.FillTransparency, rim.Enabled = 0.8, false
+	rim.Parent = stage.root
 	for index, part in glass.parts do
-		if index == 2 or index == 3 or index == 5 then -- la sua sabbia: qui è quella del reperto
+		if index == 2 or index == 3 or index == 5 then -- la sua sabbia: qui è quella della rete
 			part.Transparency = 1
 		elseif index == 1 then
-			part.Transparency = 0.78
-		elseif index == 7 then
-			part.Color = cast.color:Lerp(WHITE, 0.2):Lerp(BLACK, 0.25)
+			part.Transparency = 0.85
+		else -- la gabbia resta di vetro colorato: mai un muro davanti alla creatura
+			part.Transparency = 0.55
+			if index == 7 then
+				part.Color = cast.color:Lerp(BLACK, 0.25)
+				part.Material = Enum.Material.SmoothPlastic
+			end
 		end
 	end
 	local stream = lump(stage, Enum.PartType.Cylinder, Vector3.one, SAND, "Paint")
 	local grains = swarm(stage, many(44), "chunk", shades(SAND), "Paint")
 	local bits = if dark then swarm(stage, many(46), "shard", { hex("D8F2FF"), cast.color }, "Glass") else {}
-	local FLIP, GRIND = 0.34, 0.5
-	local EYES = if dark then dark + 0.5 else cast.length - 0.3
+	local FLIP, FILL = 0.34, 0.3
+	local EYES = if dark then dark + 0.25 else cast.length - 0.3
 	cast.cue(0.08, function()
 		Sound.play("swing", 0.8)
 	end)
@@ -241,7 +321,7 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 		Sound.play("slam", 1.2)
 		boom(stage, 0.3, cast.color, 0.8)
 	end)
-	cast.cue(GRIND, function()
+	cast.cue(FILL + 0.2, function()
 		Sound.play("rubble", 1.7, 0.7)
 	end)
 	for index, pour in pours do
@@ -269,13 +349,14 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 	end
 	if dark then
 		cast.cue(dark, function() -- il tempo si ferma: buio, niente musica di sabbia, un battito
-			stage.paint(hex("04020A"), hex("0A0616"))
+			stage.paint(cast.color:Lerp(BLACK, 0.7), cast.color:Lerp(BLACK, 0.35)) -- controluce, non buio
+			rim.FillColor, rim.FillTransparency = BLACK, 0.15
 			Lens.look("hush", cast.color, 0.15)
 			Sound.play("heart", 0.8)
 			coat(cast.body, hex("07050E"), "Paint")
 			for index, part in glass.parts do
 				if index ~= 1 and part.Transparency < 1 then
-					part.Color = part.Color:Lerp(BLACK, 0.88)
+					part.Color = part.Color:Lerp(BLACK, 0.6)
 					part.Material = Enum.Material.SmoothPlastic
 				end
 			end
@@ -316,8 +397,6 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 		end
 		return turn, current
 	end
-	local relicScale =
-		math.min(cast.scale, 0.95 * size / cast.relicTall, 0.9 * size / math.max(cast.wide, 1) * cast.scale)
 
 	return function(time)
 		local gone = span(time, cast.length, cast.length + 0.45)
@@ -341,30 +420,13 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 				size * math.max(come, 0.05) * (1 - gone)
 			)
 		end
-		-- il reperto sale nell'ampolla alta e si macina
-		if time < GRIND + 0.5 then
-			local frame, scale = hello(cast, time)
-			local lift = smooth(span(time, 0.05, 0.42))
-			local mill = span(time, GRIND, GRIND + 0.5)
-			local high = CFrame.new(0, lift * neck * 1.12 - mill * 0.1 * size, 0)
-			if mill > 0 then
-				coat(relic, SAND, "Paint")
-			end
-			put(
-				relic.prop,
-				frame:Lerp(CFrame.identity, lift) * high * CFrame.Angles(0, mill * mill * 26, 0),
-				(scale + (relicScale - scale) * lift) * Vector3.new(1 - mill, math.max(1 - mill * 1.1, 0.01), 1 - mill)
-			)
-		else
-			hide(relic.prop)
-		end
 		-- i granelli girano nell'imbuto e uno alla volta scendono
 		local falling = time > pour.from - 0.05 and time < pour.till
 		local foot = floor + cast.tall * level
 		for index, grain in grains do
 			local leave = pour.from + (pour.till - pour.from) * (index / #grains) * 0.92
 			local shown = if current == 1
-				then span(time, GRIND + 0.15, GRIND + 0.45)
+				then span(time, FILL, FILL + 0.3)
 				else span(time, pour.from - 0.1, pour.from + 0.1)
 			local drop = span(time, leave, leave + 0.22)
 			if shown == 0 or drop >= 1 then
@@ -404,6 +466,7 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 			local new, old = bodies[(current - 1) % 2 + 1], bodies[current % 2 + 1]
 			local grown = cast.scale * (1 - 0.1 * (#pours - current))
 			local wake_ = time >= EYES
+			rim.Adornee, rim.Enabled = new.prop.parts[1].Parent :: Instance, time >= pour.from
 			if time >= pour.from then
 				if not (dark and time >= dark) then
 					coat(new, pour.color, if current > 1 then "Metal" else "Paint")
@@ -443,8 +506,11 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 					)
 				end
 			end
-		elseif #pours > 1 then
-			hide(bodies[2].prop)
+		else
+			rim.Enabled = false
+			if #pours > 1 then
+				hide(bodies[2].prop)
+			end
 		end
 		-- il vetro in frantumi, solo per quella eterna
 		for index, bit in bits do
@@ -462,22 +528,19 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 				)
 			end
 		end
-		-- la camera: tutta la clessidra, poi il collo, poi scende con la sabbia e risale con la creatura
-		local whole = top * 1.42 + 3
+		-- la camera: la clessidra e chi ci cresce dentro, sempre interi; si avvicina appena, senza tagliare
 		local spin = 0
 		for index = 2, #pours do
 			spin =
 				math.max(spin, math.sin(span(time, pours[index].from - FLIP - 0.12, pours[index].from + 0.3) * math.pi))
 		end
 		local close = smooth(span(time, pour.from, pour.from + 0.35)) * (1 - spin)
-		local mill = smooth(span(time, 0.35, 0.7)) * (1 - span(time, pours[1].from, pours[1].from + 0.3))
 		local stare = if dark then smooth(span(time, dark, cast.length)) else span(time, EYES, cast.length)
-		local distance = whole * (1 - 0.22 * mill - 0.38 * close) - stare * whole * 0.16
 		stage.view = {
 			angle = -0.35 + time * 0.16 + 0.25 * spin,
-			distance = distance,
-			height = neck + (0.6 * size) * mill + (foot * 0.75 - neck) * close + 1.5,
-			look = neck * (1 - 0.06 * close) + 0.45 * size * mill + (foot * 0.85 + 0.6 - neck) * close * 0.9,
+			distance = (top * 1.42 + 3) * (1.12 - 0.06 * close - 0.04 * stare),
+			height = neck + 1.5,
+			look = neck,
 			fov = 42,
 		}
 	end
@@ -495,18 +558,24 @@ local function eternal(stage: Kit.Stage, cast: Cast): Step
 	}, 4.15)
 end
 
--- 3. Riavvolgimento: l'esplosione resta sospesa mentre le si gira attorno; poi tutto torna indietro, ma ne esce un'altra cosa.
+-- 3. Riavvolgimento: lo scoppio resta sospeso mentre gli si gira attorno; poi tutto torna indietro, e la rete si richiude su di lei.
+-- È solo un istante: si strappa per davvero e la creatura salta fuori.
+local STOP, BACK, WHOLE = 0.32, 1.35, 2.2
+-- Quanto è lontano ogni frammento: schizza, si ferma, torna con lo scatto di un nastro.
+local function flight(time: number): (number, number)
+	return 1 - (1 - span(time, 0, STOP)) ^ 4 + 0.04 * span(time, STOP, BACK), span(time, BACK, WHOLE) ^ 2.4
+end
+-- Quanto è scoppiata la rete, avanti e indietro.
+local function rewound(time: number): number
+	local out, home = flight(time)
+	return if time < WHOLE then 0.42 * out * (1 - home) else span(time, WHOLE, WHOLE + TEAR)
+end
 local function rewind(stage: Kit.Stage, cast: Cast): Step
-	local relic, body = cast.relic, cast.body
-	local BLAST, STOP, BACK, WHOLE = 0.4, 0.72, 1.75, 2.62
+	local body = cast.body
+	local LAND = cast.length - 0.3
 	local bits = swarm(stage, many(64), "shard", shades(cast.color), "Gem")
 	local middle = Vector3.new(0, cast.tall * 0.5, 0)
 	local reach = cast.tall * 1.05 + 3
-	cast.cue(BLAST, function()
-		Sound.play("shatter", 1.1)
-		boom(stage, cast.tall * 0.5, cast.color, 1.2)
-		wave(stage, cast.tall * 0.5, true, WHITE, 26, 0.5)
-	end)
 	cast.cue(STOP, function()
 		Lens.look("hush", cast.color, 0.12)
 		Sound.play("bell", 0.6, 0.9)
@@ -525,27 +594,24 @@ local function rewind(stage: Kit.Stage, cast: Cast): Step
 	cast.cue(WHOLE, function()
 		Sound.play("slam", 1.3)
 		boom(stage, 0.3, cast.color, 1.1)
+		Sound.play("shatter", 1.2)
 		Overlay.flash(cast.color, 0.2, 0.25)
+	end)
+	cast.cue(LAND, function()
+		Sound.play("slam", 1.1)
+		boom(stage, 0.3, cast.color, 0.8)
+		Effects.puff(stage.origin.Position)
 	end)
 	cast.cue(cast.length - 0.18, function()
 		Sound.play("bell", 1.6, 0.6)
 	end)
-	coat(body, cast.color, "Gem")
+	coat(body, opposite(cast.color), "Gem")
 	return function(time)
-		if time < BLAST then
-			local frame, scale = hello(cast, time)
-			local swell = span(time, 0.1, BLAST) ^ 2
-			put(relic.prop, frame * CFrame.new(math.sin(time * 70) * 0.15 * swell, 0, 0), scale * (1 + 0.22 * swell))
-		else
-			hide(relic.prop)
-		end
-		-- quanto è lontano ogni frammento: schizza, si ferma, torna con lo scatto di un nastro
-		local out = 1 - (1 - span(time, BLAST, STOP)) ^ 4 + 0.04 * span(time, STOP, BACK)
-		local home = span(time, BACK, WHOLE) ^ 2.4
+		local out, home = flight(time)
 		local orbit = 2.6 * smooth(span(time, STOP - 0.1, BACK + 0.2)) - 9 * home
 		local round = CFrame.Angles(0, orbit, 0)
 		for index, bit in bits do
-			if time < BLAST or time > WHOLE then
+			if time > WHOLE then
 				hide(bit)
 			else
 				local spot = shell(index, cast.wide * 0.5, cast.tall * 0.5)
@@ -559,9 +625,7 @@ local function rewind(stage: Kit.Stage, cast: Cast): Step
 			end
 		end
 		-- i pezzi della creatura sono già lì, sparsi fra le schegge: chi guarda bene la indovina
-		if time < BLAST + 0.05 then
-			hide(body.prop)
-		elseif time < WHOLE then
+		if time < WHOLE then
 			for index, part in body.prop.parts do
 				local rest, count = body.prop.rests[index], #body.prop.parts
 				local angle = index / count * TURN
@@ -585,8 +649,16 @@ local function rewind(stage: Kit.Stage, cast: Cast): Step
 			if time > cast.length - 0.18 then
 				wake(body)
 			end
-			local squash = 0.24 * math.exp(-7 * (time - WHOLE)) * math.cos((time - WHOLE) * 24)
-			put(body.prop, round, cast.scale * Vector3.new(1 + squash, 1 - squash, 1 + squash))
+			local leap = span(time, WHOLE, LAND)
+			local after = math.max(time - LAND, 0)
+			local squash = if after > 0
+				then 0.24 * math.exp(-7 * after) * math.cos(after * 24)
+				else -0.12 * math.sin(leap * math.pi)
+			put(
+				body.prop,
+				CFrame.new(0, math.sin(leap * math.pi) * cast.tall * 0.6, 0) * round,
+				cast.scale * Vector3.new(1 + squash, 1 - squash, 1 + squash)
+			)
 		end
 		local still = smooth(span(time, STOP - 0.15, STOP + 0.25)) * (1 - smooth(span(time, BACK, WHOLE)))
 		stage.view = {
@@ -601,10 +673,10 @@ end
 
 -- 4. Una vita in tre secondi: cucciolo, corsa in tondo, e a ogni giro è più grande e di una materia più rara.
 local function life(stage: Kit.Stage, cast: Cast): Step
-	local relic, body = cast.relic, cast.body
+	local body = cast.body
 	local POP, RUN, LEAP, LAND = 0.42, 1.05, 2.95, 3.32
 	local LAPS = 3
-	local coats = { SAND, hex("FFA62B"), hex("6FD8F2"), cast.color }
+	local coats = { SAND, hex("FFA62B"), hex("6FD8F2"), opposite(cast.color) }
 	local echoes: { Actor } = {}
 	for index = 1, if DENSITY < 1 then 1 else 3 do
 		echoes[index] = cast.twin()
@@ -613,7 +685,7 @@ local function life(stage: Kit.Stage, cast: Cast): Step
 	local sparks = swarm(stage, many(60), "spark", shades(cast.color), "Neon")
 	local reach = cast.wide * 0.75 + 3
 	cast.cue(POP, function()
-		Sound.play("copy", 1.6)
+		Sound.play("copy", 1.6) -- il cucciolo tocca terra
 		boom(stage, 0.3, SAND, 0.4)
 		Effects.stars((stage.origin * CFrame.new(0, 2, 0)).Position, SAND, 0.8)
 	end)
@@ -636,7 +708,7 @@ local function life(stage: Kit.Stage, cast: Cast): Step
 	end)
 	for lap = 1, LAPS do
 		cast.cue(RUN + (LEAP - RUN) * (lap / LAPS) ^ (1 / 1.5) - 0.02, function()
-			local color = coats[lap + 1]
+			local color = if lap < LAPS then coats[lap + 1] else cast.color
 			Sound.play("era", 0.6 + lap * 0.35, 1.1)
 			boom(stage, 0.3, color, 0.4 + lap * 0.3)
 			for index, spark in sparks do
@@ -664,24 +736,25 @@ local function life(stage: Kit.Stage, cast: Cast): Step
 			laps
 	end
 	return function(time)
-		if time < POP + 0.02 then
-			local frame, scale = hello(cast, time)
-			local shrink = smooth(span(time, 0.2, POP))
-			put(relic.prop, frame * CFrame.Angles(0, shrink * 9, 0), scale * (1 - shrink))
-		else
-			hide(relic.prop)
-		end
-		if time < POP then
-			hide(body.prop)
+		if time < POP then -- salta fuori dalla rete
+			local fall = span(time, 0, POP)
+			coat(body, coats[1], "Paint")
+			wake(body)
+			put(
+				body.prop,
+				CFrame.new(0, CENTER.Y * (1 - fall * fall) + math.sin(fall * math.pi) * 1.5, 0),
+				cast.scale * 0.3
+			)
 		elseif time < RUN then -- il cucciolo si scuote, guarda di qua e di là, saltella sul posto
 			coat(body, coats[1], "Paint")
 			wake(body)
 			local age = time - POP
+			local squash = 0.35 * math.exp(-8 * age) * math.cos(age * 26)
 			local hop = math.abs(math.sin(age * 10)) * 0.9 * span(time, 0.8, 0.9)
 			put(
 				body.prop,
 				CFrame.new(0, hop, 0) * CFrame.Angles(0, math.sin(age * 9) * 0.7, math.sin(age * 20) * 0.08),
-				cast.scale * 0.3 * (0.4 + 0.6 * elastic(age / 0.6))
+				cast.scale * 0.3 * Vector3.new(1 + squash, 1 - squash, 1 + squash)
 			)
 		elseif time < LEAP then
 			local frame, size, laps = runner(time)
@@ -690,7 +763,7 @@ local function life(stage: Kit.Stage, cast: Cast): Step
 			put(body.prop, frame, cast.scale * size)
 		elseif time < cast.length then
 			local leap = span(time, LEAP, LAND)
-			coat(body, cast.color, "Metal")
+			coat(body, coats[LAPS + 1], "Metal")
 			wake(body)
 			local start = runner(LEAP)
 			local after = math.max(time - LAND, 0)
@@ -745,9 +818,9 @@ local function life(stage: Kit.Stage, cast: Cast): Step
 	end
 end
 
--- 5. L'incontro: il reperto si divide, metà cade nel passato e metà nel futuro; ne tornano due creature, che sono la stessa.
+-- 5. L'incontro: la luce della rete si divide, metà cade nel passato e metà nel futuro; ne tornano due creature, che sono la stessa.
 local function meeting(stage: Kit.Stage, cast: Cast): Step
-	local relic, old = cast.relic, cast.body
+	local old, final = cast.body, opposite(cast.color)
 	local new = cast.twin()
 	local PAST, AHEAD = hex("C99A5B"), hex("49C7E8")
 	local SPLIT, WALK, STARE, DRAW, DASH, HIT, FALL, LAND = 0.45, 0.95, 1.7, 2.3, 2.62, 2.95, 3.72, 3.92
@@ -808,28 +881,6 @@ local function meeting(stage: Kit.Stage, cast: Cast): Step
 	coat(new, AHEAD, "Neon", 0.25)
 	hide(new.prop)
 	return function(time)
-		if time < WALK then
-			local frame, scale = hello(cast, time)
-			local shiver = math.sin(time * 65) * 0.35 * span(time, 0.1, SPLIT)
-			local away = smooth(span(time, SPLIT, WALK - 0.08))
-			for index, part in relic.prop.parts do -- un pezzo di qua, uno di là, come a carte
-				local toward = if index % 2 == 0 then -1 else 1
-				local door = doors[if toward == 1 then 1 else 2].at
-				local rest = relic.prop.rests[index]
-				local from = frame
-					* CFrame.new(
-						rest.Position * scale
-							+ Vector3.new(shiver * toward + -toward * 0.5 * span(time, SPLIT - 0.1, SPLIT), 0, 0)
-					)
-				part.Size = relic.prop.sizes[index] * scale * math.max(1 - away * 0.92, 0.02)
-				part.CFrame = stage.origin
-					* from:Lerp(door * CFrame.Angles(0, away * 8, away * 5), away)
-					* rest.Rotation
-			end
-			relic.prop.shown, relic.prop.scale = true, nil
-		else
-			hide(relic.prop)
-		end
 		local open = back(span(time, SPLIT - 0.12, SPLIT + 0.2)) * (1 - smooth(span(time, HIT, HIT + 0.3)))
 		for index, door in doors do
 			local breath = open * (1 + 0.03 * math.sin(time * 9 + index))
@@ -877,11 +928,11 @@ local function meeting(stage: Kit.Stage, cast: Cast): Step
 				local flick = spin * 3 // 1 -- un tempo per ogni giro
 				coat(
 					old,
-					if flick == 0 then PAST elseif flick == 1 then AHEAD else cast.color,
+					if flick == 0 then PAST elseif flick == 1 then AHEAD else final,
 					if flick == 0 then "Paint" else "Metal"
 				)
 			elseif time < LAND + 0.1 then
-				coat(old, cast.color, "Metal")
+				coat(old, final, "Metal")
 			else
 				wake(old)
 			end
@@ -897,7 +948,15 @@ local function meeting(stage: Kit.Stage, cast: Cast): Step
 		for index, spark in sparks do -- le scintille dell'urto si fermano con il tempo, poi ricadono dentro di lei
 			local out = 1 - math.exp(-9 * math.max(time - HIT, 0))
 			local home = span(time, HIT + 0.25, FALL) ^ 2
-			if time < HIT or home >= 1 then
+			if time < WALK then -- la rete in due: metà di qua, metà di là
+				local away = smooth(span(time, 0.1, WALK - 0.08))
+				local spot = shell(index, RADIUS, RADIUS) + Vector3.new(0, 0.7, 0)
+				put(
+					spark,
+					CFrame.new(spot):Lerp(doors[index % 2 + 1].at, away) * CFrame.Angles(index, away * 9, index),
+					(0.3 + 0.4 * hash(index + 5)) * (1 - away)
+				)
+			elseif time < HIT or home >= 1 then
 				hide(spark)
 			else
 				local way = shell(index, 1, 1) - Vector3.new(0, 1, 0)
@@ -924,14 +983,75 @@ local function meeting(stage: Kit.Stage, cast: Cast): Step
 	end
 end
 
--- Il falso finale: nasce dalla polvere una creatura qualunque, piccola, col suo cartellino. Sembra finita. A metà di un salto il tempo
--- si ferma e resta tutto appeso nel buio; poi il nastro torna indietro fino al reperto intero, e comincia la nascita vera.
+-- Il colpo dello scoppio: esplode il colore della rarità, più pieno quanto più è rara.
+local function pop(stage: Kit.Stage, cast: Cast)
+	cast.cue(0, function()
+		Sound.moment("burst", "shatter", 1.1)
+		wave(stage, CENTER.Y, true, cast.color, 26, 0.5)
+	end)
+	cast.cue(0.05, function() -- un attimo dopo quello di Cinematic; resta profondo, o coprirebbe creatura e numero
+		local rich = 0.05 * cast.length
+		stage.paint(cast.color:Lerp(BLACK, 0.75 - rich), cast.color:Lerp(BLACK, 0.55 - rich))
+	end)
+end
+
+-- Le altre creature dello stesso lancio: saltano fuori tutte insieme, si mettono ai lati e lasciano il palco alla più rara.
+local function crowd(stage: Kit.Stage, cast: Cast): Step
+	local others = cast.others or {}
+	for _, model in others do
+		model:ScaleTo(0.6)
+	end
+	return function(time)
+		for index, model in others do
+			local start = 0.04 * index
+			if time < start or time >= cast.length then
+				model.Parent = nil
+				continue
+			end
+			local side, row = if index % 2 == 0 then -1 else 1, (index + 1) // 2
+			local home = Vector3.new(side * (cast.wide * 0.5 + 2 + 3 * row), 0, -3 - 2 * row)
+			local leap = span(time, start, start + 0.6)
+			local arc = math.sin(leap * math.pi) * 5
+			local hop = if leap < 1 then 0 else math.abs(math.sin((time - start) * 7)) * 0.7
+			local leave = 40 * span(time, cast.length - 0.35, cast.length) ^ 2
+			model.Parent = stage.root
+			model:PivotTo(
+				stage.origin
+					* CFrame.new(CENTER.Position:Lerp(home, leap) + Vector3.new(0, arc + hop + leave, 0))
+					* CFrame.Angles(0, -side * 0.35, 0)
+			)
+		end
+	end
+end
+
+-- La cattura intera: la rete scoppia e la scena della sua rarità comincia. Senza movimento forte basta la polvere, che non gira.
+local function capture(scene: Birth, tape: ((number) -> number)?): Birth
+	return function(stage, cast)
+		Births.take(stage, cast.net)
+		pop(stage, cast)
+		local calm = Ui.calm()
+		local act = (if calm then dust else scene)(stage, cast)
+		local rest = crowd(stage, cast)
+		return function(time)
+			hide(cast.relic.prop)
+			Births.tear(stage, if tape and not calm then tape(time) else span(time, 0, TEAR), true)
+			act(time)
+			rest(time)
+		end
+	end
+end
+
+-- Il falso finale: dalla rete esce una creatura qualunque, piccola, col suo cartellino. Sembra finita. A metà di un salto il tempo
+-- si ferma e resta tutto appeso nel buio; poi il nastro torna indietro fino alla rete chiusa, che scoppia di nuovo: la cattura vera.
 function Births.twist(stage: Kit.Stage, cast: Cast, birth: Birth): Step
 	local T = Config.show.twist
 	local decoy = table.clone(cast)
-	local small = if cast.giant then 1 else 0.6
+	local small = 0.6
 	decoy.length, decoy.scale, decoy.body = T.born, cast.scale * small, cast.plain
 	decoy.tall, decoy.wide = cast.tall * small, cast.wide * small
+	Births.take(stage, cast.net)
+	pop(stage, cast)
+	local shut = T.length - 0.2 -- la rete è di nuovo intera: un ultimo strattone
 	local first = dust(stage, decoy)
 	local after: Step?
 	cast.cue(T.born, function()
@@ -967,11 +1087,10 @@ function Births.twist(stage: Kit.Stage, cast: Cast, birth: Birth): Step
 		)
 	end
 	return function(time)
-		local rewinding = span(time, T.back, T.length)
+		local rewinding = span(time, T.back, shut)
 		if time >= T.length then
 			local step = after
 			if not step then
-				Births.restore(cast.relic)
 				cast.body.wearing = "plain" -- i pezzi sono gli stessi: ritrova i suoi colori alla prima mano
 				local real = table.clone(cast)
 				real.length = cast.length - T.length
@@ -985,7 +1104,13 @@ function Births.twist(stage: Kit.Stage, cast: Cast, birth: Birth): Step
 			return
 		end
 		-- avanti, fermo, e indietro sempre più in fretta
-		local tape = if rewinding > 0 then T.stop + (0.3 - T.stop) * rewinding ^ 1.6 else math.min(time, T.stop)
+		local tape = if rewinding > 0 then T.stop * (1 - rewinding ^ 1.6) else math.min(time, T.stop)
+		hide(cast.relic.prop)
+		if rewinding < 1 then
+			Births.tear(stage, span(tape, 0, TEAR), false)
+		else
+			Births.struggle(stage, 1, time)
+		end
 		first(tape)
 		if tape >= T.born then
 			Births.restore(cast.plain)
@@ -1004,6 +1129,13 @@ function Births.twist(stage: Kit.Stage, cast: Cast, birth: Birth): Step
 	end
 end
 
-Births.scenes = { dust, hourglass, rewind, life, meeting, eternal } :: { Birth }
+Births.scenes = {
+	capture(dust),
+	capture(hourglass),
+	capture(rewind, rewound),
+	capture(life),
+	capture(meeting),
+	capture(eternal),
+}
 
 return Births

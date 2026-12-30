@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Owner = require(script.Parent.Owner)
 local Hall = require(ReplicatedStorage.Shared.Hall)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
@@ -27,12 +28,13 @@ export type Plot = {
 
 local PITCH, WIDTH, DEPTH, DECK, ROWS = Hall.PITCH, Hall.WIDTH, Hall.DEPTH, Hall.DECK, Hall.ROWS
 local RIFT_HEIGHT = 72
-local FUTURE_HEIGHT, FUTURE_SCALE = 146, 0.62
 local SKY = 190 -- le scene del futuro galleggiano in cielo
 local ISLANDS = Hall.RADIUS + DEPTH + DECK + 116 -- dietro le pedane
-local GOLD, NIGHT, CREAM, MARBLE = "FFC629", "3B2A78", "E8D8B2", "FBF7FF"
+local GOLD, NIGHT, CREAM, MARBLE = Palette.GOLD, Palette.NIGHT, Palette.CREAM, Palette.SNOW
 local SCENES = ISLANDS + 62 -- il cerchio delle scene d'epoca giganti
 local SCENE_SCALE = 3
+-- lavoro/COLORE.md: il fondale sta un gradino sotto. Caldo solo dove si è invitati (portale, sentieri, pedana).
+local HAZE, MEADOW, FRAME = Color3.fromHex("5C9DFF"), Color3.fromHex(Palette.MEADOW), Palette.LILAC
 local SCREEN = { size = Vector3.new(17.6, 11.8, 0.2), at = Vector3.new(0, 8.6, 0.05) } -- lo schermo di `board`, a grandezza 1
 
 -- Ai lati di ogni scena d'epoca: i reperti stessi, giganteschi. { reperto, scala, x, z }
@@ -73,6 +75,15 @@ local SOLIDS: { [string]: Vector3 } = {
 
 local part, disc, decorative, solid = Hall.part, Hall.disc, Hall.decorative, Hall.solid
 local label, surface = Hall.label, Hall.surface
+
+-- Un fondale: senza ombre e tirato verso una tinta, senza diventare grigio.
+local function veil(model: Model, tint: Color3, share: number)
+	for _, piece in model:GetChildren() do
+		local block = piece :: BasePart
+		block.CastShadow = false
+		block.Color = block.Color:Lerp(tint, share)
+	end
+end
 
 local function ball(
 	parent: Instance,
@@ -153,7 +164,7 @@ local function buildGate(model: Instance, origin: CFrame): ({ TextLabel }, { Tex
 end
 
 -- Il recinto delle creature: un prato chiuso dai cordoni del museo, con il nido, lo stagno e le tane. Attorno, la passeggiata.
-local GRASS, MOWN, SAND = "4FC93A", "68E04A", "FFDF8E"
+local GRASS, MOWN, SAND = Palette.GRASS, Palette.MOWN, Palette.SAND
 local function buildPen(model: Instance, origin: CFrame)
 	local wide, deep, top = Hall.PEN.X, Hall.PEN.Z, Hall.GRASS
 	local paving = part(
@@ -161,7 +172,7 @@ local function buildPen(model: Instance, origin: CFrame)
 		"Row",
 		Vector3.new(WIDTH + 13, 1, DEPTH),
 		origin * CFrame.new(0, 0.5, 0),
-		"FFE9B0",
+		Palette.PAVING,
 		Enum.Material.Cobblestone
 	)
 	paving.CastShadow = false
@@ -171,7 +182,7 @@ local function buildPen(model: Instance, origin: CFrame)
 			local hidden = math.abs(x) + 6.8 < wide and math.abs(z) + PITCH / 2 < deep
 			if (column + row) % 2 == 0 and not hidden then
 				local info = Config.eras[row]
-				local pale = Color3.fromHex("FFE9B0"):Lerp(Color3.fromHex(info.color), 0.75)
+				local pale = Color3.fromHex(Palette.PAVING):Lerp(Color3.fromHex(info.color), 0.75)
 				decorative(
 					part(
 						model,
@@ -191,7 +202,7 @@ local function buildPen(model: Instance, origin: CFrame)
 		"PenEdge",
 		Vector3.new(wide * 2 + 3, 1, deep * 2 + 3),
 		origin * CFrame.new(0, top - 0.7, 0),
-		GOLD,
+		FRAME,
 		Enum.Material.Metal
 	)
 	part(
@@ -224,7 +235,11 @@ local function buildPen(model: Instance, origin: CFrame)
 		color: string,
 		material: Enum.Material?
 	)
-		decorative(disc(model, name, radius, 0.3, origin * CFrame.new(x, top - 0.15 + up, z), color, material))
+		local frame = origin * CFrame.new(x, top - 0.15 + up, z)
+		local made = decorative(disc(model, name, radius, 0.3, frame, color, material))
+		if material == Enum.Material.Glass then
+			Palette.skin(made, material, "Water")
+		end
 	end
 	for step = 0, 5 do -- il sentiero dal nido alla clessidra
 		flat("Trail", math.sin(step * 1.3) * 3.4, 15 - step * 6.6, 3.6 - step % 2 * 0.7, 0.05, SAND)
@@ -234,8 +249,8 @@ local function buildPen(model: Instance, origin: CFrame)
 	flat("Nest", nest.X, nest.Z, 7.6, 0.4, SAND, Enum.Material.Sand)
 	local pond = Hall.NOOKS[2]
 	flat("PondRim", pond.X, pond.Y, 10.4, 0.22, "FFF3D6", Enum.Material.Marble)
-	flat("Pond", pond.X, pond.Y, 9.2, 0.3, "35C6FF", Enum.Material.Glass)
-	flat("PondDeep", pond.X + 1.4, pond.Y - 0.8, 6, 0.33, "1E9BF0", Enum.Material.Glass)
+	flat("Pond", pond.X, pond.Y, 9.2, 0.3, Palette.WATER, Enum.Material.Glass)
+	flat("PondDeep", pond.X + 1.4, pond.Y - 0.8, 6, 0.33, Palette.DEEP, Enum.Material.Glass)
 	local ground = origin * CFrame.new(0, top, 0)
 	local statue = Hall.NOOKS[1]
 	disc(model, "Plinth", 6.4, 1, ground * CFrame.new(statue.X, 0.5, statue.Y), MARBLE)
@@ -293,7 +308,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		for row = 0, 1 do
 			if (column + row) % 2 == 0 then
 				local tile = CFrame.new(column * 13, 0.62, (row - 0.5) * 12.5)
-				decorative(
+				local slab = decorative(
 					part(
 						model,
 						"DeckTile",
@@ -303,11 +318,13 @@ local function buildPlot(parent: Instance, index: number): Plot
 						Enum.Material.DiamondPlate
 					)
 				)
+				Palette.skin(slab, Enum.Material.Slate) -- come la pedana sotto: la stessa pietra, più chiara
 			end
 		end
 	end
 	disc(model, "LaunchRim", 7.4, 1, origin * deck * CFrame.new(0, 0.35, 2), GOLD, Enum.Material.Metal)
-	disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "1FB6E0") -- non Neon: sotto i piedi abbaglia
+	local launch = disc(model, "LaunchDisc", 6.4, 1, origin * deck * CFrame.new(0, 0.45, 2), "1FB6E0") -- non Neon: sotto i piedi abbaglia
+	Palette.skin(launch, Enum.Material.Fabric)
 	for step = 0, 2 do
 		for _, side in { -1, 1 } do
 			local chevron = CFrame.new(side * 2, 0.62, -6.4 - step * 1.9) * CFrame.Angles(0, side * -0.6, 0)
@@ -328,7 +345,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		"Base",
 		Vector3.new(WIDTH + 16, 1, DEPTH + 6),
 		origin * CFrame.new(0, 0.2, 0),
-		GOLD,
+		FRAME,
 		Enum.Material.Metal
 	)
 	buildPen(model, origin)
@@ -338,7 +355,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		"YardEdge",
 		Vector3.new(WIDTH + 2, 1, 32),
 		origin * CFrame.new(0, 0, DEPTH / 2 + DECK + 17),
-		GOLD,
+		FRAME,
 		Enum.Material.Metal
 	)
 	part(
@@ -346,7 +363,7 @@ local function buildPlot(parent: Instance, index: number): Plot
 		"Yard",
 		Vector3.new(WIDTH, 1, 30),
 		origin * CFrame.new(0, 0.12, DEPTH / 2 + DECK + 17),
-		"FFD98A",
+		Palette.SAND,
 		Enum.Material.Sand
 	)
 	disc(model, "Shaft", 6.6, 1, origin * Hall.LIFT * CFrame.new(0, 0.2, 0), GOLD, Enum.Material.Metal)
@@ -372,7 +389,8 @@ local function buildPlot(parent: Instance, index: number): Plot
 		prop(model, "stall", spot, 1, look[1])
 		local mat = spot * CFrame.new(Hall.STALL_PAD)
 		decorative(disc(model, "StallRim", 5, 0.5, mat * CFrame.new(0, 0.05, 0), GOLD))
-		decorative(disc(model, "StallPad", 4.3, 0.5, mat * CFrame.new(0, 0.12, 0), look[1]))
+		local pad = decorative(disc(model, "StallPad", 4.3, 0.5, mat * CFrame.new(0, 0.12, 0), look[1]))
+		Palette.skin(pad, Enum.Material.Fabric)
 		local board =
 			decorative(part(model, "StallSign", Vector3.new(11.4, 2.1, 0.4), spot * CFrame.new(0, 9.4, 4.9), look[1]))
 		label(surface(board, Enum.NormalId.Back, 140), look[2], 0.1, 0.8)
@@ -490,14 +508,14 @@ end
 local function buildRift(parent: Instance)
 	local ground = CFrame.identity
 	disc(parent, "ClockRim", 70, 1, ground * CFrame.new(0, 0.1, 0), GOLD, Enum.Material.Metal)
-	disc(parent, "ClockFace", 65, 1, ground * CFrame.new(0, 0.3, 0), CREAM, Enum.Material.Marble)
+	disc(parent, "ClockFace", 65, 1, ground * CFrame.new(0, 0.3, 0), "4A2FB0", Enum.Material.Marble)
 	disc(parent, "ClockInner", 42, 1, ground * CFrame.new(0, 0.5, 0), "8E6BFF", Enum.Material.Slate)
 	disc(parent, "ClockCenter", 38, 1, ground * CFrame.new(0, 0.7, 0), "6A3DF0", Enum.Material.Slate)
 	for hour = 1, 12 do
 		local long = hour % 3 == 0
 		local mark = CFrame.Angles(0, hour * math.pi / 6, 0) * CFrame.new(0, 0.9, 53)
 		local size = Vector3.new(if long then 6 else 3, 0.5, if long then 16 else 10)
-		decorative(part(parent, "Hour", size, mark, if long then "FF4D8D" else NIGHT))
+		decorative(part(parent, "Hour", size, mark, if long then "FF4D8D" else CREAM))
 	end
 	local rift = Instance.new("Model")
 	rift.Name = "Rift"
@@ -528,7 +546,7 @@ local function buildRift(parent: Instance)
 		local spot = CFrame.Angles(0, corner * math.pi / 3, 0)
 			* CFrame.new(36, 12, 0)
 			* CFrame.Angles(0, math.pi / 4, 0)
-		solid(part(parent, "Obelisk", Vector3.new(6, 24, 6), ground * spot, MARBLE, Enum.Material.Granite))
+		solid(part(parent, "Obelisk", Vector3.new(6, 24, 6), ground * spot, NIGHT, Enum.Material.Granite))
 	end
 	local center = CFrame.new(0, RIFT_HEIGHT, 0)
 	for _, name in { "portal_a", "portal_b", "portal_c", "portal_disc", "portal_swirl" } do
@@ -578,43 +596,10 @@ local function buildRift(parent: Instance)
 	sparks.Parent = air
 	rift.PrimaryPart = core
 	rift.Parent = parent
-
-	-- Sopra, più piccolo, il Portale del Futuro: stessi pezzi, altri colori.
-	local future = Instance.new("Model")
-	future.Name = "Future"
-	local own = Meshes.models.ahead_a ~= nil
-	local high = CFrame.new(0, FUTURE_HEIGHT, 0)
-	for _, name in { "a", "b", "c", "disc", "swirl" } do
-		local piece = build(`{if own then "ahead" else "portal"}_{name}`, high, FUTURE_SCALE)
-		piece.Name = `portal_{name}`
-		for _, block in if own then {} else piece:GetChildren() do
-			local stone = block :: BasePart
-			local hue, depth, value = stone.Color:ToHSV()
-			stone.Color = if name == "disc"
-				then Color3.fromHSV(0.5, 0.9, value)
-				else Color3.fromHSV(if hue < 0.2 then 0.5 else 0.88, depth, value)
-		end
-		piece.Parent = future
-	end
-	local heart = core:Clone()
-	heart.Color = Color3.fromHex("7DF9FF")
-	heart.Size *= FUTURE_SCALE
-	heart.CFrame = high
-	for _, item in heart:GetDescendants() do
-		if item:IsA("ParticleEmitter") then
-			item.Color = ColorSequence.new(Color3.fromHex("8CFBFF"), Color3.fromHex("FF7AE0"))
-			item.Size = NumberSequence.new(52 * FUTURE_SCALE, 12 * FUTURE_SCALE)
-			item.RotSpeed = NumberRange.new(90, 160)
-		elseif item:IsA("PointLight") then
-			item.Color = Color3.fromHex("5FF3FF")
-		end
-	end
-	heart.Parent = future
-	future.PrimaryPart = heart
-	future.Parent = parent
 end
 
--- Le epoche del futuro stanno in alto: un'isola di pietra che galleggia, con la sua scena sopra.
+-- Le epoche del futuro stanno in alto, ma da qui nessuno le vede: il client di chi ha attraversato il presente (Rules.crossed) sposta
+-- la cartella `Skylands` da ReplicatedStorage a workspace. Ognuna è un'isola di pietra che galleggia, con la sua scena sopra.
 local function buildSkyland(map: Instance, info: Config.Era, around: CFrame, scene: boolean)
 	local ground = around * CFrame.new(0, SKY, SCENES + 60) * CFrame.Angles(0, math.pi, 0)
 	local color = Color3.fromHex(info.color)
@@ -781,25 +766,29 @@ local function buildSquare(map: Instance)
 end
 
 local function buildScenery(map: Instance)
-	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "60DF27", Enum.Material.Grass)
+	part(map, "Ground", Vector3.new(1400, 4, 1400), CFrame.new(0, -2, 0), "3DBF45", Enum.Material.Grass)
 	for row = -1.5, 1.5 do -- prato a scacchi: una mesh ogni 392 caselle
 		for column = -1.5, 1.5 do
 			local lawn = build("lawn", CFrame.new(column * 280, 0.06, row * 280), 1)
+			veil(lawn, MEADOW, 0.35)
 			for _, piece in lawn:GetChildren() do
-				(piece :: BasePart).CastShadow = false
+				Palette.skin(piece :: BasePart, Enum.Material.Grass)
 			end
 			lawn.Parent = map
 		end
 	end
+	local skylands = Instance.new("Folder")
+	skylands.Name = "Skylands"
+	skylands.Parent = ReplicatedStorage
 	for index, info in Config.eras do
 		local ahead = Rules.isAhead(index)
 		local count = if ahead then #Config.eras - Config.past else Config.past
-		local around = CFrame.Angles(0, (index - Rules.before(ahead) - 0.5) * 2 * math.pi / count, 0)
+		local around = CFrame.Angles(0, (index - (if ahead then Config.past else 0) - 0.5) * 2 * math.pi / count, 0)
 		local base = around * CFrame.new(0, 0, ISLANDS) * CFrame.Angles(0, math.pi, 0)
 		local color = Color3.fromHex(info.color)
 		local scene = Meshes.models[`era_{info.id}`] ~= nil
 		if ahead then
-			buildSkyland(map, info, around, scene)
+			buildSkyland(skylands, info, around, scene)
 			continue
 		end
 		local radius, center =
@@ -811,25 +800,15 @@ local function buildScenery(map: Instance)
 			radius,
 			5,
 			center * CFrame.new(0, 2.5, 0),
-			color:Lerp(Color3.new(), 0.2),
+			color:Lerp(HAZE, 0.2):Lerp(Color3.new(), 0.2),
 			Enum.Material.Sand
 		).CastShadow =
 			false
-		disc(
-			map,
-			"Island",
-			radius - 8,
-			7,
-			center * CFrame.new(0, 3.5, 0),
-			color:Lerp(Color3.new(1, 1, 1), 0.25),
-			Enum.Material.Grass
-		).CastShadow =
+		disc(map, "Island", radius - 8, 7, center * CFrame.new(0, 3.5, 0), color:Lerp(HAZE, 0.3), Enum.Material.Grass).CastShadow =
 			false
 		if scene then
 			local view = build(`era_{info.id}`, center * CFrame.new(0, 7, 0), SCENE_SCALE)
-			for _, piece in view:GetChildren() do
-				(piece :: BasePart).CastShadow = false
-			end
+			veil(view, HAZE, 0.25)
 			view.Parent = map
 		end
 		for place, statue in MONUMENTS[info.id] do
@@ -840,9 +819,7 @@ local function buildScenery(map: Instance)
 				then center * CFrame.new(if place == 2 then -106 else 106, 7, 34)
 				else base * CFrame.new(statue[3], 7, statue[4])
 			local monument = build(statue[1], frame, statue[2])
-			for _, piece in monument:GetChildren() do
-				(piece :: BasePart).CastShadow = false
-			end
+			veil(monument, HAZE, 0.25)
 			monument.Parent = map
 		end
 	end
@@ -855,7 +832,7 @@ local function buildScenery(map: Instance)
 	for step = 1, 24 do -- colline oltre i monumenti
 		local size = 130 + step % 4 * 40
 		local hill = CFrame.Angles(0, step * math.pi / 12, 0) * CFrame.new(0, -size * 0.22, ISLANDS + 230)
-		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "49D935" else "79EB32", Enum.Material.Grass))
+		decorative(ball(map, "Hill", size, hill, if step % 2 == 0 then "2FAE9A" else "49C9B0", Enum.Material.Grass))
 	end
 	for step = 1, 14 do -- nuvole paffute
 		local cloud = CFrame.Angles(0, step * 2.4, 0) * CFrame.new(0, 170 + step % 5 * 22, 190 + step % 4 * 70)

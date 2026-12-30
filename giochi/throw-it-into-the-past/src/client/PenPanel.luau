@@ -36,7 +36,7 @@ end
 
 function PenPanel.open(first: Rules.Save, firstFriends: number)
 	local save, friends = first, firstFriends
-	local panel = Ui.panel("PenPanel", "TIME CREATURES", Ui.GREEN, "icon_pets", "🐾")
+	local panel = Ui.panel("PenPanel", "TIME PETS", Ui.GREEN, "icon_pets", "")
 
 	local count = title(panel, 0.02, 0.175, 0.2, 0.075)
 	count.TextXAlignment = Enum.TextXAlignment.Left
@@ -48,9 +48,9 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 	end
 	local bestButton, bestTitle, bestText = top("Best", 0.235, 0.24, Ui.GREEN)
 	bestTitle.Text = "EQUIP BEST"
-	local slotButton, slotTitle, slotText = top("Slot", 0.487, 0.24, Ui.PINK)
+	local slotButton, slotTitle, slotText = top("Slot", 0.487, 0.24, Ui.BLUE)
 	slotTitle.Text = "+1 SLOT"
-	local sellButton, sellTitle, sellText = top("Sell", 0.739, 0.24, Ui.ORANGE)
+	local sellButton, sellTitle, sellText = top("Sell", 0.739, 0.24, Ui.BLUE)
 	sellTitle.Text = "SELL EXTRAS"
 	local setBestBadge = Ui.badge(bestButton)
 
@@ -110,7 +110,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end
 		end
 		if not find then
-			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw something: what comes back hatches into a creature!"
+			text(detail, 0.06, 0.3, 0.88, 0.3).Text = "Throw your net! It comes back with a pet!"
 			return
 		end
 		local _, era = Rules.parse(chosen)
@@ -121,6 +121,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		}, detail)
 		round(stand, 0.1)
 		Ui.ramp(stand)
+		Ui.art(stand, "rays", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 		local _, spin = Ui.icon(stand, `beast:{chosen}`, find.mark)
 		turn = spin
 		Ui.pop(stand, 0.85, 0.25)
@@ -129,7 +130,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		local rare = text(detail, 0.04, 0.58, 0.92, 0.075)
 		rare.Text = if words == ""
 			then "Normal"
-			else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark)))}`
+			else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark, chosen)))}`
 		rare.TextColor3 = if words == "" then Ui.WHITE else Color3.fromHex(Rules.color(find.size, find.mark))
 		local boost = math.round(Config.pen.boost[find.mark] * 100)
 		local earns = text(detail, 0.04, 0.655, 0.92, 0.08)
@@ -161,8 +162,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			Net.Pen:FireServer("equip", chosen)
 		end)
 		if extras > 0 then
-			local sell =
-				Ui.button(detail, "SellOne", UDim2.fromScale(0.57, 0.74), UDim2.fromScale(0.39, 0.24), Ui.ORANGE)
+			local sell = Ui.button(detail, "SellOne", UDim2.fromScale(0.57, 0.74), UDim2.fromScale(0.39, 0.24), Ui.BLUE)
 			title(sell, 0.05, 0.1, 0.9, 0.44).Text = `SELL x{extras}`
 			text(sell, 0.05, 0.56, 0.9, 0.32).Text = `+${format(cash)}`
 			sell.Activated:Connect(function()
@@ -202,7 +202,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end
 			local find = save.finds[key]
 			local inside = table.find(save.pen, key) ~= nil
-			local cell = Ui.button(
+			local cell = Ui.card(
 				grid,
 				key,
 				UDim2.fromScale((place - 1) % COLUMNS * 0.25, (place - 1) // COLUMNS * 0.38),
@@ -215,7 +215,8 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			cash.Text = `+{format(Rules.worth(save, key) * Rules.multiplier(save, friends))}/s`
 			cash.TextColor3 = Ui.LIME
 			if find.copies > 1 then
-				title(cell, 0.68, 0.02, 0.3, 0.2).Text = `x{find.copies}`
+				local tag = Ui.tag(cell, `x{find.copies}`, Ui.ORANGE, true)
+				tag.Position, tag.Size = UDim2.fromScale(0.82, 0.13), UDim2.fromScale(0.34, 0.24)
 			end
 			if inside then -- nel recinto: il bollino verde si legge senza parole
 				local tick: Frame = make("Frame", {
@@ -234,7 +235,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 			end)
 		end
 		local function arrow(name: string, x: number, sign_: string, step: number)
-			local button = Ui.button(grid, name, UDim2.fromScale(x, 0.765), UDim2.fromScale(0.24, 0.235), Ui.PURPLE)
+			local button = Ui.button(grid, name, UDim2.fromScale(x, 0.765), UDim2.fromScale(0.24, 0.235), Ui.BLUE)
 			Ui.symbol(title(button, 0.1, 0.08, 0.8, 0.84), sign_)
 			button.Activated:Connect(function()
 				PenPanel.turn(step)
@@ -258,16 +259,16 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		sort()
 		local slots, price = Rules.slots(save), Rules.slotPrice(save)
 		count.Text = `PEN {#save.pen}/{slots}`
-		income.Text = `+${format(Rules.income(save, friends))}/s`
+		income.Text = `+${format(Rules.income(save, friends) * Rules.live.cash)}/s`
 		local better = PenPanel.better(save)
 		setBestBadge(if better then "!" else "")
 		bestButton.BackgroundColor3 = if better then Ui.GREEN else Ui.GREY
 		bestText.Text = if better then "More cash in one tap" else "Already the best"
 		slotText.Text = if price then `${format(price)}` else "ALL OPEN"
-		slotButton.BackgroundColor3 = if price and save.cash >= price then Ui.PINK else Ui.GREY
+		slotButton.BackgroundColor3 = if price and save.cash >= price then Ui.BLUE else Ui.GREY
 		local extras, cash = Rules.extras(save)
 		sellText.Text = if extras > 0 then `{extras} copies: +${format(cash)}` else "No copies to sell"
-		sellButton.BackgroundColor3 = if extras > 0 then Ui.ORANGE else Ui.GREY
+		sellButton.BackgroundColor3 = if extras > 0 then Ui.BLUE else Ui.GREY
 		drawGrid()
 		if not save.finds[chosen] then
 			chosen = keys[1] or ""

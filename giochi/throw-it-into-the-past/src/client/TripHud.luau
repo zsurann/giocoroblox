@@ -18,7 +18,6 @@ local Ui = require(script.Parent.Ui)
 
 local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
 local DARK, GOLD, PINK, WHITE = Ui.DARK, Ui.GOLD, Ui.PINK, Ui.WHITE
-local RULER_TICKS = 25
 local PRAISE = {
 	"GOT IT!",
 	"TICK-TOCK!",
@@ -51,71 +50,33 @@ end
 
 -- Il viaggio
 local trip = layer("Trip")
-local eraLabel = title(trip, 0.2, 0.01, 0.6, 0.11)
+local eraLabel = title(trip, 0.25, 0.012, 0.5, 0.1)
+-- Tre tacche: le tappe dell'epoca che si attraversa
 local track: Frame = make("Frame", {
 	BackgroundTransparency = 1,
-	Position = UDim2.fromScale(0.3, 0.135),
-	Size = UDim2.fromScale(0.4, 0.034),
+	Position = UDim2.fromScale(0.38, 0.122),
+	Size = UDim2.fromScale(0.24, 0.032),
 }, trip)
-make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
-	Padding = UDim.new(0.012, 0),
-	HorizontalFlex = Enum.UIFlexAlignment.Fill,
-	SortOrder = Enum.SortOrder.LayoutOrder,
-}, track)
 local fills: { Frame } = {}
-for era, info in Config.eras do
+for stage = 1, Config.stages do
 	local segment: Frame = make("Frame", {
-		LayoutOrder = era,
-		Size = UDim2.fromScale(0.1, 1),
+		Position = UDim2.fromScale((stage - 1) / Config.stages + 0.01, 0),
+		Size = UDim2.fromScale(1 / Config.stages - 0.02, 1),
 		BackgroundColor3 = DARK,
 	}, track)
 	round(segment, 0.5, 2)
-	fills[era] = make("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.15),
-	}, segment)
-	round(fills[era], 0.5)
+	fills[stage] = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE }, segment)
+	round(fills[stage], 0.5)
 end
-
--- In basso il righello degli anni: le tacche scorrono, il numero corre
-local yearsLabel = title(trip, 0.2, 0.79, 0.6, 0.13)
-local ruler: Frame = make("Frame", {
-	BackgroundTransparency = 1,
-	ClipsDescendants = true,
-	Position = UDim2.fromScale(0.14, 0.92),
-	Size = UDim2.fromScale(0.72, 0.075),
-}, trip)
-make("Frame", { BackgroundColor3 = WHITE, Size = UDim2.new(1, 0, 0.08, 0), ZIndex = 2 }, ruler)
-local ticks: { Frame } = {}
-for index = 1, RULER_TICKS do
-	local tall = index % 5 == 1
-	ticks[index] = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromScale(if tall then 0.006 else 0.0035, if tall then 1 else 0.55),
-		BackgroundColor3 = WHITE,
-	}, ruler)
-end
-local needle: Frame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0),
-	Size = UDim2.fromScale(0.012, 1),
-	BackgroundColor3 = GOLD,
-	ZIndex = 3,
-}, ruler)
-round(needle, 0.5, 1.5)
+local yearsLabel = title(trip, 0.3, 0.165, 0.4, 0.075)
 
 -- In alto a destra la fortuna, che cresce a ogni sfera
 local luckCard: Frame = make("Frame", {
-	Position = UDim2.fromScale(0.785, 0),
-	Size = UDim2.fromScale(0.21, 0.19),
-	BackgroundColor3 = WHITE,
+	Position = UDim2.fromScale(0.785, 0.012),
+	Size = UDim2.fromScale(0.21, 0.17),
+	BackgroundColor3 = Ui.NIGHT,
 }, trip)
 round(luckCard, 0.18, 3)
-make("UIGradient", {
-	Rotation = 90,
-	Color = ColorSequence.new(Color3.fromHex("3B2A80"), Color3.fromHex("170E38")),
-}, luckCard)
 local luckIcon: Frame = make("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -127,7 +88,7 @@ Ui.sticker(luckIcon, "icon_luck", "🍀", 0.5, 0.5, 1)
 local levelLabel = title(luckCard, 0.3, 0.05, 0.66, 0.34) -- il livello di questo lancio e quante sfere restano
 local luckLabel = title(luckCard, 0.30, 0.34, 0.65, 0.51)
 
-local praise = title(trip, 0.3, 0.175, 0.4, 0.13)
+local praise = title(trip, 0.3, 0.26, 0.4, 0.12)
 praise.Rotation = -4
 
 -- LUCKY, SUPER, JACKPOT: grande, mentre il Portale cambia colore
@@ -334,9 +295,6 @@ function TripHud.start(throw: Net.Throw)
 	showLuck()
 	luckCard.Visible = true
 	praise.Visible = false
-	for _, fill in fills do
-		fill.Size = UDim2.fromScale(0, 1)
-	end
 end
 
 -- Il livello del lancio si scopre davanti al Portale, prima delle sfere.
@@ -351,10 +309,16 @@ function TripHud.omen(index: number)
 end
 
 -- Un passo del viaggio (Trip.Move).
-function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number)
+function TripHud.travel(era: number, years: number, changed: boolean, time: number, fraction: number, braking: boolean?)
 	trip.Visible = true
 	clock = time
 	yearsLabel.Text = TripHud.yearsText(math.floor(years), era)
+	if braking and yearsLabel.TextColor3 ~= GOLD then -- ci siamo: il contatore si ferma sull'anno giusto
+		yearsLabel.TextColor3 = GOLD
+		Ui.pop(yearsLabel, 1.7, 0.45)
+	elseif not braking then
+		yearsLabel.TextColor3 = WHITE
+	end
 	-- la tappa: sale con il viaggio, ma nell'ultima epoca non va oltre quella del lancio
 	local stage = math.clamp(math.floor(fraction * Config.stages) + 1, 1, Config.stages)
 	if flown and flown.era == era then
@@ -372,15 +336,13 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		eraLabel.Text = string.upper(Rules.stageName(era, stage))
 		eraLabel.TextColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.3)
 		Ui.letters(eraLabel, "unfold")
-		for index, fill in fills do
-			(fill.Parent :: Frame).Visible = Rules.isAhead(index) == Rules.isAhead(era)
-			fill.Size = UDim2.fromScale(if index < era then 1 else 0, 1)
+		Ui.pop(yearsLabel, 1.1 + 0.5 * (era - 1) / (#Config.eras - 1), 0.3)
+		for _, fill in fills do
+			fill.BackgroundColor3 = Color3.fromHex(info.color):Lerp(WHITE, 0.15)
 		end
 	end
-	fills[era].Size = UDim2.fromScale(fraction, 1)
-	local run = math.log(math.max(years, 1)) * 3
-	for index, tick in ticks do
-		tick.Position = UDim2.fromScale(((index - 1 - run) / RULER_TICKS) % 1, 0)
+	for index, fill in fills do
+		fill.Size = UDim2.fromScale(math.clamp(fraction * Config.stages - index + 1, 0, 1), 1)
 	end
 	if times[nextOrb] and time >= times[nextOrb].at then
 		spawn(nextOrb, time)
@@ -407,7 +369,7 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 			orb.turn()
 		end
 	end
-	luckIcon.Rotation = math.sin(time * 5) * 10
+	luckIcon.Rotation = if Ui.calm() then 0 else math.sin(time * 5) * 6
 end
 
 -- Il punto più lontano: il tempo si riavvolge e si torna a casa, con le sfere d'oro.

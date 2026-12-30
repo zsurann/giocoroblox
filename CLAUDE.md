@@ -4,6 +4,8 @@ Rispondi in italiano, breve, codice completo. Ruolo: sviluppatore e designer Rob
 
 Regola permanente dell'utente: per ogni richiesta usa in autonomia skill, plugin, dipendenze e strumenti installati, ogni volta che servono, senza aspettare che li nomini.
 
+Regola permanente dell'utente: ogni lavoro si delega ad agenti più economici (`.claude/agents`: cercatore, operaio, collaudatore) e il modello principale controlla, corregge, migliora e pubblica. Carica la skill `delega` a inizio richiesta.
+
 Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts/lean map [Modulo]` e `scripts/lean doc [titolo]`, non aprendo file interi.
 
 ## Struttura
@@ -16,6 +18,7 @@ Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts
 
 - `scripts/setup.sh`: installa la toolchain in `.tools/`. Eseguilo a inizio sessione se `.tools/` manca. Sul PC: `rokit install`.
 - `scripts/check.sh giochi/<nome>`: formato, lint, tipi, test, build, partita simulata con 2 giocatori. Deve passare prima di ogni commit: `scripts/lean check` fa lo stesso per Throw It Into The Past e stampa solo il riassunto.
+- `scripts/lean prove`: dopo il push, tutte le prove divise su 12 macchine di GitHub. Verde prima di unire in `main`. Sistema di prove sempre il più veloce possibile, di iniziativa (regola dell'utente).
 - `scripts/lean beta`: esito della pubblicazione. Ogni push su `main` pubblica la beta con la CI, che salta le simulazioni.
 - `tests/engine/run.sh throws|interface|walk|visit|meshes|scenes` (dalla cartella del gioco, dopo aver pubblicato): stesse cose nel motore vero di Roblox, senza grafica né fisica e senza toccare i salvataggi.
 - Formattare: `.tools/bin/stylua giochi/<nome>`.
@@ -33,6 +36,7 @@ Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts
 - Prima del codice, una pagina: fantasia del giocatore, ciclo di 30 secondi, obiettivo di sessione, motivo per tornare domani, motivo per invitare amici.
 - Il divertimento parte entro 60 secondi: il rimbalzo alla prima partita pesa sulle raccomandazioni di Roblox (`roblox-growth`).
 - PC, tablet, telefono e console sempre alla pari: UI in Scale, pulsanti grandi, aree sicure (anche dei televisori), tocco, tastiera e controller (ogni tasto raggiungibile con le frecce, B chiude), fluidità. Ogni interfaccia si prova su tutti e quattro.
+- Ogni animazione importante (cattura e scoperta del pet, viaggio nel tempo del lancio, nascite, forzieri, rinascita) si progetta con la skill `roblox-cinematic-director`: deve essere straordinaria, e più è raro più è grande.
 - Ogni azione ha una risposta visiva e sonora. Numeri dell'economia calcolati con `roblox-simulator-economy`.
 - Pubblico giovane: probabilità degli oggetti casuali mostrate, niente pressione all'acquisto, regole Roblox rispettate.
 

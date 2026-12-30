@@ -5,6 +5,7 @@ local Config, Rules, Hall = require(rs.Shared.Config), require(rs.Shared.Rules),
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(844, 390)
 require("./ready")
+Players:GetPlayers()[2]:Kick() -- non guarda niente, e raddoppia il costo di ogni fotogramma
 task.wait(3)
 local plot, origin
 for index = 1, Config.maxPlayers do
@@ -22,7 +23,7 @@ end
 
 -- Un visitatore entra, gira, è contento.
 local visit = {
-	era = 2,
+	era = 10, -- i Pirati
 	from = math.floor(workspace:GetServerTimeNow()),
 	till = math.floor(workspace:GetServerTimeNow()) + Config.visitor.stay,
 	wish = { kind = "size", value = 2 },

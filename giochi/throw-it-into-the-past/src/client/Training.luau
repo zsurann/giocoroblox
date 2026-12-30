@@ -445,7 +445,7 @@ local function showGrain(till: number)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ring)
 	make("UIStroke", { Thickness = 3, Color = WHITE }, ring)
 	local tag = title(instance, -0.25, 0.7, 1.5, 0.36)
-	tag.Text, tag.TextColor3 = `x{Config.training.rush.sand} SAND!`, GOLD
+	tag.Text, tag.TextColor3 = `x{Config.training.rush.sand} FORCE`, GOLD
 	Ui.keycap(instance, 0.92, 0.1, 0.34, Enum.KeyCode.ButtonA, "E")
 	Ui.pop(instance, 0.1, 0.4)
 	grain = { button = instance, ring = make("UIScale", { Scale = 1.8 }, ring), turn = turn, till = till }
@@ -493,16 +493,16 @@ function onCatch(trainee: Trainee, root: BasePart, center: Vector3)
 	if rush then
 		Lens.pulse(4)
 	end
-	local era, stage = goal.draw(Rules.power(current), Hud.forward)
+	local era, stage = goal(current)
 	if era ~= reachedEra or stage ~= reachedStage then
-		local color = Color3.fromHex(Config.eras[era].color)
+		local color = Goal.color(current, era)
 		if era ~= reachedEra then
-			announce(`NEW AGE! {string.upper(Config.eras[era].name)}`, color:Lerp(WHITE, 0.3))
+			announce(`NEW AGE! {string.upper(Rules.eraName(current, era))}`, color:Lerp(WHITE, 0.3))
 			Flair.collected(color)
 			Sound.play("found")
 			Sound.buzz("boom")
 		else
-			announce(`{string.upper(Rules.stageName(era, stage))}!`, color:Lerp(WHITE, 0.3))
+			announce(`{Goal.name(current, era, stage)}!`, color:Lerp(WHITE, 0.3))
 			Flair.stronger(color)
 			Sound.play("era", 1.4)
 		end
@@ -594,7 +594,7 @@ function Training.start()
 	if Training.onBusy then
 		Training.onBusy(true)
 	end
-	local facing = Aim.stand(character, body, Effects.target(1).Position)
+	local facing = Aim.stand(character, body, Effects.front().Position)
 	body.Anchored = true
 	body.CFrame = facing
 	stood = body
@@ -603,7 +603,7 @@ function Training.start()
 	local power = Rules.power(current)
 	combo, rushTill, shownForce = 0, 0, power
 	last = { gained = 0, force = current.force }
-	reachedEra, reachedStage = goal.draw(power, Hud.forward)
+	reachedEra, reachedStage = goal(current)
 	drawForce(current)
 	Net.Train:FireServer("start")
 

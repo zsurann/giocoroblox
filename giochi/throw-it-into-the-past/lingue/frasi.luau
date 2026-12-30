@@ -65,7 +65,6 @@ end
 for _, group in
 	{
 		Config.hourglasses,
-		Config.bag.forms,
 		Config.museumLooks,
 		Config.paradox.skies,
 		Config.titles,
@@ -119,16 +118,12 @@ for _, words in
 	{
 		"Press THROW!",
 		"Press GOLDEN: your next throw gets x{1} luck!",
-		"Stall next to your pen: buy the {1} HOURGLASS!",
-		"Stall next to your pen: buy the {1} TRAIL!",
 		"You can REBIRTH: more cash forever!",
 		"Your time capsule is ready: dig it up!",
 		"Your explorers are back: open the chest!",
 		"TRAIN with the hourglass to throw further!",
 		"PEN: tap EQUIP BEST for more cash!",
 		"You can buy a new PEN SLOT!",
-		"UPGRADE your bag: {1} is coming!",
-		"Throw {1} objects at once: look in your bag!",
 		"TRAIN to reach {1}!",
 	}
 do

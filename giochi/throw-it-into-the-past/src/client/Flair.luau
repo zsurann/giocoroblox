@@ -160,7 +160,7 @@ function Flair.packed(objectId: string, was: number, form: number)
 		return
 	end
 	packing = true
-	local color = Color3.fromHex(Config.bag.forms[form].color)
+	local color = Color3.fromHex(Config.nets[form].color)
 	local model, bag = build(objectId, CFrame.identity, 0.75), build(`bag_{was}`, CFrame.identity, 1)
 	model:ScaleTo(0.02)
 	bag:ScaleTo(0.02)

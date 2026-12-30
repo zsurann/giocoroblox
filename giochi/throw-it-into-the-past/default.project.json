@@ -24,6 +24,7 @@
 		"Workspace": {
 			"$properties": { "StreamingEnabled": false, "PlayerCharacterDestroyBehavior": "Enabled", "ClientAnimatorThrottling": "Enabled" }
 		},
+		"MaterialService": { "$path": "src/materials.model.json" },
 		"LocalizationService": {
 			"Texts": { "$path": "src/lingue/Texts.csv" }
 		},

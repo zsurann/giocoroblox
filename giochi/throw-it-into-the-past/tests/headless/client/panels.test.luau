@@ -30,9 +30,13 @@ local function icons(page: string, model: string)
 		local hud = game.Players.LocalPlayer.PlayerGui.Hud
 		local root = if page == "Hud" then hud else assert(hud:FindFirstChild(page, true), page)
 		local found = false
+		local picture = Instance.new("ImageLabel") -- le icone del gioco stanno tutte in un foglio solo
+		local drawn = require(game.Players.LocalPlayer.PlayerScripts.Client.Icons).draw(picture, model)
 		for _, item in root:GetDescendants() do
 			if item:IsA("ViewportFrame") and item:GetAttribute("Model") == model then
 				found = true
+			elseif drawn and item:IsA("ImageLabel") and item.Image == picture.Image then
+				found = found or item.ImageRectOffset == picture.ImageRectOffset
 			elseif item:IsA("TextLabel") then
 				local words = string.gsub(item.Text, utf8.char(0xFE0F), "")
 				if utf8.len(words) == 1 then
@@ -51,17 +55,16 @@ end
 
 -- Missioni e lanci d'oro compaiono dopo la prima scoperta: la prima si lancia senza interfaccia.
 headless.client(phone, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
-task.wait(Rules.show(2, true).total + 1)
+require("./landed")(phone)
 icons("Hud", "icon_train")
-press(phone, "Menu")
-icons("Drawer", "icon_season")
-press(phone, "Season")
-icons("SeasonPanel", "icon_lock")
+press(phone, "Gifts")
+icons("GiftsPanel", "icon_gift")
+press(phone, "Tab_Season pass")
+icons("GiftsPanel", "icon_golden")
 press(phone, "Close")
 task.wait(0.3)
-press(phone, "Menu")
 press(phone, "PassShop")
-icons("ShopPanel", "icon_vip")
+icons("ShopPanel", "icon_shop") -- il VIP ora ha il suo quadro
 press(phone, "Close")
 task.wait(0.3)
 press(phone, "Menu")
@@ -77,7 +80,7 @@ press(phone, "Close")
 task.wait(0.2)
 press(phone, "Menu")
 press(phone, "Settings")
-icons("SettingsPanel", "icon_settings")
+icons("SettingsPanel", "icon_train") -- niente ingranaggi: la clessidra
 press(phone, "Tab_Records")
 icons("Records", "icon_fire")
 press(phone, "Tab_Settings")
@@ -117,19 +120,26 @@ assert(
 )
 press(phone, "Golden")
 task.wait(0.5)
+-- mirando resta solo la barra (lavoro/UI.md): che il lancio sia d'oro lo dice il tasto, prima
+local function on()
+	return gui(
+		phone,
+		[[for _, words in hud:FindFirstChild("Golden", true):GetDescendants() do
+			if words:IsA("TextLabel") and words.Text == "ON!" then
+				return true
+			end
+		end
+		return false]]
+	)
+end
+assert(on(), "il tasto non dice che il lancio d'oro è acceso")
 headless.screenshot(phone, { Path = "4-oro", Scale = 2 })
 press(phone, "Throw")
 task.wait(0.7)
-assert(
-	gui(
-		phone,
-		[[return string.find(hud:FindFirstChild("Launch", true).Parent:FindFirstChild("Luck").Text, "⭐ LUCK x", 1, true) ~= nil]]
-	),
-	"mirando non si vede la fortuna del lancio d'oro"
-)
 headless.screenshot(phone, { Path = "4-mira-oro", Scale = 2 })
 press(phone, "Back")
 task.wait(0.4)
+assert(on(), "annullare la mira spegne il lancio d'oro")
 press(phone, "Book")
 task.wait(0.3)
 headless.screenshot(phone, { Path = "4-libro", Scale = 2 })

@@ -2,7 +2,7 @@
 
 **Fantasia:** lancio un oggetto prezioso in un portale nel tempo e lui torna indietro, invecchiato di migliaia di anni, e si schiude in una creatura del tempo che vive nel mio museo.
 
-**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto si schiude in una creatura → va nel recinto, davanti a tutti, e produce soldi → compri alla bancarella una clessidra più grande o una scia più forte, o potenzi la Sacca → più Forza, più lontano.
+**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto si schiude in una creatura → va nel recinto, davanti a tutti, e produce soldi → compri alla bancarella una clessidra più grande o una scia più forte → più Forza, più lontano, epoche con creature che rendono di più.
 
 **La novità:** ci si allena con il tempo stesso (la sabbia della Clessidra) e si lancia nel passato: ogni coppia oggetto + epoca è una ricetta: l'epoca decide l'animale, l'oggetto decide cosa porta addosso. 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 creature. I posti vuoti sono sempre in vista.
 
@@ -35,7 +35,7 @@
 - Ogni lancio è due sorteggi: la **taglia** (Normal x1, Big x2, Huge x5, Colossal x15) e il **segno del tempo**, cioè di cosa è fatto il reperto quando riemerge (Plain x1, Amber x2, Crystal x4, Cosmic x10, Paradox x30, Eclipse x100). Si combinano: un COLOSSAL PARADOX è 1 su 333.000, un ECLIPSE da solo 1 su 33.000.
 - "1 in N" è la rarità senza fortuna, uguale per tutti. Il record personale sta in classifica ("Rarest") e resta dopo la rinascita. Da 1 su 1.000 lo sa tutto il server.
 - Fortuna, sempre scritta mentre si mira. Si moltiplicano: PERFECT di fila (x2, x3... fino a x6; un errore azzera), epoca fortunata del giorno x3, lancio d'oro x10, TIME STORM x4. Più una cosa è rara, più la fortuna la aiuta (peso × fortuna ^ posizione).
-- **Livelli di fortuna**: il server sorteggia per ogni lancio NORMAL 80% (1 o 2 sfere, +50% l'una, fino a x2), LUCKY 15% (3, +75%, x3,25), SUPER 4% (4, +100%, x5), JACKPOT 1% (5, +200%, x11). I pesi sopra NORMAL si moltiplicano per 1 + log2(fortuna del lancio): con x16 diventano 44 / 42 / 11 / 3%. Lancio d'oro, o 10 NORMAL di fila (il conto si legge nella mira): almeno LUCKY. VIP: pesi x1,5 e mai una sfera sola, solo dove gli oggetti casuali a pagamento sono permessi. Le probabilità stanno in BOOK > ODDS (`Config.orb`, `Rules.rollLevel`).
+- **Livelli di fortuna**: il server sorteggia per ogni lancio NORMAL 80% (1 o 2 sfere, +50% l'una, fino a x2), LUCKY 15% (3, +75%, x3,25), SUPER 4% (4, +100%, x5), JACKPOT 1% (5, +200%, x11). I pesi sopra NORMAL si moltiplicano per 1 + log2(fortuna del lancio): con x16 diventano 44 / 42 / 11 / 3%. Lancio d'oro, o 10 NORMAL di fila (il conto si legge nella mira): almeno LUCKY. I pass non cambiano mai questi pesi. Le probabilità stanno in BOOK > ODDS (`Config.orb`, `Rules.rollLevel`).
 - Le sfere: un anello si stringe, si tocca quando è nel verde (dito, E o R2). Fuori tempo vale metà. Il server rifà il sorteggio con gli stessi numeri e più fortuna: il reperto può solo migliorare. L'ultima (le ultime due da SUPER in su) è d'oro ed esce al ritorno. Un doppione NORMAL resta svelto e senza sfere; da LUCKY in su il viaggio è sempre intero.
 - Davanti al Portale il livello si scopre dal colore: verde LUCKY, viola SUPER. Il JACKPOT ha la sua scena di 3 secondi: notte, cinque stelle che si accendono sul cerchio, buio, esplosione d'oro.
 - PERFECT: dall'87% della colonna in su. FROZEN SECOND: l'ultima striscia (dal 96,5%), potenza x1,2 e fortuna x2: può sfondare in una tappa o in un'epoca che la Forza da sola non raggiunge ancora. La serie di PERFECT è la vera abilità del gioco.
@@ -55,25 +55,29 @@
 - **Freno** (si tocca la striscia sopra THROW): si apre di lato l'elenco delle epoche raggiunte e si sceglie quella da non superare, per tornare a prendere le scoperte che mancano. Il server lo controlla.
 - Chi giocava prima non perde nulla: la vecchia gittata è diventata la Forza che serve per arrivare dove già arrivava.
 
-## Sacca del Tempo e Maestria
+## La Rete, i tesori e la Maestria
 
-- Niente catalogo da cui scegliere: a ogni lancio la Sacca tira fuori un oggetto a caso fra quelli che contiene. Il prossimo lo decide il server (`save.next`), il client lo mostra soltanto.
-- **La Sacca** (R1, tasto B, si tiene premuto per continuare): +2% di soldi per livello, 4 livelli per ogni oggetto nuovo, che esce subito. La sagoma del prossimo è sempre in vista. Cambia aspetto cinque volte: tela, cuoio, oro, cristallo, cosmica (`art/bags.mjs`).
-- **Probabilità**: gli oggetti nuovi escono più spesso dei vecchi, e chi ha ancora scoperte da fare in quell'oggetto pesa di più. Sorteggio e percentuali mostrate vengono dalla stessa lista (`Rules.bagOutcomes`).
-- **Maestria**: ogni oggetto ha 5 stelle (5, 15, 30, 80, 200 lanci); ognuna dà +20% ai soldi delle sue creature, per sempre, anche dopo la rinascita.
-- **MY OBJECTS** (L1): 16 caselle con percentuale, stelle e quanto manca alla prossima.
-- Con la rinascita la Sacca riparte dal livello 1. Chi giocava prima parte dal livello che conteneva i suoi oggetti.
+- **Si potenzia solo il giocatore**: la Forza decide l'epoca, l'epoca decide quanto si trova. La rete non ha livelli e non dà bonus: cambia veste da sola con l'epoca più lontana raggiunta (tela, cuoio, oro, cristallo, cosmica: `Config.nets`, `art/bags.mjs`), e quella reale è dei VIP. I soldi comprano clessidre, scie, posti nel recinto e posti del lancio.
+- **16 tesori, in ogni epoca, dal primo lancio**, ognuno 1,6 volte più raro del precedente (Lotus 37%, Baby Dragon 1 su 3.000 senza fortuna). La fortuna del lancio moltiplica tutti tranne il Lotus di 1 + log2 (come i livelli di fortuna). Sorteggio e percentuali vengono dalla stessa lista (`Rules.treasureOutcomes`); "1 in N" comprende il tesoro. La primissima schiusa è sempre il Lotus.
+- **L'epoca dopo è sempre meglio**: i tesori rendono da 1 a 40, le epoche almeno 6 volte la precedente; lo stesso reperto vale almeno 6 volte di più nell'epoca dopo (`tests/rules.luau`). Durante l'allenamento la barra dice quanto (`NEXT x6`).
+- **Frecce d'oro**: quando i soldi bastano per la prossima clessidra o scia, portano alla sua bancarella, con un avviso la prima volta. Clessidre e scie si comprano solo lì.
+- **Maestria**: ogni tesoro ha 5 stelle (5, 15, 30, 80, 200 lanci); ognuna dà +20% ai soldi delle sue creature, per sempre, anche dopo la rinascita.
+- **MY TREASURES** (L1): 16 caselle con percentuale, stelle e quanto manca alla prossima; quelli mai trovati in ombra.
 
 ## Lancio multiplo
 
-- Ogni lancio può portare più oggetti insieme, presi dalla Sacca: si comincia da uno. Il 2° e il 3° posto si comprano con i soldi del gioco (500K e 10T, `Config.hands`) e restano dopo la rinascita; il 4° e il 5° sono pass (149 e 249 Robux, insieme 349).
+- Ogni lancio può portare più oggetti insieme, ognuno con il suo sorteggio: si comincia da uno. Il 2° e il 3° posto si comprano con i soldi del gioco (500K e 10T, `Config.hands`) e restano dopo la rinascita; il 4° e il 5° sono pass (149 e 249 Robux, insieme 349).
 - Gli oggetti volano a ventaglio attorno al primo e li vedono tutti. Le sfere migliorano il primo. Alla fine il più raro ha la schiusa completa (a pari rarità vince una scoperta), gli altri escono in fila con il conto breve.
 
 ## Negozio Robux
 
-- Tutti pass, una volta sola e per sempre (`Config.passes`). **`asset` è 0 finché il gioco non è pubblico: il negozio scrive SOON e non si può comprare niente.** I prodotti veri si creano dopo il sì dell'utente.
+- I pass si prendono una volta sola e per sempre (`Config.passes`). **`asset` è 0 finché il gioco non è pubblico: il negozio scrive SOON e non si può comprare niente.** I prodotti veri si creano dopo il sì dell'utente.
 - **VIP 299**: soldi x1,5 (anche da fuori), +3 posti nel recinto, clessidra più svelta (+25% sabbia a giro), 30 minuti di guadagno in regalo ogni giorno, corona, nome d'oro, scia e sacca reali, pedana d'oro. Mai fortuna.
-- **x2 CASH 149**: soldi doppi per sempre. **STARTER PACK 79**: 20 minuti di guadagno (almeno 5.000), scia SPARK, un posto nel recinto.
+- **x2 CASH 149**: soldi doppi per sempre. **x2 FORCE 99**: Forza doppia a ogni giro di clessidra, per sempre. **STARTER PACK 79**: 20 minuti di guadagno (almeno 5.000), scia SPARK, un posto nel recinto. **WELCOME PACK 9**: 10 minuti di guadagno (almeno 2.000) e scia THANK YOU, una volta sola.
+- **Lanci in più** (`hand4` 149, `hand5` 249, `hands` 349): valgono per sempre come i pass, ma si vendono come prodotti (`unlisted`), anche per sé: Roblox vende i pass anche sulla pagina del gioco, senza le nostre probabilità né il controllo del paese.
+- **L'Owner ha tutto gratis**: il negozio manda le stesse richieste, il server consegna senza finestre (`Shop.give`). Dal suo pannello regala pass e prodotti a chi vuole, anche per nome utente a chi è fuori.
+- Chi paga una cosa che ha già (può succedere solo comprando fuori dal gioco) ne riceve il valore in soldi (`Config.boost.worth`).
+- **Creazione**: `python3 scripts/prodotti.py` mostra il catalogo, `--crea` crea ciò che manca e scrive i numeri in Config. I numeri si pubblicano solo quando nessun server vecchio è più acceso: chi non conosce un pass nuovo lo toglie dal salvataggio. Poi, nel Creator Hub, si nascondono i prodotti elencati in fondo.
 - Quattro schede: FOREVER (pass), BOOSTS, CASH, SEASON. **Potenziamenti** da 15 minuti di gioco: soldi x2 (39) e fortuna x2 (59); a gioco spento si fermano, comprarne altri allunga. La fortuna si vende solo dove è permesso, con ODDS prima dell'acquisto. **Pacchi di soldi** (49, 129, 399): 30 minuti, 2 ore, 8 ore del proprio guadagno, senza contare i potenziamenti accesi.
 - **Fortuna x2 per tutto il server** (199): 15 minuti, si somma a quella già accesa, dice a tutti chi l'ha offerta (`ServerLuck` e `ServerLuckBy` su workspace). Si vende solo dove è permesso, con ODDS.
 - **Regali**: il tasto FOR ME passa agli altri giocatori del server e tutto ciò che si tocca va a loro, pass compresi (prodotti `gift_<pass>`). Il server controlla che non l'abbiano già e che il prezzo regionale di chi paga non sia più basso (`GetUsersPriceLevelsAsync`). Il regalo arriva anche a chi è uscito.
@@ -103,9 +107,9 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, Sacca e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- Serve un numero di scoperte: 34, poi 9 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
-- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a circa 18 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
+- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a circa mezz'ora) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
 ## Paradosso
 
@@ -132,7 +136,7 @@
 
 ## Potenziamenti del Libro
 
-- Completare un'epoca (16 reperti su 16) accende il suo potere per sempre, anche dopo la rinascita (`Config.powers`): soldi, sabbia, fortuna, posti nel recinto, ore di riposo, regali dei visitatori, un lancio d'oro al giorno. Si legge in fondo alla pagina dell'epoca, prima ancora di averlo.
+- Trovare 8 tesori diversi di un'epoca (`Config.powerFinds`) accende il suo potere per sempre, anche dopo la rinascita (`Config.powers`): soldi, sabbia, fortuna, posti nel recinto, ore di riposo, regali dei visitatori, un lancio d'oro al giorno. Si legge in fondo alla pagina dell'epoca, prima ancora di averlo.
 - La scena: i reperti dell'epoca escono da terra uno a uno, girano come le ore di un orologio e si fondono nel potere (`Moments.power`).
 
 ## Libro delle versioni
@@ -243,7 +247,7 @@ Nel gioco è sempre giorno e i reperti sono sempre svegli (scelta dell'utente, 2
 ## Scambi
 
 - Un reperto passa intero, con taglia, segno e copie. Da 1 a 4 per lato, e servono entrambi i lati: niente regali, che sono il trucco più comune contro i più piccoli.
-- Si riceve solo ciò che si potrebbe già lanciare (oggetto comprato, epoca raggiunta): nessuno salta il gioco.
+- Si riceve solo ciò che si potrebbe già lanciare (epoca raggiunta): nessuno salta il gioco.
 - Ogni modifica annulla i "pronto". Dopo due "pronto" passano 4 secondi in cui chiunque può fermare tutto.
 - Su ogni casella c'è quanto rende. Un rifiuto blocca nuove richieste per 60 secondi.
 - Registro (DataStore `Trades`): una riga per scambio con esito, ora e reperti dati. Prima si scrive l'intenzione nei due salvataggi, poi la riga decide, poi i reperti si spostano. Se il server cade in un punto qualsiasi, al rientro ognuno legge la riga e i due musei tornano d'accordo: niente doppioni né perdite.
@@ -306,7 +310,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 
 ### Schermata di casa
 
-- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), a destra la Sacca, in basso TRAIN, THROW! e AUTO. Il negozio sta in alto nel MENU. Le altre azioni sono nella griglia di MENU, che si illumina quando dentro qualcosa aspetta. **Il centro dello schermo resta sempre libero**: in alto una riga per l'evento e, sotto, gli avvisi piccoli per 2 secondi; sopra THROW la striscia dell'epoca; accanto alla sacca la faccia del visitatore con il tempo che resta (il testo solo se la si tocca).
+- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), in basso TRAIN, THROW! e AUTO. Il negozio sta in alto nel MENU. Le altre azioni sono nella griglia di MENU, che si illumina quando dentro qualcosa aspetta. **Il centro dello schermo resta sempre libero**: in alto una riga per l'evento e, sotto, gli avvisi piccoli per 2 secondi; sopra THROW la striscia dell'epoca; a destra la faccia del visitatore con il tempo che resta (il testo solo se la si tocca).
 - Tre numeri soli: soldi, soldi al secondo (con l'aiuto degli amici) e Forza. Un messaggio alla volta: con un avviso in vista il suggerimento tace.
 
 ### Colori
@@ -355,8 +359,7 @@ PC, tablet, telefono e console alla pari: interfaccia in proporzione allo scherm
 | Tornare indietro, chiudere, fermare AUTO e la Clessidra | X, STOP | Q | B |
 | Lancio d'oro | tasto | G | Y |
 | AUTO | tasto | clic | L2 |
-| Migliorare la Sacca | tasto | B | R1 |
-| I miei oggetti | tasto | clic | L1 |
+| I miei tesori | tasto | clic | L1 |
 | Cambiare pagina in una finestra | linguetta | clic | L1 e R1 |
 | Andare sui tasti dello schermo | - | - | frecce (ognuna dalla sua parte), oppure B da fermi |
 | Ascensore e officina | tocco | F | X |
@@ -384,5 +387,5 @@ Risposte per la versione attuale, da rivedere con ciò che si aggiunge (acquisti
 
 - Tipo: Game.
 - Sì: *scary elements*, "not often" (teschi, kraken e draghi da cartone, eclissi); i giocatori comunicano (chat di Roblox); si può bloccare, segnalare, e la chat è moderata (funzioni di Roblox).
-- Quando esistono i prodotti in Robux diventano sì: acquisti digitali; oggetti casuali a pagamento (lanci in più, fortuna x2, VIP con peso alla fortuna; probabilità sempre in vista e niente vendita dove è vietato).
+- Quando esistono i prodotti in Robux diventano sì: acquisti digitali; oggetti casuali a pagamento (lanci in più, fortuna x2, lanci d'oro della Premium; probabilità sempre in vista e niente vendita dove è vietato).
 - No: violenza, sangue, gore, *horrifying elements*, sesso, azzardo, parolacce, alcol e droghe, umorismo volgare, acquisti digitali, oggetti casuali a pagamento, premi in denaro o NFT, limite ai soli amici, posizione reale, simboli e crimini, social hangout, creazione libera, temi delicati, contenuti da altri giochi, IA generativa nel gioco, condivisione di contenuti, feed continuo.

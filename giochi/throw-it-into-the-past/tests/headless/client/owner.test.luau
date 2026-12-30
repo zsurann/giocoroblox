@@ -129,20 +129,6 @@ for _, size in { Vector2.new(844, 390), Vector2.new(1024, 768), Vector2.new(1280
 	headless.screenshot(a, { Path = `owner-{size.X}-menu` })
 	check("menu")
 	press("Owner")
-	for _, name in { "PLAYERS", "WORLD", "ME", "SERVER" } do
-		press(name)
-		check(name)
-		headless.screenshot(a, { Path = `owner-{size.X}-{name}` })
-	end
-	press("PLAYERS")
-	press("ChooseFind")
-	check("find")
-	press("Back")
-	press("Moderate")
-	check("moderate")
-	press("kick")
-	check("confirm")
-	press("Cancel")
 	press("Close")
 end
 for _, viewer in { a, b } do
@@ -189,15 +175,38 @@ reachAll("menu")
 client("gs.SelectedObject = hud:FindFirstChild('Owner',true)")
 hit(Key.ButtonA)
 task.wait(0.6)
-for _, name in { "PLAYERS", "WORLD", "ME", "SERVER" } do
+for _, name in
+	{
+		"MESSAGES",
+		"WORLD",
+		"LOGS",
+		"ADMINS",
+		"ECONOMY",
+		"LOOKUP",
+		"CODES",
+		"FEEDBACK",
+		"REVENUE",
+		"PERF",
+		"PLAYERS",
+		"BUFFS",
+		"VFX",
+		"EVENTS",
+	}
+do
+	if client("return hud.OwnerPanel:FindFirstChild(...,true).BackgroundColor3 ~= Color3.fromHex('7AD81E')", name) then
+		client("gs.SelectedObject = hud.OwnerPanel:FindFirstChild(...,true)", name)
+		hit(Key.ButtonA)
+		task.wait(0.4)
+	end
 	reachAll(name)
 	hit(Key.ButtonR1)
+	task.wait(0.4)
 end
-for _, name in { "ChooseFind", "Back", "Moderate", "kick" } do
-	client("gs.SelectedObject = hud.OwnerPanel:FindFirstChild(...,true)", name)
-	hit(Key.ButtonA)
-	reachAll(name)
-end
+client("gs.SelectedObject = hud.OwnerPanel:FindFirstChild('PLAYERS',true)")
+hit(Key.ButtonA)
+client("gs.SelectedObject = hud.OwnerPanel:FindFirstChild('kick',true)")
+hit(Key.ButtonA)
+reachAll("kick")
 hit(Key.ButtonB)
 task.wait(0.4)
 assert(client("return require(game.Players.LocalPlayer.PlayerScripts.Client.Ui).window == nil"))

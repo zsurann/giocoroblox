@@ -92,14 +92,18 @@ local function watch(index: number)
 		if not find or type(key) ~= "string" then
 			return
 		end
-		local beast = Builder.creature(key, home, 3, find.mark)
+		-- da 2.4 a 4.2: oltre sporgerebbe troppo dal suo palco
+		local beast = Builder.creature(key, home, 2.4 * Rules.grandeur(find.size, find.mark, 1.75), find.mark)
 		beast.Parent = stand
+		if beast:GetAttribute("Pet") then
+			Alive.add(beast) -- respira sul palco
+		end
 		model = beast
 		started = os.clock()
 		sign.StudsOffsetWorldSpace = Vector3.new(0, beast:GetExtentsSize().Y + 3.5, 0)
 		name.Text = Rules.creatureName(key)
 		title.Text = Rules.title(find.size, find.mark)
-		rarity.Text = `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark)))}`
+		rarity.Text = `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark, key)))}`
 		rarity.TextColor3 = Color3.fromHex(Rules.color(find.size, find.mark))
 		title.TextColor3 = rarity.TextColor3
 	end

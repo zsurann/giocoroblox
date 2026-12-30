@@ -4,7 +4,6 @@
   "enabledPlugins": {
     "chrome-extension-builder@synced": false,
     "pwa2play@synced": false,
-    "hzblj-skills@synced": false,
     "remotion@synced": false,
     "tubealfred-youtube@synced": false,
     "youtube-transcriber@synced": false,
@@ -25,5 +24,17 @@
     "design@synced": false,
     "design-skills@synced": false,
     "data@synced": false
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/.claude/delega.txt\""
+          }
+        ]
+      }
+    ]
   }
 }

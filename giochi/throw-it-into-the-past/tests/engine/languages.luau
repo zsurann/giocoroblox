@@ -12,9 +12,9 @@ local SAYINGS = {
 	"HUGE PARADOX  1 IN 48,600",
 	"CROWN FOX",
 	"DEEP LUCK: +20% luck, forever!",
-	"Crown joins at bag level 4",
+	"You now catch 3 at once!",
 	"x1.5 ▶ x3 FORCE",
-	"STALL NEXT TO YOUR PEN: BUY THE BRONZE HOURGLASS!",
+	"NEW HOURGLASS: FOLLOW THE ARROWS!",
 	"Anna's Museum",
 }
 for _, language in

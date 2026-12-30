@@ -1,9 +1,8 @@
 name: Publish beta
 
-# Veloce per poter giocare subito: `fast` (formato, tipi, test Lune, build)
-# conserva il build/game.rbxl verificato come artefatto; `publish` lo
-# pubblica senza rifare i controlli. Le simulazioni headless girano in
-# parallelo in `sim` e non bloccano la pubblicazione.
+# `fast` (formato, tipi, test Lune, build) pubblica subito il file che ha
+# appena verificato. Le simulazioni girano solo a richiesta (mode: prove), prima
+# di unire in main, divise su 12 macchine: consumano i minuti mensili di GitHub.
 # Secrets richiesti (Settings > Secrets and variables > Actions):
 #   ROBLOX_API_KEY  chiave Open Cloud con scope universe:publish
 #   PLACE_ID        numero del posto beta (130249087637231)
@@ -13,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = solo build e test veloci; publish = pubblica subito sulla beta (simulazioni in parallelo)"
+        description: "check = solo controlli veloci; prove = anche tutte le simulazioni, su 12 macchine; publish = pubblica sulla beta"
         type: choice
-        options: [check, publish]
+        options: [check, prove, publish]
         default: check
 
 permissions:
@@ -48,63 +47,43 @@ jobs:
         env:
           SKIP_HEADLESS: "1"
         run: bash scripts/check.sh giochi/throw-it-into-the-past
-      - name: Conserva il build verificato
-        uses: actions/upload-artifact@v4
-        with:
-          name: game-rbxl
-          path: giochi/throw-it-into-the-past/build/game.rbxl
-          retention-days: 1
-
-  publish:
-    needs: fast
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Cache toolchain
-        uses: actions/cache@v4
-        with:
-          path: .tools
-          key: tools-${{ runner.os }}-${{ hashFiles('scripts/setup.sh') }}
-          restore-keys: tools-${{ runner.os }}-
-      - name: Installa toolchain (solo rojo, senza rbx-headless)
-        timeout-minutes: 10
-        env:
-          SKIP_HEADLESS: "1"
-        run: bash scripts/setup.sh
-      - name: Ripristina il build verificato da fast
-        uses: actions/download-artifact@v4
-        with:
-          name: game-rbxl
-          path: giochi/throw-it-into-the-past/build
       - name: Pubblica sulla beta
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           PLACE_ID: ${{ secrets.PLACE_ID }}
           SKIP_BUILD: "1"
         run: bash scripts/publish-beta.sh giochi/throw-it-into-the-past
 
-  sim:
-    needs: fast
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+  # Compila il simulatore una volta sola per tutte le macchine; se è in cache dura pochi secondi.
+  simulatore:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'prove'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Cache toolchain + registro cargo: senza, ogni run ricompila
-      # rbx-headless da sorgente (~5 min). setup.sh salta la compilazione
-      # se .tools/bin/rbx-headless esiste gia'.
-      - name: Cache toolchain e cargo
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
-          path: |
-            .tools
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: tools-sim-${{ runner.os }}-${{ hashFiles('scripts/setup.sh') }}
-          restore-keys: tools-sim-${{ runner.os }}-
-      - name: Installa toolchain
-        timeout-minutes: 30
+          path: .tools
+          key: tools-sim-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'scripts/rbx-headless.patch') }}
+      - timeout-minutes: 30
         run: bash scripts/setup.sh
-      - name: Simulazioni headless complete (non bloccano la beta)
-        timeout-minutes: 45
+
+  sim:
+    needs: simulatore
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # si vogliono tutti i rossi in un giro solo
+      matrix:
+        turno: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .tools
+          key: tools-sim-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'scripts/rbx-headless.patch') }}
+          fail-on-cache-miss: true
+      - name: Simulazioni
+        timeout-minutes: 60
+        env:
+          TURNO: ${{ matrix.turno }}/12
         run: bash scripts/check.sh giochi/throw-it-into-the-past

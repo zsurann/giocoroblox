@@ -1,5 +1,5 @@
 --!strict
--- I momenti che si ricordano, girati come scene di un film: l'ingresso nel gioco, la rinascita, il Portale del Futuro che si apre.
+-- I momenti che si ricordano, girati come scene di un film: l'ingresso nel gioco, la rinascita, il paradosso.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -49,7 +49,7 @@ function Moments.opening(free: () -> boolean)
 	if not root or Lens.calm then
 		return
 	end
-	local core = Effects.target(1).Position
+	local core = Effects.core.Position
 	Lens.look("travel")
 	local start = os.clock()
 	while free() and root.Parent do
@@ -155,54 +155,25 @@ local function rebirth(character: Model, root: BasePart, spot: CFrame, text: str
 	Lighting.ClockTime = clock
 end
 
--- Il Portale del Futuro: cala la notte, tessere di luce salgono da terra e scattano una a una sul suo cerchio;
--- all'ultima, buio, e il Portale si accende.
-local DARK = 0.4
+-- Dopo il primo passaggio nel futuro: lo sguardo sale dalla piazza alle isole del futuro, che da oggi galleggiano in cielo.
+local RISE, SHOWN = 1.1, 3.4
 local function future(_: Model, _: BasePart, spot: CFrame, text: string)
-	local core = Effects.target(#Config.eras)
-	local face = CFrame.lookAt(core.Position, Vector3.new(spot.X, core.Position.Y, spot.Z))
-		* CFrame.Angles(0, math.pi, 0)
+	local lands = workspace:FindFirstChild("Skylands")
+	local island = lands and lands:FindFirstChild("Skyland") :: BasePart?
 	local color = Color3.fromHex(Config.eras[Config.past + 1].color)
-	local clock, air = Lighting.ClockTime, atmosphere.Color
-	local night = if clock < 12 then -clock else 24 - clock
-	local black, struck, ticked = false, false, 0
-	Flair.assemble(face * CFrame.new(0, 0, 9), 28, color, HIT, LONG)
-	Sound.play("riser", 0.75)
-	Lens.look("dusk", color, 0.4)
-	Effects.tintRift(color, 7, true)
-	Effects.animate(LONG, function(_, time)
-		local dark = smooth(time / 0.8) * (1 - smooth((time - BACK) / (LONG - BACK)))
-		Lighting.ClockTime = (clock + night * dark) % 24
-		atmosphere.Color = air:Lerp(color:Lerp(Color3.fromHex("0B1030"), 0.7), dark)
-		local wind = smooth(time / HIT)
-		if time < HIT then
-			if time > ticked and time < HIT - DARK then -- ogni tessera che scatta al suo posto
-				ticked = time + 0.2 - 0.12 * wind
-				Sound.play("tick", 0.9 + wind, 0.6)
-			end
-			Effects.shake = math.max(Effects.shake, wind * 0.4)
-			if time > HIT - DARK and not black then
-				black = true
-				Overlay.black(color, DARK)
-				Sound.play("swing", 0.6)
-			end
-		elseif not struck then
+	local goal = if island then island.Position else Effects.core.Position
+	local eye = spot.Position + Vector3.new(0, 10, 0) - (goal - spot.Position).Unit * 14
+	local struck = false
+	Sound.play("riser", 1.2)
+	Effects.animate(SHOWN, function(_, time)
+		local up = if Lens.calm then 1 else smooth(time / RISE)
+		if time > RISE and not struck then
 			struck = true
-			Overlay.dawn()
 			hit("THE FUTURE IS OPEN!", text, color)
-			Effects.swallow(color, #Config.eras)
-			Effects.shockwave(core.CFrame, color, 200, 1.6)
-			Effects.party(core.Position + Vector3.new(0, 10, 0), 1)
+			Effects.stars(goal, color, 6)
 		end
-		local after = math.max(time - HIT, 0)
-		local open = 1 - math.exp(-3 * after)
-		local eye = face
-			* CFrame.Angles(0, 0.9 - 0.7 * wind - 0.05 * after, 0)
-			* CFrame.new(0, -8 + 10 * wind + 8 * open, 88 - 10 * wind + 16 * open)
-		Cinematic.shoot(CFrame.lookAt(eye.Position, core.Position), 76 - 16 * wind + 16 * open, core.Position)
+		Cinematic.shoot(CFrame.lookAt(eye, spot.Position:Lerp(goal, up)), 66 - 14 * up, nil)
 	end)
-	Lighting.ClockTime, atmosphere.Color = clock, air
-	Effects.tintRift(nil)
 end
 
 -- Un'epoca completata: i suoi reperti salgono da terra uno a uno e girano attorno al giocatore come le ore di un orologio,
@@ -414,7 +385,7 @@ function Moments.play(name: string, text: string, era: string?)
 	if Moments.onBusy then
 		Moments.onBusy(true)
 	end
-	local spot = Aim.stand(character, root, Effects.target(1).Position)
+	local spot = Aim.stand(character, root, Effects.core.Position)
 	root.Anchored = true
 	root.CFrame = spot
 	Overlay.bars(true, true)

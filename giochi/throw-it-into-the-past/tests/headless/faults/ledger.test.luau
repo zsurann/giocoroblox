@@ -54,7 +54,7 @@ end
 local function newSave(key)
 	local finds = { [key] = { size = 2, copies = 3 } }
 	local save = require(rs.Shared.Rules).newSave()
-	save.bag, save.finds = 5, finds
+	save.finds = finds
 	return save
 end
 local function finds(index)
@@ -64,16 +64,13 @@ end
 local function check(swapped, what)
 	local mine, theirs = finds(1), finds(2)
 	local seedOwner, coinOwner = if swapped then theirs else mine, if swapped then mine else theirs
-	assert(seedOwner.lotus_grandpa and seedOwner.lotus_grandpa.copies == 3 and not seedOwner.hourglass_grandpa, what)
-	assert(
-		coinOwner.hourglass_grandpa and coinOwner.hourglass_grandpa.copies == 3 and not coinOwner.lotus_grandpa,
-		what
-	)
+	assert(seedOwner.lotus_space and seedOwner.lotus_space.copies == 3 and not seedOwner.hourglass_space, what)
+	assert(coinOwner.hourglass_space and coinOwner.hourglass_space.copies == 3 and not coinOwner.lotus_space, what)
 end
 local function reset()
 	leave()
-	write(1, newSave("lotus_grandpa"))
-	write(2, newSave("hourglass_grandpa"))
+	write(1, newSave("lotus_space"))
+	write(2, newSave("hourglass_space"))
 	join(1)
 	join(2)
 	check(false, "preparazione")
@@ -81,8 +78,8 @@ end
 local function shake() -- fino all'istante in cui parte il salvataggio
 	send(1, "Trade", "ask", ids[2])
 	send(2, "Trade", "ask", ids[1])
-	send(1, "Trade", "offer", "lotus_grandpa")
-	send(2, "Trade", "offer", "hourglass_grandpa")
+	send(1, "Trade", "offer", "lotus_space")
+	send(2, "Trade", "offer", "hourglass_space")
 	send(1, "Trade", "ready", true)
 	headless.client(current[2], "game.ReplicatedStorage.Trade:FireServer('ready', true)")
 	task.wait(Config.trade.countdown)
@@ -99,7 +96,7 @@ faults.failNext("UpdateAsync", 1)
 shake()
 task.wait(0.2)
 send(1, "Trade", "cancel")
-send(1, "Trade", "offer", "lotus_grandpa")
+send(1, "Trade", "offer", "lotus_space")
 send(1, "Rebirth")
 local id, before
 for _ = 1, 100 do -- fotografa il disco quando entrambe le intenzioni sono scritte
@@ -118,14 +115,14 @@ send(1, "Title", "auto")
 send(2, "Title", "auto")
 check(true, "scambio non completato dopo un errore del DataStore")
 local row = fresh(trades, id)
-assert(row.done and row.gave[tostring(ids[1])].lotus_grandpa.copies == 3, "riga del registro sbagliata")
+assert(row.done and row.gave[tostring(ids[1])].lotus_space.copies == 3, "riga del registro sbagliata")
 
 -- 2) Server caduto dopo la decisione: ognuno completa la sua parte, anche se rientra da solo.
 leave()
 write(1, before[1])
 write(2, before[2])
 join(1)
-assert(finds(1).hourglass_grandpa and not finds(1).lotus_grandpa, "lo scambio deciso non si completa")
+assert(finds(1).hourglass_space and not finds(1).lotus_space, "lo scambio deciso non si completa")
 join(2)
 check(true, "caduta dopo la decisione")
 
@@ -137,7 +134,7 @@ for index = 1, 2 do
 end
 trades:RemoveAsync(id)
 write(1, before[1])
-write(2, newSave("hourglass_grandpa"))
+write(2, newSave("hourglass_space"))
 join(1)
 join(2)
 check(false, "caduta prima della decisione")
@@ -166,7 +163,7 @@ for _, delay in { 0.1, 0.7, 1.1 } do
 	faults.configure({ latencyMs = 0 })
 	join(1)
 	send(2, "Title", "auto")
-	local swapped = finds(1).hourglass_grandpa ~= nil
+	local swapped = finds(1).hourglass_space ~= nil
 	check(swapped, `uscita dopo {delay} s`)
 	print(`uscita dopo {delay} s: {if swapped then "scambiato" else "annullato"}`)
 end
@@ -180,5 +177,5 @@ send(1, "Title", "auto")
 send(2, "Title", "auto")
 check(false, "disco spento")
 send(1, "Throw", workspace:GetServerTimeNow())
-assert(finds(1).lotus_grandpa.copies > 3 or finds(1).lotus_pirate, "dopo l'annullo non si può lanciare")
+assert(finds(1).lotus_space.copies > 3 or finds(1).lotus_lava, "dopo l'annullo non si può lanciare")
 print("registro ok")

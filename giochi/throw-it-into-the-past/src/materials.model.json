@@ -1,0 +1,113 @@
+{
+ "ClassName": "MaterialService",
+ "Children": [
+  {
+   "Name": "TIITP_Grass",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Grass",
+    "ColorMap": "rbxassetid://108172000931269",
+    "StudsPerTile": 26
+   }
+  },
+  {
+   "Name": "TIITP_Sand",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Sand",
+    "ColorMap": "rbxassetid://105292268712482",
+    "StudsPerTile": 22
+   }
+  },
+  {
+   "Name": "TIITP_Cobblestone",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Cobblestone",
+    "ColorMap": "rbxassetid://130889551725853",
+    "StudsPerTile": 16
+   }
+  },
+  {
+   "Name": "TIITP_WoodPlanks",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "WoodPlanks",
+    "ColorMap": "rbxassetid://131535169918046",
+    "StudsPerTile": 10
+   }
+  },
+  {
+   "Name": "TIITP_Metal",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Metal",
+    "ColorMap": "rbxassetid://87147369846435",
+    "StudsPerTile": 9
+   }
+  },
+  {
+   "Name": "TIITP_Marble",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Marble",
+    "ColorMap": "rbxassetid://135638098984766",
+    "StudsPerTile": 20
+   }
+  },
+  {
+   "Name": "TIITP_Concrete",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Concrete",
+    "ColorMap": "rbxassetid://135638098984766",
+    "StudsPerTile": 20
+   }
+  },
+  {
+   "Name": "TIITP_Slate",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Slate",
+    "ColorMap": "rbxassetid://115302931939352",
+    "StudsPerTile": 18
+   }
+  },
+  {
+   "Name": "TIITP_Granite",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Granite",
+    "ColorMap": "rbxassetid://115302931939352",
+    "StudsPerTile": 18
+   }
+  },
+  {
+   "Name": "TIITP_Snow",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Snow",
+    "ColorMap": "rbxassetid://82193572810221",
+    "StudsPerTile": 22
+   }
+  },
+  {
+   "Name": "TIITP_Fabric",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Fabric",
+    "ColorMap": "rbxassetid://81204273780667",
+    "StudsPerTile": 12
+   }
+  },
+  {
+   "Name": "TIITP_Water",
+   "ClassName": "MaterialVariant",
+   "Properties": {
+    "BaseMaterial": "Glass",
+    "ColorMap": "rbxassetid://82397972656642",
+    "StudsPerTile": 16
+   }
+  }
+ ]
+}

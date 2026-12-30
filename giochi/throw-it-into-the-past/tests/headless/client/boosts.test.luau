@@ -5,9 +5,9 @@ local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local rs = game:GetService("ReplicatedStorage")
 local Config = require(rs.Shared.Config)
+headless.viewport = Vector2.new(844, 390)
 require("./ready")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
-headless.viewport = Vector2.new(844, 390)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 a:SetAttribute("CanBuyThrows", true)
 b:SetAttribute("CanBuyThrows", true)
@@ -29,7 +29,7 @@ end
 local function tap(name)
 	local at, size = find(name)
 	assert(at, `manca il tasto {name}`)
-	assert(math.min(size.X, size.Y) >= 43, `{name} è piccolo per un dito: {size}`)
+	assert(math.min(size.X, size.Y) >= 44, `{name} è piccolo per un dito: {size}`)
 	headless.tap(a, at)
 	task.wait(0.5)
 end
@@ -37,7 +37,19 @@ local function shot(name)
 	headless.screenshot(a, { Path = "46-" .. name, Scale = 2 })
 end
 
-tap("Menu")
+local boxes = {}
+for _, name in { "PassShop", "Book", "Menu" } do
+	local center, size = find(name)
+	assert(center, `manca il tasto {name}`)
+	assert(size.X >= 44 and size.Y >= 44, `{name} è piccolo per un dito: {size}`)
+	assert(center.Y + size.Y / 2 <= headless.viewport.Y, `{name} esce dallo schermo`)
+	for _, box in boxes do
+		local apart = (center - box.center):Abs() - (size + box.size) / 2
+		assert(math.max(apart.X, apart.Y) >= -0.5, `{name} si sovrappone a un altro tasto`)
+	end
+	table.insert(boxes, { center = center, size = size })
+end
+
 tap("PassShop")
 shot("negozio")
 tap("Tab_boosts")
@@ -91,7 +103,6 @@ headless.client(
 	a,
 	"for index, product in require(game.ReplicatedStorage.Shared.Config).products do product.asset = 9000 + index end"
 )
-tap("Menu")
 tap("PassShop")
 tap("Gift")
 tap("Buy_cash2")

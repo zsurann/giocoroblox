@@ -181,7 +181,7 @@ local function drawFuse(page: Frame, save: Rules.Save, turns: { () -> () })
 	local list = fusable(save)
 	if #list == 0 then
 		title(page, 0.05, 0.3, 0.9, 0.16).Text = "Nothing to fuse yet"
-		text(page, 0.05, 0.5, 0.9, 0.09).Text = "Throw the same object into the same age to get copies"
+		text(page, 0.05, 0.5, 0.9, 0.09).Text = "Catch the same pet again to get copies"
 		return
 	end
 	grid(page, list, function(item)
@@ -235,7 +235,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 			compare(detail, item.key, item.find.size, item.find.mark, turns)
 			text(detail, 0.04, 0.495, 0.92, 0.1).Text = `Really ages for {Config.capsule.seconds // 3600} hours`
 			text(detail, 0.04, 0.6, 0.92, 0.09).Text = "It leaves the museum until then"
-			local go = Ui.button(detail, "Bury", UDim2.fromScale(0.06, 0.715), UDim2.fromScale(0.88, 0.255), Ui.ORANGE)
+			local go = Ui.button(detail, "Bury", UDim2.fromScale(0.06, 0.715), UDim2.fromScale(0.88, 0.255), Ui.GREEN)
 			title(go, 0.06, 0.15, 0.88, 0.68).Text = "BURY IT!"
 			go.Activated:Connect(function()
 				Net.Workshop:FireServer("bury", item.key)
@@ -254,7 +254,7 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 	name.Text = string.upper(Rules.creatureName(buried.key))
 	text(card, 0.04, 0.8, 0.92, 0.12).Text = `{buried.copies} {if buried.copies == 1 then "copy" else "copies"} inside`
 	local count = title(page, 0.43, 0.06, 0.55, 0.26)
-	local setBar = Ui.bar(page, 0.45, 0.38, 0.51, 0.12, Ui.ORANGE)
+	local setBar = Ui.bar(page, 0.45, 0.38, 0.51, 0.12, Ui.BLUE)
 	local hintLabel = text(page, 0.43, 0.54, 0.55, 0.09)
 	local go = Ui.button(page, "Dig", UDim2.fromScale(0.5, 0.68), UDim2.fromScale(0.41, 0.26), Ui.GREY)
 	local goText = title(go, 0.06, 0.15, 0.88, 0.68)
@@ -273,8 +273,8 @@ local function drawCapsule(page: Frame, save: Rules.Save, turns: { () -> () }): 
 		setBar(1 - left / Config.capsule.seconds)
 		hintLabel.Text = if not ready
 			then "It keeps aging while you are away"
-			elseif able then "Time has done its magic"
-			else "Reach its age and own its object first"
+			elseif able then "Ding! Time did the job."
+			else "Reach its age first"
 		go.BackgroundColor3 = if able then Ui.GREEN else Ui.GREY
 		goText.Text = if ready then "DIG IT UP!" else "AGING..."
 	end
@@ -285,7 +285,7 @@ function Workshop.open(tab: "fuse" | "capsule"?)
 	if not save or Workshop.busy then
 		return
 	end
-	local panel, shut = Ui.panel("WorkshopPanel", "TIME WORKSHOP", Ui.ORANGE, "icon_forge", "⚒️")
+	local panel, shut = Ui.panel("WorkshopPanel", "TIME WORKSHOP", Ui.BLUE, "icon_forge", "⚒️")
 	close = shut
 	local page: Frame = make("Frame", {
 		BackgroundTransparency = 1,
@@ -302,7 +302,7 @@ function Workshop.open(tab: "fuse" | "capsule"?)
 		tick = nil
 		for name, button in tabs do
 			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if name == which then WHITE else Ui.DARK
-			button.BackgroundColor3 = if name == which then Ui.ORANGE else Ui.GREY
+			button.BackgroundColor3 = if name == which then Ui.BLUE else Ui.GREY
 			button.SelectionOrder = if name == which then -1 else 0
 		end
 		if which == "fuse" then
@@ -402,14 +402,16 @@ local function triumph(spot: CFrame, who: Actor, height: number, key: string, si
 	Ui.letters(banner, "drop")
 	Ui.letters(rare, "slam")
 	Overlay.streak(color, 0.55)
+	-- più è raro più è grande; la camera arretra un po' meno, e resta intero
+	local rarer = (Rules.grandeur(size, mark) - 1) / 2
 	Effects.animate(1.9, function(progress, time)
-		local grow = 0.55 + 0.45 * (1 - math.exp(-7 * time) * math.cos(time * 14))
+		local grow = (0.55 + 0.45 * (1 - math.exp(-7 * time) * math.cos(time * 14))) * (1 + rarer)
 		act(who, at * CFrame.new(0, math.sin(time * 3) * 0.3, 0) * CFrame.Angles(0, time * 1.6, 0), grow)
 		local kick = math.exp(-4 * time) -- si spalanca sul colpo e si posa
 		orbit(
 			spot,
 			angle + progress * 0.35,
-			(21 - progress * 2) * Lens.dolly(60, 60 + 16 * kick),
+			(21 - progress * 2) * Lens.dolly(60, 60 + 16 * kick) * (1 + 0.8 * rarer),
 			height + 6,
 			height + 3,
 			60 + 16 * kick

@@ -26,7 +26,7 @@ function Offers.start(column: Frame)
 	local shelf = Ui.make("Frame", { -- in fila verso il basso, solo quelli accesi: in alto al centro ci sono gli avvisi
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(1.12, 0),
-		Size = UDim2.fromScale(1.5, 0.34),
+		Size = UDim2.fromScale(2.1, 0.34),
 	}, column)
 	Ui.make("UIListLayout", { Padding = UDim.new(0.05, 0), SortOrder = Enum.SortOrder.Name }, shelf)
 	for _, product in Config.products do
@@ -87,7 +87,7 @@ local function offer(id: string, why: string, name: string, what: string, icon: 
 	local frame = Ui.make("Frame", {
 		Name = "Offer",
 		Position = UDim2.fromScale(1.12, 0.37),
-		Size = UDim2.fromScale(2.9, 0.47),
+		Size = UDim2.fromScale(4.4, 0.47),
 		BackgroundColor3 = Ui.NIGHT,
 		ZIndex = 6,
 	}, home) :: Frame
@@ -95,11 +95,11 @@ local function offer(id: string, why: string, name: string, what: string, icon: 
 	Ui.round(frame, 0.12, 3)
 	local reason = Ui.text(frame, 0.05, 0.05, 0.7, 0.17)
 	reason.Text, reason.TextColor3 = why, Ui.GOLD
-	Ui.sticker(frame, icon, emoji, 0.16, 0.42, 0.42)
-	Ui.title(frame, 0.32, 0.23, 0.42, 0.17).Text = name
-	Ui.text(frame, 0.32, 0.4, 0.62, 0.15).Text = what
+	Ui.sticker(frame, icon, emoji, 0.14, 0.4, 0.42)
+	Ui.title(frame, 0.28, 0.23, 0.52, 0.17).Text = name
+	Ui.text(frame, 0.28, 0.4, 0.52, 0.15).Text = what
 	ShopPanel.buyButton(frame, id, 0.05, 0.57, 0.9, 0.38)(false)
-	local cross = Ui.button(frame, "OfferClose", UDim2.fromScale(0.77, -0.08), UDim2.fromScale(0.26, 0.42), Ui.RED)
+	local cross = Ui.button(frame, "OfferClose", UDim2.fromScale(0.83, 0.03), UDim2.fromScale(0.155, 0.43), Ui.RED)
 	Ui.symbol(Ui.title(cross, 0.1, 0.16, 0.8, 0.66), "X")
 	cross.Activated:Connect(close)
 	Ui.pop(frame, 0.3, 0.4)
@@ -127,16 +127,6 @@ function Offers.penFull(save: Rules.Save)
 				)
 				return
 			end
-		end
-	end
-end
-
--- Mancano dei soldi: il pacco più piccolo che basta.
-function Offers.shortOf(save: Rules.Save, missing: number)
-	for _, product in Config.products do
-		if product.income and product.asset ~= 0 and Rules.packCash(save, product.income) >= missing then
-			offer(product.id, "Need more cash?", product.name, product.text, product.icon, product.emoji)
-			return
 		end
 	end
 end
