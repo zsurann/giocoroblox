@@ -83,6 +83,13 @@ listen(b)
 a:SetAttribute("CanBuyThrows", false) -- il limite di legge è sui pagamenti: l'Owner non paga
 b:SetAttribute("CanBuyThrows", true)
 
+-- Prima senza numeri, come un prodotto appena scritto: nessuno può comprarlo. Con i numeri si prova più sotto.
+for _, list in { Config.passes, Config.products } do
+	for _, thing in list do
+		thing.asset = 0
+	end
+end
+
 -- Chi non è l'Owner: niente azioni sue, niente scorciatoia, anche con richieste storte
 for _, product in Config.products do
 	headless.client(
@@ -180,6 +187,9 @@ end
 for index, product in Config.products do
 	product.asset = 9000 + index
 end
+give(b, name, "boost_luck")
+task.wait(1) -- `give` non aspetta la risposta di chi non è Owner
+assert(headless.client(b, "return _G.ok == nil") and #state(b).receipts == receipts, "il pannello regala a tutti")
 local function pass(what)
 	for _, each in Config.passes do
 		if each.id == what then
