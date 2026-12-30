@@ -159,19 +159,23 @@ local fill: Frame = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColo
 make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
 local status = words(screen, 0.92, 0.04, Enum.Font.FredokaOne, 2)
 
-local real, shown = 0, 0
+local real, ceiling, shown = 0, 0, 0
 local tint = Color3.fromHex("5B2BC4")
 sky.Color = ColorSequence.new(NIGHT, NIGHT:Lerp(tint, 0.45))
 rim.Color = GOLD:Lerp(tint, 0.35)
 
-local function step(value: number, message: string)
-	real = math.max(real, value)
+-- `following` è la tappa dopo: mentre si aspetta la barra le si avvicina piano, senza mai toccarla.
+local function step(value: number, following: number, message: string)
+	real, ceiling = math.max(real, value), following
 	status.Text = message
 end
 
 local turned, lit = 0, 0
 local drawing = RunService.RenderStepped:Connect(function(delta)
-	shown = if real == 1 then 1 else math.min(real, shown + delta * 1.8)
+	shown = if real == 1
+		then 1
+		elseif shown < real then math.min(real, shown + delta * 1.8)
+		else shown + (ceiling - shown) * math.min(delta * 0.1, 1)
 	percent.Text = `{math.floor(shown * 100)}%`
 	fill.Size = UDim2.fromScale(shown, 1)
 	while lit < math.floor(shown * MARKS) do
@@ -206,16 +210,16 @@ gui.Parent = player:WaitForChild("PlayerGui")
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 -- Il client conferma Ready solo dopo il primo stato e la costruzione della HUD.
-step(0.1, "BUILDING THE WORLD")
+step(0.1, 0.45, "BUILDING THE WORLD")
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
-step(0.45, "OPENING YOUR MUSEUM")
+step(0.45, 0.8, "OPENING YOUR MUSEUM")
 while not player:GetAttribute("Ready") do
 	player:GetAttributeChangedSignal("Ready"):Wait()
 end
 
-step(0.8, "GETTING READY")
+step(0.8, 0.99, "GETTING READY")
 local map = workspace:WaitForChild("Map")
 local function canPlay(): boolean
 	local character = player.Character
@@ -242,7 +246,7 @@ local deadline = os.clock() + VISUAL_BUDGET
 while not canPlay() or (not player:GetAttribute("LaunchVisuals") and os.clock() < deadline) do
 	task.wait()
 end
-step(1, "READY!")
+step(1, 1, "READY!")
 local away = TweenService:Create(
 	screen,
 	TweenInfo.new(if calm then 0 else 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In),

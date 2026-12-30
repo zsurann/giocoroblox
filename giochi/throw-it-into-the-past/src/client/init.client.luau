@@ -313,7 +313,7 @@ task.spawn(function()
 	end
 end)
 
--- Solo la rete equipaggiata e il foglio comune delle icone.
+-- Solo la rete equipaggiata, il foglio delle icone e quello dei tasti.
 -- Le altre mesh e i suoni vengono scaricati da Roblox quando servono.
 local function warmLaunch(save: Rules.Save)
 	local items: { Instance } = {}
@@ -331,19 +331,15 @@ local function warmLaunch(save: Rules.Save)
 	local image = Instance.new("ImageLabel")
 	require(script.Icons).draw(image, "icon_book")
 	table.insert(items, image)
-	local complete = true
-	local ok = pcall(function()
-		game:GetService("ContentProvider")
-			:PreloadAsync(items :: { any }, function(_: string, result: Enum.AssetFetchStatus)
-				if result ~= Enum.AssetFetchStatus.Success then
-					complete = false
-				end
-			end)
+	local skin = Instance.new("ImageLabel") -- il foglio dei tasti: se no si vestono sotto gli occhi
+	skin.Image = require(script.Chrome).sheet
+	table.insert(items, skin)
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(items :: { any })
 	end)
 	image:Destroy()
-	if ok and complete then
-		player:SetAttribute("LaunchVisuals", true)
-	end
+	skin:Destroy()
+	player:SetAttribute("LaunchVisuals", true) -- finito, anche se qualcosa non è arrivato: aspettare non serve più
 end
 
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)

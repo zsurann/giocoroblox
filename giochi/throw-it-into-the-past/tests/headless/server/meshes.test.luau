@@ -18,6 +18,11 @@ for name, pieces in Meshes.models do
 		assert(part.Anchored and not part.CanCollide and not part.CanQuery, `{name}_{index} non è solo da guardare`)
 	end
 end
+-- i pezzi di Blender tengono la loro texture
+for name in require(rs.Shared.ScenePieces).pieces do
+	local part = folder[`{name}_1`]
+	assert(part:FindFirstChildOfClass("SurfaceAppearance") or part.TextureID ~= "", `{name} senza texture`)
+end
 assert(folder:GetAttribute("Count") == count, `Count {folder:GetAttribute("Count")} invece di {count}`)
 assert(#folder:GetChildren() == count, "ci sono modelli di troppo")
 
