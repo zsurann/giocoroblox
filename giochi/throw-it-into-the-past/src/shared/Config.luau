@@ -612,11 +612,11 @@ Config.gifts = {
 		{ prize = { pal = true }, weight = 2 },
 		{ prize = { golden = 3 }, weight = 32 },
 		{ prize = { golden = 15 }, weight = 5 },
-		{ prize = { cash = 10 * 60 }, weight = 22 },
-		{ prize = { cash = 2 * 3600 }, weight = 3 },
+		{ prize = { cash = 4 * 60 }, weight = 22 },
+		{ prize = { cash = 20 * 60 }, weight = 3 },
 		{ prize = { golden = 5 }, weight = 16 },
 		{ prize = { boost = true }, weight = 8 },
-		{ prize = { cash = 30 * 60 }, weight = 12 },
+		{ prize = { cash = 10 * 60 }, weight = 12 },
 	} :: { { prize: Prize, weight: number } },
 	wheelAgain = { golden = 40 } :: Prize, -- a chi ha già il pavone, al suo posto
 	wheelEvery = 24 * 3600, -- secondi fra un giro gratis e l'altro
