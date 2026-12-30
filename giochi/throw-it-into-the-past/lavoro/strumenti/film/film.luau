@@ -7,7 +7,7 @@ if DEVICE ~= "pc" then
 	pcall(headless.client, a, "game:GetService('UserInputService').PreferredInput = Enum.PreferredInput.Touch")
 end
 require("./ready")
-task.wait(1)
+task.wait(4) -- l inquadratura d ingresso deve finire prima del film
 local function client(source, ...)
 	return headless.client(
 		a,
@@ -75,7 +75,9 @@ local GRAB = [[
 			for _, h in lights do
 				if p:IsDescendantOf(h.Adornee or h.Parent) then color = color:Lerp(h.FillColor, 1 - h.FillTransparency) end
 			end
-			local line = table.concat({ p.Name, table.concat(c, ","), string.format("%.2f,%.2f,%.2f", p.Size.X, p.Size.Y, p.Size.Z), color:ToHex(), string.format("%.2f", p.Transparency), p.Material.Name, shape, if p:IsA("MeshPart") then p.TextureID else "" }, ";")
+			local scene = require(game.ReplicatedStorage.Shared.ScenePieces).pieces[p.Name]
+			if scene then shape = "Mesh" end
+			local line = table.concat({ if scene then p.Name .. "_1" else p.Name, table.concat(c, ","), string.format("%.2f,%.2f,%.2f", p.Size.X, p.Size.Y, p.Size.Z), color:ToHex(), string.format("%.2f", p.Transparency), p.Material.Name, shape, if p:IsA("MeshPart") then p.TextureID else "" }, ";")
 			if _G.last[n] ~= line then
 				_G.last[n] = line
 				table.insert(buffer, n .. "#" .. line)

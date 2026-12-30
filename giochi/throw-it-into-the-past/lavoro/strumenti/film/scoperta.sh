@@ -29,7 +29,7 @@ if [ ! -d "$A/node_modules/three" ]; then
   done
   [ -d "$A/node_modules/three" ] || (cd "$A" && npm ci --silent)
 fi
-(cd "$A" && node build.mjs >"$T/modelli.log")
+(cd "$A" && node build.mjs >"$T/modelli.log" && python3 scoperta-build.py >>"$T/modelli.log")
 for w in $(git -C "$GIOCO" worktree list --porcelain | sed -n 's/^worktree //p'); do
   for f in "$w/giochi/$(basename "$GIOCO")"/art/out/pet_*.glb; do
     [ ! -f "$f" ] || [ "$A/out/$(basename "$f")" -nt "$f" ] || cp -p "$f" "$A/out/"
@@ -42,7 +42,7 @@ echo "preparato in $((SECONDS - inizio))s ($T)"
 if [ $DEV = pc ]; then W=1280 H=720; else W=844 H=390; fi
 for n in "${NS[@]}"; do
   t=$SECONDS; R=$T/$n; mkdir -p "$R"
-  { echo "local CASE = { $n, $W, $H, $((VIDEO ? 2 : 9)), \"$DEV\" }"; printf 'local DUMP = '; sed -n '/^local DUMP = \[==\[$/,/^\]==\]$/p' "$QUI/../anteprima/foto.test.luau" | sed 's/^local DUMP = //'; cat "$QUI/film.luau"; } >"$C/tests/headless/client/zz_film.test.luau"
+  { echo "local CASE = { $n, $W, $H, $((VIDEO ? 2 : 9)), \"$DEV\" }"; printf 'local DUMP = '; sed -n '/^local DUMP = \[==\[$/,/^\]==\]$/p' "$GIOCO/lavoro/strumenti/anteprima/foto.test.luau" | sed 's/^local DUMP = //'; cat "$QUI/film.luau"; } >"$C/tests/headless/client/zz_film.test.luau"
   (cd "$C" && timeout 1500 rbx-headless --worker --players 1 --seed 1 --duration 0 --datastore-error-rate 0 --datastore-latency 0 \
     --network-latency 0 --simulate-outage 0 --datastore-budget 0 --heap-mib 1024 --assets tests/assets \
     --play --warmup 0 --project build/game.rbxl -- tests/headless/client/zz_film.test.luau >"$R/film.log" 2>&1) || true

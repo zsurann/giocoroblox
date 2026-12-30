@@ -13,6 +13,7 @@ for (const f of files) {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     if (pet && o.material.map) { const t = o.name.match(/_tint_(\d)$/); (maps[pet] ||= [])[t ? +t[1] : 0] ||= o.material.map; }
+    if (f.startsWith('scena_') && o.material.map) maps[o.name] = o.material.map;
     const n = need.has(o.name) ? o.name : (o.parent && need.has(o.parent.name) ? o.parent.name : null); if (!n) return;
     const m = o.geometry.clone(); m.computeBoundingBox(); const b = m.boundingBox, s = new THREE.Vector3(), k = new THREE.Vector3(); b.getSize(s); b.getCenter(k); m.translate(-k.x, -k.y, -k.z); geo[n] = { m, s };
   });
@@ -25,7 +26,13 @@ scene.add(new THREE.HemisphereLight('#ffffff', '#9a90c0', 2.1)); const sun = new
 const lamps = [...Array(6)].map(() => { const l = new THREE.PointLight('#fff', 0, 1, 1); scene.add(l); return l; });
 
 const mats = {}, live = {};
-function skin(name, color, texture) { // la texture del pet; le materie rare lasciano vedere la tinta dove sono trasparenti
+function skin(name, color, texture) {
+  if (maps[name] && !name.startsWith('pet_')) {
+    const src = maps[name]; if (!/^(d\d|dcomma|dtext|hand_|shard_)/.test(name)) return src;
+    const cv = document.createElement('canvas'); cv.width = src.image.width; cv.height = src.image.height; const x = cv.getContext('2d');
+    x.fillStyle = '#' + color; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(src.image, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+  } // la texture del pet; le materie rare lasciano vedere la tinta dove sono trasparenti
   const pet = (name.match(/^pet_([a-z]+)_/) || [])[1], k = +(texture.match(/\d+$/) || [900])[0] - 900, map = maps[pet]?.[k];
   if (!map || k === 0) return map;
   const cv = document.createElement('canvas'); cv.width = map.image.width; cv.height = map.image.height; const x = cv.getContext('2d');
@@ -33,10 +40,10 @@ function skin(name, color, texture) { // la texture del pet; le materie rare las
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function material(name, color, tr, mat, texture, vertex) {
-  const key = [color, tr, mat, texture && name.split('_')[1], texture, vertex].join();
+  const key = [color, tr, mat, texture && name.split('_')[1], texture, vertex, maps[name] && name].join();
   let m = mats[key]; if (m) return m;
-  const map = texture ? skin(name, color, texture) : null, tint = map ? '#ffffff' : '#' + color;
-  m = mats[key] = mat === 'Neon' ? new THREE.MeshBasicMaterial({ color: tint, side: THREE.DoubleSide, map }) : new THREE.MeshStandardMaterial({ color: tint, roughness: mat === 'Metal' ? .35 : .6, metalness: mat === 'Metal' ? .25 : 0, side: THREE.DoubleSide, map, vertexColors: vertex });
+  const map = texture ? skin(name, color, texture) : null, tint = map && !/^pod/.test(name) ? '#ffffff' : '#' + color;
+  m = mats[key] = mat === 'Neon' ? new THREE.MeshBasicMaterial({ color: tint, side: THREE.DoubleSide, map }) : new THREE.MeshStandardMaterial({ color: tint, roughness: mat === 'Metal' ? .35 : .6, metalness: mat === 'Metal' ? .25 : 0, side: maps[name] ? THREE.FrontSide : THREE.DoubleSide, map, vertexColors: vertex });
   if (tr > 0) { m.transparent = true; m.opacity = 1 - tr; m.depthWrite = false; }
   return m;
 }
@@ -101,7 +108,7 @@ window.shoot = (i, draw) => {
   for (const [id, p] of S.parts) {
     let o = live[id]; if (!p) { if (o) { scene.remove(o); delete live[id]; } continue; }
     const [name, m, s, col, tr, mat, shape, texture] = p, g = shape === 'Mesh' ? geo[name] : null, base = g ? g.m : shape === 'Ball' ? ball : shape === 'Cylinder' ? cyl : shape === 'Wedge' ? wedge : box;
-    const mt = material(name, col, tr, mat, g ? texture : '', !!(g && g.m.attributes.color));
+    const mt = material(name, col, tr, mat, g ? texture || (maps[name] ? 'scena_' + name : '') : '', !!(g && g.m.attributes.color));
     if (!o) { o = live[id] = new THREE.Mesh(base, mt); o.matrixAutoUpdate = false; o.frustumCulled = false; scene.add(o); }
     o.geometry = base; o.userData.mt = o.material = mt; o.userData.glows = mat === 'Neon';
     const M = new THREE.Matrix4().set(m[3], m[4], m[5], m[0], m[6], m[7], m[8], m[1], m[9], m[10], m[11], m[2], 0, 0, 0, 1), k = g ? [s[0] / (g.s.x || 1), s[1] / (g.s.y || 1), s[2] / (g.s.z || 1)] : s;
