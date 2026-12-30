@@ -99,7 +99,15 @@ local function roar(base: CFrame)
 	shake(1.1)
 	local mouth = base * CFrame.new(0, -10, 24) * CFrame.Angles(math.pi / 2, 0, 0)
 	for wave = 0, 2 do
-		task.delay(wave * 0.16, Effects.shockwave, mouth, if wave == 1 then GOLD else VIOLET, 60 + wave * 45, 1.1)
+		task.delay(
+			wave * 0.16,
+			Effects.shockwave,
+			mouth,
+			if wave == 1 then GOLD else VIOLET,
+			60 + wave * 45,
+			1.1,
+			false
+		)
 	end
 end
 
