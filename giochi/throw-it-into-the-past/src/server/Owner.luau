@@ -255,7 +255,7 @@ local function apply(
 	b: unknown,
 	c: unknown
 ): boolean
-	if (action == "kick" or action == "ban" or action == "reset" or action == "wipe") and Owner.is(target) then
+	if (action == "kick" or action == "ban") and Owner.is(target) then -- i reset invece valgono anche su di sé, per provare da zero
 		return false
 	end
 	if role ~= "OWNER" and action ~= "go" and Owner.role(target) then -- fra aiutanti, e verso il creatore, niente dispetti
