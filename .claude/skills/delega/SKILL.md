@@ -36,6 +36,7 @@ La seconda volta che un procedimento si ripete diventa uno script o una skill, n
 
 - `scripts/lean map | doc | check [prove] | beta`: orientarsi, provare, verificare la pubblicazione.
 - `scripts/setup.sh`: compila il simulatore corretto, circa un terzo più veloce.
+- skill `roblox-cinematic-director`: ogni animazione importante; va citata nell'incarico.
 - skill `pet-blender`: un pet nuovo da un file solo, con foglio e animazioni.
 - `art/pets-build.py`: dai modelli al gioco. `lavoro/strumenti/up.sh`: carica un modello.
 - `python3 lingue/traduci.py`: le frasi nuove in 45 lingue. `python3 scripts/prodotti.py`: il catalogo.

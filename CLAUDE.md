@@ -35,6 +35,7 @@ Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts
 - Prima del codice, una pagina: fantasia del giocatore, ciclo di 30 secondi, obiettivo di sessione, motivo per tornare domani, motivo per invitare amici.
 - Il divertimento parte entro 60 secondi: il rimbalzo alla prima partita pesa sulle raccomandazioni di Roblox (`roblox-growth`).
 - PC, tablet, telefono e console sempre alla pari: UI in Scale, pulsanti grandi, aree sicure (anche dei televisori), tocco, tastiera e controller (ogni tasto raggiungibile con le frecce, B chiude), fluidità. Ogni interfaccia si prova su tutti e quattro.
+- Ogni animazione importante (cattura e scoperta del pet, viaggio nel tempo del lancio, nascite, forzieri, rinascita) si progetta con la skill `roblox-cinematic-director`: deve essere straordinaria, e più è raro più è grande.
 - Ogni azione ha una risposta visiva e sonora. Numeri dell'economia calcolati con `roblox-simulator-economy`.
 - Pubblico giovane: probabilità degli oggetti casuali mostrate, niente pressione all'acquisto, regole Roblox rispettate.
 
