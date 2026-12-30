@@ -201,8 +201,8 @@ function Builder.creature(key: string, origin: CFrame, scale: number, mark: numb
 	local pal = Config.pals[era or 1]
 	local body = `pal_{pal.id}`
 	local animal, relic = measure(body), measure(key)
-	local small = math.min(pal.seat[3] * animal.wide / relic.wide, LOAD / relic.tall)
-	local seat = Vector3.new(0, pal.seat[1] - relic.low * small, pal.seat[2])
+	local small = math.min(animal.tall * 0.52 / relic.wide, animal.tall * 0.43 / relic.tall, LOAD / relic.tall)
+	local seat = Vector3.new(0, animal.low + animal.tall + 0.18 - relic.low * small, 0)
 	local model = Instance.new("Model")
 	model.Name = key
 	assemble(model, body, origin, scale * BODY, mark or 1, nil, true)
