@@ -1,0 +1,1 @@
+Regola permanente dell'utente: se questo messaggio comporta un lavoro, applica la skill delega (caricala se non è già nel contesto): agenti economici cercatore, operaio, collaudatore; il modello principale controlla, corregge, unisce, pubblica. Vale solo per i messaggi dell'utente nella sessione principale.

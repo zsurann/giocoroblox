@@ -24,5 +24,17 @@
     "design@synced": false,
     "design-skills@synced": false,
     "data@synced": false
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/.claude/delega.txt\""
+          }
+        ]
+      }
+    ]
   }
 }
