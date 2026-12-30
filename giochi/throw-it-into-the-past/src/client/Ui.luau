@@ -1007,8 +1007,8 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 	local cross = Ui.button(
 		panel,
 		"Close",
-		UDim2.fromScale(1 - 0.15 / aspect, 0.01),
-		UDim2.fromScale(0.14 / aspect, 0.14),
+		UDim2.fromScale(1 - 0.153 / aspect, 0.01),
+		UDim2.fromScale(0.143 / aspect, 0.143),
 		Ui.RED
 	)
 	cross.ZIndex = 3
