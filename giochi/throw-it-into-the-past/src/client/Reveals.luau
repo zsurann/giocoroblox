@@ -57,6 +57,26 @@ local function sack(stage: Stage, open: number): Step
 		beams[index] = lump(stage, Enum.PartType.Block, Vector3.new(0.2, 0.2, 1), GOLD, "Neon")
 		fade(beams[index], 0.35)
 	end
+	-- L'indizio: due occhi sbirciano fra le maglie e battono le palpebre. Gli stessi per tutti, o si capirebbe chi c'è.
+	local eyes: { Kit.Prop } = {}
+	for index = 1, 4 do
+		local white = index <= 2
+		eyes[index] =
+			lump(stage, Enum.PartType.Ball, Vector3.one, if white then GOLD else COLD:Lerp(Color3.new(), 0.85), "Neon")
+	end
+	local function peek(time: number)
+		local shown = time >= 0.9 and time < open -- da un istante fisso: il quando non deve dire la rarità
+		local lid = if math.abs(time - 1.2) < 0.06 then 0.12 else 1
+		for index, eye in eyes do
+			if shown then
+				local side, big = if index % 2 == 0 then 1 else -1, if index <= 2 then 1.1 else 0.55
+				local at = CENTER * CFrame.new(side * 0.85, 0.3, RADIUS + (if index <= 2 then 0.2 else 0.65))
+				put(eye, at, Vector3.new(big, big * lid, big * 0.6))
+			else
+				hide(eye)
+			end
+		end
+	end
 	stage.cue(0, function() -- il buio del recupero, freddo e uguale per tutte
 		Lens.look("haul", COLD, 0.2)
 	end)
@@ -87,6 +107,7 @@ local function sack(stage: Stage, open: number): Step
 		Sound.play("riser", 4)
 	end)
 	return function(time)
+		peek(time)
 		stage.view = {
 			angle = 0.3 - 0.12 * math.min(time, 4),
 			distance = 24 - 5 * smooth(span(time, 0, 4)),

@@ -291,20 +291,29 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 	local floor, neck, top = 0.27 * size, 1.5 * size, 3 * size
 	local center = CFrame.new(0, neck, 0)
 	local glass = prop(stage, "hourglass", cast.color)
+	-- la sagoma si legge intera anche attraverso il vetro e al buio: contorno del colore della rarità
+	local rim = Instance.new("Highlight")
+	rim.FillColor, rim.OutlineColor = cast.color, cast.color
+	rim.FillTransparency, rim.Enabled = 0.8, false
+	rim.Parent = stage.root
 	for index, part in glass.parts do
 		if index == 2 or index == 3 or index == 5 then -- la sua sabbia: qui è quella della rete
 			part.Transparency = 1
 		elseif index == 1 then
-			part.Transparency = 0.78
-		elseif index == 7 then
-			part.Color = cast.color:Lerp(WHITE, 0.2):Lerp(BLACK, 0.25)
+			part.Transparency = 0.85
+		else -- la gabbia resta di vetro colorato: mai un muro davanti alla creatura
+			part.Transparency = 0.55
+			if index == 7 then
+				part.Color = cast.color:Lerp(BLACK, 0.25)
+				part.Material = Enum.Material.SmoothPlastic
+			end
 		end
 	end
 	local stream = lump(stage, Enum.PartType.Cylinder, Vector3.one, SAND, "Paint")
 	local grains = swarm(stage, many(44), "chunk", shades(SAND), "Paint")
 	local bits = if dark then swarm(stage, many(46), "shard", { hex("D8F2FF"), cast.color }, "Glass") else {}
 	local FLIP, FILL = 0.34, 0.3
-	local EYES = if dark then dark + 0.5 else cast.length - 0.3
+	local EYES = if dark then dark + 0.25 else cast.length - 0.3
 	cast.cue(0.08, function()
 		Sound.play("swing", 0.8)
 	end)
@@ -340,13 +349,14 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 	end
 	if dark then
 		cast.cue(dark, function() -- il tempo si ferma: buio, niente musica di sabbia, un battito
-			stage.paint(hex("04020A"), hex("0A0616"))
+			stage.paint(cast.color:Lerp(BLACK, 0.7), cast.color:Lerp(BLACK, 0.35)) -- controluce, non buio
+			rim.FillColor, rim.FillTransparency = BLACK, 0.15
 			Lens.look("hush", cast.color, 0.15)
 			Sound.play("heart", 0.8)
 			coat(cast.body, hex("07050E"), "Paint")
 			for index, part in glass.parts do
 				if index ~= 1 and part.Transparency < 1 then
-					part.Color = part.Color:Lerp(BLACK, 0.88)
+					part.Color = part.Color:Lerp(BLACK, 0.6)
 					part.Material = Enum.Material.SmoothPlastic
 				end
 			end
@@ -456,6 +466,7 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 			local new, old = bodies[(current - 1) % 2 + 1], bodies[current % 2 + 1]
 			local grown = cast.scale * (1 - 0.1 * (#pours - current))
 			local wake_ = time >= EYES
+			rim.Adornee, rim.Enabled = new.prop.parts[1].Parent :: Instance, time >= pour.from
 			if time >= pour.from then
 				if not (dark and time >= dark) then
 					coat(new, pour.color, if current > 1 then "Metal" else "Paint")
@@ -495,8 +506,11 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 					)
 				end
 			end
-		elseif #pours > 1 then
-			hide(bodies[2].prop)
+		else
+			rim.Enabled = false
+			if #pours > 1 then
+				hide(bodies[2].prop)
+			end
 		end
 		-- il vetro in frantumi, solo per quella eterna
 		for index, bit in bits do
@@ -514,22 +528,19 @@ local function glasswork(stage: Kit.Stage, cast: Cast, pours: { Pour }, dark: nu
 				)
 			end
 		end
-		-- la camera: tutta la clessidra, poi il collo, poi scende con la sabbia e risale con la creatura
-		local whole = top * 1.42 + 3
+		-- la camera: la clessidra e chi ci cresce dentro, sempre interi; si avvicina appena, senza tagliare
 		local spin = 0
 		for index = 2, #pours do
 			spin =
 				math.max(spin, math.sin(span(time, pours[index].from - FLIP - 0.12, pours[index].from + 0.3) * math.pi))
 		end
 		local close = smooth(span(time, pour.from, pour.from + 0.35)) * (1 - spin)
-		local mill = smooth(span(time, 0.35, 0.7)) * (1 - span(time, pours[1].from, pours[1].from + 0.3))
 		local stare = if dark then smooth(span(time, dark, cast.length)) else span(time, EYES, cast.length)
-		local distance = whole * (1 - 0.22 * mill - 0.38 * close) - stare * whole * 0.16
 		stage.view = {
 			angle = -0.35 + time * 0.16 + 0.25 * spin,
-			distance = distance,
-			height = neck + (0.6 * size) * mill + (foot * 0.75 - neck) * close + 1.5,
-			look = neck * (1 - 0.06 * close) + 0.45 * size * mill + (foot * 0.85 + 0.6 - neck) * close * 0.9,
+			distance = (top * 1.42 + 3) * (1.12 - 0.06 * close - 0.04 * stare),
+			height = neck + 1.5,
+			look = neck,
 			fov = 42,
 		}
 	end

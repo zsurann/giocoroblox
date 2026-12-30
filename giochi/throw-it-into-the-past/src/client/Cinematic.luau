@@ -456,12 +456,13 @@ end
 -- La creatura e i suoi attrezzi: chi recita nella schiusa (Births) e cosa resta quando è nata.
 type Newborn = {
 	extents: Vector3,
+	reach: () -> number, -- la cima di adesso sopra il palco: orecchie, ali, reperto, animazione
 	relic: Births.Actor,
 	step: ((number) -> ())?, -- la schiusa, solo negli spettacoli interi
 	free: () -> (), -- è nata: da qui è un modello come gli altri
 	place: (frame: CFrame, scale: number) -> (),
 	dress: (after: number) -> (), -- ritrova i colori, occhi per primi, e i pezzi del reperto le si ricompongono addosso
-	pose: (time: number) -> (),
+	pose: (number, boolean) -> (),
 }
 local function newborn(
 	scene: Reveals.Stage,
@@ -562,6 +563,19 @@ local function newborn(
 	local dressed, worn, cheered = 0, false, false
 	return {
 		extents = extents,
+		reach = function()
+			local high = 0
+			for _, part in beast:GetChildren() do
+				if part:IsA("BasePart") and part.Transparency < 1 then
+					local turned, size = part.CFrame, part.Size
+					local half = math.abs(turned.RightVector.Y) * size.X
+						+ math.abs(turned.UpVector.Y) * size.Y
+						+ math.abs(turned.LookVector.Y) * size.Z
+					high = math.max(high, turned.Position.Y + half / 2 - STAGE.Position.Y)
+				end
+			end
+			return high
+		end,
 		relic = relic,
 		step = step,
 		free = function()
@@ -605,8 +619,8 @@ local function newborn(
 				Effects.stars((STAGE * CFrame.new(0, extents.Y, 0)).Position, scene.color, 1)
 			end
 		end,
-		pose = function(time)
-			if not cheered then -- appena nata fa festa, una volta
+		pose = function(time, cheer)
+			if cheer and not cheered then -- la festa arriva dopo che si è accorta di te
 				cheered = true
 				Alive.play(entry, "felice", time)
 			end
@@ -737,6 +751,9 @@ local function stage(
 	local revealed, born, again = false, false, 0
 	local last = scene.view
 	local shownSize = grown
+	-- La recita della neonata: chi è più raro ha più tempo per farla. `acted` conta i suoni già partiti.
+	local slow, acted = math.clamp(hold / 1.4, 1, 1.8), 0
+	local close = 0 -- quanto la camera le si avvicina quando si accorge di te
 	local portrait = 1
 	local lastTime = 0
 	local function open()
@@ -827,7 +844,7 @@ local function stage(
 		-- l'uscita: si accuccia e schizza in alto. Nella scena dopo cade dal cielo sul suo piedistallo.
 		local exit = if throw.full then math.clamp((real - show.reveal) / EXIT + 1, 0, 1) else 0
 		local hop = if exit < 0.35 then -0.7 * smooth(exit / 0.35) else -0.7 + 46 * ((exit - 0.35) / 0.65) ^ 2
-		local centerY, fitted = 0, shownSize
+		local fitted, crest = shownSize, child.extents.Y -- `crest`: la cima più alta vista, a grandezza 1
 		local kick, tense = 0, if throw.full then 1 - 0.09 * smooth(time / show.open) else 1
 		if time >= show.open then
 			if not revealed then
@@ -847,28 +864,58 @@ local function stage(
 				local bounce = 1 + 0.12 * math.exp(-6 * (os.clock() - grownAt))
 				local lift = math.sin(after * 3) * 0.2 + 0.35 * smooth(after / 0.4) + hop
 				local frame, size
-				if throw.full then -- appena nata si gonfia, fa una capriola su sé stessa, poi saluta dondolando
-					local leap = if quiet then 0 else math.sin(math.min(after / 0.6, 1) * math.pi) * (2.5 + rank * 0.4)
-					local puff = 1 + (0.1 + rank * 0.02) * math.exp(-5 * after) * math.cos(after * 14)
-					frame = CFrame.new(0, lift + leap, 0)
+				local clock, cheer = time, true
+				if throw.full and not quiet then
+					-- salto con capriola, fermo-immagine all'atterraggio, si scrolla, ti nota e si sporge, salta di gioia
+					local raw = after / slow
+					local u = if raw < 0.36 then raw else math.max(0.36, raw - 0.09)
+					if raw >= 0.36 and raw < 0.45 then
+						clock = time - (raw - 0.36) * slow
+					end
+					local shake = math.sin(math.clamp((u - 0.37) / 0.2, 0, 1) * math.pi)
+					local notice = smooth((u - 0.55) / 0.14)
+					local joy = math.clamp((u - 0.7) / 0.5, 0, 1)
+					local tall = child.extents.Y * shownSize -- i salti sono in proporzione, o coprirebbero il numero
+					local leap = math.sin(math.min(u / 0.36, 1) * math.pi) * tall * (0.1 + rank * 0.01)
+					local jump = math.abs(math.sin(joy * TURN)) * (1 - 0.5 * joy) * tall * 0.1
+					local puff = 1 + (0.1 + rank * 0.02) * math.exp(-7 * u) * math.cos(u * 20)
+					frame = CFrame.new(0, lift + leap + jump, 0)
 						* CFrame.Angles(
 							0,
-							TURN * smooth(after / 0.6) + math.sin(after * 1.1) * 0.4,
-							math.sin(after * 5) * 0.09
+							TURN * smooth(u / 0.36) + last.angle * notice + math.sin(u * 55) * 0.3 * shake,
+							0
 						)
+						* CFrame.Angles(0.2 * notice * (1 - joy), 0, math.sin(u * 43) * 0.2 * shake)
 					size = shownSize * bounce * puff
+					close = smooth((u - 0.55) / 0.3)
+					local beat = if u >= 0.7 then 3 elseif u >= 0.55 then 2 elseif u >= 0.37 then 1 else 0
+					if beat > acted and not skipped then
+						acted = beat
+						local head = (STAGE * CFrame.new(0, tall, 0)).Position
+						if beat == 1 then
+							Sound.play("rubble", 2.4, 0.35)
+							Effects.puff(STAGE.Position)
+						elseif beat == 2 then
+							Sound.play("pop", 1.3)
+						else
+							Sound.play("sparkle", 1.3, 0.8)
+							Effects.stars(head, bright, 0.8 + rank * 0.2)
+						end
+					end
+					cheer = u >= 0.7
 				else
 					frame = CFrame.new(0, lift, 0)
 						* CFrame.Angles(0, -2.4 * math.exp(-after * 2.6) + math.sin(after * 1.1) * 0.5, 0)
 					size = shownSize * bounce * (0.4 + 0.6 * pop)
 				end
 				fitted = math.max(shownSize, size)
-				centerY = frame.Y - hop + child.extents.Y * size * 0.5
 				child.place(frame, math.max(size, 0.05))
-				child.pose(time)
+				child.pose(clock, cheer)
 				if throw.full then
 					child.dress(after)
 				end
+				-- misurata dal vero, salti esclusi; solo in su, così la camera non trema
+				crest = math.max(crest, (child.reach() - frame.Y) / math.max(size, 0.05))
 			end
 			local body = child.extents
 			if born and throw.rarity >= Config.newsRarity then -- arcobaleno e coriandoli a raffica
@@ -922,19 +969,29 @@ local function stage(
 		local far = view.distance * portrait * tense * Lens.dolly(view.fov, fov) * (1 - push * 0.012)
 		local aim = view.look
 		if born then
-			-- La capriola resta fra il quadrante e il nome anche al cambio di taglia.
+			-- Il pet sta nella sua fascia: la cima (orecchie e reperto compresi) sempre sotto il numero "1 in N", i piedi sopra
+			-- il nome. Più è raro più la riempie.
 			local fit = child.extents * fitted
-			local height = math.max(fit.Y * (if show.grade >= 6 then 3.8 else 3.1), math.max(fit.X, fit.Z) * 1.75, 13)
-			far = math.max(far, height / (2 * math.tan(math.rad(fov) / 2)))
-			local inset = if camera then 1 - Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 0
-			local offset = if show.grade >= 6 then 0.045 + inset * 0.36 else inset * 0.22
-			aim = centerY + math.max(hop, 0) * 0.3 + height * offset
+			local fill = math.min(0.36 + 0.09 * (Rules.grandeur(throw.size, throw.mark) - 1), 0.52) -- fino a mezzo schermo
+			local height = math.max(crest * fitted / fill, math.max(fit.X, fit.Z) * 1.1, 8)
+			-- la distanza vale per il muso, che è più vicino del centro
+			local tight = (height / (2 * math.tan(math.rad(fov) / 2)) + math.max(fit.X, fit.Z) * 0.5)
+				* portrait
+				* (1 - 0.04 * close)
+			far = tight + math.max(far - tight, 0) * math.exp(-8 * math.max(real - show.born, 0)) -- dalla schiusa senza strappi
+			local safe = if camera then Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 1
+			local roof = 1 - safe * (if show.grade >= 6 then 0.66 else 0.73) -- dove arriva il numero, da 0 (in alto) a 1
+			-- la mira giusta anche guardando dal basso: conta il muso (più vicino) e un margine per la sua festa
+			local peak = 0.55 + crest * fitted * 1.04 - view.height
+			local near = far - math.max(fit.X, fit.Z) * 0.5
+			local lift = math.atan(peak / near) - math.atan((1 - 2 * roof) * math.tan(math.rad(fov) / 2))
+			aim = view.height + far * math.tan(lift) + math.max(hop, 0) * 0.3
 		end
 		local eye = Vector3.new(math.sin(view.angle) * far, view.height, math.cos(view.angle) * far)
 		local subject = (STAGE * CFrame.new(0, aim, 0)).Position
-		if quiet then
+		if quiet then -- ferma e diritta: nata, con la stessa fascia delle altre
 			local height = math.max(22, child.extents.Y * 4.6 * Rules.grandeur(throw.size, throw.mark))
-			local fixed = STAGE * CFrame.new(0, height * 0.19, height / 1.4)
+			local fixed = STAGE * (if born then CFrame.new(0, aim, far) else CFrame.new(0, height * 0.19, height / 1.4))
 			shoot(fixed, FOV, subject)
 			if camera then
 				camera.CFrame = fixed
