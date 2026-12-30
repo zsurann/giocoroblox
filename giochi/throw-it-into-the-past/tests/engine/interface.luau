@@ -1,3 +1,4 @@
+plots[1].model:SetAttribute("Owner", 42) -- FLOORS apre il museo di chi gioca
 start()
 task.wait(1)
 local save = Rules.newSave()
@@ -7,6 +8,7 @@ for _, o in Config.objects do
 	end
 end
 save.force, save.cash, save.rebirths, save.golden, save.best = 1e13, 1.234e14, 12, 3, 5000000
+save.crossed = true -- senza, le epoche del futuro non hanno ancora il loro tasto
 fire("State", save, 2)
 task.wait(1)
 local seen = {}

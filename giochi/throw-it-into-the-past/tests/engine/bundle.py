@@ -89,7 +89,7 @@ def body(p):
     s=s.replace('IsDescendantOf(game)','IsDescendantOf(workspace)')
     s=s.replace('playerGui.SelectionImageObject = ','local _ = ') # qui PlayerGui è una cartella, che non ha questa proprietà
     s=s.replace('TextChatService.OnIncomingMessage = ','local _ = ') # solo un client vero può impostarla
-    return s
+    return re.sub(r'^[ \t]+(?=\S)','',re.sub(r'^[ \t]*--(?!\[).*$','',s,flags=re.M),flags=re.M) # Roblox accetta al massimo 1 MB: via commenti e rientri, restano le righe vuote
 for n in names: out.append(f'sources["{n}"] = function(game, script, require)\n{body(R+n+".luau")}\nend\n')
 out.append(f'local function start() task.spawn(function(game, script, require)\n{body(R+"init.client.luau")}\nend, fake, fakeScript, load) end\n')
 out.append('local C = function(name) return load({ client = name }) end\nlocal Config, Rules, Meshes = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Meshes)\n')
