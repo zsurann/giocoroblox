@@ -104,7 +104,7 @@ function Forge.prepare(scene: Kit.Stage, grade: number, n: number, quiet: boolea
 		local safe = Ui.gui.AbsoluteSize.Y / camera.ViewportSize.Y
 		local milestone = grade == 6 or grade == 9
 		local tall = height * safe * (0.095 + 0.0055 * (math.max(reached, 1) - 1)) -- più è raro più è grande
-		local wide = math.min(tall, 0.78 * height * aspect / width)
+		local wide = math.min(tall, 0.72 * height * aspect / width)
 		local centre = (
 			0.5
 			- (1 - safe)
