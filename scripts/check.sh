@@ -20,14 +20,22 @@ if (( $# )); then
 		clients+=("tests/headless/client/$name.test.luau")
 	done
 	echo "Prove mirate client: $*"
+elif [ -n "${TURNO:-}" ]; then # TURNO=3/12: una fetta delle simulazioni, per la CI su più macchine
+	mapfile -t clients < <(python3 "$root/scripts/turno.py" "$TURNO" | sed 's#.*#tests/headless/client/&.test.luau#')
+	(( ${#clients[@]} )) || { echo "Turno vuoto: $TURNO" >&2; exit 2; }
+	echo "Turno $TURNO: ${clients[*]##*/}"
 fi
 
 [ ! -f wally.toml ] || wally install
-stylua --config-path "$root/stylua.toml" --check src tests
-rojo sourcemap default.project.json -o sourcemap.json
-luau-lsp analyze --definitions=@roblox="$types" --sourcemap=sourcemap.json --base-luaurc="$root/.luaurc" src
-for t in tests/*.luau; do lune run "$t"; done
-python3 "$root/scripts/antislop.py" .
+if [ -z "${TURNO:-}" ]; then # la CI li fa una volta sola, nel controllo veloce
+	stylua --config-path "$root/stylua.toml" --check src tests
+	rojo sourcemap default.project.json -o sourcemap.json
+	luau-lsp analyze --definitions=@roblox="$types" --sourcemap=sourcemap.json --base-luaurc="$root/.luaurc" src &
+	types_pid=$!
+	printf '%s\n' tests/*.luau | xargs -P "$(nproc)" -I{} sh -c 'out=$(lune run "$1" 2>&1) || { echo "$1: $out"; exit 255; }; echo "$out"' _ {}
+	wait "$types_pid"
+	python3 "$root/scripts/antislop.py" .
+fi
 mkdir -p build
 rojo build -o build/game.rbxl
 
@@ -38,21 +46,20 @@ elif command -v rbx-headless >/dev/null; then
 	# tests/assets: modelli finti al posto di quelli caricati su Roblox, se il gioco ne ha.
 	assets=()
 	[ ! -d tests/assets ] || assets=(--assets tests/assets)
-	# timeout esterno sopra quello interno (1200): --timeout da solo
-	# non basta, una simulazione appesa non usciva e 'wait' restava
-	# bloccato; 1260 lascia che scatti prima il limite di rbx-headless.
-	# 1200 e non 900: in parallelo l'avvio completo ha colpito il limite
-	# di 900s (run 7, 02:10:25 CET) pur non essendo in errore.
-	play() { timeout 1260 rbx-headless --play -p build/game.rbxl --players 2 --timeout 1200 ${assets[@]+"${assets[@]}"} "$@"; }
+	# Timeout esterno sopra quello interno: una simulazione appesa da sola non esce. 2700 s perché più prove insieme si rallentano.
+	play() { timeout 2760 rbx-headless --play -p build/game.rbxl --players 2 --timeout 2700 ${assets[@]+"${assets[@]}"} "$@"; }
 	sim() { play --fail-on-warn "$@"; }
-	sim & pids=($!)
+	pids=()
+	if [ -z "${TURNO:-}" ] || [ "${TURNO%%/*}" = 1 ]; then
+	sim & pids+=($!)
 	[ ! -d tests/headless/server ] || { sim --server-only tests/headless/server & pids+=($!); }
 	# Guasti simulati: qui gli avvisi sono voluti.
 	[ ! -d tests/headless/faults ] || { play --heap-mib 2048 --server-only tests/headless/faults & pids+=($!); }
+	fi
 	# Aspetta tutte: con set -e il primo 'wait' fallito tagliava i log
 	# delle altre e nascondeva quale simulazione era lenta o in errore.
 	rc=0
-	for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
+	for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" || rc=1; done
 	# Le prove dei client una per processo: tutte insieme superavano il limite di tempo, e una sola appesa cancellava
 	# l'esito delle altre. Qui ognuna ha il suo limite, e si vede quale non passa.
 	client() {
