@@ -1,6 +1,6 @@
 --!strict
--- La finestra della Sacca del Tempo: ogni oggetto con la probabilità che esca adesso, le sue stelle di Maestria e quanto manca
--- alla prossima. Quelli che non ci sono ancora si vedono in ombra, con il livello che li porta.
+-- L'elenco dei tesori: ognuno con la sua probabilità vera (la stessa lista del sorteggio), le stelle di Maestria e quanto manca
+-- alla prossima. Quelli mai trovati si vedono in ombra.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,9 +26,14 @@ function BagPanel.stars(save: Rules.Save, objectId: string): string
 	return `<font color="#FFC629">{string.rep("★", got)}</font><font color="#66708F">{string.rep("★", most - got)}</font>`
 end
 
--- La probabilità che un oggetto esca, scritta corta.
+-- La probabilità che un tesoro esca, scritta corta.
 function BagPanel.percent(value: number): string
-	return string.format(if value < 10 then "%.1f%%" else "%.0f%%", value)
+	return string.format(if value < 1 then "%.2f%%" elseif value < 10 then "%.1f%%" else "%.0f%%", value)
+end
+
+-- Le percentuali di adesso, con la fortuna comprata se è accesa.
+local function odds(save: Rules.Save, luck: number?): { [string]: number }
+	return EconomyMath.oddsPercent(Rules.treasureOutcomes(Rules.boost(save, "luck") * (luck or 1)))
 end
 
 function BagPanel.update(save: Rules.Save)
@@ -39,7 +44,7 @@ end
 
 function BagPanel.open(first: Rules.Save)
 	local save = first
-	local panel = Ui.panel("BagPanel", "MY NET", Ui.BLUE, "net", "")
+	local panel = Ui.panel("BagPanel", "MY TREASURES", Ui.BLUE, "net", "")
 
 	-- righe colorate: icona in un quadrato, nome, effetto, tacche del livello
 	local function row(color: Color3, x: number, y: number, w: number, h: number): Frame
@@ -147,6 +152,8 @@ function BagPanel.open(first: Rules.Save)
 
 	local function describe()
 		local object = Config.objects[chosen]
+		local seen = Rules.hasTreasure(save, chosen)
+		cash.Text = `Golden throw: {BagPanel.percent(odds(save, Config.goldenLuck)[object.id])}`
 		for index, cell in cells do
 			local stroke = cell.button:FindFirstChildOfClass("UIStroke") :: UIStroke
 			stroke.Color = if index == chosen then Ui.WHITE else Ui.DARK
@@ -155,13 +162,8 @@ function BagPanel.open(first: Rules.Save)
 		if old then
 			old:Destroy()
 		end
-		Ui.icon(model, object.id, nil, nil, not save.objects[object.id])
+		Ui.icon(model, object.id, nil, nil, not seen)
 		earned((Rules.stars(save, object.id)))
-		if not save.objects[object.id] then
-			line.Text = `{object.name} joins at NET LV {Rules.bagLevel(chosen)}`
-			more.Text = "A new treasure always comes first!"
-			return
-		end
 		local got, missing = Rules.stars(save, object.id)
 		line.Text = `{object.name}: its pets earn +{math.round((Rules.starCash(save, object.id) - 1) * 100)}% cash`
 		more.Text = if missing
@@ -205,12 +207,10 @@ function BagPanel.open(first: Rules.Save)
 	end
 	local function draw()
 		drawPlaces()
-		level.Text = `NET LV {save.bag}`
-		cash.Text = `+{math.round((save.bag - 1) * Config.bag.cash * 100)}% cash from the net`
-		local percents = EconomyMath.oddsPercent(Rules.bagOutcomes(save))
+		local percents = odds(save)
 		local count = 0
 		for index, object in Config.objects do
-			local cell, owned = cells[index], save.objects[object.id] == true
+			local cell, owned = cells[index], Rules.hasTreasure(save, index)
 			count += if owned then 1 else 0
 			local model = `{object.id}{owned}`
 			if cell.model ~= model then
@@ -223,12 +223,13 @@ function BagPanel.open(first: Rules.Save)
 				cell.button.BackgroundColor3 = if owned then Ui.BLUE else Ui.GREY
 				cell.tag.BackgroundColor3 = if owned then Ui.ORANGE else Ui.SLATE
 			end
-			cell.odds.Text = if owned then BagPanel.percent(percents[object.id]) else `LV {Rules.bagLevel(index)}`
+			cell.odds.Text = BagPanel.percent(percents[object.id])
 			cell.stars.Text = BagPanel.stars(save, object.id)
 			local got, missing = Rules.stars(save, object.id)
 			local from, to = Config.mastery.throws[got] or 0, Config.mastery.throws[got + 1]
 			cell.bar.Size = UDim2.fromScale(if missing and to then 1 - missing / (to - from) else 1, 1)
 		end
+		level.Text = `{count}/{#Config.objects} FOUND`
 		found(count)
 		describe()
 	end

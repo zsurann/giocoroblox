@@ -213,7 +213,12 @@ local function sign(beast: Beast, mine: boolean)
 	local rare = Rules.title(find.size, find.mark)
 	Hall.label(gui, rare, 0, 0.24).TextColor3 = color
 	Hall.label(gui, Rules.creatureName(beast.key), 0.25, 0.3)
-	Hall.label(gui, `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark)))}`, 0.55, 0.2).TextColor3 =
+	Hall.label(
+		gui,
+		`1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark, beast.key)))}`,
+		0.55,
+		0.2
+	).TextColor3 =
 		color
 	if mine then
 		local cash = Hall.label(gui, "", 0.76, 0.24)
@@ -305,7 +310,7 @@ local function read(pen: Pen)
 	if not mine and #keys > (if Alive.light then 6 else CROWD) then
 		table.sort(keys, function(a, b)
 			local one, two = wanted[a], wanted[b]
-			return Rules.rarity(one.size, one.mark) > Rules.rarity(two.size, two.mark)
+			return Rules.rarity(one.size, one.mark, a) > Rules.rarity(two.size, two.mark, b)
 		end)
 		for index = #keys, (if Alive.light then 6 else CROWD) + 1, -1 do
 			wanted[table.remove(keys, index) :: string] = nil

@@ -575,6 +575,7 @@ local function draw(step: number)
 			and not Training.on
 			and not Workshop.busy
 			and not Ui.isPanelOpen()
+			and not Ui.window -- anche il cassetto del MENU
 		then
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -589,7 +590,7 @@ local function draw(step: number)
 						* Hall.STALL_PAD
 					+ Vector3.new(0, 0.35, 0)
 				local pos = root.Position
-				if math.abs(pos.Y - goal.Y) < 8 and (pos - goal).Magnitude < 100 then
+				if math.abs(pos.Y - goal.Y) < 8 then -- da ovunque nella piazza, mai da un altro piano
 					drawPath(Vector3.new(pos.X, goal.Y, pos.Z), goal, if Ui.calm() then 0 else shownTime)
 					return
 				end

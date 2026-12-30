@@ -30,6 +30,13 @@ local function send(player, remote, ...)
 end
 
 local Rules = require(rs.Shared.Rules)
+-- Qui si provano copie e recinto: il sorteggio dà sempre il Lotus (la stessa lista, con un peso che schiaccia gli altri).
+local outcomes = Rules.treasureOutcomes
+function Rules.treasureOutcomes(luck)
+	local list = outcomes(luck)
+	list[1].weight = 1e12
+	return list
+end
 -- Lancia quando il cursore passa da quel punto della barra, come farebbe una persona.
 local function throwAt(player, fraction, golden)
 	while math.abs(Rules.cursor(workspace:GetServerTimeNow()) - fraction) > 0.03 do
@@ -49,8 +56,7 @@ end
 send(a, "Throw", "0.5")
 send(a, "Throw", 0 / 0)
 send(a, "Throw", "x", { 1 })
-send(a, "BuyBag")
-send(a, "BuyBag", 5)
+assert(not rs:FindFirstChild("BuyBag", true), "la rete non si compra più")
 send(a, "BuyHourglass")
 send(a, "BuyTrail", "berry")
 send(a, "BuyTrail", 0 / 0)
@@ -76,7 +82,10 @@ assert(next(plotOf(a).Finds:GetAttributes()) == nil, "il reperto compare prima d
 task.wait(Rules.show(1, true, "midnight").total - Rules.show(1, true).landAt + 2)
 assert(plotOf(a).Finds:GetAttribute("lotus_space"), "il reperto non è nel museo")
 assert(next(plotOf(b).Finds:GetAttributes()) == nil, "il reperto è finito nel museo sbagliato")
-assert(headless.client(a, "return _G.save.next == '' and #_G.save.more == 0"), "il client sa cosa pescherà")
+assert(
+	headless.client(a, "return _G.save.next == nil and _G.save.bag == nil"),
+	"nello stato restano campi della vecchia rete"
+)
 send(a, "Gift", "streak")
 local golden = headless.client(a, "return _G.save.golden")
 assert(golden == Config.daily.gift, `lanci d'oro sbagliati: {golden}`)

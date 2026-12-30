@@ -16,7 +16,6 @@ end
 local save = Rules.newSave()
 save.cash = 1e15
 for index, object in Config.objects do
-	save.objects[object.id] = true
 	local era = Config.eras[(index - 1) % #Config.eras + 1]
 	local key = Rules.key(object.id, era.id)
 	save.finds[key] = { size = index % 4 + 1, mark = index % 6 + 1, copies = index % 3 + 1 }

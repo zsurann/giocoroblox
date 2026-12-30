@@ -54,7 +54,7 @@ headless.client(
 	_G.stateLeak = false
 	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save)
 		_G.save = save
-		if save.next ~= "" or #save.more ~= 0 then
+		if save.next ~= nil or save.more ~= nil then
 			_G.stateLeak = true
 		end
 	end)
@@ -89,11 +89,7 @@ assert(
 	headless.client(a, "return require(game.ReplicatedStorage.Shared.Rules).hands(_G.save) == 2"),
 	"la sacca non è pronta per un lancio multiplo"
 )
-assert(
-	headless.client(a, "return _G.save.next == '' and #_G.save.more == 0"),
-	"lo stato espone il contenuto della sacca"
-)
-assert(headless.client(a, "return not _G.stateLeak"), "un aggiornamento dello stato espone il contenuto della sacca")
+assert(headless.client(a, "return not _G.stateLeak"), "un aggiornamento dello stato espone i tesori prima del lancio")
 local era = Config.eras[1].id
 headless.client(a, "game.ReplicatedStorage.Throw:FireServer(...)", workspace:GetServerTimeNow())
 task.wait(0.3)

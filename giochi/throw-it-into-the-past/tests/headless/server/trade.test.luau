@@ -30,15 +30,17 @@ local function send(player, remote, ...)
 	headless.client(player, `game.ReplicatedStorage.{remote}:FireServer(...)`, ...)
 	task.wait(0.15)
 end
--- Dalla sacca esce l'oggetto che serve alla prova.
+-- Il sorteggio dà il tesoro che serve alla prova: stessa lista, con un peso che schiaccia gli altri.
 local wanted
-local release = Rules.release
-function Rules.release(save, ...)
-	save.next = wanted or save.next
-	return release(save, ...)
+local outcomes = Rules.treasureOutcomes
+function Rules.treasureOutcomes(luck)
+	local list = outcomes(luck)
+	for _, each in list do
+		each.weight = if each.id == wanted then 1e12 else each.weight
+	end
+	return list
 end
 local function throwAt(player, object, era)
-	assert(get(player, "save").objects[object], object .. " non è nella sacca")
 	wanted = object
 	local power = Rules.power(get(player, "save"))
 	local function lands(at)
@@ -80,17 +82,6 @@ task.wait(Config.training.flip + 0.5)
 send(a, "Train", "stop")
 Config.hourglasses[1].sand = 1
 assert(get(a, "save").force == 15000, "la Clessidra non dà forza")
-local function bag(player, level)
-	for _ = 1, level * 2 do -- due richieste arrivate insieme valgono una: si riprova
-		if get(player, "save").bag < level then
-			send(player, "BuyBag")
-		end
-	end
-	task.wait(0.3)
-end
-bag(a, Rules.bagLevel(#Config.objects))
-bag(b, Rules.bagLevel(2))
-assert(get(a, "save").bag >= Rules.bagLevel(#Config.objects) and get(b, "save").bag >= Rules.bagLevel(2), "la sacca")
 throwAt(a, "lotus", 1)
 throwAt(a, "hourglass", 1)
 throwAt(a, "hourglass", 4)
@@ -122,7 +113,8 @@ assert(get(a, "asked") == nil, "il rifiuto non blocca nuove richieste")
 
 -- Offerte: solo ciò che si ha e che l'altro può ricevere.
 agree(a, b)
-for _, bad in { "hourglass_ice", "crown_space", "nope", 7, { 1 } } do -- troppo antico, oggetto non comprato, falsi
+-- Ogni tesoro si può lanciare in ogni epoca raggiunta: resta fuori l'epoca troppo lontana, e ciò che non si ha.
+for _, bad in { "hourglass_ice", "dragon_space", "nope", 7, { 1 } } do
 	send(a, "Trade", "offer", bad)
 end
 assert(#get(a, "view").mine == 0, "offerta non valida accettata")
@@ -203,9 +195,7 @@ assert(
 	reborn.cash == 0
 		and reborn.force == 0
 		and reborn.hourglass == 1
-		and reborn.bag == 1
 		and reborn.mastery.lotus > 0
-		and not reborn.objects.hourglass
 		and next(reborn.finds) == nil
 )
 task.wait(2) -- i lanci ancora in volo non devono riportare reperti

@@ -103,7 +103,7 @@ local function watch(index: number)
 		sign.StudsOffsetWorldSpace = Vector3.new(0, beast:GetExtentsSize().Y + 3.5, 0)
 		name.Text = Rules.creatureName(key)
 		title.Text = Rules.title(find.size, find.mark)
-		rarity.Text = `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark)))}`
+		rarity.Text = `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(find.size, find.mark, key)))}`
 		rarity.TextColor3 = Color3.fromHex(Rules.color(find.size, find.mark))
 		title.TextColor3 = rarity.TextColor3
 	end

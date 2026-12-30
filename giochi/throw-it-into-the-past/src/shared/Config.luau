@@ -1,7 +1,7 @@
 --!strict
 -- Tutti i numeri del gioco. Niente tipi Roblox, così Lune lo può caricare.
 
-export type Object = { id: string, name: string, price: number, income: number }
+export type Object = { id: string, name: string, income: number }
 export type Era = {
 	id: string,
 	name: string,
@@ -27,52 +27,55 @@ export type Mission = { id: string, text: string, goal: number }
 
 local Config = {}
 
+-- I tesori: si trovano tutti in ogni epoca. Il posto in fila dice quanto è raro (Rules.treasureOutcomes), `income` quanto rende:
+-- poco di più l'uno dell'altro, perché a pagare davvero è l'epoca.
 Config.objects = {
-	{ id = "lotus", name = "Lotus", price = 0, income = 1 },
-	{ id = "hourglass", name = "Hourglass", price = 100, income = 3 },
-	{ id = "musicbox", name = "Music Box", price = 1500, income = 5 },
-	{ id = "crown", name = "Crown", price = 15000, income = 9 },
-	{ id = "lighthouse", name = "Lighthouse", price = 200000, income = 15 },
-	{ id = "butterfly", name = "Butterfly", price = 1500000, income = 24 },
-	{ id = "balloon", name = "Balloon", price = 15000000, income = 38 },
-	{ id = "sword", name = "Sword", price = 100000000, income = 60 },
-	{ id = "mask", name = "Mask", price = 1500000000, income = 95 },
-	{ id = "world", name = "Snow Globe", price = 15000000000, income = 150 },
-	{ id = "train", name = "Steam Train", price = 200000000000, income = 240 },
-	{ id = "carousel", name = "Carousel", price = 2000000000000, income = 380 },
-	{ id = "ship", name = "Ship", price = 20000000000000, income = 600 },
-	{ id = "orrery", name = "Orrery", price = 150000000000000, income = 950 },
-	{ id = "genie", name = "Magic Lamp", price = 3000000000000000, income = 1500 },
-	{ id = "dragon", name = "Baby Dragon", price = 60000000000000000, income = 2400 },
+	{ id = "lotus", name = "Lotus", income = 1 },
+	{ id = "hourglass", name = "Hourglass", income = 1.3 },
+	{ id = "musicbox", name = "Music Box", income = 1.7 },
+	{ id = "crown", name = "Crown", income = 2.1 },
+	{ id = "lighthouse", name = "Lighthouse", income = 2.7 },
+	{ id = "butterfly", name = "Butterfly", income = 3.5 },
+	{ id = "balloon", name = "Balloon", income = 4.4 },
+	{ id = "sword", name = "Sword", income = 5.6 },
+	{ id = "mask", name = "Mask", income = 7 },
+	{ id = "world", name = "Snow Globe", income = 9 },
+	{ id = "train", name = "Steam Train", income = 12 },
+	{ id = "carousel", name = "Carousel", income = 15 },
+	{ id = "ship", name = "Ship", income = 19 },
+	{ id = "orrery", name = "Orrery", income = 24 },
+	{ id = "genie", name = "Magic Lamp", income = 31 },
+	{ id = "dragon", name = "Baby Dragon", income = 40 },
 } :: { Object }
+Config.treasureRarity = 1.6 -- ogni tesoro esce tante volte meno di quello prima
 
 -- In ordine di viaggio: dalla più antica a oggi, poi il futuro. from/to in anni da oggi, `from` è il lato più vicino: la rete entra
 -- nel passato da `to` e nel futuro da `from` (Rules.yearsAt). `income` e `force` (quella che serve per entrarci) seguono il posto in
 -- fila, non l'epoca. Nel futuro la forza sale piano: finite le clessidre, ogni minuto ne dà la stessa. Da rifare quando cambiano: il conto dei tempi (tests/pacing.luau).
 Config.eras = {
 	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 1, color = "E547FF", force = 5 },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 5, color = "FF4F28", force = 60 },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 22, color = "63D04C", force = 450 },
-	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 100, color = "72CEFF", force = 3500 },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 6, color = "FF4F28", force = 60 },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 36, color = "63D04C", force = 450 },
+	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 250, color = "72CEFF", force = 3500 },
 	{
 		id = "atlantis",
 		name = "Lost Atlantis",
 		from = 10000,
 		to = 20000,
-		income = 450,
+		income = 1800,
 		color = "2395FF",
 		force = 30000,
 	},
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 2000, color = "F6BE3C", force = 300000 },
-	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 10000, color = "E23750", force = 3e6 },
-	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 50000, color = "6655F9", force = 4e7 },
-	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 250000, color = "FF567E", force = 6e8 },
-	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 1.25e6, color = "25D4C4", force = 9e9 },
-	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 6.25e6, color = "F79945", force = 1.5e11 },
-	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 3e7, color = "FF23AF", force = 8e11 },
-	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 1.5e8, color = "FF922E", force = 2e12 },
-	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 7.5e8, color = "E44E32", force = 3.6e12 },
-	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 4e9, color = "FFE099", force = 5.3e12 },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 15000, color = "F6BE3C", force = 300000 },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 150000, color = "E23750", force = 3e6 },
+	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 2e6, color = "6655F9", force = 4e7 },
+	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 3e7, color = "FF567E", force = 5e8 },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5e8, color = "25D4C4", force = 6e9 },
+	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 7e9, color = "F79945", force = 7e10 },
+	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 5e10, color = "FF23AF", force = 3e11 },
+	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 3.5e11, color = "FF922E", force = 8e11 },
+	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 2.5e12, color = "E44E32", force = 1.45e12 },
+	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 1.75e13, color = "FFE099", force = 2.1e12 },
 } :: { Era }
 Config.past = 11 -- le prime sono il passato; dopo si attraversa il presente e comincia il futuro
 
@@ -94,7 +97,7 @@ Config.marks = {
 } :: { Mark }
 
 -- Quanta Forza del Tempo serve per finire l'ultima epoca. `start` è quella di chi non si è mai allenato.
-Config.force = { start = 15, last = 7e12 }
+Config.force = { start = 15, last = 2.8e12 }
 Config.stages = 3 -- ogni epoca ha tre tappe: più si va a fondo, più il lancio è fortunato
 Config.stageLuck = 0.04 -- in più per ogni tappa superata
 
@@ -282,7 +285,7 @@ Config.powerTexts = { -- %d è `amount`, in percento dove è una parte
 } :: { [string]: string }
 
 -- Rinascita: azzera soldi, forza, clessidre, oggetti e museo; aggiunge +100% soldi e +50% sabbia per sempre.
-Config.rebirth = { firstFinds = 36, moreFinds = 12, cashBonus = 1, sandBonus = 0.5 }
+Config.rebirth = { firstFinds = 34, moreFinds = 8, cashBonus = 1, sandBonus = 0.5 }
 
 -- Il Paradosso, la seconda rinascita: si rinuncia anche alle rinascite e all'Albero del Tempo. Ogni volta i soldi crescono di
 -- altre nove volte, la sabbia di altre due, e il museo si apre sotto un cielo nuovo (i fondali di art/paradox.mjs, nell'ordine).
@@ -416,6 +419,7 @@ Config.voyages = {
 
 -- Visitatori: ne arriva uno ogni `every` secondi e resta `stay`. Andando via lascia `tip` secondi di guadagno;
 -- se un lancio esaudisce il suo desiderio ne dà `gift`, più i lanci d'oro. `leave` è il tempo per salutare.
+Config.wishCommon = 3 -- i tesori che un visitatore può chiedere anche a chi non li ha mai trovati
 Config.visitor = { first = 45, every = 150, stay = 80, leave = 7, tip = 20, gift = 60, golden = 1 }
 
 -- Ogni giorno (UTC): 3 missioni, le stesse per tutti. `gift`: i lanci d'oro che il premio del giorno (Config.gifts) dà almeno.
@@ -1090,23 +1094,14 @@ table.insert(Config.seasonTrails, {
 -- La Sacca del Tempo decide quale oggetto si lancia. Tra un oggetto e il successivo ci sono `steps` livelli; `start` è il prezzo
 -- da cui partono i primi. Un oggetto nuovo è raro (`fresh`), poi a ogni oggetto dopo di lui diventa comune (`grow`) e infine
 -- sempre meno (`fade`). Quelli a cui manca una creatura che si può già trovare escono `missing` volte più spesso.
-Config.bag = {
-	steps = 4,
-	start = 8,
-	cash = 0.02, -- soldi in più per livello
-	fresh = 0.25,
-	grow = 0.5,
-	fade = 0.82,
-	missing = 5,
-	rare = 0.05, -- sotto questa probabilità l'oggetto pescato fa più festa
-	forms = { -- dal primo oggetto che contiene: la sacca cambia veste
-		{ from = 1, name = "CANVAS BAG", color = "FFD48A" },
-		{ from = 4, name = "LEATHER BAG", color = "FF9B54" },
-		{ from = 7, name = "GOLDEN BAG", color = "FFC629" },
-		{ from = 10, name = "CRYSTAL BAG", color = "6FD6FF" },
-		{ from = 13, name = "COSMIC BAG", color = "C48BFF" },
-		{ from = math.huge, name = "ROYAL BAG", color = "FFD23F" }, -- solo VIP, a ogni livello
-	},
+-- La veste della rete cresce da sola con l'epoca più lontana raggiunta (`from`): è solo bellezza.
+Config.nets = {
+	{ from = 1, color = "FFD48A" },
+	{ from = 3, color = "FF9B54" },
+	{ from = 5, color = "FFC629" },
+	{ from = 7, color = "6FD6FF" },
+	{ from = 10, color = "C48BFF" },
+	{ from = math.huge, color = "FFD23F" }, -- solo VIP
 }
 -- Quanti oggetti escono a ogni lancio: si parte da uno, il secondo e il terzo posto si comprano con i soldi e restano per
 -- sempre; gli altri due sono pass (Config.passes).

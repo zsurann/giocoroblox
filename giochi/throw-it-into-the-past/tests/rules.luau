@@ -18,10 +18,11 @@ for _, object in Config.objects do
 end
 
 -- L'ordine è quello del viaggio, dalla notte dei tempi in avanti; guadagno e forza stanno nel posto in fila: i primi 11 non cambiano.
+-- Sono quelli ricalibrati quando la rete ha smesso di potenziarsi (tests/pacing): a pagare di più è l'epoca.
 do
 	local order = "space lava dino ice atlantis pharaoh viking castle samurai pirate grandpa neon robot mars end"
-	local income = { 1, 5, 22, 100, 450, 2000, 10000, 50000, 250000, 1.25e6, 6.25e6 }
-	local force = { 5, 60, 450, 3500, 30000, 300000, 3e6, 4e7, 6e8, 9e9, 1.5e11 }
+	local income = { 1, 6, 36, 250, 1800, 15000, 150000, 2e6, 3e7, 5e8, 7e9 }
+	local force = { 5, 60, 450, 3500, 30000, 300000, 3e6, 4e7, 5e8, 6e9, 7e10 }
 	assert(Config.past == 11 and #string.split(order, " ") == #Config.eras)
 	for place, id in string.split(order, " ") do
 		local era, before = Config.eras[place], Config.eras[place - 1]
@@ -75,7 +76,7 @@ assert(Rules.aim(100, 5).era == Rules.aim(100, 1).era and Rules.aim(100, -5).yea
 -- Il futuro è "???" finché un lancio non attraversa il presente: basta la forza, senza rinascite, e poi resta scoperto.
 do
 	local save, new = Rules.newSave(), Config.past + 1
-	save.objects.crown, save.force = true, 1e300
+	save.force = 1e300
 	local gift = Rules.key("crown", Config.eras[new].id)
 	Rules.record(save, "lotus_grandpa", 1, 1, 1)
 	assert(not Rules.crossed(save) and Rules.eraName(save, new) == "???" and Rules.eraName(save, 1) == "Big Bang")
@@ -106,8 +107,8 @@ do
 	local function write(eras: { string }, pals: { string }, format: number): Rules.Save
 		local first, second, third, last = eras[1], eras[4], eras[6], eras[11]
 		local save = Rules.newSave()
-		save.format, save.slots, save.bag, save.rebirths, save.force = format, 10, 61, 3, 1e6
-		save.best, save.bestKey, save.objects.crown = 5000, `crown_{second}`, true
+		save.format, save.slots, save.rebirths, save.force = format, 10, 3, 1e6
+		save.best, save.bestKey = 5000, `crown_{second}`
 		for index, era in { first, second, third, last } do
 			save.finds[`lotus_{era}`], save.seen[`lotus_{era}`] = find(index), true
 			save.finds[`crown_{era}`] = find(index)
@@ -324,43 +325,99 @@ assert(Rules.settleOffline(fresh, 5000) == 0)
 assert(Rules.settleOffline(fresh, 5000 + 100) == math.floor(100 * Rules.income(fresh, 0) * 0.5))
 assert(Rules.settleOffline(fresh, 5100 + 30 * 86400) == math.floor(8 * 3600 * Rules.income(fresh, 0) * 0.5))
 
--- Acquisti: niente saldo negativo, niente doppioni, niente id inventati.
-local buyer = Rules.newSave()
-assert(not Rules.buyBag(buyer))
-local paid = 0
-for level = 2, Rules.bagLevel(#Config.objects) do
-	local price, before = Rules.bagPrice(buyer) :: number, Rules.bagObjects(buyer.bag)
-	assert(price > paid, "la sacca deve costare sempre di più")
-	paid, buyer.cash = price, price * 0.9
-	assert(not Rules.buyBag(buyer))
-	buyer.cash = price
-	assert(Rules.buyBag(buyer) and buyer.cash == 0 and buyer.bag == level)
-	local owned = Rules.bagObjects(level)
-	if owned > before then -- un oggetto nuovo costa quanto l'oggetto ed esce subito
-		assert(level == Rules.bagLevel(owned) and price == Config.objects[owned].price)
-		assert(buyer.objects[Config.objects[owned].id] and buyer.next == Config.objects[owned].id)
+-- L'epoca dopo è sempre meglio: stesso tesoro, stessa taglia e stesso segno valgono almeno 6 volte di più, ovunque.
+for era = 2, #Config.eras do
+	for index in Config.objects do
+		for size in Config.sizes do
+			for mark in Config.marks do
+				local find = { size = size, mark = mark, copies = 1 }
+				assert(
+					Rules.findIncome(index, era, find) >= 6 * Rules.findIncome(index, era - 1, find) - 1e-6,
+					`{Config.eras[era].id} rende troppo poco`
+				)
+			end
+		end
 	end
 end
-buyer.cash = 1e300
-assert(not Rules.bagPrice(buyer) and not Rules.buyBag(buyer) and Rules.bagForm(buyer.bag) == #Config.bag.forms - 1)
--- Le probabilità: tutti gli oggetti della sacca e nessun altro, somma 100, e il sorteggio pesca solo da lì.
-for level = 1, buyer.bag do
+-- E così un lancio in media: cresce a ogni epoca, con o senza fortuna.
+for _, luck in { 1, 16, 4000 } do
+	local before = 0
+	for era, info in Config.eras do
+		local mean = 0
+		local treasures = EconomyMath.oddsPercent(Rules.treasureOutcomes(luck))
+		local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(luck))
+		local marks = EconomyMath.oddsPercent(Rules.markOutcomes(luck))
+		for index, object in Config.objects do
+			for size, big in Config.sizes do
+				for mark, sign in Config.marks do
+					mean += treasures[object.id] * sizes[big.id] * marks[sign.id] / 1e6 * Rules.findIncome(
+						index,
+						era,
+						{ size = size, mark = mark, copies = 1 }
+					)
+				end
+			end
+		end
+		assert(mean > before * 6 - 1e-6, `{info.id}: in media non rende di più`)
+		before = mean
+	end
+end
+
+-- I tesori: tutti, in ogni epoca, dal primo lancio; ognuno più raro del precedente, somma 100. La fortuna alza i non comuni.
+do
+	local plain = EconomyMath.oddsPercent(Rules.treasureOutcomes(1))
+	local lucky = EconomyMath.oddsPercent(Rules.treasureOutcomes(16))
+	local total = 0
+	for index, object in Config.objects do
+		total += plain[object.id]
+		local before = Config.objects[index - 1]
+		assert(not before or plain[object.id] < plain[before.id] and object.income > before.income)
+		assert(if index == 1 then lucky[object.id] < plain[object.id] else lucky[object.id] > plain[object.id])
+	end
+	assert(math.abs(total - 100) < 1e-6 and plain.lotus > 35 and plain.lotus < 40)
+	assert(Config.objects[#Config.objects].income <= 40, "a pagare è l'epoca, non il tesoro")
+	-- "1 su N" comprende il tesoro ed è la probabilità vera del ritrovamento senza fortuna
+	local sizes = EconomyMath.oddsPercent(Rules.sizeOutcomes(1))
+	local marks = EconomyMath.oddsPercent(Rules.markOutcomes(1))
+	for _, object in Config.objects do
+		local key = Rules.key(object.id, "lava")
+		local odds = plain[object.id] * sizes.Big * marks.Amber / 1e6
+		assert(math.abs(Rules.rarity(2, 2, key) * odds - 1) < 1e-9, key)
+	end
+	assert(Rules.rarity(1, 1, "dragon_space") > 3000)
+	-- il sorteggio pesca dalla stessa lista mostrata: agli estremi escono il primo e l'ultimo
+	for unit, id in { [0] = "lotus", [0.999999] = "dragon" } do
+		local save = Rules.newSave()
+		save.lifetime.throws = 1
+		local roll = Rules.release(save, 3, 1, 1, function()
+			return unit
+		end)[1]
+		assert(
+			roll.object == id
+				and roll.key == `{id}_dino`
+				and roll.rarity == Rules.rarity(roll.size, roll.mark, roll.key)
+		)
+	end
+	-- la primissima schiusa resta il Lotus
+	local first = Rules.release(Rules.newSave(), 1, 1, 1, function()
+		return 0.999999
+	end)
+	assert(first[1].object == "lotus")
+end
+
+-- La rete cambia veste da sola con l'epoca più lontana, e non dà nessun bonus.
+do
 	local save = Rules.newSave()
-	save.bag, save.next = level, "nope"
-	Rules.repair(save)
-	assert(save.bag == level and save.next == "lotus")
-	local total, count = 0, 0
-	for id, percent in EconomyMath.oddsPercent(Rules.bagOutcomes(save)) do
-		assert(save.objects[id] and percent > 0.2, `{id} al livello {level}: {percent}%`)
-		total += percent
-		count += 1
+	local last = 1
+	assert(Rules.netLook(save) == 1)
+	for _, era in Config.eras do
+		save.force, save.crossed = era.force, true
+		assert(Rules.netLook(save) >= last)
+		last = Rules.netLook(save)
 	end
-	assert(math.abs(total - 100) < 1e-6 and count == Rules.bagObjects(level))
-	for _, unit in { 0, 0.5, 0.999999 } do
-		Rules.draw(save, unit)
-		assert(save.objects[save.next])
-	end
+	assert(last == #Config.nets - 1, "la reale è solo dei VIP")
 end
+
 -- Maestria: le stelle arrivano ai lanci giusti e alzano solo le creature di quell'oggetto.
 do
 	local save = Rules.newSave()
@@ -383,7 +440,6 @@ local broken = Rules.newSave()
 broken.cash = 0 / 0
 (broken :: any).reach = 9999
 broken.rebirths = -2
-broken.objects = { hourglass = true, hack = true }
 broken.finds = { lotus_dino = { size = 99, copies = -3 }, fake = { size = 1, copies = 1 } }
 Rules.repair(broken)
 broken.golden, broken.streak, broken.best = -5, 99, 0 / 0
@@ -394,7 +450,6 @@ assert(broken.daily.counts.throws == 40 and not broken.daily.counts.hack)
 local old = Rules.newSave()
 old.format = 0
 old.finds = { coin_ice = { size = 2, mark = 3, copies = 4 } } :: any
-old.objects = { bone = true } :: any
 Rules.repair(old)
 -- Prima della Clessidra c'era la gittata: chi arrivava a un'epoca ci arriva ancora, e una volta sola.
 local FIRST = { "space", "lava", "ice", "pharaoh", "castle", "samurai", "pirate", "grandpa" } -- rinominate per posizione
@@ -433,10 +488,9 @@ do
 	Rules.repair(new)
 	assert(new.force == 0 and not new.trails.berry, "chi è nuovo riceve scie in regalo")
 end
-assert(old.finds.hourglass_castle.copies == 4 and old.objects.crown, "i salvataggi della prima versione si perdono")
+assert(old.finds.hourglass_castle.copies == 4, "i salvataggi della prima versione si perdono")
 assert(broken.finds.lotus_dino.mark == 1, "un reperto di prima dei segni non si ripara")
 assert(broken.rebirths == 0 and broken.cash == 0 and Rules.farthest(broken) == #FIRST + 3)
-assert(broken.objects.lotus and broken.objects.hourglass and not broken.objects.hack)
 assert(broken.finds.lotus_dino.size == 4 and broken.finds.lotus_dino.copies == 1 and not broken.finds.fake)
 
 -- L'epoca fortunata cambia ogni giorno e le tocca tutte.
@@ -512,9 +566,8 @@ for _, object in Config.objects do
 		end
 	end
 end
-reborn.cash, reborn.force, reborn.lastSeen, reborn.bag, reborn.mastery.lotus = 5e9, 20, 77, 9, 40
+reborn.cash, reborn.force, reborn.lastSeen, reborn.mastery.lotus = 5e9, 20, 77, 40
 Rules.repair(reborn)
-assert(reborn.objects.crown == nil and reborn.objects.musicbox)
 reborn.hourglass = 5
 assert(Rules.buyTrail(reborn, "magma") and Rules.buyTrail(reborn, "berry"))
 assert(Rules.bestTrail(reborn) == 4 and reborn.style.trail == "berry")
@@ -526,8 +579,8 @@ assert(Rules.seeds(reborn) == 1 and not next(reborn.pen))
 Rules.repair(reborn)
 assert(not next(reborn.trails) and Rules.bestTrail(reborn) == 1, "il rientro restituisce le scie")
 assert(not Rules.buyTrail(reborn, "berry"), "scia gratis dopo il reset")
-assert(reborn.bag == 1 and reborn.next == "lotus" and reborn.mastery.lotus == 40, "la rinascita porta via le stelle")
-assert(reborn.objects.lotus and not reborn.objects.hourglass and next(reborn.finds) == nil)
+assert(reborn.mastery.lotus == 40, "la rinascita porta via le stelle")
+assert(next(reborn.finds) == nil)
 assert(Rules.multiplier(reborn, 0) == 2)
 assert(Rules.rebirthFinds(1) == Config.rebirth.firstFinds + Config.rebirth.moreFinds)
 assert(Rules.rebirthFinds(99) == #Config.objects * #Config.eras)
@@ -565,7 +618,6 @@ end
 local function trader(keys: { [string]: { number } }): Rules.Save
 	local new = Rules.newSave()
 	new.force = Config.eras[4].force -- fino alla quarta epoca
-	new.objects.hourglass = true
 	for key, find in keys do
 		Rules.record(new, key, find[1], find[3] or 1, find[2])
 	end
@@ -944,7 +996,7 @@ assert(dug.size == 3 and dug.mark == 3 and dug.copies == 10)
 local far = Rules.newSave()
 far.capsule = { key = "crown_grandpa", at = 0, size = 4, mark = 4, copies = 3 }
 assert(not Rules.digUp(far, 1e9) and far.capsule)
-far.objects.crown, far.force = true, 1e300
+far.force = 1e300
 assert(Rules.digUp(far, 1e9) == "crown_grandpa" and far.finds.crown_grandpa.mark == 5)
 far.capsule = { key = "hack", at = 0 / 0 } :: any
 Rules.repair(far)
@@ -956,14 +1008,14 @@ assert(not Rules.fuse(busy, "lotus_space") and not Rules.bury(busy, "lotus_space
 
 -- Visitatori: chiedono solo cose possibili, si capiscono, e il messaggio arriva intero.
 local host = Rules.newSave()
-host.objects.crown, host.force = true, 1000
+host.force = 1000
 for which = 0, 1, 0.05 do
 	for what = 0, 1, 0.05 do
 		local wish = Rules.wish(host, which, what)
 		if wish.kind == "era" then
 			assert(wish.value >= 1 and wish.value <= Rules.farthest(host))
 		elseif wish.kind == "object" then
-			assert(host.objects[Config.objects[wish.value].id])
+			assert(wish.value <= Config.wishCommon or Rules.hasTreasure(host, wish.value), "desiderio impossibile")
 		end
 		assert(#Rules.wishText(wish) > 5)
 		local visit: Rules.Visit =
@@ -977,6 +1029,16 @@ for which = 0, 1, 0.05 do
 		)
 	end
 end
+-- chi ha il Drago se lo sente chiedere, chi non l'ha mai visto no
+do
+	local asked: { [number]: boolean } = {}
+	local rich = Rules.newSave()
+	Rules.record(rich, "dragon_space", 1, 1, 1)
+	for what = 0, 0.999, 0.01 do
+		asked[Rules.wish(rich, 1 / 6, what).value] = true
+	end
+	assert(asked[1] and asked[Config.wishCommon] and asked[#Config.objects] and not asked[Config.wishCommon + 1])
+end
 assert(Rules.readVisit(nil) == nil)
 assert(Rules.granted({ kind = "mark", value = 2 }, "lotus_castle", 1, 4, false))
 assert(not Rules.granted({ kind = "size", value = 2 }, "lotus_castle", 1, 4, false))
@@ -986,7 +1048,7 @@ assert(Rules.granted({ kind = "perfect", value = 1 }, "lotus_castle", 1, 1, true
 assert(a.lifetime.trades == 1 and c.lifetime.trades == Config.trade.historySize + 6)
 assert(smith.lifetime.fused == 28 and smith.lifetime.Cosmic == 1)
 assert(digger.lifetime.capsules == 1 and digger.lifetime.discoveries == 2)
-assert(set.lifetime.ages == 1 and reborn.lifetime.discoveries == 36)
+assert(set.lifetime.ages == 1 and reborn.lifetime.discoveries == Config.rebirth.firstFinds)
 assert(daily.lifetime.throws == 100 and daily.lifetime.streak == 100 and daily.lifetime.perfect == 100)
 assert(fresh.lifetime.cash == fresh.cash)
 local rich = Rules.newSave()
@@ -1308,10 +1370,10 @@ do
 end
 print("recinto ok")
 
--- Lancio multiplo: i posti si comprano in ordine, la sacca prepara un oggetto per posto e il primo è il migliore.
+-- Lancio multiplo: i posti si comprano in ordine, ogni posto porta il suo tesoro e il primo è il migliore.
 do
 	local save = Rules.newSave()
-	save.bag, save.cash = Rules.bagLevel(#Config.objects), 1e300
+	save.cash = 1e300
 	Rules.repair(save)
 	for hands = 2, #Config.hands.prices + 1 do
 		assert(Rules.buyHand(save) and Rules.hands(save) == hands)
@@ -1324,17 +1386,11 @@ do
 	assert(Rules.hands(save) == 4)
 	Rules.setPass(save, "hands", true, true)
 	assert(Rules.hands(save) == Config.hands.most, "il pacchetto non si somma ai pass singoli")
-	Rules.fill(save, math.random)
-	assert(#save.more == Config.hands.most - 1)
 	for _ = 1, 200 do
-		local out = { save.next, table.unpack(save.more) }
-		local throws, before = 0, table.clone(save.finds)
-		for _, id in out do
-			throws += (save.mastery[id] or 0)
-		end
+		local before = table.clone(save.finds)
 		local era = math.random(1, Config.past)
 		local rolls = Rules.release(save, era, 3, 1, math.random)
-		assert(#rolls == #out)
+		assert(#rolls == Config.hands.most)
 		local hero = rolls[1]
 		local rest = table.clone(rolls)
 		table.remove(rest, 1)
@@ -1344,9 +1400,6 @@ do
 		local client = Rules.show(era, true, reveal, Rules.rank(featured.size, featured.mark), 2, featured.rarity)
 		assert(client.total == show.total and client.born == show.born and client.grade == show.grade)
 		for _, roll in rolls do
-			local at = table.find(out, roll.object)
-			assert(at, "è partito un oggetto che non era uscito dalla sacca")
-			table.remove(out, at)
 			assert(not roll.isNew or not before[roll.key], "una copia non è una scoperta")
 			assert(hero.isNew or not roll.isNew)
 			assert(hero.isNew ~= roll.isNew or hero.rarity >= roll.rarity)
@@ -1354,15 +1407,12 @@ do
 			assert(featured.rarity > roll.rarity or featured.isNew or not roll.isNew)
 		end
 	end
-	save.finds, save.pen = {}, {}
-	Rules.repair(save)
-	for _, id in save.more do
-		assert(save.objects[id])
-	end
 	Rules.setPass(save, "hands", false, false)
 	Rules.setPass(save, "hand4", false, false)
-	Rules.fill(save, math.random)
-	assert(#save.more == #Config.hands.prices, "un pass restituito porta via i suoi posti e non quelli comprati")
+	assert(
+		#Rules.release(save, 1, 1, 1, math.random) == #Config.hands.prices + 1,
+		"un pass restituito porta via i suoi posti e non quelli comprati"
+	)
 end
 print("lancio multiplo ok")
 
@@ -1382,7 +1432,7 @@ do
 		"gli altri posti rincarano"
 	)
 	assert(Rules.throwLuck(save, Rules.aim(10, 0.5), 0, false) == luck, "i Robux non comprano fortuna")
-	assert(save.style.trail == "royal" and Rules.bagLook(save) == #Config.bag.forms)
+	assert(save.style.trail == "royal" and Rules.netLook(save) == #Config.nets)
 	assert(Rules.vipGift(save) == math.floor(Rules.income(save, 0) * Config.vip.gift))
 	Rules.setPass(save, "cash2", true, true)
 	assert(math.abs(Rules.income(save, 0) / cash - Config.vip.cash * 2) < 1e-9)
@@ -1398,7 +1448,7 @@ do
 	save.cash = Rules.slotPrice(save) :: number
 	assert(Rules.buySlot(save) and save.slots == slots + 1)
 	Rules.repair(save)
-	assert(Rules.owns(save, "vip") and save.gifts.starter and Rules.bagLook(save) == #Config.bag.forms)
+	assert(Rules.owns(save, "vip") and save.gifts.starter and Rules.netLook(save) == #Config.nets)
 	Rules.setPass(save, "vip", false, false)
 	assert(save.style.trail ~= "royal" and not Rules.wear(save, "trail", "royal"))
 	for _, pass in Config.passes do
@@ -1496,7 +1546,8 @@ do
 	assert(#chest.finds == 3 and chest.golden == 1 and worth > 0)
 	assert(save.cash == cash + worth and save.golden == golden + 1 and save.lifetime.voyages == 1)
 	for _, find in chest.finds do
-		assert(find.key == "lotus_space", "la sacca ha solo il loto")
+		assert(select(2, Rules.parse(find.key)) == 1, "il forziere porta tesori dell'epoca del viaggio")
+		assert(save.finds[find.key], "un ritrovamento del forziere non è nel museo")
 	end
 	assert(#save.voyages == 0 and not Rules.unpack(save, 1, 1000, 1e6, roll) and Rules.equip(save, "lotus_space"))
 	assert(math.abs(Rules.voyageLuck(3, 3, 2) - 2 * 1.35) < 1e-9)

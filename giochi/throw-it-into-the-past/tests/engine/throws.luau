@@ -1,9 +1,6 @@
 start()
 task.wait(1)
 local save = Rules.newSave()
-for _, o in Config.objects do
-	save.objects[o.id] = true
-end
 save.force = 1e12
 fire("State", save, 0)
 World.setOwner(plots[1], player, 3)

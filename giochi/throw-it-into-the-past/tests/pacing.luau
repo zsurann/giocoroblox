@@ -11,15 +11,14 @@ local ORBS_SHARP, ORBS_CAUGHT = 0.6, 0.85 -- quante ne prende nel verde, e in tu
 local PERFECT, FRAME = 0.4, 0.08 -- quante volte ci riesce
 local GRAINS_CAUGHT = 0.7
 local BLOCK = 40 -- secondi alla Clessidra prima di tornare a lanciare
-local REPEATS = 3 -- lanci di ripetizione quando non manca più nulla
+local REPEATS = 6 -- lanci con la stessa forza prima di toccare TRAIN, che il gioco mostra dopo quattro
 
 local REBIRTHS = 6
 local CROSSING = `era {Config.past + 1}`
 local PAST = #Config.objects * Config.past
-local EVERYTHING = #Config.objects * #Config.eras
 
--- Con `beyond` rinasce una volta sola, attraversa il presente e finisce tutto il museo.
--- Senza rinascite si ferma al museo completo; con le rinascite segna quanto dura ognuna.
+-- Con `beyond` rinasce una volta sola e attraversa il presente.
+-- Senza rinascite si ferma all'ultima epoca; con le rinascite segna quanto dura ognuna.
 local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyond: boolean?): { [string]: number }
 	math.randomseed(seed)
 	local save = Rules.newSave()
@@ -28,7 +27,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 	local now, lastRebirth = start, start
 	save.lastSeen = now
 	Rules.startSeason(save, now)
-	local repeats, trained, thrown, counted = 0, 0, 0, now
+	local repeats, trained, thrown, counted = 1, 0, 0, now -- il tutorial: un lancio, poi ci si allena
 	local function mark(name: string)
 		times[name] = times[name] or now - start
 	end
@@ -38,31 +37,14 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 	end
 	while
 		now - start < 24 * 3600
-		and (
-			if rebirths then save.rebirths < REBIRTHS else Rules.discoveries(save) < if beyond then EVERYTHING else PAST
-		)
+		and (if rebirths then save.rebirths < REBIRTHS else times[`raggiunta {#Config.eras}`] == nil)
 	do
-		-- la sacca ha già deciso l'oggetto; col freno si va nell'epoca più ricca in cui gli manca qualcosa. Se manca solo
-		-- ad altri oggetti si lancia lo stesso nella più ricca, per arrivare a loro.
-		local bestObject, bestEra = 1, 1
-		for objectIndex, object in Config.objects do
-			bestObject = if object.id == save.next then objectIndex else bestObject
+		-- l'epoca dopo è sempre meglio: si lancia nella più lontana a cui si arriva
+		local bestEra = 1
+		for era in Config.eras do
+			bestEra = if open(era) then era else bestEra
 		end
-		local missing, wanted = 0, 0
-		for era, info in Config.eras do
-			if open(era) then
-				bestEra = if wanted == 0 then era else bestEra
-				for objectIndex, object in Config.objects do
-					if save.objects[object.id] and not save.finds[Rules.key(object.id, info.id)] then
-						missing += 1
-						if objectIndex == bestObject then
-							bestEra, wanted = era, era
-						end
-					end
-				end
-			end
-		end
-		if missing == 0 and repeats <= 0 then -- niente di nuovo: alla Clessidra
+		if repeats <= 0 then -- quando il gioco mostra TRAIN si va alla Clessidra
 			local training = Config.training
 			local start, grain, rush = now, now + training.grain.first, 0
 			while now - start < BLOCK do
@@ -86,7 +68,6 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			end
 			continue
 		end
-		repeats -= if missing == 0 then 1 else 0
 		now += SECONDS_TO_AIM
 		Rules.settle(save, now, 0)
 		local luckyHit = math.random()
@@ -104,8 +85,10 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		save.streak = streak
 		thrown += 1
 		local rolls = Rules.release(save, aim.era, luck, if active then event.copies else 1, math.random)
+		repeats -= 1
 		for _, roll in rolls do
 			mark(`stella {Rules.stars(save, roll.object)}`)
+			mark(`oggetto {roll.object}`)
 		end
 		local hero = rolls[1]
 		local key, size, matter = hero.key, hero.size, hero.mark
@@ -142,10 +125,6 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			mark(`posto {save.slots}`)
 		end
 		mark(`era {aim.era}`)
-		while Rules.buyBag(save) do
-			mark(`sacca {save.bag}`)
-			mark(`oggetto {Config.objects[Rules.bagObjects(save.bag)].id}`)
-		end
 		while Rules.buyHand(save) do
 			mark(`lancio {save.hands}`)
 		end
@@ -193,7 +172,6 @@ if part then
 				times[name] = whole[name]
 			end
 		end
-		times.tutto = whole[`{EVERYTHING} scoperte`]
 		local without, base = simulate(seed, true), {}
 		for name, seconds in simulate(seed, true, true) do
 			if string.find(name, "rinascita") then
@@ -238,7 +216,6 @@ local function median(name: string): number
 	return list[RUNS // 2 + 1] / 60
 end
 
-local FULL = PAST
 local names = { "allenato", "lanci", "veloci", "stella 1", "stella 2", "stella 3", "stella 4", "stella 5" }
 for index = 2, #Config.hourglasses do
 	table.insert(names, `clessidra {index}`)
@@ -258,8 +235,8 @@ end
 for index = 2, Config.past do
 	table.insert(names, `raggiunta {index}`)
 end
-for share = 1, 8 do
-	table.insert(names, `{FULL * share // 8} scoperte`)
+for share = 1, 5 do -- il resto del museo è la coda lunga: i tesori rari di ogni epoca
+	table.insert(names, `{PAST * share // 8} scoperte`)
 end
 for index = 1, REBIRTHS do
 	table.insert(names, `rinascita {index}`)
@@ -268,7 +245,6 @@ for era = Config.past + 1, #Config.eras do
 	table.insert(names, `raggiunta {era}`)
 end
 table.insert(names, CROSSING)
-table.insert(names, "tutto")
 for _, name in names do
 	print(string.format("%-20s %7.1f min", name, median(name)))
 end
@@ -276,12 +252,14 @@ end
 assert(median("clessidra 2") <= 2, "la prima clessidra deve arrivare entro 2 minuti")
 assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
 assert(median("raggiunta 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
-local full = median(`{FULL} scoperte`)
-assert(full >= 120 and full <= 600, "museo completo tra 2 e 10 ore")
+-- I tesori escono a sorte: il museo intero è la coda lunga, la sua metà è la meta di chi gioca.
+local half = median(`{PAST // 2} scoperte`)
+assert(half >= 120 and half <= 600, "mezzo museo del passato tra 2 e 10 ore")
 -- Non è più un secondo Portale aperto dalla rinascita, ma la fine del passato: entro il primo terzo di un viaggio di 12 ore.
 assert(median(CROSSING) >= median(`raggiunta {Config.past}`), "il presente si attraversa prima dei nonni")
 assert(median(CROSSING) <= 240, "il presente si deve attraversare entro 4 ore")
-assert(median("tutto") <= 720, "tutto il museo in meno di 12 ore")
+assert(median(`raggiunta {#Config.eras}`) <= 720, "l'ultima epoca in meno di 12 ore")
+assert(median(`raggiunta {#Config.eras}`) >= 480, "le quindici epoche non si finiscono in un pomeriggio")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")

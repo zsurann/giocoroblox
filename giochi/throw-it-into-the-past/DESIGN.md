@@ -2,7 +2,7 @@
 
 **Fantasia:** lancio un oggetto prezioso in un portale nel tempo e lui torna indietro, invecchiato di migliaia di anni, e si schiude in una creatura del tempo che vive nel mio museo.
 
-**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto si schiude in una creatura → va nel recinto, davanti a tutti, e produce soldi → compri alla bancarella una clessidra più grande o una scia più forte, o potenzi la Sacca → più Forza, più lontano.
+**Ciclo di 30 secondi:** capovolgi la Clessidra gigante e prendi Forza → THROW: resta in scena solo la mira, fermi il cursore più in alto che puoi, senza sapere dove arriverà → l'oggetto attraversa le epoche, tocca il punto più lontano, il tempo si riavvolge e torna a casa con le sfere d'oro → il reperto si schiude in una creatura → va nel recinto, davanti a tutti, e produce soldi → compri alla bancarella una clessidra più grande o una scia più forte → più Forza, più lontano, epoche con creature che rendono di più.
 
 **La novità:** ci si allena con il tempo stesso (la sabbia della Clessidra) e si lancia nel passato: ogni coppia oggetto + epoca è una ricetta: l'epoca decide l'animale, l'oggetto decide cosa porta addosso. 16 oggetti × 15 epoche (11 nel passato, 4 nel futuro) = 240 creature. I posti vuoti sono sempre in vista.
 
@@ -55,18 +55,18 @@
 - **Freno** (si tocca la striscia sopra THROW): si apre di lato l'elenco delle epoche raggiunte e si sceglie quella da non superare, per tornare a prendere le scoperte che mancano. Il server lo controlla.
 - Chi giocava prima non perde nulla: la vecchia gittata è diventata la Forza che serve per arrivare dove già arrivava.
 
-## Sacca del Tempo e Maestria
+## La Rete, i tesori e la Maestria
 
-- Niente catalogo da cui scegliere: a ogni lancio la Sacca tira fuori un oggetto a caso fra quelli che contiene. Il prossimo lo decide il server (`save.next`), il client lo mostra soltanto.
-- **La Sacca** (R1, tasto B, si tiene premuto per continuare): +2% di soldi per livello, 4 livelli per ogni oggetto nuovo, che esce subito. La sagoma del prossimo è sempre in vista. Cambia aspetto cinque volte: tela, cuoio, oro, cristallo, cosmica (`art/bags.mjs`).
-- **Probabilità**: gli oggetti nuovi escono più spesso dei vecchi, e chi ha ancora scoperte da fare in quell'oggetto pesa di più. Sorteggio e percentuali mostrate vengono dalla stessa lista (`Rules.bagOutcomes`).
-- **Maestria**: ogni oggetto ha 5 stelle (5, 15, 30, 80, 200 lanci); ognuna dà +20% ai soldi delle sue creature, per sempre, anche dopo la rinascita.
-- **MY OBJECTS** (L1): 16 caselle con percentuale, stelle e quanto manca alla prossima.
-- Con la rinascita la Sacca riparte dal livello 1. Chi giocava prima parte dal livello che conteneva i suoi oggetti.
+- **Si potenzia solo il giocatore**: la Forza decide l'epoca, l'epoca decide quanto si trova. La rete non ha livelli e non dà bonus: cambia veste da sola con l'epoca più lontana raggiunta (tela, cuoio, oro, cristallo, cosmica: `Config.nets`, `art/bags.mjs`), e quella reale è dei VIP. I soldi comprano clessidre, scie, posti nel recinto e posti del lancio.
+- **16 tesori, in ogni epoca, dal primo lancio**, ognuno 1,6 volte più raro del precedente (Lotus 37%, Baby Dragon 1 su 3.000 senza fortuna). La fortuna del lancio moltiplica tutti tranne il Lotus di 1 + log2 (come i livelli di fortuna). Sorteggio e percentuali vengono dalla stessa lista (`Rules.treasureOutcomes`); "1 in N" comprende il tesoro. La primissima schiusa è sempre il Lotus.
+- **L'epoca dopo è sempre meglio**: i tesori rendono da 1 a 40, le epoche almeno 6 volte la precedente; lo stesso reperto vale almeno 6 volte di più nell'epoca dopo (`tests/rules.luau`). Durante l'allenamento la barra dice quanto (`NEXT x6`).
+- **Frecce d'oro**: quando i soldi bastano per la prossima clessidra o scia, portano alla sua bancarella, con un avviso la prima volta. Clessidre e scie si comprano solo lì.
+- **Maestria**: ogni tesoro ha 5 stelle (5, 15, 30, 80, 200 lanci); ognuna dà +20% ai soldi delle sue creature, per sempre, anche dopo la rinascita.
+- **MY TREASURES** (L1): 16 caselle con percentuale, stelle e quanto manca alla prossima; quelli mai trovati in ombra.
 
 ## Lancio multiplo
 
-- Ogni lancio può portare più oggetti insieme, presi dalla Sacca: si comincia da uno. Il 2° e il 3° posto si comprano con i soldi del gioco (500K e 10T, `Config.hands`) e restano dopo la rinascita; il 4° e il 5° sono pass (149 e 249 Robux, insieme 349).
+- Ogni lancio può portare più oggetti insieme, ognuno con il suo sorteggio: si comincia da uno. Il 2° e il 3° posto si comprano con i soldi del gioco (500K e 10T, `Config.hands`) e restano dopo la rinascita; il 4° e il 5° sono pass (149 e 249 Robux, insieme 349).
 - Gli oggetti volano a ventaglio attorno al primo e li vedono tutti. Le sfere migliorano il primo. Alla fine il più raro ha la schiusa completa (a pari rarità vince una scoperta), gli altri escono in fila con il conto breve.
 
 ## Negozio Robux
@@ -107,9 +107,9 @@
 
 ## Rinascita
 
-- Serve un numero di scoperte: 36, poi 12 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra, Sacca e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
+- Serve un numero di scoperte: 34, poi 8 in più ogni volta, fino al museo intero. Azzera soldi, Forza, clessidra e museo; dà +100% soldi (x2, x3, x4...) e +50% sabbia per sempre. Le scie acquistate con soldi del gioco e i loro bonus si azzerano. Restano scie dei pass e delle stagioni, stelle di Maestria, lanci d'oro, missioni, serie di PERFECT, record e la capsula sepolta.
 - **Albero del Tempo (G7)**: ogni rinascita dà un seme da piantare in uno dei cinque rami, 5 livelli ciascuno, per sempre. LUCKY SAP +10% fortuna; DEEP ROOTS +2 ore e +10% di guadagno da spenti; GOLDEN FRUIT +1 lancio d'oro al giorno; QUICK SPROUT più sabbia a ogni giro; COOL SHADE +20% dai visitatori. Si apre da REBIRTH > TIME TREE e la chioma cresce a ogni seme (`src/client/Tree.luau`).
-- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a circa 18 minuti) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
+- Ritmo simulato (giocatore bravo: le 11 epoche del passato in circa 3 ore, prima rinascita a circa mezz'ora) in `tests/pacing.luau`, che stampa i tempi e fallisce se si allontanano dagli obiettivi.
 
 ## Paradosso
 
@@ -247,7 +247,7 @@ Nel gioco è sempre giorno e i reperti sono sempre svegli (scelta dell'utente, 2
 ## Scambi
 
 - Un reperto passa intero, con taglia, segno e copie. Da 1 a 4 per lato, e servono entrambi i lati: niente regali, che sono il trucco più comune contro i più piccoli.
-- Si riceve solo ciò che si potrebbe già lanciare (oggetto comprato, epoca raggiunta): nessuno salta il gioco.
+- Si riceve solo ciò che si potrebbe già lanciare (epoca raggiunta): nessuno salta il gioco.
 - Ogni modifica annulla i "pronto". Dopo due "pronto" passano 4 secondi in cui chiunque può fermare tutto.
 - Su ogni casella c'è quanto rende. Un rifiuto blocca nuove richieste per 60 secondi.
 - Registro (DataStore `Trades`): una riga per scambio con esito, ora e reperti dati. Prima si scrive l'intenzione nei due salvataggi, poi la riga decide, poi i reperti si spostano. Se il server cade in un punto qualsiasi, al rientro ognuno legge la riga e i due musei tornano d'accordo: niente doppioni né perdite.
@@ -310,7 +310,7 @@ Riferimento di qualità: *Throw An Egg Into Space*. Mondo, storia e animazioni s
 
 ### Schermata di casa
 
-- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), a destra la Sacca, in basso TRAIN, THROW! e AUTO. Il negozio sta in alto nel MENU. Le altre azioni sono nella griglia di MENU, che si illumina quando dentro qualcosa aspetta. **Il centro dello schermo resta sempre libero**: in alto una riga per l'evento e, sotto, gli avvisi piccoli per 2 secondi; sopra THROW la striscia dell'epoca; accanto alla sacca la faccia del visitatore con il tempo che resta (il testo solo se la si tocca).
+- A prova di bambino: a sinistra tre tasti grandi (BOOK, PETS, MENU), in basso TRAIN, THROW! e AUTO. Il negozio sta in alto nel MENU. Le altre azioni sono nella griglia di MENU, che si illumina quando dentro qualcosa aspetta. **Il centro dello schermo resta sempre libero**: in alto una riga per l'evento e, sotto, gli avvisi piccoli per 2 secondi; sopra THROW la striscia dell'epoca; a destra la faccia del visitatore con il tempo che resta (il testo solo se la si tocca).
 - Tre numeri soli: soldi, soldi al secondo (con l'aiuto degli amici) e Forza. Un messaggio alla volta: con un avviso in vista il suggerimento tace.
 
 ### Colori
@@ -359,8 +359,7 @@ PC, tablet, telefono e console alla pari: interfaccia in proporzione allo scherm
 | Tornare indietro, chiudere, fermare AUTO e la Clessidra | X, STOP | Q | B |
 | Lancio d'oro | tasto | G | Y |
 | AUTO | tasto | clic | L2 |
-| Migliorare la Sacca | tasto | B | R1 |
-| I miei oggetti | tasto | clic | L1 |
+| I miei tesori | tasto | clic | L1 |
 | Cambiare pagina in una finestra | linguetta | clic | L1 e R1 |
 | Andare sui tasti dello schermo | - | - | frecce (ognuna dalla sua parte), oppure B da fermi |
 | Ascensore e officina | tocco | F | X |

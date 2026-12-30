@@ -131,14 +131,4 @@ function Offers.penFull(save: Rules.Save)
 	end
 end
 
--- Mancano dei soldi: il pacco più piccolo che basta.
-function Offers.shortOf(save: Rules.Save, missing: number)
-	for _, product in Config.products do
-		if product.income and product.asset ~= 0 and Rules.packCash(save, product.income) >= missing then
-			offer(product.id, "Need more cash?", product.name, product.text, product.icon, product.emoji)
-			return
-		end
-	end
-end
-
 return Offers

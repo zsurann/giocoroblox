@@ -17,7 +17,6 @@ headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 local save = Rules.newSave()
 save.force, save.cash = 1e13, 1e15
 for index, object in Config.objects do
-	save.objects[object.id] = true
 	for era, info in Config.eras do
 		local find = { size = index % 4 + 1, mark = (index + era) % 6 + 1, copies = 12 }
 		save.finds[Rules.key(object.id, info.id)] = find

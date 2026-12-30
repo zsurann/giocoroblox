@@ -130,7 +130,7 @@ function PenPanel.open(first: Rules.Save, firstFriends: number)
 		local rare = text(detail, 0.04, 0.58, 0.92, 0.075)
 		rare.Text = if words == ""
 			then "Normal"
-			else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark)))}`
+			else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark, chosen)))}`
 		rare.TextColor3 = if words == "" then Ui.WHITE else Color3.fromHex(Rules.color(find.size, find.mark))
 		local boost = math.round(Config.pen.boost[find.mark] * 100)
 		local earns = text(detail, 0.04, 0.655, 0.92, 0.08)

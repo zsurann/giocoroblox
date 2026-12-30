@@ -49,7 +49,6 @@ when in the pen
 {1} copies: each one +{2}%
 +{1}% cash forever
 TRAIN: it takes {1} force
-Throw the {1} there!
 NEW
 NEW!
 ODDS
@@ -491,7 +490,6 @@ FOR {1}
 +${1}  •  {2}
 Luck boost
 Your pen is full!
-Need more cash?
 +{1} pen slot
 {1} already has it!
 {1} can't receive this gift
@@ -542,21 +540,23 @@ FIRST THROW • BIG CRYSTAL OR BETTER!
 LUCKY ≤ {1} THROWS  •  ALL GREEN x{2}
 Live event
 Throw past today!
-MY NET
 CATCH\nAT ONCE
-A new treasure always comes first!
-NET LV {1}
-NET  LV {1}
 Catch the same pet again to get copies
 Reach its age first
 CLAIM ALL
-UPGRADE YOUR NET: new treasure!
-NET: catch {1} at once!
-NEW TREASURE: {1}!
+MY TREASURES
+TREASURES
+{1}/{2} FOUND
+Golden throw: {1}
+Throw there to find it!
+TREASURES: catch {1} at once!
+Cash, force, hourglass and finds start over. Stars and Book powers stay!
+NEW HOURGLASS: FOLLOW THE ARROWS!
+NEW TRAIL: FOLLOW THE ARROWS!
+{1} / {2} · NEXT x{3}
 YOUR NET HAS A NEW LOOK!
 YOU REACHED THE FUTURE
 You now catch {1} at once!
-Cash, force, hourglass, net and finds start over. Stars and Book powers stay!
 THROW THE NET!
 CATCH A PET!
 Golden name, crown, net, trail and pad

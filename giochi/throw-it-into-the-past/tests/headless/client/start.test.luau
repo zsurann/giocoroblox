@@ -80,7 +80,8 @@ wait("lancio immediato", 2, 'return Ui.seen(gui:FindFirstChild("Throw", true))')
 step("THROW THE NET!")
 task.wait(1)
 assert(seen("Throw"), "manca Throw")
-for _, name in { "Train", "Book", "PassShop", "Menu", "BagUpgrade", "PenButton", "Auto", "Golden", "Brake", "Event" } do
+assert(ask('return gui:FindFirstChild("BagUpgrade", true) == nil'), "il tasto della rete c'è ancora")
+for _, name in { "Train", "Book", "PassShop", "Menu", "PenButton", "Auto", "Golden", "Brake", "Event" } do
 	local shown = if name == "Event"
 		then ask("return gui:FindFirstChild('Event', true):FindFirstChildOfClass('Frame').Visible")
 		else seen(name)

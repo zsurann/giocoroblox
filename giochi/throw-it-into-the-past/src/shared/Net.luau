@@ -3,7 +3,7 @@
 -- Dal client:
 --   Loaded(secondi): finito il caricamento
 --   Throw(istante del tocco, lancio d'oro?, freno: l'epoca da non superare?)
---   BuyBag(), BuyHourglass(), BuyTrail(id), Rebirth(), Tree(ramo), Code(testo)
+--   BuyHourglass(), BuyTrail(id), Rebirth(), Tree(ramo), Code(testo)
 --   Train(azione): "start", "stop", "grain" quando si tocca il granello d'oro
 --   Settings(musica, effetti, grafica leggera, richieste), Claim(id), Title(id), Style(tipo, id)
 --   Shard(epoca, numero): presa una scheggia del tempo visitando un'epoca
@@ -111,7 +111,6 @@ return {
 	BuyHourglass = remote("BuyHourglass"),
 	BuyTrail = remote("BuyTrail"),
 	Train = remote("Train"),
-	BuyBag = remote("BuyBag"),
 	BuyHand = remote("BuyHand"),
 	Rebirth = remote("Rebirth"),
 	Paradox = remote("Paradox"),

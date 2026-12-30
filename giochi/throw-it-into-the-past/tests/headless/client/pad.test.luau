@@ -90,7 +90,6 @@ assert(a.leaderstats.Finds.Value == 1, "A non lancia")
 a:SetAttribute("AllButtons", true)
 local save = Rules.newSave()
 save.force = Config.eras[9].force
-save.bag = Rules.bagLevel(6)
 for _, object in Config.objects do
 	save.finds[Rules.key(object.id, "ice")] = { size = 2, mark = 2, copies = 9 }
 end
@@ -121,7 +120,7 @@ for key, first in { [Key.DPadLeft] = "Book", [Key.DPadDown] = "Train", [Key.DPad
 	hit(Key.ButtonB)
 end
 hit(Key.DPadRight)
-expect(chosen(), "BagUpgrade", "a destra la rete")
+expect(chosen(), "Brake", "a destra il traguardo")
 shot("casa")
 reachAll("casa")
 client("gs.SelectedObject = hud:FindFirstChild('Book', true)")
@@ -130,17 +129,10 @@ task.wait(0.1)
 expect(chosen(), "", "la levetta deve camminare")
 headless.thumbstick(a, Key.Thumbstick1, Vector2.zero, Enum.UserInputType.Gamepad1)
 
-local bought = 0
-Net.BuyBag.OnServerEvent:Connect(function()
-	bought += 1
-end)
-hit(Key.ButtonR1)
-task.wait(0.2)
-assert(bought == 1, `R1 non potenzia la rete (soldi finti: {rich()})`)
 hit(Key.ButtonL1)
-expect(window(), "BagPanel", "L1 non apre la rete")
+expect(window(), "BagPanel", "L1 non apre l'elenco dei tesori")
 hit(Key.ButtonB)
-enrich() -- dopo l'acquisto il server ha rimandato quello vero, senza lanci d'oro
+enrich()
 hit(Key.ButtonY)
 assert(client("return require(hud.Parent.Parent.PlayerScripts.Client.Hud).golden"), "Y non accende il lancio d'oro")
 hit(Key.ButtonY)

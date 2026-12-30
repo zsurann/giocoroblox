@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 local Config, Rules, Meshes = require(rs.Shared.Config), require(rs.Shared.Rules), require(rs.Shared.Meshes)
 local save = Rules.newSave()
-save.bag = Rules.bagLevel(#Config.objects) - 1 -- l'ultimo oggetto si vede ancora in ombra, con il prezzo
 save.force, save.hourglass = 1e13, #Config.hourglasses - 1
 for _, trail in Config.styles.trail do
 	save.trails[trail.id] = trail.price ~= nil or nil

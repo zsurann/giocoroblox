@@ -39,7 +39,15 @@ function Goal.card(parent: Instance, wide: number): (Rules.Save) -> (number, num
 		place.Text = Goal.name(save, aim.era, aim.stage)
 		place.TextColor3 = Goal.color(save, aim.era):Lerp(Ui.WHITE, 0.35)
 		local goal, _, _, share = Rules.nextStage(power)
-		fill(share, if goal then `{format(power)} / {format(goal)}` else `{format(power)}  THE END OF TIME`)
+		local after = Config.eras[aim.era + 1] -- quanto rendono di più i pet dell'epoca dopo
+		local better = if after then math.floor(after.income / Config.eras[aim.era].income) else 0
+		fill(
+			share,
+			if not goal
+				then `{format(power)}  THE END OF TIME`
+				elseif after then `{format(power)} / {format(goal)} · NEXT x{better}`
+				else `{format(power)} / {format(goal)}`
+		)
 		return aim.era, aim.stage
 	end
 end

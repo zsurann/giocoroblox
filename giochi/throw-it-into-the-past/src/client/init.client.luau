@@ -49,7 +49,7 @@ local revealing = false
 local flying: Net.Throw? -- il proprio lancio, finché è in viaggio
 local leaving = false
 local aimedAt = 0
-local netLevel = 1 -- l'aspetto della propria rete: uno per ogni tesoro che sa pescare
+local netLevel = 1 -- l'aspetto della propria rete: cresce con l'epoca più lontana
 local pending: { any }? -- stato arrivato durante la rivelazione: mostrarlo subito rovinerebbe la sorpresa
 
 -- Si torna alla schermata normale, con lo stato arrivato nel frattempo.
@@ -143,8 +143,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		press()
 	elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonY then
 		Hud.toggleGolden()
-	elseif input.KeyCode == Enum.KeyCode.B then
-		Hud.buyBag()
 	elseif input.KeyCode == Enum.KeyCode.R then
 		if Training.on then
 			Training.stop()
@@ -316,7 +314,7 @@ local function warmLaunch(save: Rules.Save)
 	local meshes = ReplicatedStorage:FindFirstChild("Meshes")
 	local models = require(ReplicatedStorage.Shared.Meshes).models
 	if meshes then
-		local name = `bag_{Rules.bagLook(save)}`
+		local name = `bag_{Rules.netLook(save)}`
 		for index in models[name] or {} do
 			local part = meshes:FindFirstChild(`{name}_{index}`)
 			if part then
@@ -343,7 +341,7 @@ local function warmLaunch(save: Rules.Save)
 end
 
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)
-	netLevel = if Rules.owns(save, "vip") then #Config.objects else Rules.bagObjects(save.bag)
+	netLevel = if Rules.owns(save, "vip") then #Config.objects else Rules.farthest(save)
 	Visit.setSave(save) -- subito: le schegge si raccolgono lontano da casa
 	Training.setSave(save)
 	Stalls.update(save)

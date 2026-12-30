@@ -2,7 +2,7 @@
 start()
 task.wait(1)
 local save = Rules.newSave()
-save.force, save.rebirths, save.lifetime.rebirths, save.bag = 1e12, 9, 9, 8
+save.force, save.rebirths, save.lifetime.rebirths = 1e12, 9, 9
 for _, e in Config.eras do
 	for i, o in Config.objects do
 		if i % 3 == 0 then

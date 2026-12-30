@@ -54,6 +54,46 @@ local function text(name, label)
 end
 
 assert(not find("StallPanel"), "il negozio è aperto da lontano")
+
+-- Le frecce per terra: senza soldi niente, a cifra raggiunta portano alla bancarella giusta (la clessidra, poi la scia).
+assert(not find("BagUpgrade"), "il tasto della rete c'è ancora")
+local Rules, Net = require(rs.Shared.Rules), require(rs.Shared.Net)
+local fake = Rules.newSave()
+fake.taught = true
+local function guide(cash, kind)
+	fake.cash, fake.lastSeen = cash, workspace:GetServerTimeNow()
+	Net.State:FireClient(a, fake, 0)
+	task.wait(4) -- passa anche la festa di fine tutorial
+	local route, ahead = headless.client(
+		a,
+		[[
+		local path, at = workspace:FindFirstChild("TutorialPath"), ...
+		local route = require(game.Players.LocalPlayer.PlayerScripts.Client.Hud).route
+		if not path then
+			return route, nil
+		end
+		local root = game.Players.LocalPlayer.Character.HumanoidRootPart.Position
+		local to = if at then (at - root) * Vector3.new(1, 0, 1) else Vector3.zero
+		for _, arrow in path:GetChildren() do
+			if arrow.Transparency < 1 then
+				return route, to:Dot(arrow.Position - root) > 0
+			end
+		end
+		return route, false
+	]],
+		kind and home * Hall.STALLS[kind] * Hall.STALL_PAD
+	)
+	assert(route == kind, `con {cash} soldi la guida va a {route}, non a {kind}`)
+	assert(ahead == (if kind then true else nil), `frecce sbagliate verso {kind}: {ahead}`)
+end
+guide(-2, nil)
+guide(0, "hourglass")
+headless.screenshot(a, { Path = "bancarella-frecce", Scale = 2 })
+fake.hourglass = 2
+guide(-1, "trail")
+headless.client(a, "game.ReplicatedStorage.Title:FireServer('auto')") -- torna il salvataggio vero
+task.wait(1)
+
 go("hourglass")
 assert(find("StallPanel"), "accanto alla bancarella il negozio non si apre")
 headless.screenshot(a, { Path = "bancarella-clessidre-telefono", Scale = 2 })

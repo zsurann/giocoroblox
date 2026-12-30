@@ -283,7 +283,7 @@ Offers.start(make("Frame", {
 	Position = UDim2.fromScale(0.56, 0),
 	Size = UDim2.fromScale(0.45, 1),
 }, column))
--- A destra, sopra il tasto di salto dei telefoni: il visitatore e la Rete del Tempo da migliorare.
+-- A destra, sopra il tasto di salto dei telefoni: il visitatore.
 local belt = group(
 	"Belt",
 	Vector2.new(1, 0),
@@ -292,15 +292,6 @@ local belt = group(
 	UDim2.fromScale(0.3, 0),
 	0.44
 )
-local bagButton = button(belt, "BagUpgrade", UDim2.fromScale(0, 0.64), UDim2.fromScale(1, 0.36), GREY)
-local bagIcon: Frame = make(
-	"Frame",
-	{ BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.02), Size = UDim2.fromScale(1, 0.46) },
-	bagButton
-)
-local bagLevel = title(bagButton, 0.06, 0.46, 0.88, 0.18)
-local bagPrice = title(bagButton, 0.06, 0.64, 0.88, 0.25)
-
 local over: Frame = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 25 }, gui) -- sopra anche alla carta del reperto
 Ui.screen(over)
 local shade: TextButton = make("TextButton", {
@@ -414,7 +405,7 @@ local function inside(name: string, color: Color3, picture: string, emoji: strin
 	return made
 end
 local missions = inside("Missions", Ui.RED, "icon_missions", "🎯", "QUESTS")
-local net = inside("BagOpen", Ui.BLUE, "net", "", "NET")
+local net = inside("BagOpen", Ui.BLUE, "net", "", "TREASURES")
 local rebirth = inside("Rebirth", Ui.PINK, "icon_rebirth", "🌀", "REBIRTH")
 local trade = inside("TradeButton", Color3.fromHex("D98E04"), "icon_trade", "🤝", "TRADE")
 local workshop = inside("Workshop", PURPLE, "icon_forge", "⚒️", "FORGE")
@@ -679,30 +670,23 @@ function Hud.toast(message: string, kind: string?)
 end
 
 -- Soldi che non bastano: suono sordo e tasto che dice di no.
-local function refuse(target: GuiObject, price: number)
-	Sound.play("nope")
-	Hud.toast(`You need ${format(price)}`)
-	if save then
-		Offers.shortOf(save, price - shownCash)
-	end
-	target.Rotation = 5
-	Ui.tween(target, 0.5, Enum.EasingStyle.Elastic, { Rotation = 0 })
-end
-
--- La prossima clessidra o la prossima scia, se bastano i soldi.
+-- La prossima clessidra o la prossima scia, se bastano i soldi: le frecce per terra portano alla sua bancarella.
 Hud.route = nil :: ("hourglass" | "trail")?
-local function upgrade(current: Rules.Save, cash: number): string?
+local told: { [string]: boolean } = {} -- l'avviso si dà una volta sola per ogni merce
+local function upgrade(current: Rules.Save, cash: number)
+	Hud.route = nil
 	local glass = Config.hourglasses[current.hourglass + 1]
-	if glass and cash >= glass.price then
-		Hud.route = "hourglass"
-		return `Stall next to your pen: buy the {glass.name} HOURGLASS!`
-	end
 	local trail = Config.styles.trail[Rules.bestTrail(current) + 1]
-	if trail and cash >= (trail.price or math.huge) then
-		Hud.route = "trail"
-		return `Stall next to your pen: buy the {trail.name} TRAIL!`
+	local id: string?, words = nil, ""
+	if glass and cash >= glass.price then
+		Hud.route, id, words = "hourglass", glass.id, "NEW HOURGLASS: FOLLOW THE ARROWS!"
+	elseif trail and cash >= (trail.price or math.huge) then
+		Hud.route, id, words = "trail", trail.id, "NEW TRAIL: FOLLOW THE ARROWS!"
 	end
-	return nil
+	if id and not told[id] and not Hud.coached then
+		told[id] = true
+		Hud.toast(words)
+	end
 end
 local trainedForce, trainedThrows = 0, 0 -- la forza e i lanci all'ultimo allenamento
 
@@ -727,9 +711,8 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	if found == 1 and current.force == 0 then
 		return "TRAIN to throw further!", train.button
 	end
-	local better = upgrade(current, cash)
-	if better then
-		return better, nil
+	if Hud.route then
+		return "", nil -- ci pensano le frecce per terra
 	end
 	if Rules.discoveries(current) > #current.pen and PenPanel.better(current) then
 		return "PEN: tap EQUIP BEST for more cash!", penButton.button
@@ -738,13 +721,9 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	if room and cash >= room and #current.pen >= Rules.slots(current) then
 		return "You can buy a new PEN SLOT!", penButton.button
 	end
-	local bagCost, owned = Rules.bagPrice(current), Rules.bagObjects(current.bag)
-	if bagCost and cash >= bagCost and (current.bag == 1 or Rules.bagObjects(current.bag + 1) > owned) then
-		return "UPGRADE YOUR NET: new treasure!", bagButton
-	end
 	local hand = Rules.handPrice(current)
 	if hand and cash >= hand then
-		return `NET: catch {current.hands + 1} at once!`, net.button
+		return `TREASURES: catch {current.hands + 1} at once!`, net.button
 	end
 	if current.lifetime.throws - trainedThrows >= 4 then
 		local goalForce, era, stage = Rules.nextStage(Rules.power(current))
@@ -754,7 +733,7 @@ local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
 	end
 	for era = Hud.brake or Rules.farthest(current), 1, -1 do
 		for _, object in Config.objects do
-			if current.objects[object.id] and not current.finds[Rules.key(object.id, Config.eras[era].id)] then
+			if not current.finds[Rules.key(object.id, Config.eras[era].id)] then
 				local last = Rules.eraFinds(current, era) % Config.set.every == Config.set.every - 1
 				local prize = if last then ` = x{Config.set.bonus} cash!` else ""
 				return `Not found yet: {object.name} + {Config.eras[era].name}{prize}`, nil
@@ -792,37 +771,23 @@ do
 end
 
 local shownForm = 0
-local function drawBag(current: Rules.Save)
-	local form, price = Rules.bagLook(current), Rules.bagPrice(current)
+local function drawNet(current: Rules.Save)
+	local form = Rules.netLook(current)
 	if form ~= shownForm then -- la rete sporge anche dal tasto THROW: è lei che si lancia
+		local was = shownForm
 		shownForm = form
-		for _, holder in { throwIcon, bagIcon, net.icon } do
-			Ui.net(holder, Color3.fromHex(Config.bag.forms[form].color))
+		for _, holder in { throwIcon, net.icon } do
+			Ui.net(holder, Color3.fromHex(Config.nets[form].color))
 			Ui.pop(holder, 0.3)
 		end
+		if was > 0 and form > was then -- cresciuta da sola: si festeggia con il proprio tesoro più raro
+			Sound.play("found")
+			Flair.packed(Config.objects[Rules.parse(current.bestKey) or 1].id, was, form)
+			Hud.toast("YOUR NET HAS A NEW LOOK!")
+		end
 	end
-	bagLevel.Text = `NET  LV {current.bag}`
-	bagPrice.Text = if price then `${format(price)}` else "MAX!"
 	setHands(Rules.hands(current))
 	BagPanel.update(current)
-end
-
--- La rete è cresciuta: un livello qualunque dà una scossa al tasto, uno che porta un tesoro nuovo si festeggia nel mondo.
-local function bagGrown(old: Rules.Save, new: Rules.Save)
-	local before, after = Rules.bagObjects(old.bag), Rules.bagObjects(new.bag)
-	Ui.sparks(bagButton, GOLD)
-	Ui.pop(bagIcon, 1.3, 0.35)
-	if after == before then
-		Sound.play("sparkle", 1 + 0.12 * ((new.bag - 1) % Config.bag.steps))
-		return
-	end
-	local was, form = Rules.bagLook(old), Rules.bagLook(new)
-	Sound.play("found")
-	Flair.packed(Config.objects[after].id, was, form)
-	Hud.toast(`NEW TREASURE: {Config.objects[after].name}!`)
-	if form > was then
-		Hud.toast("YOUR NET HAS A NEW LOOK!")
-	end
 end
 
 -- I tasti compaiono uno alla volta (Config.unlocks), e chi arriva si fa notare. "AllButtons": la versione di confronto, tutti subito.
@@ -838,7 +803,6 @@ do
 	drawOpen = function(current)
 		local spots: { [string]: GuiObject } = {
 			event = eventPill,
-			bag = bagButton,
 			book = book.button,
 			shop = shop.button,
 			menu = menu.button,
@@ -1035,7 +999,7 @@ end
 Hud.places = {
 	left = book.button,
 	up = menu.button,
-	right = bagButton,
+	right = throwButton, -- o il traguardo, quando c'è (drawGoal)
 	down = throwButton, -- o TRAIN, quando c'è (drawTrain)
 	center = throwButton,
 } :: { [string]: GuiObject }
@@ -1059,6 +1023,7 @@ local function drawGoal(current: Rules.Save)
 	brakeText.TextColor3 = Goal.color(current, aim.era):Lerp(WHITE, 0.35)
 	brakeMark.free.Visible, brakeMark.stop.Visible = not Hud.brake, Hud.brake ~= nil
 	brakeButton.Visible = farthest > 1 and Hud.shows(current, "goal")
+	Hud.places.right = if brakeButton.Visible then brakeButton else throwButton
 	change(forceLabel, format(power))
 end
 
@@ -1089,7 +1054,7 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	Effects.multiplier = Rules.multiplier(newSave, newFriends)
 	Effects.penBoost = Rules.penBoost(newSave)
 	Effects.setStyle(newSave.style.portal, newSave.style.party)
-	drawBag(newSave)
+	drawNet(newSave)
 	drawGolden(newSave)
 	drawMissions(newSave)
 	Profile.update(newSave, drawRank(newSave))
@@ -1158,8 +1123,6 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	elseif newSave.hands > old.hands then
 		Flair.collected(GOLD)
 		Hud.toast(`You now catch {Rules.hands(newSave)} at once!`)
-	elseif newSave.bag > old.bag then
-		bagGrown(old, newSave)
 	end
 	local fresh = newSave.lifetime.versions - old.lifetime.versions
 	if fresh > 0 then
@@ -1204,54 +1167,12 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 end
 
 -- Un tocco compra un livello; tenendo premuto ne compra uno dopo l'altro finché bastano i soldi.
-local holding: {}?
-local heldOn = false -- comprando col dito giù, alzarlo non deve valere un altro tocco
-function Hud.buyBag()
-	local price = if save and mode == "home" and not Ui.isPanelOpen() then Rules.bagPrice(save) else nil
-	if not price then
-		return
-	elseif Hud.cash() >= price then
-		Net.BuyBag:FireServer()
-	else
-		refuse(bagButton, price)
-	end
-end
-bagButton.Activated:Connect(function()
-	if not heldOn then
-		Hud.buyBag()
-	end
-end)
-local function presses(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch
-		or input.KeyCode == Enum.KeyCode.ButtonA
-end
-bagButton.InputBegan:Connect(function(input)
-	if not presses(input) then
-		return
-	end
-	local mine = {}
-	holding, heldOn = mine, false
-	task.delay(0.45, function()
-		while holding == mine and bagButton.BackgroundColor3 == GREEN and mode == "home" do
-			heldOn = true
-			Hud.buyBag()
-			task.wait(0.16)
-		end
-	end)
-end)
-bagButton.InputEnded:Connect(function(input)
-	if presses(input) then
-		holding = nil
-	end
-end)
 function Hud.openBag()
 	if save and mode == "home" and not Ui.isPanelOpen() then
 		BagPanel.open(save)
 	end
 end
 net.button.Activated:Connect(Hud.openBag)
-Ui.keycap(bagButton, 0.94, 0.06, 0.24, Enum.KeyCode.ButtonR1, "B")
 Ui.keycap(net.button, 0.12, 0.13, 0.32, Enum.KeyCode.ButtonL1)
 
 function Hud.atHome(): boolean
@@ -1325,7 +1246,7 @@ rebirth.button.Activated:Connect(function()
 		else `CASH FOREVER.  {left} more rebirths: {coming.name}!`
 	forever.TextColor3 = Ui.LIME
 	text(panel, 0.13, 0.497, 0.83, 0.088).Text =
-		`Cash, force, hourglass, net and finds start over. Stars and Book powers stay!`
+		`Cash, force, hourglass and finds start over. Stars and Book powers stay!`
 	Ui.trailResetNotice(panel, 0.13, 0.585, 0.83, 0.065)
 	Ui.bar(panel, 0.05, 0.665, 0.43, 0.115, Ui.PINK)(math.min(found / needed, 1), `{found}/{needed} finds`)
 	local seeds = Rules.seeds(current)
@@ -1691,7 +1612,7 @@ local function slowDraw(current: Rules.Save, cash: number)
 		end
 	end
 	eventPill.BackgroundColor3 = if active then Color3.fromHex(event.color):Lerp(DARK, 0.35) else DARK
-	Hud.route = nil
+	upgrade(current, cash)
 	local words, target = hint(current, cash)
 	words = string.upper(words)
 	if hintLabel.Text ~= words then
@@ -1702,7 +1623,10 @@ local function slowDraw(current: Rules.Save, cash: number)
 	end
 	hintTarget = if target and target.Visible and not Hud.coached and Ui.seen(target) then target else nil
 	-- un messaggio alla volta, e solo per un po': dopo basta la freccia
-	hinting = not drawer.Visible and not Hud.coached and (now < hintTill or Rules.discoveries(current) == 0)
+	hinting = words ~= ""
+		and not drawer.Visible
+		and not Hud.coached
+		and (now < hintTill or Rules.discoveries(current) == 0)
 	drawTop()
 	if gift.button.Visible then
 		drawGift(current)
@@ -1734,9 +1658,6 @@ RunService.RenderStepped:Connect(function(step)
 	local cash, calm = Hud.cash(), Ui.calm()
 	shownCash += (cash - shownCash) * math.min(1, step * 8)
 	cashLabel.Text = `${format(if math.abs(cash - shownCash) < cash * 0.002 then cash else shownCash)}`
-	local bagCost = Rules.bagPrice(save)
-	local ready = bagCost ~= nil and cash >= bagCost
-	bagButton.BackgroundColor3 = if ready then GREEN elseif bagCost then GREY else Ui.BLUE
 	if time > nextSlow then
 		nextSlow = time + 0.25
 		slowDraw(save, cash)
@@ -1749,9 +1670,6 @@ RunService.RenderStepped:Connect(function(step)
 		if hintTarget:IsDescendantOf(column) then
 			arrow.Rotation = 90
 			arrow.Position = UDim2.fromOffset(at.X + size.X + gap, center.Y)
-		elseif hintTarget:IsDescendantOf(belt) then
-			arrow.Rotation = -90
-			arrow.Position = UDim2.fromOffset(at.X - gap, center.Y)
 		else
 			arrow.Rotation = 0
 			arrow.Position = UDim2.fromOffset(center.X, at.Y - gap)
@@ -1760,7 +1678,6 @@ RunService.RenderStepped:Connect(function(step)
 	if calm then
 		return
 	end
-	bagIcon.Rotation = if ready then math.sin(time * 9) * 6 * math.max(0, math.sin(time * 1.6)) else 0 -- chiama, non insiste
 	train.icon.Rotation = math.sin(time * 10) * 10 * math.max(0, math.sin(time * 2))
 	throwIcon.Rotation = math.sin(time * 2.6) * 6
 	if Hud.auto then

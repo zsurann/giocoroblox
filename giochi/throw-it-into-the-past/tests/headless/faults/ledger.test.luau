@@ -54,7 +54,7 @@ end
 local function newSave(key)
 	local finds = { [key] = { size = 2, copies = 3 } }
 	local save = require(rs.Shared.Rules).newSave()
-	save.bag, save.finds = 5, finds
+	save.finds = finds
 	return save
 end
 local function finds(index)

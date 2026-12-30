@@ -121,7 +121,6 @@ local function sync(player: Player, session: Session, offline: number?)
 		Net.Notice:FireClient(player, `SEASON: {left} new prize{if left > 1 then "s" else ""}!`)
 	end
 	Rules.graduate(session.save) -- il premio lo annuncia la festa del tutorial
-	Rules.fill(session.save, roll) -- un posto appena comprato ha già il suo oggetto
 	showPen(session)
 	session.analytics.progress()
 	session.invites.check()
@@ -141,7 +140,6 @@ local function sync(player: Player, session: Session, offline: number?)
 	end
 	local state = table.clone(session.save)
 	state.seen = {}
-	state.next, state.more = "", {} -- cosa si prenderà è un segreto
 	state.history, state.pending = {}, nil :: any -- lo storico pesa e cambia di rado: viaggia da solo
 	Net.State:FireClient(player, state, session.friends, offline)
 end
@@ -311,7 +309,7 @@ local function land(player: Player, session: Session)
 	end
 	sync(player, session)
 	local function tell(key: string, size: number, mark: number, isNew: boolean, full: boolean)
-		local rarity = Rules.rarity(size, mark)
+		local rarity = Rules.rarity(size, mark, key)
 		local news: Net.News = {
 			userId = player.UserId,
 			name = player.DisplayName,
@@ -829,13 +827,13 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 		Rules.settle(save, os.time(), session.friends)
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
-		Rules.recordBest(save, trip.key, Rules.rarity(size, mark))
+		Rules.recordBest(save, trip.key, Rules.rarity(size, mark, trip.key))
 		trip.show = Rules.throwShow(trip.era, true, trip.key, size, mark, trip.clicks, trip.rest)
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
 	Net.Orb:FireClient(
 		player,
-		{ size = size, mark = mark, rarity = Rules.rarity(size, mark), featured = trip.show.featured }
+		{ size = size, mark = mark, rarity = Rules.rarity(size, mark, trip.key), featured = trip.show.featured }
 	)
 end)
 
@@ -857,7 +855,6 @@ local function onBuy(remote: RemoteEvent, sku: string, buy: (Rules.Save, unknown
 end
 onBuy(Net.BuyHourglass, "hourglass", Rules.buyHourglass)
 onBuy(Net.BuyTrail, "trail", Rules.buyTrail)
-onBuy(Net.BuyBag, "bag", Rules.buyBag)
 onBuy(Net.BuyHand, "hand", Rules.buyHand)
 onBuy(Net.Tree, "tree", Rules.grow)
 

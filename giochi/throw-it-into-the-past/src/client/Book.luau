@@ -387,7 +387,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 				name.Text = string.upper(Meshes.names[key])
 				rare.Text = if words == ""
 					then "Normal"
-					else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark)))}`
+					else `{words}  1 in {format(math.round(Rules.rarity(find.size, find.mark, key)))}`
 				rare.TextColor3 = if words == "" then Ui.WHITE else Color3.fromHex(Rules.color(find.size, find.mark))
 				local income = Rules.findIncome(index, tab, find) * Rules.setBonus(count) * multiplier
 				earns.Text =
@@ -403,8 +403,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 				earns.TextColor3 = Ui.LIME
 				note.Text = if not Rules.reached(save, tab)
 					then `TRAIN: it takes {format(info.force)} force`
-					elseif not save.objects[object.id] then `{object.name}: NET level {Rules.bagLevel(index)}`
-					else `Throw the {object.name} there!`
+					else "Throw there to find it!"
 			end
 		end
 

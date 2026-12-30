@@ -128,7 +128,7 @@ local function sign(spot: Spot, model: Model, color: Color3)
 	local rare = Rules.title(size, mark)
 	if rare ~= "" then
 		Hall.label(gui, rare, 0.23, 0.23).TextColor3 = color
-		Hall.label(gui, `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(size, mark)))}`, 0, 0.23).TextColor3 =
+		Hall.label(gui, `1 in {EconomyMath.formatNumber(math.round(Rules.rarity(size, mark, spot.key)))}`, 0, 0.23).TextColor3 =
 			color
 	end
 	gui.Parent = root
