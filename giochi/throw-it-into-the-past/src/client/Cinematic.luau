@@ -366,7 +366,7 @@ end
 -- Il JACKPOT: scende la notte, il Portale diventa d'oro e cinque stelle, una per sfera, si accendono una a una sul suo cerchio;
 -- poi si stringono al centro, un attimo di buio, e tutto si apre. La camera ci si tuffa dentro.
 local GLOW_AT, GATHER_AT, HIT_AT = 0.2, 1.6, 1.95 -- la prima stella, quando si stringono, il colpo
-local function jackpot(throw: Net.Throw, seconds: number, onOmen: (number) -> ())
+local function jackpot(seconds: number, onOmen: (number) -> ())
 	local level = #Config.orb.levels
 	local count = Config.orb.levels[level].clicks[2]
 	local color = Color3.fromHex(Config.orb.levels[level].color)
@@ -1101,7 +1101,7 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web
 	local ok, problem = pcall(function()
 		flight(throw, net, start, on.onOmen)
 		if trip.omen > 0 then
-			jackpot(throw, trip.omen, on.onOmen)
+			jackpot(trip.omen, on.onOmen)
 		end
 		net.model.Parent = workspace
 		Trip.run(throw, trip.tunnel, trip.breach, shoot, on.onTravel, nil, {

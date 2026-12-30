@@ -102,7 +102,7 @@ local function bookLuck(): number
 	return total
 end
 
-local function drawOdds(page: Frame, save: Rules.Save)
+local function drawOdds(page: Frame)
 	-- cosa moltiplica la fortuna, in fila: il prodotto è l'ultimo
 	local levels = Config.orb.levels
 	local jackpot = levels[#levels]
@@ -295,7 +295,7 @@ function Book.open(save: Rules.Save, multiplier: number, odds: boolean?)
 		center(0.25)
 		local info = Config.eras[tab]
 		if not info then
-			drawOdds(page, save)
+			drawOdds(page)
 			return
 		end
 		if Rules.eraName(save, tab) ~= info.name then -- del futuro mai raggiunto non si svela niente

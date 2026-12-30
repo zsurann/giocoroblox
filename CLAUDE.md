@@ -22,6 +22,7 @@ Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts
 - `scripts/lean beta`: esito della pubblicazione. Ogni push su `main` pubblica la beta con la CI, che salta le simulazioni.
 - `tests/engine/run.sh throws|interface|walk|visit|meshes|scenes` (dalla cartella del gioco, dopo aver pubblicato): stesse cose nel motore vero di Roblox, senza grafica né fisica e senza toccare i salvataggi.
 - Formattare: `.tools/bin/stylua giochi/<nome>`.
+- Lint: `selene` gira dentro `scripts/check.sh` (`selene.toml` e `roblox.yml` del gioco). Un gioco nuovo parte dalla skill `nuovo-gioco`.
 
 ## Regole di codice
 
