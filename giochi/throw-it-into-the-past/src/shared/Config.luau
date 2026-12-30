@@ -1090,6 +1090,13 @@ table.insert(Config.seasonTrails, {
 	season = true,
 	colors = { "FFF6C9", "FFC629", "FF4D8D", "7A35E8" },
 })
+-- La scia di chi è rimasto a TIME CHAOS.
+table.insert(Config.seasonTrails, {
+	id = "chaos",
+	name = "TIME CHAOS",
+	season = true,
+	colors = { "39E6FF", "FF5DA2", "8B5CFF", "FFB81E" },
+})
 
 -- Il recinto: i posti per le creature che rendono. `free` si hanno subito, gli altri si comprano: ognuno costa `growth` volte
 -- il precedente. `boost`: quanto ognuna alza i soldi di tutto il recinto, per segno del tempo. `sell`: secondi di guadagno per copia venduta.
@@ -1522,6 +1529,35 @@ Config.buffs = {
 	},
 }
 Config.buffMinutes = 120
+-- TIME CHAOS, lo spettacolo del creatore (lavoro/ADMIN_ABUSE.md): `lengths` e `waits` sono minuti, le fasi quarti uguali della
+-- durata. I moltiplicatori si moltiplicano con i potenziamenti, come fra loro tutte le fortune. `rain`: un'ondata di pacchi ogni tanti
+-- secondi; `event`: l'evento del mondo che parte con la fase. Un pacco vale `cash` secondi di guadagno (almeno `least`) e con
+-- probabilità `golden` un lancio d'oro, al massimo `most` a spettacolo. Chi c'è per `presence` della durata e alla fine è lì
+-- riceve `golden` lanci d'oro e la scia `trail`.
+export type Phase = {
+	name: string,
+	color: string,
+	luck: number,
+	cash: number?,
+	mark: number?,
+	size: number?,
+	rain: number?,
+	event: string?,
+}
+Config.chaos = {
+	lengths = { 10, 30, 60 },
+	waits = { 0, 5, 15, 60 },
+	phases = {
+		{ name = "THE PORTAL GOES WILD", color = "39E6FF", luck = 3, rain = 30 },
+		{ name = "TIME TEMPEST", color = "FF5DA2", luck = 5, mark = 3 },
+		{ name = "TIME GIANTS", color = "8B5CFF", luck = 5, size = 3, event = "guardian" },
+		{ name = "GRAND FINALE", color = "FFB81E", luck = 10, cash = 2, rain = 20, event = "crack" },
+	} :: { Phase },
+	parcel = { count = 3, cash = 8, least = 20, golden = 0.04, most = 5, reach = 7, fall = 2.5, stay = 20 },
+	presence = 0.6,
+	golden = 5,
+	trail = "chaos",
+}
 -- In coda al nome dei salvataggi e delle classifiche: cambiarlo fa ripartire tutti da zero. I dati di prima restano su Roblox, non letti.
 Config.saves = "_3"
 Config.autosave = 10 -- secondi fra un salvataggio e l'altro; chi esce viene salvato subito

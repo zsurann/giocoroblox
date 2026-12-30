@@ -913,7 +913,21 @@ Owner.start({
 	ready = function(player)
 		return sessions[player] ~= nil
 	end,
-	luck = serverLuck,
+	change = function(player, work)
+		local session = sessions[player]
+		if not session then
+			return
+		end
+		Rules.settle(session.save, os.time(), session.friends)
+		local done = work(session.save, session.friends)
+		if done then
+			sync(player, session)
+		end
+		local profile = profiles[player]
+		if done == "save" and profile and profile:IsActive() then
+			profile:Save()
+		end
+	end,
 	settle = function()
 		for _, session in sessions do
 			Rules.settle(session.save, os.time(), session.friends)

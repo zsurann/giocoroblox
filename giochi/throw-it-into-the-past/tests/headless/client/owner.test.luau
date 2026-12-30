@@ -190,7 +190,7 @@ for _, name in
 		"PLAYERS",
 		"BUFFS",
 		"VFX",
-		"EVENTS",
+		"CHAOS",
 	}
 do
 	if client("return hud.OwnerPanel:FindFirstChild(...,true).BackgroundColor3 ~= Color3.fromHex('7AD81E')", name) then

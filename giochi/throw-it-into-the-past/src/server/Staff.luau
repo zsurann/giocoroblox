@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local LOGS, NOTES, BUYS, ADMINS, DAYS = 100, 100, 10, 20, 40 -- quanto si tiene di ogni cosa
 local QUIET = 600 -- secondi fra due messaggi dello stesso giocatore
 local TRIES = 3
+local QUEUE = 500 -- scritte in attesa per chiave: se Roblox non risponde a lungo cadono le più vecchie
 
 export type Entry = { at: number, name: string, role: string, what: string, server: string, all: boolean }
 export type Note = { at: number, id: number, text: string }
@@ -63,6 +64,9 @@ local waiting: { [string]: { (any) -> any } } = {}
 local function later(key: string, change: (any) -> any)
 	waiting[key] = waiting[key] or {}
 	table.insert(waiting[key], change)
+	if #waiting[key] > QUEUE then
+		table.remove(waiting[key], 1)
+	end
 end
 
 function Staff.flush()
@@ -78,6 +82,9 @@ function Staff.flush()
 		if not done then
 			for _, change in waiting[key] or {} do
 				table.insert(changes, change)
+			end
+			while #changes > QUEUE do
+				table.remove(changes, 1)
 			end
 			waiting[key] = changes
 		end

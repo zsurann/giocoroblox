@@ -201,8 +201,8 @@ for _, event in Config.events do
 end
 act("event", nil, "guardian")
 assert(workspace:GetAttribute("Guardian") == 0)
-act("luck")
-assert(workspace:GetAttribute("ServerLuck") > workspace:GetServerTimeNow() + 895)
+bad("luck") -- LUCK x2 del server: era un doppione di BUFFS > LUCKY CATCHES, tolto
+assert(not workspace:GetAttribute("ServerLuck"))
 bad("message", nil, "offline", "both", 1, 8)
 task.wait(0.2)
 assert(filters == 1 and not headless.client(b, "return _G.banner"))

@@ -6,6 +6,7 @@ local TextService = game:GetService("TextService")
 local UserService = game:GetService("UserService")
 
 local Buffs = require(script.Parent.Buffs)
+local Chaos = require(script.Parent.Chaos)
 local Codes = require(script.Parent.Codes)
 local Staff = require(script.Parent.Staff)
 local Update = require(script.Parent.Update)
@@ -126,8 +127,9 @@ local function personal(player: Player, action: string, value: unknown): boolean
 		return false
 	end
 	if action == "speed" and (value == 16 or value == 32 or value == 64) then
-		body.WalkSpeed = value :: number
-		player:SetAttribute("Speed", value)
+		-- 16 è "quella di tutti": si segue di nuovo la velocità del server
+		body.WalkSpeed = if value == 16 then tonumber(workspace:GetAttribute("Walk")) or 16 else value :: number
+		player:SetAttribute("Speed", if value == 16 then nil else value)
 	elseif action == "jump" and (value == 7 or value == 16 or value == 32) then
 		body.UseJumpPower = false
 		body.JumpHeight = value :: number
@@ -151,7 +153,7 @@ end
 type Host = {
 	ready: (Player) -> boolean,
 	grant: (Player, string, unknown, unknown, unknown) -> boolean,
-	luck: (Player) -> (),
+	change: Chaos.Change, -- il salvataggio di chi è qui: soldi accreditati prima, stato mandato dopo
 	event: () -> (),
 	settle: () -> (), -- accredita a tutti i soldi fatti fin qui
 	sync: () -> (),
@@ -189,7 +191,10 @@ local WIDE = {
 	buff = true,
 	stopbuff = true,
 	stopbuffs = true,
+	rain = true,
 }
+-- Ciò che è scritto a mano va nel registro come l'ha lasciato il filtro di Roblox.
+local heard: { [Player]: string } = {}
 
 local function whole(value: unknown, least: number, most: number): boolean
 	return type(value) == "number" and value % 1 == 0 and value >= least and value <= most
@@ -209,7 +214,35 @@ local function words(player: Player, text: unknown, least: number, most: number)
 	if not ok then
 		return nil, "Try again in a moment"
 	end
-	return if type(filtered) == "string" and string.find(filtered, "%S") then filtered else nil, problem
+	local clean = if type(filtered) == "string" and string.find(filtered, "%S") then filtered else nil
+	heard[player] = clean or ""
+	return clean, problem
+end
+
+-- Da un nome utente al suo numero, o perché no.
+local function find(who: unknown): (number?, string)
+	if type(who) ~= "string" or #who < 3 or #who > 20 or string.find(who, "[^%w_]") then
+		return nil, "WRITE A VALID USERNAME"
+	end
+	local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, who)
+	return if ok and type(id) == "number" then id else nil, `CAN'T FIND {who}`
+end
+
+-- Anche un ban di prima, o di un altro server. Chi è qui non è bandito, se non l'ha appena bandito il pannello.
+local function unban(id: number): (boolean, string?)
+	if id == 0 or not Rules.friendId(0, id) or Players:GetPlayerByUserId(id) and not bans[tostring(id)] then
+		return false, nil
+	end
+	Owner.unban(id)
+	bans[tostring(id)] = nil
+	return true, "UNBANNED"
+end
+
+-- Un evento del mondo: qui, e per tutti anche nei server che si aprono mentre dura.
+local function announce(id: string, all: boolean): boolean
+	local value = { id = id, at = workspace:GetServerTimeNow() }
+	local kept = not all or Buffs.keep("event", value, Config.eventTiming.every)
+	return Buffs.tell("event", value, all) and kept
 end
 
 local function apply(
@@ -325,10 +358,26 @@ local function run(
 			return told(sent, `{if #kinds == 1 then (kinds[1] :: any).name else "ALL BUFFS"} STOPPED`, all)
 		elseif action == "vfx" and type(a) == "string" and EFFECTS[a] and b == nil and c == nil and d == nil then
 			return told(Buffs.tell("vfx", { name = a }, all), `{string.upper(a)} STARTED`, all)
+		elseif action == "chaos" and c == nil and d == nil and Rules.chaosAllowed(a, b) then
+			return Chaos.set(a :: number, b :: number, player.UserId)
 		elseif b ~= nil or c ~= nil or d ~= nil then
 			return false, nil
 		end
-		if action == "event" then
+		if action == "chaosstop" and a == nil then
+			return Chaos.stop(player.UserId)
+		elseif action == "rain" and a == nil then
+			return told(Buffs.tell("rain", { at = workspace:GetServerTimeNow() }, all), "PARCEL RAIN STARTED", all)
+		elseif action == "unban" and type(a) == "string" then
+			local who = tonumber(a)
+			if not who then
+				local found, why = find(a)
+				if not found then
+					return false, why
+				end
+				who = found
+			end
+			return unban(who :: number)
+		elseif action == "event" then
 			local known = a == Config.guardianEvent.id
 			for _, event in Config.events do
 				known = known or event.id == a
@@ -336,20 +385,13 @@ local function run(
 			if not known then
 				return false, nil
 			end
-			local sent = Buffs.tell("event", { id = a, at = workspace:GetServerTimeNow() }, all)
-			return told(sent, "EVENT STARTED", all)
+			return told(announce(a :: string, all), "EVENT STARTED", all)
 		elseif action == "stopevent" and a == nil then
 			local _, active = Rules.happening(workspace:GetServerTimeNow())
 			if not active and not all then
 				return false, "NO EVENT IS RUNNING"
 			end
-			return told(
-				Buffs.tell("event", { id = "stop", at = workspace:GetServerTimeNow() }, all),
-				"EVENT STOPPED",
-				all
-			)
-		elseif action == "luck" and a == nil then
-			host.luck(player)
+			return told(announce("stop", all), "EVENT STOPPED", all)
 		elseif action == "restart" then
 			if os.clock() - lastMessage < 1 then
 				return false, nil
@@ -366,7 +408,7 @@ local function run(
 			workspace:SetAttribute("Walk", a)
 			for _, target in Players:GetPlayers() do
 				local body = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-				if body then
+				if body and not target:GetAttribute("Speed") then -- chi ne ha scelta una sua la tiene
 					body.WalkSpeed = a :: number
 				end
 			end
@@ -381,10 +423,8 @@ local function run(
 	if id == 0 and (action == "wipe" or role ~= "OWNER") then -- DATA RESET mai a tutti; un aiutante sceglie sempre una persona
 		return false, nil
 	end
-	if action == "unban" and bans[tostring(id)] and a == nil and b == nil and c == nil then
-		Owner.unban(id)
-		bans[tostring(id)] = nil
-		return true, nil
+	if action == "unban" and a == nil and b == nil and c == nil then
+		return unban(id)
 	end
 	local done = false
 	for _, target in Players:GetPlayers() do
@@ -424,15 +464,6 @@ local function give(host: Host, player: Player, who: unknown, item: unknown): (b
 	end
 	local done, message = host.give(player, id, name, product)
 	return done, message
-end
-
--- Da un nome utente al suo numero, o perché no.
-local function find(who: unknown): (number?, string)
-	if type(who) ~= "string" or #who < 3 or #who > 20 or string.find(who, "[^%w_]") then
-		return nil, "WRITE A VALID USERNAME"
-	end
-	local ok, id = pcall(Players.GetUserIdFromNameAsync, Players, who)
-	return if ok and type(id) == "number" then id else nil, `CAN'T FIND {who}`
 end
 
 local function names(ids: { number }): { [number]: string }
@@ -596,6 +627,7 @@ local function mark()
 	end
 end
 
+local since = -math.huge
 local function hear(host: Host)
 	Buffs.start(host.settle, host.sync, {
 		say = function(value)
@@ -607,10 +639,21 @@ local function hear(host: Host)
 		vfx = function(value)
 			Net.Staff:FireAllClients("vfx", value)
 		end,
+		chaos = Chaos.hear,
+		rain = function()
+			Chaos.rain()
+		end,
 		event = function(value)
-			if type(value) ~= "table" or type(value.at) ~= "number" or type(value.id) ~= "string" then
+			-- l'ultimo vince; riletto da MemoryStore non ricomincia l'impresa
+			if
+				type(value) ~= "table"
+				or type(value.at) ~= "number"
+				or type(value.id) ~= "string"
+				or value.at <= since
+			then
 				return
 			end
+			since = value.at
 			if value.id == "stop" then
 				Rules.stopEvent(value.at)
 			elseif not Rules.startEvent(value.id, value.at) then
@@ -626,6 +669,7 @@ local function hear(host: Host)
 			end)
 		end,
 	})
+	Chaos.start(host.change)
 	Staff.start(mark)
 	Players.PlayerAdded:Connect(mark)
 end
@@ -644,12 +688,28 @@ local function feedback(player: Player, text: unknown, ...: unknown)
 	Net.Feedback:FireClient(player, Staff.note(player.UserId, clean))
 end
 
+local TYPED = { message = true, countdown = true, restart = true }
 local QUICK = { OWNER = 0.1, ADMIN = 0.5 } -- secondi fra due azioni
 -- Le prove su di sé non riempiono il registro.
 local MINOR = { info = true, Fly = true, Invisible = true, NoAura = true, NoHalo = true, speed = true, jump = true }
 local busy: { [Player]: boolean } = {}
 local last: { [Player]: number } = {}
 local asked: { [Player]: number } = {}
+
+local READS, WINDOW = 30, 60 -- letture del DataStore al minuto: oltre, Roblox le metterebbe in coda
+local STORED = { logs = true, codes = true, feedback = true, revenue = true, lookup = true }
+local reads: { number } = {}
+
+local function spare(): boolean
+	while reads[1] and os.clock() - reads[1] > WINDOW do
+		table.remove(reads, 1)
+	end
+	if #reads >= READS then
+		return false
+	end
+	table.insert(reads, os.clock())
+	return true
+end
 
 -- La riga del registro: cosa, con che numeri, a chi.
 local function describe(action: string, id: unknown, ...: unknown): string
@@ -671,7 +731,7 @@ function Owner.start(host: Host)
 	hear(host)
 	Net.Feedback.OnServerEvent:Connect(feedback)
 	Players.PlayerRemoving:Connect(function(player)
-		busy[player], last[player], asked[player], noted[player] = nil, nil, nil, nil
+		busy[player], last[player], asked[player], noted[player], heard[player] = nil, nil, nil, nil, nil
 	end)
 	Net.Owner.OnServerEvent:Connect(
 		function(
@@ -698,7 +758,10 @@ function Owner.start(host: Host)
 					return
 				end
 				asked[player] = os.clock()
-				local ok, data, message = pcall(read, host, b)
+				local ok, data, message = true, nil, "TOO MANY REQUESTS, WAIT A MINUTE"
+				if not STORED[a :: string] or spare() then
+					ok, data, message = pcall(read, host, b)
+				end
 				if player.Parent == Players and Owner.role(player) == "OWNER" then
 					local known = ok and data ~= nil
 					Net.Owner:FireClient(
@@ -734,7 +797,8 @@ function Owner.start(host: Host)
 				warn("Pannello del creatore:", action, done)
 				message = if type(message) == "string" then message else nil
 			elseif done and not MINOR[action] then
-				Staff.log(player, role, describe(action, id, a, b, c, d), all == true)
+				local text = if TYPED[action] then heard[player] else a
+				Staff.log(player, role, describe(action, id, text, b, c, d), all == true)
 			end
 			if player.Parent == Players then
 				Net.Owner:FireClient(player, ok and done == true, if role == "OWNER" then bans else {}, action, message)

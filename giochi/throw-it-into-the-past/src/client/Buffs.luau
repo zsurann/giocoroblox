@@ -331,7 +331,7 @@ end
 
 local function refresh(index: number, kind: typeof(Config.buffs[1]))
 	local buff, old = Buffs.read(kind.id), beams[kind.id]
-	Rules.live[kind.id] = if buff then buff.factor else 1
+	Rules.setLive(kind.id, if buff then buff.factor else 1)
 	if old and (not buff or old.buff.at ~= buff.at) then
 		old.model:Destroy()
 		beams[kind.id] = nil
