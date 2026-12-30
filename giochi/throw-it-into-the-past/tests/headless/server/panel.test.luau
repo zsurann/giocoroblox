@@ -4,6 +4,7 @@ local server = game.ServerScriptService.Server
 local Owner, Buffs, Staff = require(server.Owner), require(server.Buffs), require(server.Staff)
 local rs = game.ReplicatedStorage
 local Rules, Config = require(rs.Shared.Rules), require(rs.Shared.Config)
+Rules.thirteenth = function() end -- l'evento a orario regalerebbe un lancio d'oro nel mezzo della prova
 local a, b = game.Players:GetPlayers()[1], game.Players:GetPlayers()[2]
 local id, other = a.UserId, b.UserId
 Owner.is = function(player)

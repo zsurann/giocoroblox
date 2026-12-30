@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 require(ReplicatedStorage.Shared.Pets) -- aggiunge a Meshes i pet fatti in Blender
+require(ReplicatedStorage.Shared.OwnerPieces) -- e i pezzi dell'Owner
+require(ReplicatedStorage.Shared.ScenePieces) -- e quelli della scoperta (capsule, mondi, cifre)
 
 local TRIES = 4
 local WAIT = 25 -- oltre, il gioco parte con blocchi semplici al posto dei modelli mancanti
@@ -59,7 +61,7 @@ local function straighten(asset: Instance, names: { string }, folder: Folder)
 		local piece = model and Meshes.models[model] and Meshes.models[model][tonumber(index) :: number]
 		if part and piece then
 			local straight = part:Clone()
-			local pet = string.find(name, "^pet_") ~= nil -- i pet di Blender tengono la loro texture
+			local pet = string.find(name, "^pet_") ~= nil or string.find(name, "^ownerfx_") ~= nil -- pezzi di Blender: tengono la texture
 			for _, child in straight:GetChildren() do
 				if not (pet and child:IsA("SurfaceAppearance")) then
 					child:Destroy()

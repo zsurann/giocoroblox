@@ -1,25 +1,21 @@
 --!strict
--- Il contratto delle rivelazioni (Stage) e gli attrezzi comuni per montarle: li usano Reveals e Wonders.
+-- Il palco della scoperta (Stage) e gli attrezzi comuni per montarlo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local Effects = require(script.Parent.Effects)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local ModelBuilder = require(ReplicatedStorage.Shared.ModelBuilder)
 
 export type View = { angle: number, distance: number, height: number, look: number, fov: number }
 export type Stage = {
 	origin: CFrame, -- il centro del palco; +Z guarda la camera
-	root: Folder, -- tutto ciò che la rivelazione crea: sparisce alla fine
+	root: Folder, -- tutto ciò che la scena crea: sparisce alla fine
 	key: string,
 	color: Color3, -- quello della rarità, o dell'epoca se è comune
-	view: View, -- da dove si guarda, prima del colpo di scena
-	paint: (Color3, Color3) -> (), -- fondale e raggi
-	plinth: (boolean) -> (),
-	place: (CFrame, number) -> (), -- il reperto vero, se si vede prima del tempo
-	twin: (number?) -> { put: (CFrame, number, number) -> (), hide: () -> () }, -- la sua copia comune
+	view: View, -- da dove si guarda, prima che il pet sia uscito
+	paint: (Color3, Color3) -> (), -- il cielo: in alto e all'orizzonte
 	cue: (number, () -> ()) -> (), -- fa qualcosa a un istante preciso
 }
 export type Step = (number) -> ()
@@ -45,14 +41,8 @@ end
 local function smooth(value: number): number
 	return value * value * (3 - 2 * value)
 end
-local function pulse(time: number, at: number, length: number): number
-	return if time < at then 0 else math.exp(-3 * (time - at) / length)
-end
 local function back(progress: number): number
 	return TweenService:GetValue(math.clamp(progress, 0, 1), Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-end
-local function elastic(progress: number): number
-	return TweenService:GetValue(math.clamp(progress, 0, 1), Enum.EasingStyle.Elastic, Enum.EasingDirection.Out)
 end
 
 -- Un oggetto di scena: i suoi pezzi, da rimettere in posa a ogni fotogramma.
@@ -92,6 +82,15 @@ local function lump(stage: Stage, shape: Enum.PartType, size: Vector3, color: Co
 	part.CFrame = stage.origin * FAR
 	part.Parent = stage.root
 	return { parts = { part }, sizes = { size }, rests = { CFrame.identity }, stage = stage, shown = false }
+end
+
+-- Un pezzo della scoperta (ScenePieces) a grandezza 1: `put` lo muove attorno alla sua origine.
+local function piece(stage: Stage, name: string): Prop
+	local part = ModelBuilder.scenePiece(name)
+	local rest, size = part.CFrame, part.Size
+	part.CFrame = stage.origin * FAR
+	part.Parent = stage.root
+	return { parts = { part }, sizes = { size }, rests = { rest }, stage = stage, shown = false }
 end
 
 local function hide(item: Prop)
@@ -138,48 +137,6 @@ local function swarm(stage: Stage, count: number, name: string, colors: { Color3
 	return list
 end
 
--- Un punto su un uovo attorno al reperto.
-local function shell(index: number, width: number, height: number): Vector3
-	local y = 1 - 2 * hash(index * 3 + 1)
-	local angle, radius = index * 2.4, math.sqrt(1 - y * y) * width
-	return Vector3.new(math.cos(angle) * radius, height * (1 + y), math.sin(angle) * radius)
-end
-
--- Pezzi che esplodono da dove sono. `time` parte dal colpo di scena.
-local function burst(list: { Prop }, spot: (number) -> Vector3, speed: number, size: number): (number) -> ()
-	local starts: { Vector3 } = {}
-	for index in list do
-		starts[index] = spot(index)
-	end
-	return function(time: number)
-		for index, item in list do
-			if time < 0 or time > 1.5 then
-				hide(item)
-			else
-				local start = starts[index]
-				local away = (start - Vector3.new(0, 4.2, 0)).Unit
-				local reach = speed * (0.5 + hash(index + 40)) * (1 - math.exp(-2.4 * time)) * 1.5
-				local position = start + away * reach + Vector3.new(0, 4 * time - 9 * time * time, 0)
-				local spin = CFrame.Angles(time * 9 * hash(index), time * 9 * hash(index + 1), index)
-				put(
-					item,
-					CFrame.new(position) * spin,
-					size * (0.5 + hash(index + 2)) * math.clamp((1.5 - time) * 3, 0, 1)
-				)
-			end
-		end
-	end
-end
-
-local function wave(stage: Stage, y: number, upright: boolean, color: Color3, radius: number, seconds: number)
-	local lay = if upright then CFrame.Angles(math.pi / 2, 0, 0) else CFrame.identity
-	Effects.shockwave(stage.origin * CFrame.new(0, y, 0) * lay, color, radius, seconds)
-end
-
-local function shades(color: Color3): { Color3 }
-	return { color, color:Lerp(WHITE, 0.45), color:Lerp(Color3.new(), 0.25) }
-end
-
 return {
 	WHITE = WHITE,
 	TURN = TURN,
@@ -190,17 +147,12 @@ return {
 	hash = hash,
 	span = span,
 	smooth = smooth,
-	pulse = pulse,
 	back = back,
-	elastic = elastic,
 	prop = prop,
 	lump = lump,
 	hide = hide,
 	put = put,
 	fade = fade,
+	piece = piece,
 	swarm = swarm,
-	shell = shell,
-	burst = burst,
-	wave = wave,
-	shades = shades,
 }

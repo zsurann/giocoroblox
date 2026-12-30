@@ -1,5 +1,5 @@
 --!strict
--- Lo spettacolo di un lancio, visto solo da chi lancia: volo, viaggio nel tempo (Trip), rivelazione (Reveals), caduta nel museo.
+-- Lo spettacolo di un lancio, visto solo da chi lancia: volo, viaggio nel tempo (Trip), la capsula (Capsule), caduta nel museo.
 -- Il palco si costruisce una volta sola, lontano dalla mappa.
 
 local Lighting = game:GetService("Lighting")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Alive = require(script.Parent.Alive)
-local Births = require(script.Parent.Births)
+local Capsule = require(script.Parent.Capsule)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Effects = require(script.Parent.Effects)
 local Forge = require(script.Parent.OddsWorld)
@@ -17,7 +17,6 @@ local Lens = require(script.Parent.Lens)
 local Pen = require(script.Parent.Pen)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
-local Reveals = require(script.Parent.Reveals)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Trip = require(script.Parent.Trip)
@@ -31,163 +30,15 @@ local glow = require(ReplicatedStorage.Shared.Glow)
 local build = Builder.build
 local WHITE = Color3.new(1, 1, 1)
 local STAGE = CFrame.new(0, 4000, 2000)
-local RAYS = 12
+local BANDS = 10 -- le fasce del cielo, dall'orizzonte in su
 local FOV = 70
-local BLACK = 0.32 -- secondi di buio prima del colpo di scena, per i reperti rari
+local FILLS = { 0.45, 0.5, 0.54, 0.58, 0.62, 0.62 } -- quanta altezza prende il pet nel ritratto, per rarità
 local EXIT = 0.34 -- secondi: il reperto lascia il palco alla fine della rivelazione
 local FALL = 0.42 -- quanto dura la sua caduta nel museo (Effects.slam)
 
-local FLOOD = 0.3 -- in quanto la creatura appena nata ritrova tutti i suoi colori
 local CROWN = 0.7 -- in quanto il reperto le si ricompone addosso
 
 local TURN = math.pi * 2
-
--- Più è raro il reperto, più pezzi gli danzano attorno, fatti della materia da cui è appena uscito: ogni rivelazione ha la sua danza.
--- `move` riceve il pezzo (da 0 a 1 lungo il giro), i secondi dal colpo, il raggio e l'altezza del reperto.
-type Dance = {
-	mesh: string,
-	size: number,
-	colors: { string }?, -- senza, i colori della rarità
-	move: (at: number, time: number, radius: number, height: number) -> CFrame,
-}
-local function ring(angle: number, radius: number, y: number): CFrame
-	return CFrame.new(math.cos(angle) * radius, y, math.sin(angle) * radius)
-end
-local DANCES: { [string]: Dance } = {
-	sand = {
-		mesh = "chunk",
-		size = 0.5,
-		colors = { "F2C879", "FFE3A8" },
-		move = function(at, time, radius, height)
-			local up = (at + time * 0.3) % 1 -- un mulinello che sale
-			return ring(at * TURN * 3 + time * 3.2, radius * (0.75 + 0.5 * up), up * height * 1.15)
-				* CFrame.Angles(time * 4, at * 9, 0)
-		end,
-	},
-	honey = {
-		mesh = "drop",
-		size = 0.09,
-		colors = { "FFB83D", "FF9A1E" },
-		move = function(at, time, radius, height)
-			local fall = (at * 3.7 + time * 0.22) % 1 -- gocce lente, sospese
-			return ring(at * TURN + time * 0.5, radius, height * (1.05 - 0.9 * fall ^ 2))
-		end,
-	},
-	geode = {
-		mesh = "shard",
-		size = 0.75,
-		move = function(at, time, radius, height)
-			local angle = at * TURN + time * 0.7 -- una corona di cristalli puntata in fuori
-			return ring(angle, radius * (1 + 0.08 * math.sin(time * 5 + at * 20)), height * 0.5)
-				* CFrame.Angles(0, -angle, -math.pi / 2)
-		end,
-	},
-	kaleido = {
-		mesh = "kite",
-		size = 0.5,
-		colors = { "36DCFF", "FF5AB4", "FFD24A" },
-		move = function(at, time, radius, height)
-			local open = 1 + 0.22 * math.sin(time * 2.4) -- un fiore che si apre e si chiude dietro
-			return CFrame.new(0, height * 0.5, -2)
-				* CFrame.Angles(0, 0, at * TURN + time * 0.8)
-				* CFrame.new(0, (radius + 1) * open, 0)
-				* CFrame.Angles(0, time * 2, 0)
-		end,
-	},
-	hole = {
-		mesh = "spark",
-		size = 0.5,
-		colors = { "C79BFF", "7FD8FF", "FFF0C8" },
-		move = function(at, time, radius, height)
-			local angle = at * TURN + time * (2.2 + at) -- il disco di una galassia, inclinato
-			return CFrame.new(0, height * 0.5, 0)
-				* CFrame.Angles(0.45, 0, 0.3)
-				* ring(angle, radius * (0.9 + at * 0.7), 0)
-		end,
-	},
-	constellation = {
-		mesh = "star",
-		size = 0.34,
-		colors = { "FFFFFF", "BFD9FF" },
-		move = function(at, time, radius, height)
-			local angle = at * TURN + time * 0.35 -- stelle quasi ferme, a gradini
-			return ring(
-				angle,
-				radius * 1.15,
-				height * (0.2 + 0.75 * (at * 5 % 1)) + 0.25 * math.sin(time * 2 + at * 30)
-			) * CFrame.Angles(0, -angle, time)
-		end,
-	},
-	shatter = {
-		mesh = "shard",
-		size = 0.6,
-		colors = { "FFFFFF", "FF8AC8", "8FF5FF" },
-		move = function(at, time, radius, height)
-			local angle = at * TURN * 2 + time * 0.25 -- schegge sospese, il tempo per loro è fermo
-			return ring(angle, radius * (1 + at * 0.6), height * (at * 7 % 1))
-				* CFrame.Angles(at * 20 + time * 0.6, at * 13, time * 0.4)
-		end,
-	},
-	midnight = {
-		mesh = "spark",
-		size = 0.55,
-		colors = { "FFD86B", "C38BFF" },
-		move = function(at, time, radius, height)
-			local step = math.floor(time * 2) + math.min(time * 2 % 1 * 4, 1) -- scattano come i secondi
-			local angle = at * TURN + step * TURN / 12
-			return CFrame.new(0, height * 0.5, -1.5)
-				* CFrame.new(math.sin(angle) * (radius + 0.8), math.cos(angle) * (radius + 0.8), 0)
-		end,
-	},
-	phoenix = {
-		mesh = "feather",
-		size = 0.35,
-		colors = { "FF7A2E", "FFC64A" },
-		move = function(at, time, radius, height)
-			local fall = (at + time * 0.2) % 1 -- piume che scendono dondolando
-			local angle = at * TURN * 2 + math.sin(time * 1.6 + at * 9) * 0.7
-			return ring(angle, radius * 1.1, height * (1.25 - 1.2 * fall))
-				* CFrame.Angles(math.sin(time * 2 + at * 8) * 0.7, angle, 0.5)
-		end,
-	},
-	origami = {
-		mesh = "kite",
-		size = 0.4,
-		colors = { "FFF6E3", "F2563C", "FFC64A" },
-		move = function(at, time, radius, height)
-			local angle = at * TURN + time * 1.1 -- foglietti che planano in tondo
-			return ring(angle, radius * 1.15, height * (0.55 + 0.35 * math.sin(time * 1.5 + at * 12)))
-				* CFrame.Angles(math.pi / 2 + 0.4 * math.sin(time * 4 + at * 7), -angle, 0)
-		end,
-	},
-	tide = {
-		mesh = "drop",
-		size = 0.07,
-		colors = { "8FE9FF", "E8FCFF" },
-		move = function(at, time, radius, height)
-			local up = (at * 2.6 + time * 0.35) % 1 -- bolle che salgono
-			return ring(at * TURN * 2 + math.sin(time * 2 + at * 9) * 0.3, radius, height * 1.2 * up)
-		end,
-	},
-	cuckoo = {
-		mesh = "star",
-		size = 0.36,
-		colors = { "FFD86B", "FFF6E3" },
-		move = function(at, time, radius, height)
-			local beat = math.abs(math.sin(time * 4 + (if at * 100 % 2 < 1 then 0 else math.pi / 2))) -- saltellano a tempo
-			return ring(at * TURN + time * 1.2, radius, 0.4 + beat * height * 0.35)
-		end,
-	},
-}
-local ORBIT: Dance = {
-	mesh = "star",
-	size = 0.36,
-	move = function(at, time, radius, height)
-		local angle = at * TURN + time * 2.4
-		return ring(angle, radius, height * (0.5 + 0.22 * math.sin(angle * 2 + at * 9)))
-			* CFrame.Angles(0, time * 4 + at * 9, 0)
-	end,
-}
 
 local Cinematic = {}
 
@@ -206,39 +57,27 @@ local function block(size: Vector3, frame: CFrame, color: Color3, neon: boolean?
 	return part
 end
 
-local wheel = Instance.new("Model")
 local pedestal = Instance.new("Model")
-local rays: { BasePart } = {}
-local backdrop: BasePart
+local sky: { BasePart } = {}
+local lamp = Instance.new("PointLight")
 local confettiSpot = STAGE * CFrame.new(0, 14, 2)
 local function buildStage()
-	backdrop = block(Vector3.new(420, 260, 1), STAGE * CFrame.new(0, 0, -44), WHITE, true)
-	local center = STAGE * CFrame.new(0, 5, -42)
-	local length = 190
-	local height = length * math.tan(math.pi / RAYS)
-	-- il cuneo ha la punta in (-Y, -Z): lo giro perché punti al centro e sia rivolto alla camera
-	local flat = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis, Vector3.xAxis)
-	for index = 1, RAYS do
-		local turn = CFrame.Angles(0, 0, index * 2 * math.pi / RAYS)
-		local frame = center * turn * flat * CFrame.new(0, height / 2, length / 2)
-		local ray = block(Vector3.new(1, height, length), frame, WHITE, true, "WedgePart")
-		ray.Parent = wheel
-		rays[index] = ray
+	for index = 1, BANDS do -- in basso l'orizzonte, in alto il cielo: la prima e l'ultima fascia arrivano fino ai bordi
+		local low = if index == 1 then -90 else -10 + (index - 1) * 6
+		local high = if index == BANDS then 170 else -10 + index * 6
+		sky[index] = block(Vector3.new(420, high - low, 1), STAGE * CFrame.new(0, (low + high) / 2, -46), WHITE, true)
 	end
-	wheel.WorldPivot = center
-	wheel.Parent = scenery
-	local base = build("plinth", STAGE, 1)
-	for _, part in base:GetChildren() do
-		part.Parent = pedestal
-	end
+	local pod = Builder.scenePiece("pod")
+	pod:PivotTo(STAGE)
+	pod.Parent = pedestal
 	pedestal.WorldPivot = STAGE
 	pedestal.Parent = scenery
-	local lamp = Instance.new("PointLight")
-	lamp.Range, lamp.Brightness = 60, 0.5
+	Builder.warmScene("pod")
+	lamp.Range, lamp.Brightness = 46, 0.8 -- la luce frontale: il pet non è mai al buio
 	local holder = Instance.new("Attachment")
 	lamp.Parent = holder
-	holder.Parent = backdrop
-	holder.WorldPosition = (STAGE * CFrame.new(8, 16, 24)).Position
+	holder.Parent = sky[1]
+	holder.WorldPosition = (STAGE * CFrame.new(6, 11, 14)).Position
 end
 
 task.spawn(function()
@@ -453,114 +292,57 @@ function Cinematic.skip()
 	end
 end
 
--- La creatura e i suoi attrezzi: chi recita nella schiusa (Births) e cosa resta quando è nata.
+-- La creatura e il suo reperto: cosa fa dentro la capsula e cosa resta quando è saltata fuori.
 type Newborn = {
 	extents: Vector3,
 	reach: () -> number, -- la cima di adesso sopra il palco: orecchie, ali, reperto, animazione
-	relic: Births.Actor,
-	step: ((number) -> ())?, -- la schiusa, solo negli spettacoli interi
-	free: () -> (), -- è nata: da qui è un modello come gli altri
+	step: (number) -> (), -- dentro la luce, prima di saltare fuori (tempo del palco)
+	free: () -> (),
 	place: (frame: CFrame, scale: number) -> (),
-	dress: (after: number) -> (), -- ritrova i colori, occhi per primi, e i pezzi del reperto le si ricompongono addosso
+	dress: (after: number) -> (), -- i pezzi del reperto le si ricompongono addosso
+	echo: (after: number) -> (), -- rarità 5: tre echi di sé che si fondono
 	pose: (number, boolean) -> (),
 }
 local function newborn(
-	scene: Reveals.Stage,
+	scene: Kit.Stage,
 	throw: Net.Throw,
-	show: Rules.Show,
-	net: Web.Net,
-	relicModel: Model,
-	scale: number,
-	giant: boolean,
-	say: (Births.Phase) -> ()
+	relic: Model,
+	openAt: number,
+	birth: number,
+	scale: number
 ): Newborn
-	local function make(): (Model, Births.Actor)
-		local new = Builder.creature(scene.key, STAGE, 1, throw.mark)
-		return new, Births.actor(scene, new, new:GetAttribute("Look") :: string)
-	end
-	local beast, body = make()
+	local rank = Rules.rank(throw.size, throw.mark)
+	local beast = Builder.creature(scene.key, STAGE, 1, throw.mark)
 	local entry, extents = Alive.entry(beast), beast:GetExtentsSize()
-	local relic = Births.actor(scene, relicModel, scene.key)
-	local low: number, high: number, wide: number = math.huge, -math.huge, 0
-	for index, rest in body.prop.rests :: { CFrame } do
-		local size: Vector3 = body.prop.sizes[index]
-		low = math.min(low, rest.Position.Y - size.Y / 2) :: number
-		high = math.max(high, rest.Position.Y + size.Y / 2) :: number
-		wide = math.max(wide, size.X) :: number
-	end
-	local held: { { part: BasePart, clear: number, from: BasePart?, size: Vector3 } } = {}
-	for index, part in relic.prop.parts do
-		local home = beast:FindFirstChild(part.Name) :: BasePart
-		held[index] = { part = home, clear = home.Transparency, from = part, size = relic.prop.sizes[index] }
-	end
-	local step: ((number) -> ())?
-	local echoes: { Model } = {} -- le copie per la scena: entrano in scena con lei, mai prima dello scoppio
-	if throw.full then
-		for _, item in held do
-			item.part.Transparency = 1
-		end
-		local birth = Births.scenes[Rules.rank(throw.size, throw.mark)]
-		local others: { Model } = {}
-		for index, extra in throw.rest or {} do
-			others[index] = Builder.creature(Rules.key(extra.object, Config.eras[throw.era].id), STAGE, 1, extra.mark)
-		end
-		local cast: Births.Cast = {
-			relic = relic,
-			body = body,
-			plain = {
-				prop = body.prop,
-				own = (function()
-					local model = Builder.creature(scene.key, STAGE, 1, 1)
-					return Births.actor(scene, model, model:GetAttribute("Look") :: string).own
-				end)(),
-				eyes = body.eyes,
-				wearing = "own",
-			},
-			twin = function()
-				local model, actor = make()
-				for _, item in relic.prop.parts do
-					(model:FindFirstChild(item.Name) :: Instance):Destroy()
-				end
-				Kit.hide(actor.prop) -- si mostra quando la schiusa la muove
-				if beast.Parent then
-					model.Parent = scene.root
-				else
-					table.insert(echoes, model)
-				end
-				return actor
-			end,
-			scale = scale,
-			tall = (high - low) * scale,
-			wide = wide * scale,
-			net = net,
-			others = others,
-			giant = giant,
-			length = show.twist + show.hatch,
-			color = scene.color,
-			cue = function(at, run)
-				scene.cue(show.open + at, run)
-			end,
-			say = say,
-		}
-		local act = if show.twist > 0 then Births.twist(scene, cast, birth) else birth(scene, cast)
-		step = function(time: number) -- entrano in scena adesso: prima non si deve sapere chi nascerà
-			if not beast.Parent then
-				relicModel.Parent, beast.Parent = scene.root, scene.root
-				for _, model in echoes do
-					model.Parent = scene.root
-				end
-			end
-			act(time)
+	-- il reperto: i suoi pezzi volano dal giro largo al loro posto sulla creatura
+	local held: { { part: BasePart, clear: number, from: BasePart, size: Vector3 } } = {}
+	for _, from in relic:GetChildren() do
+		local home = beast:FindFirstChild(from.Name)
+		if from:IsA("BasePart") and home and home:IsA("BasePart") then
+			table.insert(held, { part = home, clear = home.Transparency, from = from, size = from.Size })
+			home.Transparency, from.Transparency = 1, 1
 		end
 	end
-	local order: { number } = {}
-	for index in body.own do
-		table.insert(order, index)
+	local rim = Instance.new("Highlight") -- il bordo di luce del suo colore
+	rim.FillTransparency, rim.OutlineColor = 1, scene.color:Lerp(WHITE, 0.3)
+	rim.DepthMode = Enum.HighlightDepthMode.Occluded
+	local echoes: { Model } = {}
+	local colors: (() -> ())?
+	local worn, cheered = false, false
+
+	local function place(frame: CFrame, size: number)
+		beast.Parent = scene.root
+		if math.abs(beast:GetScale() - size) > 0.002 then
+			beast:ScaleTo(size)
+		end
+		beast:PivotTo(STAGE * frame)
 	end
-	table.sort(order, function(a, b)
-		return if body.eyes[a] ~= body.eyes[b] then body.eyes[a] else a < b
-	end)
-	local dressed, worn, cheered = 0, false, false
+	local function reveal()
+		if colors then
+			colors()
+			colors = nil
+		end
+	end
 	return {
 		extents = extents,
 		reach = function()
@@ -576,47 +358,89 @@ local function newborn(
 			end
 			return high
 		end,
-		relic = relic,
-		step = step,
+		step = function(time: number)
+			-- quando la capsula si spalanca si vede la sagoma intera, poi in 0,2 secondi prende i suoi colori
+			local shown = openAt + (birth - openAt) * 0.4
+			if time < shown then
+				return
+			end
+			if not beast.Parent then
+				colors = Capsule.silhouette(beast, scene.color:Lerp(WHITE, 0.55))
+			end
+			if time >= shown + 0.2 then
+				reveal()
+			end
+			local rise = smooth((time - shown) / math.max(birth - shown, 0.01))
+			-- esce dal fondo della capsula; la rarità 6 invece scende dall'alto, dall'eclissi
+			local y = (1 - rise) * (if rank == 6 then 5 else 1.5)
+			place(CFrame.new(0, y, 0), scale * (0.7 + 0.3 * rise))
+			Alive.pose(entry, time)
+		end,
 		free = function()
-			Kit.put(body.prop, CFrame.identity, 1)
-			Births.restore(relic)
+			reveal()
+			rim.Parent = beast
 		end,
-		place = function(frame, size)
-			beast.Parent = scene.root
-			if math.abs(beast:GetScale() - size) > 0.002 then
-				beast:ScaleTo(size)
-			end
-			beast:PivotTo(STAGE * frame)
-		end,
+		place = place,
 		dress = function(after)
-			while dressed < #order and after >= dressed * FLOOD / #order do
-				dressed += 1
-				Births.bare(body, order[dressed])
-			end
 			if worn then
 				return
 			end
+			relic.Parent = scene.root
 			local progress = math.min(after / CROWN, 1)
 			for index, item in held do -- un giro largo attorno a lei, sempre più stretto, e si posano al loro posto
-				local part = item.from :: BasePart
+				local part = item.from
 				local angle = index / #held * TURN + progress * 7
 				local far = 7.5 * math.sin(math.min(progress * 1.25, 1) * math.pi) ^ 0.7
 				local start = STAGE
 					* CFrame.new(math.cos(angle) * far, extents.Y * (0.25 + 0.75 * progress), math.sin(angle) * far)
 				local home = smooth((progress - 0.35) / 0.65)
+				part.Transparency = 0
 				part.Size = (item.size * 0.35):Lerp(item.part.Size, home) * math.min(progress * 6, 1)
 				part.CFrame = (start * CFrame.Angles(angle, angle * 2, 0)):Lerp(item.part.CFrame, home)
 			end
 			if progress >= 1 then
 				worn = true
 				for _, item in held do
-					item.part.Transparency = item.clear;
-					(item.from :: BasePart).Transparency = 1
+					item.part.Transparency = item.clear
+					item.from.Transparency = 1
 				end
 				Sound.play("tick", 1.8)
 				Sound.play("copy", 1.5, 0.5)
 				Effects.stars((STAGE * CFrame.new(0, extents.Y, 0)).Position, scene.color, 1)
+			end
+		end,
+		echo = function(after)
+			if rank ~= 5 or not throw.full then
+				return
+			end
+			local share = smooth(after / 1.1)
+			if share >= 1 then
+				for _, copy in echoes do
+					copy:Destroy()
+				end
+				table.clear(echoes)
+				rank = 0
+				return
+			end
+			if not echoes[1] then
+				for index = 1, 3 do
+					local copy = Builder.creature(scene.key, STAGE, 1, throw.mark)
+					local tint = Color3.fromHex(({ "FF4FC8", "3DF0E0", "FFD24A" })[index])
+					Capsule.silhouette(copy, tint)
+					for _, part in copy:GetChildren() do
+						if part:IsA("BasePart") then
+							part.Transparency = math.max(part.Transparency, 0.55)
+						end
+					end
+					copy:ScaleTo(scale)
+					copy.Parent = scene.root
+					echoes[index] = copy
+				end
+			end
+			for index, copy in echoes do
+				local side = (index - 2) * (extents.X * scale + 2.5) * (1 - share)
+				-- la copia di mezzo arriva da dietro, mai dall'alto: coprirebbe il numero
+				copy:PivotTo(beast:GetPivot() * CFrame.new(side, 0, -1.5 - (if index == 2 then 4 * (1 - share) else 0)))
 			end
 		end,
 		pose = function(time, cheer)
@@ -629,14 +453,13 @@ local function newborn(
 	}
 end
 
--- Il palco: la rivelazione della sua rarità (Reveals), il colpo di scena, poi il reperto che gira nella festa.
+-- Il palco: la capsula del tempo (Capsule), il pet che salta fuori e recita, il numero 3D (OddsWorld).
 local function stage(
 	throw: Net.Throw,
 	net: Web.Net,
-	reveal: string,
 	show: Rules.Show,
 	onReveal: () -> (),
-	onTwist: (Births.Phase) -> (),
+	onTwist: (Capsule.Phase) -> (),
 	preview: boolean?,
 	capture: ((string) -> ())?
 )
@@ -646,86 +469,35 @@ local function stage(
 	local hold = show.reveal - show.born
 	skipped = false
 	local key = Rules.key(throw.object, era.id)
-	local rank = math.max(throw.size, throw.mark)
+	local rank = Rules.rank(throw.size, throw.mark)
 	local eraColor, rareColor = Color3.fromHex(era.color), Color3.fromHex(Rules.color(throw.size, throw.mark))
 	local bright = if rank > 1 then rareColor else eraColor
-	local gloom = if throw.full then 0.35 else 0 -- fino al colpo di scena il palco è in penombra
-	local function paint(back: Color3, front: Color3)
-		backdrop.Color = glow(back:Lerp(Color3.new(), gloom))
-		for _, ray in rays do
-			ray.Color = glow(front:Lerp(Color3.new(), gloom))
+	local function paint(high: Color3, low: Color3)
+		for index, band in sky do
+			band.Color = glow(low:Lerp(high, smooth((index - 2) / (BANDS - 3))))
 		end
 	end
 
 	local root = Instance.new("Folder")
 	root.Name = "Reveal"
 	local model = build(key, STAGE, 1, throw.mark)
-	local entry = Alive.entry(model)
-	local function place(frame: CFrame, scale: number)
-		model.Parent = root
-		if math.abs(model:GetScale() - scale) > 0.002 then
-			model:ScaleTo(scale)
-		end
-		model:PivotTo(STAGE * frame)
-	end
 	local cues: { { at: number, run: () -> () } } = {}
-	local scene: Reveals.Stage = {
+	local scene: Kit.Stage = {
 		origin = STAGE,
 		root = root,
 		key = key,
 		color = bright,
-		view = { angle = 0, distance = 23, height = 6, look = 4.3, fov = 42 },
+		view = { angle = 0, distance = 14.2, height = 5.2, look = 3.1, fov = 42 },
 		paint = paint,
-		plinth = function(shown)
-			pedestal:PivotTo(if shown then STAGE else STAGE * CFrame.new(0, 900, 0))
-		end,
-		place = place,
-		twin = function(look)
-			local copy = build(key, STAGE, 1, look)
-			local parts = Alive.entry(copy)
-			return {
-				put = function(frame, scale, time)
-					copy.Parent = root
-					copy:ScaleTo(scale)
-					copy:PivotTo(STAGE * frame)
-					Alive.pose(parts, time)
-				end,
-				hide = function()
-					copy.Parent = nil
-				end,
-			}
-		end,
 		cue = function(at, run)
 			table.insert(cues, { at = at, run = run })
 		end,
 	}
 	root.Parent = scenery
-	scene.plinth(true)
-	Births.take(scene, net)
-	local step = Reveals[reveal](scene)
-	if throw.full then -- colori spenti e quadro stretto finché non si apre
-		Overlay.bars(true)
-		Overlay.focus(true)
-		scene.cue(birthAt + hold - EXIT * 0.65, function()
-			Sound.play("swing", 1.3)
-			Sound.play("zoom", 1.7, 0.6)
-			Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), bright, 16, 0.4)
-		end)
-	end
 
-	if rank >= 3 and throw.full and reveal ~= "eclipse" and reveal ~= "hole" then -- loro hanno già il proprio buio
-		scene.cue(show.open - BLACK, function()
-			Overlay.black(bright, BLACK)
-			Sound.play("swing", 0.6)
-		end)
-	end
-
-	-- Dopo il colpo di scena la taglia sale un gradino alla volta, e a ogni gradino il reperto cresce.
 	local grown, grownAt = 1, -math.huge
-	if reveal == "giant" then
-		grown = 1.45
-	end
-	if throw.size > 1 or throw.mark > 1 then -- più è raro più cresce (Rules.grandeur): i colossi un gradino alla volta
+	-- più è raro più cresce (Rules.grandeur): i colossi un gradino alla volta
+	if throw.size > 1 or throw.mark > 1 then
 		for size = math.min(2, throw.size), throw.size do
 			table.insert(cues, {
 				at = birthAt + (if throw.full then 0.45 + math.max(size - 2, 0) * 0.35 else 0.1),
@@ -742,12 +514,26 @@ local function stage(
 		end
 	end
 
-	local child = newborn(scene, throw, show, net, model, grown, reveal == "giant", onTwist)
+	local step, openAt = Capsule.new(scene, {
+		rank = rank,
+		full = throw.full,
+		net = net,
+		birth = birthAt,
+		open = show.open,
+		twist = show.twist,
+		say = onTwist,
+	})
+	local child = newborn(scene, throw, model, openAt, birthAt, grown)
+	local forge = Forge.prepare(scene, show.grade, math.round(throw.rarity), quiet)
+	if throw.full then
+		Overlay.bars(true)
+		scene.cue(birthAt + hold - EXIT * 0.65, function()
+			Sound.play("swing", 1.3)
+			Sound.play("zoom", 1.7, 0.6)
+			Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), bright, 16, 0.4)
+		end)
+	end
 
-	local dance = DANCES[reveal] or ORBIT
-	local forge =
-		Forge.prepare(scene, show.grade, math.round(throw.rarity), quiet, dance.mesh, dance.size, child.extents)
-	local moons: { BasePart } = {}
 	local revealed, born, again = false, false, 0
 	local last = scene.view
 	local shownSize = grown
@@ -756,37 +542,21 @@ local function stage(
 	local close = 0 -- quanto la camera le si avvicina quando si accorge di te
 	local portrait = 1
 	local lastTime = 0
+	-- La capsula si spalanca.
 	local function open()
 		revealed = true
-		gloom = if throw.full then 0.3 else 0 -- la luce piena arriva con la nascita
-		Overlay.dawn()
 		last = scene.view
-		paint(bright:Lerp(Color3.fromHex("110735"), 0.86), bright:Lerp(Color3.fromHex("1C0B4A"), 0.64))
-		Overlay.flash(bright:Lerp(eraColor, 0.5), 0.4, 0.22)
+		Overlay.flash(bright:Lerp(eraColor, 0.5), 0.3, 0.2)
 		Overlay.streak(bright, 0.55)
 		Lens.look("burst", bright, 0.1)
 		Lens.pulse(if throw.full then 7 else 4)
-		Effects.shake = math.max(Effects.shake, 0.8)
 		Effects.stars(confettiSpot.Position, bright, 1.4)
 		Sound.play("boom", 1.4, 0.8)
 		Sound.buzz("hit")
 	end
 	local function birth()
 		born = true
-		gloom = 0
-		if throw.full then
-			child.free()
-		else
-			model.Parent = nil
-		end
-		paint(bright:Lerp(Color3.fromHex("110735"), 0.86), bright:Lerp(Color3.fromHex("1C0B4A"), 0.64))
-		if show.grade >= 5 then
-			Lens.look("burst", bright, 0.5)
-		end
-		if throw.full then
-			Overlay.streak(bright, 0.55)
-			Lens.pulse(9)
-		end
+		child.free()
 		Overlay.bars(true)
 		Overlay.focus(false)
 		Effects.shake = if quiet then 0 else 0.36 + rank * 0.06
@@ -798,21 +568,9 @@ local function stage(
 		if throw.full then
 			Sound.play("sparkle")
 		end
-		for index = 1, (rank - 1) * 4 do
-			local colors = dance.colors
-			local tint = if colors
-				then Color3.fromHex(colors[index % #colors + 1])
-				elseif index % 2 == 0 then WHITE
-				else rareColor
-			local moon = build(dance.mesh, STAGE, dance.size, nil, tint):GetChildren()[1] :: BasePart
-			moon.Material, moon.Color, moon.CastShadow = Enum.Material.Neon, glow(tint), false
-			moon.Parent = root
-			moons[index] = moon
-		end
 		onReveal()
 	end
 
-	local dark = false
 	local function frame(real: number)
 		local time = Rules.stageTime(show, real)
 		if show.grade >= 8 and math.abs(time - lastTime) < 1e-6 and real > 0 and real < show.born then
@@ -820,13 +578,6 @@ local function stage(
 		end
 		local first = if show.twist > 0 then show.open + show.twist else 0
 		local push = TripHud.count(throw, (real - first) / (show.born - first), real - show.born, show.reveal - real)
-		if not dark and real >= show.rollAt and show.grade >= 4 then
-			dark = true
-			Overlay.bars(true, true)
-			if show.grade >= 5 then
-				Lens.look("dusk", bright, 0.6)
-			end
-		end
 		for index = #cues, 1, -1 do
 			local cue = cues[index]
 			if time >= cue.at then
@@ -835,7 +586,9 @@ local function stage(
 			end
 		end
 		step(time)
-		wheel:PivotTo(STAGE * CFrame.new(0, 5, -42) * CFrame.Angles(0, 0, time * 0.45))
+		if not born then
+			child.step(time)
+		end
 		local camera = workspace.CurrentCamera
 		if camera then -- di traverso o in verticale, il reperto deve starci
 			portrait = math.max(1, 1.15 / math.max(camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1), 0.3))
@@ -845,13 +598,10 @@ local function stage(
 		local exit = if throw.full then math.clamp((real - show.reveal) / EXIT + 1, 0, 1) else 0
 		local hop = if exit < 0.35 then -0.7 * smooth(exit / 0.35) else -0.7 + 46 * ((exit - 0.35) / 0.65) ^ 2
 		local fitted, crest = shownSize, child.extents.Y -- `crest`: la cima più alta vista, a grandezza 1
-		local kick, tense = 0, if throw.full then 1 - 0.09 * smooth(time / show.open) else 1
-		if time >= show.open then
+		local kick = 0
+		if time >= openAt then
 			if not revealed then
 				open()
-			end
-			if child.step then
-				child.step(time - show.open)
 			end
 			if not born and real >= show.born then
 				birth()
@@ -866,7 +616,7 @@ local function stage(
 				local frame, size
 				local clock, cheer = time, true
 				if throw.full and not quiet then
-					-- salto con capriola, fermo-immagine all'atterraggio, si scrolla, ti nota e si sporge, salta di gioia
+					-- salto fuori dalla capsula verso la camera, fermo-immagine all'atterraggio, si scrolla, ti nota, salta di gioia
 					local raw = after / slow
 					local u = if raw < 0.36 then raw else math.max(0.36, raw - 0.09)
 					if raw >= 0.36 and raw < 0.45 then
@@ -876,7 +626,8 @@ local function stage(
 					local notice = smooth((u - 0.55) / 0.14)
 					local joy = math.clamp((u - 0.7) / 0.5, 0, 1)
 					local tall = child.extents.Y * shownSize -- i salti sono in proporzione, o coprirebbero il numero
-					local leap = math.sin(math.min(u / 0.36, 1) * math.pi) * tall * (0.1 + rank * 0.01)
+					local air = math.min(u / 0.36, 1)
+					local leap = math.sin(air * math.pi) * tall * (0.1 + rank * 0.01)
 					local jump = math.abs(math.sin(joy * TURN)) * (1 - 0.5 * joy) * tall * 0.1
 					local puff = 1 + (0.1 + rank * 0.02) * math.exp(-7 * u) * math.cos(u * 20)
 					frame = CFrame.new(0, lift + leap + jump, 0)
@@ -895,6 +646,9 @@ local function stage(
 						if beat == 1 then
 							Sound.play("rubble", 2.4, 0.35)
 							Effects.puff(STAGE.Position)
+							if rank >= 4 then -- l'onda che accende il mondo
+								Effects.shockwave(STAGE * CFrame.new(0, 0.4, 0), bright, 70, 0.7)
+							end
 						elseif beat == 2 then
 							Sound.play("pop", 1.3)
 						else
@@ -911,87 +665,81 @@ local function stage(
 				fitted = math.max(shownSize, size)
 				child.place(frame, math.max(size, 0.05))
 				child.pose(clock, cheer)
-				if throw.full then
-					child.dress(after)
+				child.dress(after)
+				if not quiet then
+					child.echo(after)
 				end
 				-- misurata dal vero, salti esclusi; solo in su, così la camera non trema
 				crest = math.max(crest, (child.reach() - frame.Y) / math.max(size, 0.05))
 			end
 			local body = child.extents
-			if born and throw.rarity >= Config.newsRarity then -- arcobaleno e coriandoli a raffica
-				if reveal ~= "eclipse" then -- l'eclissi ha già il suo cielo
-					paint(
-						Color3.fromHSV((after * 0.12 + 0.62) % 1, 0.75, 0.2),
-						Color3.fromHSV((after * 0.12 + 0.75) % 1, 0.7, 0.42)
-					)
-				end
-				if not quiet and not skipped and after > again + 0.4 then
-					again = after
-					Effects.confetti(confettiSpot.Position + Vector3.new(math.sin(after * 9) * 14, 0, 0), 0.8)
-				end
+			if born and throw.rarity >= Config.newsRarity and not quiet and not skipped and after > again + 0.4 then
+				again = after -- coriandoli a raffica
+				Effects.confetti(confettiSpot.Position + Vector3.new(math.sin(after * 9) * 14, 0, 0), 0.8)
 			end
-			for index, moon in moons do
-				local out = 1 - (1 - math.min(after * 2.5, 1)) ^ 3 -- schizzano fuori, poi danzano
-				local radius = (math.max(body.X, body.Z) * 0.5 * shownSize + 3) * out
-				moon.CFrame = STAGE
-					* CFrame.new(0, hop, 0)
-					* dance.move(index / #moons, after, radius, body.Y * shownSize)
-			end
-			local since = time - show.open
-			kick = if throw.full then math.exp(-3 * since) * 0.6 + (if born then math.exp(-3 * after) else 0) else 0
-			local size = shownSize * body.Y
-			local wide = if reveal == "giant" then 11 else 0
-			local away = (10.5 + size * 1.4 + wide) * (1 - 0.03 * math.min(after, 2))
-			local goal = if born or not throw.full
-				then {
+			local since = time - openAt
+			kick = if throw.full
+				then math.exp(-3 * since) * 0.3 + (if born then math.exp(-3 * after) * 0.6 else 0)
+				else 0
+			if born then
+				local size = shownSize * body.Y
+				local away = (10.5 + size * 1.4) * (1 - 0.03 * math.min(after, 2))
+				local goal = {
 					angle = math.sin(after * 0.7) * 0.12 + 0.32 * kick,
 					distance = away,
-					height = 5.5 + after * 0.4 + wide * 0.45,
-					look = size * 0.46 + away * 0.14 + math.max(hop, 0) * 0.3, -- sta nella metà bassa: sopra c'è il suo nome
+					height = 5.5 + after * 0.4,
+					look = size * 0.46 + away * 0.14 + math.max(hop, 0) * 0.3,
 					fov = 42,
 				}
-				else scene.view -- la regia della schiusa
-			local follow = 1 - math.exp(-(if born then 6 else 8) * math.clamp(time - lastTime, 0, 0.1))
-			last = {
-				angle = last.angle + (goal.angle - last.angle) * follow,
-				distance = last.distance + (goal.distance - last.distance) * follow,
-				height = last.height + (goal.height - last.height) * follow,
-				look = last.look + (goal.look - last.look) * follow,
-				fov = last.fov + (goal.fov - last.fov) * follow,
-			}
-			view = last
-		else
-			Alive.pose(entry, time)
+				local follow = 1 - math.exp(-6 * math.clamp(time - lastTime, 0, 0.1))
+				last = {
+					angle = last.angle + (goal.angle - last.angle) * follow,
+					distance = last.distance + (goal.distance - last.distance) * follow,
+					height = last.height + (goal.height - last.height) * follow,
+					look = last.look + (goal.look - last.look) * follow,
+					fov = last.fov + (goal.fov - last.fov) * follow,
+				}
+				view = last
+			else
+				last = view
+			end
 		end
 		lastTime = time
-		-- effetto vertigine: al colpo di scena lo sfondo si spalanca dietro al reperto, che resta grande uguale
+		-- effetto vertigine: all'uscita lo sfondo si spalanca dietro al reperto, che resta grande uguale
 		local fov = view.fov + 15 * kick
-		local far = view.distance * portrait * tense * Lens.dolly(view.fov, fov) * (1 - push * 0.012)
-		local aim = view.look
-		if born then
-			-- Il pet sta nella sua fascia: la cima (orecchie e reperto compresi) sempre sotto il numero "1 in N", i piedi sopra
-			-- il nome. Più è raro più la riempie.
+		local far = view.distance * portrait * Lens.dolly(view.fov, fov) * (1 - push * 0.012)
+		local aim, tall = view.look, view.height
+		if time >= openAt then
+			-- Il ritratto: la cima (orecchie e reperto compresi) sempre sotto il numero, il nome ai piedi. Il pet occupa dal
+			-- 45% dell'altezza (rarità 1) al 62% (rarità 6).
 			local fit = child.extents * fitted
-			local fill = math.min(0.36 + 0.09 * (Rules.grandeur(throw.size, throw.mark) - 1), 0.52) -- fino a mezzo schermo
-			local height = math.max(crest * fitted / fill, math.max(fit.X, fit.Z) * 1.1, 8)
+			local under = if show.grade == 9 then 0.352 elseif show.grade == 6 then 0.328 else 0.235 -- dove finisce il numero
+			local fill = math.min(FILLS[rank], 0.845 - under) -- i piedi appena sopra il nome
+			local height = math.max(crest * fitted / fill, math.max(fit.X, fit.Z) * 1.1, 6)
 			-- la distanza vale per il muso, che è più vicino del centro
-			local tight = (height / (2 * math.tan(math.rad(fov) / 2)) + math.max(fit.X, fit.Z) * 0.5)
+			local tight = (
+				height / (2 * math.tan(math.rad(fov) / 2))
+				+ math.max(fit.X, fit.Z) * (if rank >= 5 then 0.35 else 0.5)
+			)
 				* portrait
 				* (1 - 0.04 * close)
-			far = tight + math.max(far - tight, 0) * math.exp(-8 * math.max(real - show.born, 0)) -- dalla schiusa senza strappi
+			local share = smooth(math.clamp((real - show.born) / 0.45 + 1, 0, 1)) -- dalla capsula al ritratto senza strappi
+			far += (tight - far) * share
+			-- dall'alto: dietro il pet restano il pavimento e il mondo
+			local high = view.height + (crest * fitted * 0.5 + far * 0.26 - view.height) * share
 			local safe = if camera then Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 1
-			local roof = 1 - safe * (if show.grade >= 6 then 0.66 else 0.73) -- dove arriva il numero, da 0 (in alto) a 1
+			local roof = 1 - safe * (1 - under) -- da 0 (in alto) a 1
 			-- la mira giusta anche guardando dal basso: conta il muso (più vicino) e un margine per la sua festa
-			local peak = 0.55 + crest * fitted * 1.04 - view.height
+			local peak = 0.55 + crest * fitted * 1.04 - high
 			local near = far - math.max(fit.X, fit.Z) * 0.5
 			local lift = math.atan(peak / near) - math.atan((1 - 2 * roof) * math.tan(math.rad(fov) / 2))
-			aim = view.height + far * math.tan(lift) + math.max(hop, 0) * 0.3
+			aim += (high + far * math.tan(lift) - aim) * share + math.max(hop, 0) * 0.3
+			tall = high
 		end
-		local eye = Vector3.new(math.sin(view.angle) * far, view.height, math.cos(view.angle) * far)
+		local eye = Vector3.new(math.sin(view.angle) * far, tall, math.cos(view.angle) * far)
 		local subject = (STAGE * CFrame.new(0, aim, 0)).Position
-		if quiet then -- ferma e diritta: nata, con la stessa fascia delle altre
-			local height = math.max(22, child.extents.Y * 4.6 * Rules.grandeur(throw.size, throw.mark))
-			local fixed = STAGE * (if born then CFrame.new(0, aim, far) else CFrame.new(0, height * 0.19, height / 1.4))
+		if quiet then -- ferma e diritta, senza giri né scosse
+			local fixed = STAGE * CFrame.lookAt(Vector3.new(0, tall, far), Vector3.new(0, aim, 0))
 			shoot(fixed, FOV, subject)
 			if camera then
 				camera.CFrame = fixed
@@ -999,7 +747,7 @@ local function stage(
 		else
 			shoot(CFrame.lookAt((STAGE * CFrame.new(eye)).Position, subject), fov, subject)
 		end
-		forge(real - show.born, show.reveal - real, time - birthAt)
+		forge(real - show.born, show.reveal - real, time)
 	end
 
 	local started, jump = os.clock(), 0
@@ -1044,7 +792,6 @@ local function stage(
 	canSkip = false
 	Overlay.focus(false)
 	root:Destroy()
-	scene.plinth(true)
 	if not ok then
 		error(problem, 0)
 	end
@@ -1080,7 +827,7 @@ export type Script = {
 	onTravel: Trip.Move,
 	onRewind: () -> (), -- comincia il ritorno
 	onStage: (number, boolean) -> (), -- i secondi che mancano al colpo di scena, e se prima c'è un falso finale
-	onTwist: (Births.Phase) -> (),
+	onTwist: (Capsule.Phase) -> (),
 	onReveal: () -> (),
 	onLand: () -> (),
 }
@@ -1133,7 +880,7 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web
 		local show =
 			Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark), throw.clicks, throw.rarity)
 		on.onStage(show.born, show.twist > 0)
-		stage(throw, net, reveal, show, on.onReveal, on.onTwist)
+		stage(throw, net, show, on.onReveal, on.onTwist)
 		on.onLand()
 		if throw.full then
 			landing(throw, show.total - show.landAt, home)
@@ -1183,7 +930,7 @@ function Cinematic.preview(n: number, capture: ((string) -> ())?)
 	local show = Rules.show(throw.era, true, reveal, rank, 0, n)
 	TripHud.start(throw)
 	TripHud.arrive(throw, show.born, show.twist > 0)
-	local ok, problem = pcall(stage, throw, Web.new(workspace, 1), reveal, show, function()
+	local ok, problem = pcall(stage, throw, Web.new(workspace, 1), show, function()
 		TripHud.reveal(throw, nil)
 	end, function(phase)
 		TripHud.twist(throw, phase)

@@ -1,5 +1,5 @@
 --!strict
--- Il numero si legge dai rulli visibili, senza consultare il risultato del lancio.
+-- Il numero si legge dalle cifre 3D visibili, senza consultare il risultato del lancio.
 local player = game:GetService("Players"):GetPlayers()[1]
 local values = { 37, 199, 1056, 48600, 333333, 3333333, 12345678, 987654321, 1000000000 }
 local function client(source: string, ...: any)
@@ -26,9 +26,8 @@ client([[
 		local odds = assert(stage:FindFirstChild("Odds"))
 		assert(Ui.seen(odds))
 		local dial, title = odds.Dial, odds.Milestone
-		local world = grade >= 6 and phase == "afterglow" and not mode
 		local born = phase ~= "anticipation"
-		assert(Ui.seen(dial) ~= world)
+		assert(not Ui.seen(dial), "due numeri")
 		assert(Ui.seen(stage.Creature) == born)
 		assert(Ui.seen(title) == (born and (grade == 6 or grade == 9)))
 		local inset = screen.Y - Ui.gui.AbsoluteSize.Y
@@ -38,47 +37,6 @@ client([[
 			assert(title.AbsolutePosition.Y >= stage.AbsolutePosition.Y)
 			titleBottom = title.AbsolutePosition.Y + title.AbsoluteSize.Y + inset
 			bottom = titleBottom
-		end
-		if not world then
-			assert(dial.AbsoluteSize.X <= stage.AbsoluteSize.X * 0.8 + 1)
-			assert(dial.AbsolutePosition.Y >= stage.AbsolutePosition.Y and dial.AbsolutePosition.Y + inset >= titleBottom)
-			assert(dial.AbsolutePosition.X >= stage.AbsolutePosition.X)
-			assert(dial.AbsolutePosition.X + dial.AbsoluteSize.X <= stage.AbsolutePosition.X + stage.AbsoluteSize.X + 1)
-			if grade >= 4 then assert(dial.BackgroundTransparency == 1) end
-			if born then
-				local small = grade >= 6 and phase == "return" and not mode
-				local target = if small then 0.078 else 0.07 + (grade - 1) * 0.01125
-				assert(math.abs(dial.AbsoluteSize.Y / stage.AbsoluteSize.Y - target) < 0.008)
-			end
-			bottom = dial.AbsolutePosition.Y + dial.AbsoluteSize.Y + inset
-			local digits = ""
-			for i = 1, 20 do
-				local reel = odds.Dial:FindFirstChild("Reel" .. i)
-				if not reel or not Ui.seen(reel) then break end
-				local front = reel.Front
-				if grade >= 4 then
-					assert(reel.BackgroundTransparency == 1 and front:FindFirstChildOfClass("UIStroke").Thickness > 0)
-				end
-				assert(Ui.seen(front) and front.TextTransparency < 1)
-				digits = front.Text .. digits
-				if phase ~= "anticipation" then
-					assert(front.Position.Y.Scale == 0 and not reel.Back.Visible)
-				end
-			end
-			local shown = assert(tonumber(digits))
-			local separators = 0
-			for _, item in odds.Dial:GetChildren() do
-				if item.Name == "Separator" and Ui.seen(item) then
-					assert(item.Text ~= "")
-					separators += 1
-				end
-			end
-			assert(separators == (#digits - 1) // 3)
-			if born then
-				assert(shown == n, `{shown} invece di {n}`)
-			else
-				assert(shown >= 1 and shown < n)
-			end
 		end
 		-- Proietto gli otto vertici di ogni pezzo, compresa la corona indossata.
 		local focal = screen.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2))
@@ -96,13 +54,21 @@ client([[
 		end
 		local body = { left = math.huge, right = 0, top = math.huge, bottom = 0, near = math.huge, far = 0 }
 		local number = table.clone(body)
-		local segments = {}
+		local digits3d, commas, prefix = {}, 0, false
 		for _, item in workspace.Cinematic.Reveal:GetChildren() do
-			local index, id = item.Name:match("^Digit(%d+)(%a)$")
-			if index and item.Transparency < 1 then
-				assert(world, "cifre doppie")
+			local slot = item:GetAttribute("Slot")
+			if slot and item.Transparency < 1 and item.Position.Y < 4500 then
 				project(number, item)
-				segments[index .. id] = true
+				local index, digit = slot:match("^Digit(%d+)_(%d)$")
+				if index then
+					assert(item.Name == "d" .. digit and not digits3d[tonumber(index)], "cifra sbagliata: " .. slot)
+					digits3d[tonumber(index)] = digit
+				elseif slot == "Prefix" then
+					prefix = item.Name == "dtext"
+				else
+					assert(item.Name == "dcomma")
+					commas += 1
+				end
 			elseif born and item:IsA("Model") and item:GetAttribute("Held") then
 				-- I gemelli senza reperto sono già dietro le quinte.
 				if not item:FindFirstChild(item:GetAttribute("Held") .. "_1") then continue end
@@ -111,20 +77,20 @@ client([[
 				end
 			end
 		end
-		if world then
-			local expected = {"abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"}
-			local text = string.format("%.0f", n)
-			for i = 1, #text do
-				for id in expected[tonumber(text:sub(i,i))+1]:gmatch(".") do
-					assert(segments[i .. id], "segmento mancante")
-					segments[i .. id] = nil
-				end
+		do
+			local text = table.concat(digits3d)
+			local shown = assert(tonumber(text), "nessuna cifra")
+			assert(prefix, "manca 1 IN")
+			if born then
+				assert(shown == n, `si legge {shown} invece di {n}`)
+			else
+				assert(shown >= 1 and shown < n, `il conto è già a {shown}`)
 			end
-			assert(not next(segments), "segmento di troppo")
+			assert(commas == (#text - 1) // 3, "virgole")
 			local width = number.right - number.left
-			assert(width > (body.right - body.left) * 1.5 and width <= screen.X * 0.8)
+			assert(width <= screen.X * 0.8 and (not born or grade < 6 or width > (body.right - body.left) * 1.5))
 			assert(number.left >= 0 and number.right <= screen.X and number.top >= inset)
-			assert(number.bottom - number.top > screen.Y * 0.1)
+			assert(number.bottom - number.top > screen.Y * (if born and grade >= 6 then 0.1 else 0.07))
 			assert(titleBottom < number.top and number.near > body.far)
 			bottom = number.bottom
 		end
@@ -161,7 +127,7 @@ client([[
 			end
 			table.insert(boxes, { low = low, high = high, name = item:GetFullName() })
 		end
-		assert(#boxes >= 2)
+		assert(not born or #boxes >= 2) -- prima della nascita il numero è solo in 3D (controllato sopra)
 	end
 ]])
 for _, size in { Vector2.new(844, 390), Vector2.new(1024, 768), Vector2.new(1280, 720), Vector2.new(1920, 1080) } do

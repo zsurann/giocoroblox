@@ -28,19 +28,7 @@ local PRAISE = {
 	"ETERNAL!",
 	"PERFECT TRIP!",
 }
--- Le parole della fortuna, da "1 su `from`" in su
-type Tier = { from: number, word: string, color: Color3 }
-local TIERS: { Tier } = {
-	{ from = 1, word = "", color = WHITE },
-	{ from = 10, word = "GOOD TIMES!", color = Color3.fromHex("7CFF6B") },
-	{ from = 100, word = "TIME OF YOUR LIFE!", color = Color3.fromHex("FF6FB5") },
-	{ from = 1000, word = "ONCE IN A CENTURY!", color = Color3.fromHex("C77DFF") },
-	{ from = 10000, word = "ONCE IN A MILLENNIUM!", color = Color3.fromHex("FFC629") },
-	{ from = 100000, word = "ONCE IN ALL OF TIME!", color = Color3.fromHex("5CF4FF") },
-}
-
 local TripHud = {}
-local decoy: Frame?
 
 local function layer(name: string): Frame
 	local frame: Frame = make("Frame", { Name = name, BackgroundTransparency = 1, Visible = false }, Ui.gui)
@@ -393,24 +381,23 @@ end
 -- Il palco: prima il conto delle probabilità, poi il reperto
 local stage = layer("Stage")
 local counter: Odds.Counter?
-local tierLabel = title(stage, 0.16, 0.73, 0.68, 0.1)
-local nameLabel = title(stage, 0.19, 0.708, 0.62, 0.095)
+local nameLabel = title(stage, 0.19, 0.846, 0.62, 0.06)
 nameLabel.Name, nameLabel.ZIndex = "Creature", 4
-local oddsBelow = title(stage, 0.19, 0.811, 0.35, 0.074)
+local oddsBelow = title(stage, 0.19, 0.91, 0.35, 0.044)
 oddsBelow.Name = "Matter"
 local tag: Frame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.68, 0.848),
-	Size = UDim2.fromScale(0.24, 0.063),
+	Position = UDim2.fromScale(0.68, 0.932),
+	Size = UDim2.fromScale(0.24, 0.042),
 	Rotation = -1,
 	ZIndex = 5,
 }, stage)
 round(tag, 0.35, 3)
 Ui.gloss(tag, 0.35)
 local tagText = text(tag, 0.06, 0.12, 0.88, 0.76)
-local gainLabel = title(stage, 0.19, 0.9, 0.62, 0.076)
+local gainLabel = title(stage, 0.19, 0.956, 0.62, 0.043)
 gainLabel.TextColor3 = Color3.fromHex("7CFF6B")
-for _, item in { tierLabel, nameLabel, oddsBelow, tag, gainLabel } do
+for _, item in { nameLabel, oddsBelow, tag, gainLabel } do
 	make("UIScale", {}, item)
 end
 
@@ -488,37 +475,17 @@ local veil: Frame = make("Frame", {
 	ZIndex = 6,
 	Visible = false,
 }, stage)
-local whisper = title(stage, 0.1, 0.44, 0.8, 0.1)
-whisper.Font, whisper.ZIndex, whisper.Visible = Enum.Font.SpecialElite, 7, false
+local whisper = title(stage, 0.12, 0.8, 0.76, 0.09) -- in basso, col carattere del gioco: la capsula resta libera
+whisper.ZIndex, whisper.Visible, whisper.TextColor3 = 7, false, GOLD
+make("UIScale", {}, whisper) -- per il suo ingresso: creato qui, non a ogni schiusa
 local WHISPER = "TIME CHANGED ITS MIND."
 
-local function tierOf(rarity: number): number
-	local found = 1
-	for index, tier in TIERS do
-		if rarity >= tier.from then
-			found = index
-		end
-	end
-	return found
-end
-
--- Anche le parole seguono il tempo del palco, così un riavvolgimento non lascia animazioni in corsa.
-local reached = 1
+-- Il contatore segue il tempo del palco, così un riavvolgimento non lascia animazioni in corsa. `remaining` infinito: non c'è un palco.
 local driven, standalone = false, false
-function TripHud.count(throw: Net.Throw, progress: number, after: number, remaining: number): number
+function TripHud.count(_: Net.Throw, progress: number, after: number, remaining: number): number
 	driven = true
 	if progress >= 0 and veil.Visible then
 		veil.Visible, whisper.Visible = false, false
-	end
-	if throw.full and progress >= 0 and after < 0 then
-		local tier = tierOf(throw.rarity ^ math.min(progress / 0.92, 1) ^ 0.85)
-		if tier > reached then
-			reached = tier
-			tierLabel.Text = TIERS[tier].word
-			tierLabel.TextColor3 = TIERS[tier].color
-			tierLabel.Visible = true
-			Ui.pop(tierLabel, 0.7, 0.35)
-		end
 	end
 	return if counter then counter.step(after, remaining) else 0
 end
@@ -529,13 +496,13 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 	for _, orb in table.clone(orbs) do
 		remove(orb)
 	end
-	nameLabel.Visible, tag.Visible, gainLabel.Visible, tierLabel.Visible = false, false, false, false
+	nameLabel.Visible, tag.Visible, gainLabel.Visible = false, false, false
 	if counter then
 		counter.root:Destroy()
 	end
 	local current = Odds.new(stage, throw.rarity, Color3.fromHex(Rules.color(throw.size, throw.mark)))
 	counter = current
-	reached, oddsBelow.Visible = 1, false
+	oddsBelow.Visible = false
 	stage.Visible = true
 	clearRest()
 	veil.Visible, whisper.Visible = false, false
@@ -547,7 +514,7 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 				standalone = true
 				Effects.animate(seconds, function(progress, time)
 					if counter == current and not tag.Visible then
-						TripHud.count(throw, progress, time - seconds, 1)
+						TripHud.count(throw, progress, time - seconds, math.huge)
 					end
 				end)
 			end
@@ -555,25 +522,14 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 	end
 end
 
-function TripHud.twist(throw: Net.Throw, phase: "card" | "stop" | "back")
+function TripHud.twist(_: Net.Throw, phase: "stop" | "back")
 	local T = Config.show.twist
-	if phase == "card" then -- il cartellino di una creatura qualunque
-		nameLabel.Text = string.upper(Rules.creatureName(Rules.key(throw.object, Config.eras[throw.era].id)))
-		nameLabel.TextColor3 = WHITE
-		oddsBelow.Text, oddsBelow.TextColor3 = "ORDINARY", WHITE
-		decoy = make("Frame", {
-			Position = UDim2.fromScale(0.56, 0.81),
-			Size = UDim2.fromScale(0.17, 0.076),
-			BackgroundTransparency = 1,
-		}, stage)
-		quick(decoy :: Frame, Rules.rarity(1, 1), WHITE)
-		nameLabel.Visible = true
-		oddsBelow.Visible = true
-		Ui.letters(nameLabel, "drop")
-	elseif phase == "stop" then
+	if phase == "stop" then
 		veil.BackgroundTransparency, veil.Visible = 1, true
-		TweenService:Create(veil, TweenInfo.new(0.3, Enum.EasingStyle.Quint), { BackgroundTransparency = 0.2 }):Play()
+		-- un velo, non il buio: la capsula ferma si deve vedere
+		TweenService:Create(veil, TweenInfo.new(0.3, Enum.EasingStyle.Quint), { BackgroundTransparency = 0.6 }):Play()
 		whisper.Text, whisper.MaxVisibleGraphemes, whisper.Visible = WHISPER, 0, true
+		Ui.pop(whisper, 0.4, 0.35)
 		task.spawn(function()
 			local typed = 0
 			Effects.animate(T.back - T.stop, function(progress)
@@ -585,13 +541,7 @@ function TripHud.twist(throw: Net.Throw, phase: "card" | "stop" | "back")
 				end
 			end)
 		end)
-	else -- tutto torna indietro: la frase si cancella, il cartellino sparisce, il buio si apre
-		nameLabel.Visible = false
-		oddsBelow.Visible = false
-		if decoy then
-			decoy:Destroy()
-			decoy = nil
-		end
+	else -- tutto torna indietro: la frase si cancella e il velo si apre
 		TweenService
 			:Create(veil, TweenInfo.new(T.length - T.back, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 })
 			:Play()
@@ -612,10 +562,9 @@ function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
 	if counter and (not driven or standalone) then
 		local current = counter
 		task.spawn(Effects.animate, Config.odds[Rules.grade(math.round(throw.rarity))].glow, function(_, time)
-			current.step(time, 1)
+			current.step(time, math.huge)
 		end)
 	end
-	tierLabel.Visible = false
 	tagText.Text = if throw.starter
 		then "STARTER GIFT"
 		elseif throw.isNew then "NEW DISCOVERY!"
@@ -651,10 +600,6 @@ function TripHud.hide()
 	if counter then
 		counter.root:Destroy()
 		counter = nil
-	end
-	if decoy then
-		decoy:Destroy()
-		decoy = nil
 	end
 	clearRest()
 	flown = nil

@@ -1,4 +1,5 @@
--- Le sei catture dal vivo, una per rarità: prima dello scoppio c'è solo la rete, nessun pezzo si perde, e alla fine il palco è vuoto.
+-- La capsula dal vivo, una per rarità: arriva nella rete, il pet non si vede prima che si apra, nessun pezzo si perde e alla fine
+-- il palco è vuoto.
 -- In più file (births-1, births-2, births-3), così girano in parallelo.
 local CASES = {
 	{ "crown", 1 },
@@ -80,22 +81,23 @@ return function(ranks)
 			end
 			nets += client(
 				[[
-			local open, born, object = ...
+			local born, object = ...
 			local time = os.clock() - _G.stage
 			local root = workspace.Cinematic:FindFirstChild("Reveal")
 			local net = root and root:FindFirstChild("TimeNet")
-			if root and time < open - 0.3 then
-				assert(net, `a {time} s manca la rete`)
+			if root and time < born - 0.8 then
 				assert(not root:FindFirstChild(object, true), `il tesoro si vede già a {time} s`)
+			end
+			if root and time < 0.5 then
+				assert(net, `a {time} s manca la rete`)
 				for _, item in net:GetDescendants() do
 					assert(not item:IsA("Beam") or item.Enabled or item.Attachment1.Parent ~= item.Parent, "la rete è già rotta")
 				end
 				return 1
 			end
-			assert(not net or time < born + 0.3, `la rete resta a {time} s`)
+			assert(not net or time < 2, `la rete resta a {time} s`)
 			return 0
 		]],
-				show.open,
 				show.born,
 				`{case[1]}_{client([[return require(shared.Config).eras[...].id]], case[2])}`
 			)
@@ -103,7 +105,7 @@ return function(ranks)
 				most,
 				client(
 					[[
-			local open, pal = ...
+			local born, pal = ...
 			local time, seen, count = os.clock() - _G.stage, 0, 0
 			local root = workspace.Cinematic:FindFirstChild("Reveal")
 			for _, part in if root then root:GetDescendants() else {} do
@@ -114,10 +116,10 @@ return function(ranks)
 					if string.sub(part.Name, 1, #pal) == pal and part.Transparency < 1 and part.Position.Y < 4500 then seen += 1 end
 				end
 			end
-			assert(time > open - 0.3 or seen == 0, `si vede chi nascerà già a {time} s`)
+			assert(time > born - 0.8 or seen == 0, `si vede chi nascerà già a {time} s`)
 			return count
 		]],
-					show.open,
+					show.born,
 					client([[return "pal_" .. require(shared.Config).pals[...].id]], case[2])
 				)
 			)
@@ -125,13 +127,13 @@ return function(ranks)
 		local born = client("return _G.shown - _G.stage")
 		assert(math.abs(born - show.born) < 0.5, `rarità {rank}: nata a {born} s invece di {show.born}`)
 		assert(
-			client("return table.concat(_G.said, ' ')") == (if show.twist > 0 then "card stop back" else ""),
+			client("return table.concat(_G.said, ' ')") == (if show.twist > 0 then "stop back" else ""),
 			"falso finale"
 		)
 		assert(client([[return workspace.Cinematic:FindFirstChild("Reveal") == nil]]), "il palco resta pieno")
-		assert(nets > 3, `rarità {rank}: la rete si vede in {nets} istanti`)
+		assert(nets >= 1, `rarità {rank}: la rete si vede in {nets} istanti`)
 		assert(most > 10 and most < 700, `rarità {rank}: {most} pezzi`)
-		print(`schiusa {rank}: {most} pezzi al massimo, nata a {born}`)
+		print(`capsula {rank}, {nets} istanti con la rete: {most} pezzi al massimo, nata a {born}`)
 		task.wait(1)
 		client([[
 			local grade = game.Lighting.LensGrade

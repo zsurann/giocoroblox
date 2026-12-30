@@ -1,260 +1,162 @@
 --!strict
--- I numeri dell'orologio si forgiano dietro la creatura. Tutti i pezzi appartengono al palco.
+-- Il numero vero, in 3D: "1 IN" e le cifre cadono una alla volta davanti al mondo e dietro il pet. Tutti i pezzi appartengono al palco.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Effects = require(script.Parent.Effects)
 local Kit = require(script.Parent.StageKit)
+local Pieces = require(ReplicatedStorage.Shared.ScenePieces)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
-local glow = require(ReplicatedStorage.Shared.Glow)
 
-local hex, span, smooth, hash = Kit.hex, Kit.span, Kit.smooth, Kit.hash
-local put, prop, lump = Kit.put, Kit.prop, Kit.lump
-local TURN = Kit.TURN
-local SKY, ROSE, GOLD = hex("44EAFF"), hex("FF4897"), hex("FFC039")
-local SEGMENTS = { "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg", "abfgcd" }
-local BARS: { [string]: Vector2 } = {
-	a = Vector2.new(0, 1),
-	b = Vector2.new(1, 0.5),
-	c = Vector2.new(1, -0.5),
-	d = Vector2.new(0, -1),
-	e = Vector2.new(-1, -0.5),
-	f = Vector2.new(-1, 0.5),
-	g = Vector2.zero,
-	[","] = Vector2.new(1.41, -1.12),
-}
-local COMMA = 0.4 -- lo spazio di una virgola, in cifre
+local hex, span, smooth, back = Kit.hex, Kit.span, Kit.smooth, Kit.back
+local put, piece = Kit.put, Kit.piece
+local TURN, WHITE = Kit.TURN, Kit.WHITE
+local GOLD, ROSE = hex("FFD654"), hex("FF9C8A")
 
-local Forge = { take = 0.38, tail = 1.1, center = 0.224 }
+local Forge = {}
 
-type Bar = { piece: Kit.Prop, x: number, at: Vector2, edge: Kit.Prop, dust: ParticleEmitter? }
-local function digits(scene: Kit.Stage, n: number, grade: number, color: Color3)
-	local list: { Bar } = {}
-	local text = string.format("%.0f", n)
-	local wideAll = #text + COMMA * ((#text - 1) // 3)
-	local cursor = -wideAll / 2
-	for index = 1, #text do
-		local digit = tonumber(string.sub(text, index, index)) :: number
-		local x = cursor + 0.5
-		cursor += 1
-		local marks = SEGMENTS[digit + 1]
-		if index < #text and (#text - index) % 3 == 0 then -- la virgola delle migliaia sta dopo la cifra
-			marks ..= ","
-			cursor += COMMA
+function Forge.prepare(scene: Kit.Stage, grade: number, n: number, quiet: boolean): (number, number, number) -> ()
+	local roll = Config.odds[grade].roll
+	Builder.warmScene("glyph")
+	-- un pezzo per posto e per segno, creato la prima volta che serve e poi riusato
+	local pool: { [string]: Kit.Prop } = {}
+	local function glyph(slot: string, name: string): Kit.Prop
+		local key = slot .. name
+		local item = pool[key]
+		if not item then
+			item = piece(scene, name)
+			item.parts[1]:SetAttribute("Slot", slot)
+			pool[key] = item
 		end
-		for id in string.gmatch(marks, ".") do
-			local at = BARS[id]
-			local wide = at.X == 0
-			local size = if id == ","
-				then Vector3.new(0.24, 0.34, 0.32)
-				elseif wide then Vector3.new(0.92, 0.21, 0.32)
-				else Vector3.new(0.22, 0.85, 0.32)
-			local piece = lump(scene, Enum.PartType.Block, size, color, "Neon")
-			piece.parts[1].Name = `Digit{index}{id}`
-			piece.parts[1].Transparency = 1
-			local dust: ParticleEmitter?
-			if grade >= 8 then
-				local bits = Instance.new("ParticleEmitter")
-				bits.Enabled, bits.LockedToPart = false, true
-				bits.Texture = "rbxasset://textures/particles/SquareParticle.png"
-				bits.Color = ColorSequence.new(if wide then SKY else ROSE, GOLD)
-				bits.Size, bits.Speed = NumberSequence.new(0.13, 0.04), NumberRange.new(0, 0.32)
-				bits.SpreadAngle = Vector2.new(180, 180)
-				bits.LightInfluence, bits.Lifetime = 0, NumberRange.new(1.5)
-				bits.Parent = piece.parts[1]
-				dust = bits
+		return item
+	end
+	type Glyph = { item: Kit.Prop, x: number, order: number }
+	-- "1 IN" e il numero, da sinistra: restituisce i pezzi e la larghezza della fila
+	local function lay(count: number): ({ Glyph }, number)
+		local list: { Glyph } = {}
+		local width, order = 0, 0
+		local function add(slot: string, name: string, gap: number, fresh: boolean)
+			if fresh then
+				order += 1
 			end
-			table.insert(list, {
-				piece = piece,
-				x = x,
-				at = at,
-				edge = lump(scene, Enum.PartType.Block, size + Vector3.new(0.12, 0.12, 0), hex("140929"), "Neon"),
-				dust = dust,
-			})
+			local wide = Pieces.pieces[name].size[1]
+			table.insert(list, { item = glyph(slot, name), x = width + wide / 2, order = order })
+			width += wide + gap
 		end
-	end
-	return list, wideAll
-end
-
--- Un diorama per epoca, che passa tra i battenti.
-local function ages(scene: Kit.Stage)
-	local lands: { { item: Kit.Prop, width: number } } = {}
-	for _, index in { 4, 6, 9, 12 } do
-		local era = Config.eras[index]
-		local item = prop(scene, `era_{era.id}`, hex(era.color))
-		local width = 1
-		for i, rest in item.rests do
-			width = math.max(width, rest.Position.Magnitude + item.sizes[i].Magnitude * 0.5)
-		end
-		table.insert(lands, { item = item, width = width })
-	end
-	return lands
-end
-
-function Forge.prepare(
-	scene: Kit.Stage,
-	grade: number,
-	n: number,
-	quiet: boolean,
-	mesh: string,
-	size: number,
-	body: Vector3
-): (number, number, number) -> ()
-	local color = hex(Config.odds[grade].color)
-	local fragments =
-		Kit.swarm(scene, if quiet then 2 else Kit.many(5 + grade * 2), mesh, Kit.shades(scene.color), "Gem")
-	local function strike(after: number, frame: CFrame, unit: number)
-		local out = span(after, 0, 0.82)
-		for index, piece in fragments do
-			local side = if index % 2 == 0 then 1 else -1
-			local x = side * (1 + hash(index) * 6 + out * 3)
-			local y = 2.2 + hash(index + 3) + out * 2 - 6 * out ^ 2
-			put(
-				piece,
-				frame * CFrame.new(x * unit, y * unit, 0) * CFrame.Angles(out * 6, index, out * 4),
-				size * unit * (1 - out)
-			)
-		end
-	end
-	if grade < 6 or quiet then
-		return function(after)
-			if after >= 0 then
-				strike(after, CFrame.new(0, 5, 0), 1)
+		add("Prefix", "dtext", 0.4, true)
+		local text = string.format("%.0f", count)
+		for index = 1, #text do
+			local digit = string.sub(text, index, index)
+			add(`Digit{index}_{digit}`, `d{digit}`, 0.07, true)
+			if index < #text and (#text - index) % 3 == 0 then
+				add(`Comma{index}`, "dcomma", 0.07, false)
 			end
 		end
+		return list, width - 0.07
 	end
+	local stars = if grade >= 9
+		then Kit.swarm(scene, if quiet then 6 else 12, "star", { GOLD, ROSE, WHITE }, "Neon")
+		else {}
+	local shown: { Glyph } = {}
+	local landed, level = 0, 1
 
-	local bars, count = digits(scene, n, grade, color)
-	-- oltre le 12 cifre si stringono: la fila resta larga uguale
-	local spanX = math.clamp(2 * math.max(body.X, body.Z) / (3.8 * body.Y), math.min(0.1 * count, 1.2), 1.2)
-	local long, short = prop(scene, "hand_long"), prop(scene, "hand_short")
-	-- Anche davanti al sole dell'eclissi il quadrante deve restare in ombra.
-	local shade = lump(scene, Enum.PartType.Cylinder, Vector3.new(0.035, 1, 1), hex("160D3C"), "Neon")
-
-	local carpet = lump(scene, Enum.PartType.Cylinder, Vector3.new(0.06, 1, 1), color, "Neon")
-	local rim = prop(scene, "halo_ring", SKY, "Neon")
-	Kit.fade(rim, 0.55)
-	local eras = if grade >= 7 then ages(scene) else {}
-	local ribbon: { Kit.Prop } = {}
-	if grade >= 7 then
-		for index = 1, Kit.many(44) do
-			ribbon[index] = lump(scene, Enum.PartType.Block, Vector3.one, if index % 2 == 0 then ROSE else SKY, "Neon")
+	local function tint(base: Color3, at: number, time: number, final: boolean): Color3
+		if not final then
+			return base
+		elseif grade == 9 then
+			return Color3.fromHSV((time * 0.25 - at * 0.6) % 1, 0.7, 1)
+		elseif grade == 8 then
+			return base:Lerp(GOLD, smooth(math.abs((at * 2 - time * 0.7) % 2 - 1)))
+		elseif grade == 7 then
+			return base:Lerp(ROSE, at)
 		end
+		return base
 	end
-	local hours = if grade == 9 then Kit.swarm(scene, 12, "star", { ROSE, SKY, GOLD }, "Neon") else {}
-	local emitted, note = false, 0
-	return function(after, remaining, tape)
+
+	return function(after: number, remaining: number, tape: number)
 		local camera = workspace.CurrentCamera
-		if not camera or after < -1.6 then
-			return
+		for _, one in shown do
+			Kit.hide(one.item)
 		end
-		local come = smooth(span(tape, -1.3, -0.15))
-		local leave = smooth(span(remaining, 0, 0.4))
-		local light = come * leave
-		put(carpet, CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(1, 36, 36) * light)
-		Kit.fade(carpet, 1 - 0.28 * light)
-		put(rim, CFrame.new(0, 0.23, 0) * CFrame.Angles(0, tape, 0), light * 1.5)
-		-- La fascia dietro il palco resta nello stesso punto anche durante la vertigine.
-		local lens = scene.origin:ToObjectSpace(camera.CFrame)
-		local distance = lens.Position.Magnitude + 10
-		local height = 2 * distance * math.tan(math.rad(camera.FieldOfView) / 2)
-		local safe = Ui.gui.AbsoluteSize.Y / camera.ViewportSize.Y
-		local frame = lens * CFrame.new(0, height * ((1 - Forge.center) * safe - 0.5), -distance)
-		local unit = height
-			* math.min(spanX / (count * 1.52), 0.50 * camera.ViewportSize.X / camera.ViewportSize.Y / count)
-		local tall = height * safe * 0.062
-		local turn = tape
-		local hands = lens * CFrame.new(0, 0, -distance - 2)
-		put(
-			shade,
-			hands * CFrame.new(0, 0, -1) * CFrame.Angles(0, math.pi / 2, 0),
-			Vector3.new(1, height * 1.5, height * 1.5) * light
-		)
-		Kit.fade(shade, 1 - light * 0.78)
-		put(long, hands * CFrame.Angles(0, 0, -turn * 1.65), height * 0.062 * light)
-		put(short, hands * CFrame.Angles(0, 0, 2 - turn * 0.62), height * 0.062 * light)
-		if grade >= 8 then
-			local sky = smooth(span(after, -0.2, 1.5))
-			scene.paint(
-				hex("140629"):Lerp(hex("102084"), sky),
-				hex("451066"):Lerp(if grade == 9 then hex("B92E61") else hex("12698C"), sky)
-			)
-		end
-		if after >= 0 then
-			strike(after, frame, unit)
-		end
-		local open = if grade >= 7 then smooth(span(after, 0.55, 1.12)) * (1 - smooth(span(after, 2.18, 2.72))) else 0
-		local width = count * 0.76
-		local visible = after >= Forge.take and remaining > Forge.tail
-		local scatter = if grade >= 8 then 1 - smooth(span(tape, -0.48, Forge.take)) else 0
-		for index, bar in bars do
-			local x = bar.x * 1.52
-			-- I frammenti si raccolgono prima del cambio, il bordo resta dietro al neon.
-			local angle = index * 2.4
-			local home = Vector3.new((x + bar.at.X * 0.52) * unit, bar.at.Y * tall, 0)
-			local lost = Vector3.new(math.cos(angle) * 7, 6 * hash(index) - 3, math.sin(angle) * 3) * unit
-			local pose = frame * CFrame.new(home:Lerp(lost, scatter))
-			local size = Vector3.new(unit, tall, unit)
-			put(bar.piece, pose, size)
-			put(bar.edge, pose * CFrame.new(0, 0, -0.19 * unit), if visible then size else 0)
-			local part = bar.piece.parts[1]
-			part.Transparency = if visible then 0 else 1
-			local lit = math.max(0, 1 - math.abs(x / width - (after - 0.5) * 2))
-			part.Color = glow(color:Lerp(SKY, lit))
-			local dust = bar.dust
-			if dust then
-				if not emitted then
-					dust:Emit(1000 // #bars + (if index <= 1000 % #bars then 1 else 0))
-				end
-				dust.TimeScale = if after < 0 then 0 else 1
+		if not camera or after < -roll then
+			for _, star in stars do
+				Kit.hide(star)
 			end
-		end
-		emitted = true
-		if after < 0 then
 			return
 		end
-		for index, land in eras do
-			local x = ((index - 1) / #eras + turn * 0.34) % 1
-			local edge = math.min(1, x * 9, (1 - x) * 9)
+		-- il conto si fa qui, con le cifre vere (Rules.counter): la materia sale di grado con lui
+		local count = if after >= 0 then n else Rules.counter(n, grade, math.min((after + roll) / roll, 1 - 1e-9))
+		local reached = Rules.grade(count)
+		if reached > level then
+			level = reached
+			Effects.shake = math.max(Effects.shake, if quiet then 0 else 0.1 * reached)
+		end
+		local glyphs, width = lay(count)
+		shown = glyphs
+		local lens = scene.origin:ToObjectSpace(camera.CFrame)
+		local distance = lens.Position.Magnitude + 10 -- dietro il pet, davanti al mondo
+		local height = 2 * distance * math.tan(math.rad(camera.FieldOfView) / 2)
+		local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
+		local safe = Ui.gui.AbsoluteSize.Y / camera.ViewportSize.Y
+		local milestone = grade == 6 or grade == 9
+		local tall = height * safe * (0.095 + 0.0055 * (math.max(reached, 1) - 1)) -- più è raro più è grande
+		local wide = math.min(tall, 0.72 * height * aspect / width)
+		local centre = (
+			0.5
+			- (1 - safe)
+			- safe * (if milestone and grade >= 9 then 0.205 elseif milestone then 0.19 else 0.125)
+		) * height
+		local frame = lens * CFrame.new(0, centre - tall / 2, -distance)
+		local leave = smooth(span(remaining, 0, 0.3))
+		local come = back(span(after + roll, 0, 0.3))
+		local last = glyphs[#glyphs].order
+		local gap = math.min(0.45, (after + remaining) * 0.35) / last -- all'uscita del pet le cifre battono una per una
+		local base = hex(Config.odds[reached].color)
+		for index, one in glyphs do
+			local final = one.order == last
+			local since = after - (one.order - 1) * gap
+			if after >= 0 and since >= 0 and one.order > landed then
+				landed = one.order
+				Sound.play(if final then "slam" else "pop", 0.8 + 0.5 * one.order / last, if final then 1 else 0.6)
+				Sound.buzz(if final and grade >= 5 then "boom" else "tap")
+				if not quiet and (grade >= 6 or final) then
+					Effects.shake = math.max(Effects.shake, if final then 0.3 + grade * 0.06 else 0.25)
+				end
+			end
+			local squash = if quiet
+					or after < 0
+					or since < 0
+				then 0
+				else math.exp(-9 * since) * math.cos(since * 22) * 0.34
+			local swell = if final and after >= 0 then 1 + 0.16 * math.exp(-5 * math.max(since, 0)) else 1
+			local x = (one.x - width / 2) * wide
+			local bob = if quiet then 0 else math.sin(tape * 2.6 + index * 0.6) * 0.035
+			one.item.parts[1].Color = tint(base, one.x / width, tape, after >= 0)
 			put(
-				land.item,
-				frame * CFrame.new((2 * x - 1) * width * unit, -2.4 * unit, -2 * unit),
-				2.15 * unit * open * edge / land.width
+				one.item,
+				frame * CFrame.new(x, (math.max(squash, 0) + bob) * tall, 0),
+				Vector3.new(wide * (1 + squash), tall * (1 - squash), wide) * swell * leave * come
 			)
 		end
-		local function point(t: number): Vector3
-			local angle = t * TURN + turn
-			return Vector3.new(
-				math.cos(angle) * (width + 0.6),
-				math.sin(angle * 2 + turn) * 1.17,
-				math.sin(angle) * 0.6 - 1.6
-			) * unit
-		end
-		for index, piece in ribbon do
-			local a, b = point((index - 1) / #ribbon), point(index / #ribbon)
-			put(
-				piece,
-				frame * CFrame.lookAt((a + b) / 2, b),
-				Vector3.new(0.09 * unit, 0.14 * unit, (b - a).Magnitude * 1.05) * leave
-			)
-			Kit.fade(piece, 0.32)
-		end
-		for index, star in hours do
-			local rise = smooth(span(after, index * 0.08, 1.45 + index * 0.11))
-			local angle = index / #hours * TURN + (1 - rise) * TURN
-			local finale = smooth(span(after, 2.7, 3.5))
-			local radius = height * (0.05 + rise * 0.31 + finale * 0.09)
+		-- dal miliardo in su stelle e scintille orbitano attorno al numero
+		local out = back(span(after, 0.3, 0.8)) * leave
+		for index, star in stars do
+			local angle = index / #stars * TURN + tape * 0.9
 			put(
 				star,
-				hands * CFrame.Angles(0, 0, angle) * CFrame.new(0, radius, 0),
-				unit * rise * leave * (0.75 + finale * 0.55)
+				frame
+					* CFrame.new(
+						math.cos(angle) * (width / 2 + 1.1) * wide,
+						(0.5 + math.sin(angle) * 1.25) * tall,
+						math.sin(angle) - 1
+					)
+					* CFrame.Angles(0, 0, tape * 2 + index),
+				tall * 0.32 * out
 			)
-		end
-		if grade == 9 and remaining > 0.4 and after > 0.5 + note * 0.56 and note < 5 then
-			note += 1
-			Sound.play(if note == 5 then "sparkle" else "era", 0.9 + note * 0.19, 0.85)
-			Sound.buzz(if note == 5 then "boom" else "tap")
 		end
 	end
 end

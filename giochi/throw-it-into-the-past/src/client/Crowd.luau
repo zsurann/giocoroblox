@@ -8,10 +8,9 @@ local TextChatService = game:GetService("TextChatService")
 local RunService = game:GetService("RunService")
 
 local Alive = require(script.Parent.Alive)
+local OwnerLook = require(script.Parent.OwnerLook)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
-local Meshes = require(ReplicatedStorage.Shared.Meshes)
-local Ui = require(script.Parent.Ui)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 
@@ -157,131 +156,6 @@ local function point(root: BasePart, x: number, y: number): Attachment
 	return attachment
 end
 
-local function regalia(player: Player, head: BasePart, root: BasePart)
-	local mine = player == Players.LocalPlayer
-	local plate: BillboardGui = Ui.make("BillboardGui", {
-		Name = "OwnerTag",
-		Size = if mine then UDim2.fromScale(3.4, 0.76) else UDim2.fromScale(6, 1.28),
-		StudsOffsetWorldSpace = Vector3.new(0, if mine then 2.65 else 6.55, 0),
-		MaxDistance = 80,
-		LightInfluence = 0,
-	}, head)
-	local badge = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.WHITE }, plate)
-	Ui.round(badge, 0.42, 2.5)
-	badge.UIStroke.Color = Ui.GOLD
-	local letters = Ui.title(badge, 0.04, 0.09, 0.92, 0.82)
-	letters.Text, letters.TextColor3 = "[OWNER]", Ui.GOLD
-	local shine = Ui.make("UIGradient", {
-		Rotation = 18,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromHex("6732BD")),
-			ColorSequenceKeypoint.new(0.5, Color3.fromHex("BF56FF")),
-			ColorSequenceKeypoint.new(1, Color3.fromHex("6732BD")),
-		}),
-	}, badge)
-
-	local pieces: { [string]: Alive.Entry } = {}
-	for _, name in { "owner_halo", "owner_dial", "owner_shard_1", "owner_shard_2", "owner_shard_3" } do
-		if Meshes.models[name] then
-			local scale = if string.match(name, "^owner_shard") then 0.68 else 1
-			local model = build(name, CFrame.identity, scale)
-			for _, part in model:GetChildren() do
-				(part :: BasePart).CastShadow = false
-			end
-			pieces[name] = Alive.entry(model)
-		end
-	end
-	local origin = point(root, 0, -1.8)
-	local motes: ParticleEmitter = Ui.make("ParticleEmitter", {
-		Name = "OwnerDust",
-		Color = ColorSequence.new(Ui.GOLD, Ui.PURPLE),
-		LightInfluence = 0,
-		LightEmission = 0.15,
-		Rate = 7,
-		Lifetime = NumberRange.new(1.1, 1.7),
-		Speed = NumberRange.new(2, 3),
-		SpreadAngle = Vector2.new(48, 48),
-		Size = NumberSequence.new(0.27, 0.04),
-		Transparency = NumberSequence.new(0.12, 1),
-		Enabled = false,
-	}, origin)
-	local ribbon: Trail = Ui.make("Trail", {
-		Name = "OwnerRibbon",
-		Attachment0 = point(root, -0.75, -1.2),
-		Attachment1 = point(root, 0.75, -0.5),
-		Lifetime = 0.65,
-		MinLength = 0.2,
-		LightInfluence = 0,
-		Color = ColorSequence.new(Ui.GOLD, Ui.PURPLE),
-		WidthScale = NumberSequence.new(0.6, 0),
-		Transparency = NumberSequence.new(0.18, 1),
-		Enabled = false,
-	}, root)
-	local body = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
-	local high = if body and body.RigType == Enum.HumanoidRigType.R15 then body.HipHeight + root.Size.Y / 2 else 3
-	local step = RunService.RenderStepped:Connect(function()
-		local camera = workspace.CurrentCamera
-		local distance = if camera then (camera.CFrame.Position - head.Position).Magnitude else math.huge
-		local visible = distance < CROWN_SEEN
-			and head:IsDescendantOf(workspace)
-			and not player:GetAttribute("Invisible")
-			and camera ~= nil
-			and camera.CameraType ~= Enum.CameraType.Scriptable
-			and (not mine or distance > 1.5)
-		local quiet = Ui.calm() or Alive.light
-		local now = if quiet then 0 else os.clock()
-		plate.Enabled = visible and (not mine or distance > 8)
-		shine.Offset = Vector2.new(if quiet then 0 else math.sin(now * 0.85), 0)
-		local aura = visible and not player:GetAttribute("NoAura")
-		local full = aura and not quiet
-		if motes.Enabled and not full then
-			motes:Clear()
-			ribbon:Clear()
-		end
-		motes.Enabled, ribbon.Enabled = full, full
-		for name, entry in pieces do
-			local halo = name == "owner_halo"
-			local show = if halo then visible and not player:GetAttribute("NoHalo") else aura
-			if not show then
-				entry.model.Parent = nil
-				continue
-			end
-			local frame: CFrame
-			if halo then
-				frame = CFrame.new(head.Position + Vector3.new(0, 1.24 + math.sin(now * 1.55) * 0.09, 0))
-			elseif name == "owner_dial" then
-				frame = CFrame.new(root.Position - Vector3.new(0, high - 0.04, 0))
-			else
-				local index = tonumber(string.sub(name, -1)) :: number
-				local phase = index * math.pi * 2 / 3
-				frame = CFrame.new(root.Position)
-					* CFrame.Angles(0, phase, 0)
-					* CFrame.Angles(0, 0, 0.33 + index * 0.09)
-					* CFrame.Angles(0, now * 0.93, 0)
-					* CFrame.new(2.85, 0, 0)
-					* CFrame.Angles(0, now * 1.4, 0.28)
-			end
-			entry.model.Parent = workspace
-			Alive.drive(entry, frame, now)
-		end
-		Alive.flush()
-	end)
-	head.Destroying:Once(function()
-		step:Disconnect()
-		for _, entry in pieces do
-			entry.model:Destroy()
-		end
-		origin:Destroy()
-		if ribbon.Attachment0 then
-			ribbon.Attachment0:Destroy()
-		end
-		if ribbon.Attachment1 then
-			ribbon.Attachment1:Destroy()
-		end
-		ribbon:Destroy()
-	end)
-end
-
 local function addRibbon(player: Player, root: BasePart)
 	local trails: { Trail } = {}
 	-- due nastri in croce: uno basso e largo, visto da dietro, e uno in piedi, visto di fianco
@@ -346,12 +220,12 @@ local function dress(player: Player, character: Model)
 		if root then
 			local body = root
 			if player:GetAttribute("Owner") then
-				regalia(player, head, body)
+				OwnerLook.wear(player, head, body)
 				return
 			end
 			local arrived = player:GetAttributeChangedSignal("Owner"):Once(function()
 				if player:GetAttribute("Owner") then
-					regalia(player, head, body)
+					OwnerLook.wear(player, head, body)
 					for _, item in body:GetChildren() do
 						if item:IsA("Trail") and item.Name == "Trail" then
 							item.Enabled = false
