@@ -4,7 +4,7 @@ local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Hall = require(rs.Shared.Config), require(rs.Shared.Hall)
 local a = Players:GetPlayers()[1]
-Players:GetPlayers()[2]:Kick() -- non guarda niente, e raddoppia il costo di ogni fotogramma
+local b = Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
 headless.client(
 	a,
@@ -60,6 +60,11 @@ end
 while not headless.client(a, [[return game.Players.LocalPlayer:GetAttribute("Loaded") == true]]) do
 	task.wait(0.1)
 end
+-- non guarda niente e raddoppia il costo di ogni fotogramma; via solo a caricamento finito, o le sue attese restano appese
+while not headless.client(b, [[return game.Players.LocalPlayer:GetAttribute("Loaded") == true]]) do
+	task.wait(0.1)
+end
+b:Kick()
 -- solo adesso: chi ascolta per primo si prende gli eventi già in coda, e il gioco resterebbe senza
 headless.client(
 	a,
