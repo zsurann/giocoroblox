@@ -35,6 +35,7 @@ Gli agenti fermati riprendono con `SendMessage` allo stesso id. Prima: commit, p
 La seconda volta che un procedimento si ripete diventa uno script o una skill, nella stessa consegna. Ci sono già:
 
 - `scripts/lean map | doc | check [prove] | beta`: orientarsi, provare, verificare la pubblicazione.
+- `scripts/lean prove` (dopo il push, in sottofondo): tutte le prove su 12 macchine di GitHub, stampa solo i rossi o VERDE. È il giro da fare prima di unire in `main`; in locale solo la prova che si sta correggendo. Consuma i minuti mensili di GitHub: un giro per consegna, non per ogni modifica. Tempi per dividere i turni in `tests/headless/tempi.txt`.
 - `scripts/setup.sh`: compila il simulatore corretto, circa un terzo più veloce.
 - skill `roblox-cinematic-director`: ogni animazione importante; va citata nell'incarico.
 - skill `pet-blender`: un pet nuovo da un file solo, con foglio e animazioni.

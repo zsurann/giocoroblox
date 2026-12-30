@@ -66,8 +66,29 @@ case "$cmd" in
     run=$(gh api "$api/workflows/publish-beta.yml/runs?head_sha=$sha&branch=main&per_page=1" --jq '.workflow_runs[0].id // empty')
     [[ -n "$run" ]] || { echo "Run assente per $sha"; exit 1; }
     gh api "$api/runs/$run/jobs" --jq '.jobs[]|[.name,.status,.conclusion // "-",.html_url]|join(" ")'
-    job=$(gh api "$api/runs/$run/jobs" --jq '.jobs[]|select(.name=="publish" and .conclusion=="success")|.id')
+    job=$(gh api "$api/runs/$run/jobs" --jq '.jobs[]|select((.name=="fast" or .name=="publish") and .conclusion=="success")|.id')
     [[ -n "$job" ]] || exit 1
     gh api "$api/jobs/$job/logs" | grep -Eo 'Pubblicata: revisionId=[0-9]+ isPublished=True' ;;
-  *) echo 'scripts/lean map [MODULO] | doc [TITOLO] | graph query NAME | git status | gain | usage | context | check [boosts shop ...] | summary LOG EXIT | tokens <FILE | beta [SHA]' ;;
+  prove) # tutte le prove sulle macchine di GitHub, sul ramo già mandato; con un numero di run: rilegge quello
+    api="repos/$(git remote get-url origin | sed -E 's#(\.git)?/?$##; s#.*[:/]([^/]+/[^/]+)$#\1#')/actions"
+    run=${1:-}
+    if [[ -z "$run" ]]; then
+      sha=$(git rev-parse HEAD) branch=$(git branch --show-current)
+      [[ $(git rev-parse "origin/$branch") == "$sha" ]] || { echo "Prima fai il push"; exit 1; }
+      since=$(date -u +%FT%TZ)
+      gh api -X POST "$api/workflows/publish-beta.yml/dispatches" -f ref="$branch" -f 'inputs[mode]=prove' >/dev/null
+      while [[ -z "$run" ]]; do
+        sleep 5
+        run=$(gh api "$api/workflows/publish-beta.yml/runs?head_sha=$sha&event=workflow_dispatch&per_page=1" --jq ".workflow_runs[]|select(.created_at>=\"$since\")|.id")
+      done
+    fi
+    echo "run $run"
+    until [[ $(gh api "$api/runs/$run" --jq .status) == completed ]]; do sleep 20; done
+    gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[]|[.id,.name,.conclusion]|@tsv' | while IFS=$'\t' read -r id name end; do
+      [[ $end == success ]] && continue
+      echo "ROSSO $name ($end)"
+      gh api "$api/jobs/$id/logs" | cut -c30- | grep -E 'runtime error|Timed out|exit=[1-9]|TypeError|^Diff' | sort -u | head -8 | cut -c1-240 || :
+    done
+    [[ $(gh api "$api/runs/$run" --jq .conclusion) == success ]] && echo VERDE ;;
+  *) echo 'scripts/lean map [MODULO] | doc [TITOLO] | graph query NAME | git status | gain | usage | context | check [boosts shop ...] | summary LOG EXIT | tokens <FILE | beta [SHA] | prove [RUN]' ;;
 esac

@@ -18,6 +18,7 @@ Meno token: a inizio compito carica la skill `risparmio`. Orientati con `scripts
 
 - `scripts/setup.sh`: installa la toolchain in `.tools/`. Eseguilo a inizio sessione se `.tools/` manca. Sul PC: `rokit install`.
 - `scripts/check.sh giochi/<nome>`: formato, lint, tipi, test, build, partita simulata con 2 giocatori. Deve passare prima di ogni commit: `scripts/lean check` fa lo stesso per Throw It Into The Past e stampa solo il riassunto.
+- `scripts/lean prove`: dopo il push, tutte le prove divise su 12 macchine di GitHub. Verde prima di unire in `main`. Sistema di prove sempre il più veloce possibile, di iniziativa (regola dell'utente).
 - `scripts/lean beta`: esito della pubblicazione. Ogni push su `main` pubblica la beta con la CI, che salta le simulazioni.
 - `tests/engine/run.sh throws|interface|walk|visit|meshes|scenes` (dalla cartella del gioco, dopo aver pubblicato): stesse cose nel motore vero di Roblox, senza grafica né fisica e senza toccare i salvataggi.
 - Formattare: `.tools/bin/stylua giochi/<nome>`.
