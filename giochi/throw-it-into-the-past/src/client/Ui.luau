@@ -6,6 +6,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -13,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Skin = require(script.Parent.Skin)
 local Sound = require(script.Parent.Sound)
 local Icons = require(script.Parent.Icons)
 local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
@@ -454,8 +456,13 @@ function Ui.bar(parent: Instance, x: number, y: number, w: number, h: number, co
 		BackgroundColor3 = Color3.fromHex("0C0918"),
 	}, parent)
 	Ui.round(track, 0.5, 2)
+	Skin.back(track, "tubo", 0.8)
 	local fill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color }, track)
 	Ui.round(fill, 0.5)
+	Skin.back(fill, "liquido", 0.8, true)
+	Skin.whenReady(function()
+		Skin.put(track, "riflesso", 1, 0.8)
+	end)
 	local label = Ui.text(track, 0.04, 0.08, 0.92, 0.84)
 	return function(share, words)
 		fill.Visible = share > 0
@@ -521,6 +528,7 @@ function Ui.badge(parent: Instance): (string) -> ()
 		ZIndex = 4,
 	}, parent)
 	Ui.round(dot, 0.5, 2)
+	Skin.back(dot, "palla")
 	local label = Ui.text(dot, 0.12, 0.1, 0.76, 0.8)
 	return function(words)
 		if words ~= "" and (not dot.Visible or label:GetAttribute("Badge") ~= words) then
@@ -550,6 +558,7 @@ function Ui.gloss(target: GuiObject, radius: number)
 		BackgroundColor3 = Color3.new(),
 		Size = UDim2.fromScale(1, 1),
 	}, target)
+	Skin.flat(lip)
 	bend(lip, radius)
 	Ui.make("UIGradient", {
 		Rotation = 90,
@@ -588,7 +597,8 @@ function Ui.button(
 	position: UDim2,
 	size: UDim2,
 	color: Color3,
-	radius: number?
+	radius: number?,
+	skin: string?
 ): TextButton
 	local instance = Ui.make("TextButton", {
 		Name = name,
@@ -602,6 +612,7 @@ function Ui.button(
 	Ui.round(instance, radius or 0.17, 2.6)
 	Ui.rim(instance)
 	Ui.gloss(instance, radius or 0.17)
+	local press = Skin.dress(instance, skin or "tasto")
 	local scale = Ui.make("UIScale", {}, instance)
 	local rim = instance:FindFirstChild("Rim") :: UIStroke
 	local function focus(active: boolean)
@@ -619,6 +630,7 @@ function Ui.button(
 	end)
 	instance.MouseLeave:Connect(function()
 		focus(GuiService.SelectedObject == instance)
+		press(false)
 		resize(1, 0.12, Enum.EasingStyle.Quad)
 	end)
 	instance.SelectionGained:Connect(function()
@@ -634,6 +646,8 @@ function Ui.button(
 		Sound.play(cue)
 		if Ui.pad() then
 			Sound.buzz("tap")
+			press(true)
+			task.delay(0.09, press, false)
 			if not Ui.calm() then
 				scale.Scale = 0.88
 			end
@@ -645,10 +659,12 @@ function Ui.button(
 	end)
 	instance.MouseButton1Down:Connect(function()
 		focus(true)
-		resize(0.9, 0.06, Enum.EasingStyle.Quad)
+		press(true)
+		resize(0.95, 0.06, Enum.EasingStyle.Quad)
 	end)
 	instance.MouseButton1Up:Connect(function()
 		focus(GuiService.SelectedObject == instance)
+		press(false)
 		resize(1, 0.35, Enum.EasingStyle.Elastic)
 	end)
 	return instance
@@ -990,6 +1006,62 @@ function Ui.art(parent: Instance, name: string, position: UDim2, size: UDim2): I
 	return image
 end
 
+-- Il medaglione dietro all'icona della finestra: un quadrante con le ali d'oro, che batte i secondi.
+function Ui.medal(parent: GuiObject, badge: GuiObject)
+	Skin.whenReady(function()
+		if not badge.Parent then
+			return
+		end
+		local medal: Frame = Ui.make("Frame", {
+			Name = "Medal",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = badge.Position,
+			Size = UDim2.fromScale(1.75, 1.75),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			ZIndex = 2,
+		}, parent)
+		local wings: { ImageLabel } = {}
+		for index, name in { "ala_sx", "ala_dx" } do
+			local wing = Skin.put(medal, name, 0)
+			local side = if index == 1 then -1 else 1
+			wing.AnchorPoint = Vector2.new(0.5, 0.5)
+			wing.Size = UDim2.fromScale(0.8, 0.8)
+			wing.Position = UDim2.fromScale(0.5 + side * 0.52, 0.42)
+			wings[index] = wing
+		end
+		Skin.put(medal, "quadrante", 1)
+		local hand = patch(medal, 0, 0, 1, 1, Ui.WHITE, 1)
+		hand.ZIndex = 2
+		local needle = Skin.put(hand, "lancetta", 1)
+		needle.AnchorPoint, needle.Position, needle.Size =
+			Vector2.new(0.5, 0.833), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.15, 0.45)
+		local tick = 0
+		while medal.Parent and medal:IsDescendantOf(game) do
+			if Ui.calm() or not Ui.seen(medal) then
+				task.wait(0.5)
+				continue
+			end
+			tick += 1
+			TweenService:Create(
+				hand,
+				TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Rotation = tick * 30 }
+			):Play()
+			for index, wing in wings do -- un battito d'ali ogni due secondi
+				local side = if index == 1 then 1 else -1
+				Ui.tween(
+					wing,
+					0.5,
+					Enum.EasingStyle.Sine,
+					{ Rotation = if tick % 2 == 0 then side * 10 else side * -4 }
+				)
+			end
+			task.wait(1)
+		end
+	end)
+end
+
 -- La forma di ogni finestra: testata sfumata a righe col fregio che cola, icona, titolo, X rossa, corpo con la trama.
 -- `aspect` è quanto è larga rispetto all'altezza. Restituisce la X.
 function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoji: string, aspect: number): TextButton
@@ -998,14 +1070,32 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 	Ui.round(body, 0.045, 3)
 	Ui.surface(body)
 	Ui.art(body, "sand", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
-	local head =
-		Ui.make("Frame", { Size = UDim2.fromScale(1, 0.16), BackgroundColor3 = color:Lerp(Ui.WHITE, 0.2) }, panel)
+	local head = Ui.make(
+		"Frame",
+		{ Name = "Head", Size = UDim2.fromScale(1, 0.16), BackgroundColor3 = color:Lerp(Ui.WHITE, 0.2) },
+		panel
+	)
 	Ui.round(head, 0.09, 3)
 	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("A9A4C4")) }, head)
-	stripes(head, 0.86, 25)
-	Ui.art(head, "drip", UDim2.fromScale(0.012, 0.96), UDim2.fromScale(0.976, 0.3)) -- da bordo a bordo: non si vede tagliata
+	Skin.flat(stripes(head, 0.86, 25))
+	local drip = Ui.art(head, "drip", UDim2.fromScale(0.012, 0.96), UDim2.fromScale(0.976, 0.3)) -- da bordo a bordo: non si vede tagliata
+	if drip then
+		Skin.flat(drip)
+	end
+	Skin.whenReady(function()
+		if not panel.Parent then
+			return
+		end
+		-- la cornice d'oro sta fuori: il contenuto resta dov'era
+		body.BackgroundTransparency = 1
+		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+		local frame = Skin.put(body, "finestra", -2, 0.9)
+		frame.Position, frame.Size = UDim2.fromScale(-0.022 / aspect, -0.01), UDim2.fromScale(1 + 0.044 / aspect, 1.032)
+		Skin.dress(head, "testata")
+	end)
 	local badge = Ui.sticker(head, icon, emoji, 0.085 / aspect, 0.4, 1.4)
 	badge.Rotation = -8
+	Ui.medal(head, badge)
 	local words = Ui.title(head, 0.21 / aspect, 0.17, 0.62 - 0.21 / aspect, 0.66)
 	Ui.thickness(words:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.8)
 	words.Text = title
@@ -1017,7 +1107,7 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 		UDim2.fromScale(0.143 / aspect, 0.143),
 		Ui.RED
 	)
-	cross.ZIndex = 3
+	cross.ZIndex = 5
 	Ui.symbol(Ui.title(cross, 0.16, 0.14, 0.68, 0.66), "X")
 	cross.SelectionOrder = 1 -- il controller non parte da qui
 	Ui.keycap(cross, 1, 0.02, 0.55, Enum.KeyCode.ButtonB)
@@ -1029,6 +1119,46 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 		still:SetAttribute("Still", true)
 	end
 	return cross
+end
+
+-- La profondità: seguendo il mouse la testata si sposta più del corpo, e il medaglione più di tutti.
+function Ui.depth(panel: Frame)
+	local head = panel:FindFirstChild("Head") :: GuiObject?
+	local medal = head and head:FindFirstChild("Medal", true) :: GuiObject?
+	local camera = workspace.CurrentCamera
+	if not head or not camera or UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
+		return
+	end
+	local layers = { { item = panel, far = -5 }, { item = head, far = 4 } }
+	if medal then
+		table.insert(layers, { item = medal, far = 7 })
+	end
+	local homes = {}
+	for index, layer in layers do
+		homes[index] = layer.item.Position
+	end
+	local now = Vector2.zero
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function(step)
+		if not panel:IsDescendantOf(game) then
+			connection:Disconnect()
+			return
+		end
+		local half = camera.ViewportSize / 2
+		local mouse = UserInputService:GetMouseLocation()
+		local goal = if Ui.calm()
+			then Vector2.zero
+			else Vector2.new(math.clamp(mouse.X / half.X - 1, -1, 1), math.clamp(mouse.Y / half.Y - 1, -1, 1))
+		local after = now:Lerp(goal, math.min(step * 8, 1))
+		if (after - now).Magnitude < 0.0005 then
+			return
+		end
+		now = after
+		for index, layer in layers do
+			local move = now * layer.far * unit()
+			layer.item.Position = homes[index] + UDim2.fromOffset(move.X, move.Y)
+		end
+	end)
 end
 
 -- Una finestra sola alla volta, con il mondo sfocato dietro.
@@ -1091,8 +1221,11 @@ function Ui.panel(
 	Ui.tween(blur, 0.25, Enum.EasingStyle.Quad, { Size = 14 })
 	Ui.tween(shade, 0.2, Enum.EasingStyle.Quad, { BackgroundTransparency = 0.45 })
 	if not Ui.calm() then
-		scale.Scale = 0.85
-		Ui.tween(scale, 0.25, Enum.EasingStyle.Back, { Scale = 1 })
+		-- arriva dal fondo, un po' storta, e atterra con un rimbalzo
+		scale.Scale, panel.Rotation, panel.Position = 0.55, -5, UDim2.fromScale(0.5, 0.56)
+		Ui.tween(scale, 0.34, Enum.EasingStyle.Back, { Scale = 1 })
+		Ui.tween(panel, 0.34, Enum.EasingStyle.Back, { Rotation = 0, Position = UDim2.fromScale(0.5, 0.5) })
+		task.delay(0.35, Ui.depth, panel)
 		task.defer(Ui.cascade, panel) -- quando chi l'ha aperta l'ha riempita
 	end
 	Ui.window, Ui.back, Ui.turnPage = panel, onClose or close, nil
@@ -1155,12 +1288,17 @@ end
 
 -- Una carta: il tasto di sempre con sfumatura, raggi, riflesso, bordo chiaro e fondo scuro sotto il nome (ultimo terzo).
 function Ui.card(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): TextButton
-	local card = Ui.button(parent, name, position, size, color, 0.14)
+	local card = Ui.button(parent, name, position, size, color, 0.14, "carta")
 	Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Ui.WHITE, Color3.fromHex("B4AECF")) }, card)
 	Ui.art(card, "rays", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.68))
-	bend(patch(card, 0, 0.68, 1, 0.32, Color3.new(), 0.68), 0.14)
-	bend(patch(card, 0.05, 0.04, 0.9, 0.2, Ui.WHITE, 0.82), 0.3)
+	local plate, shine =
+		patch(card, 0, 0.68, 1, 0.32, Color3.new(), 0.68), patch(card, 0.05, 0.04, 0.9, 0.2, Ui.WHITE, 0.82)
+	bend(plate, 0.14)
+	bend(shine, 0.3)
 	local edge = patch(card, 0.035, 0.035, 0.93, 0.93, Ui.WHITE, 1)
+	for _, item in { plate, shine, edge } do
+		Skin.flat(item)
+	end
 	bend(edge, 0.14)
 	local line = outline(edge, 1.2, Ui.WHITE, true)
 	line.Transparency = 0.55
@@ -1175,6 +1313,7 @@ function Ui.tag(parent: GuiObject, words: string, color: Color3, right: boolean?
 	ribbon.Rotation = if right then 8 else -8
 	ribbon.ZIndex = 5
 	Ui.round(ribbon, 0.25, 2)
+	Skin.back(ribbon, "nastro", 0.7, true)
 	Ui.title(ribbon, 0.05, 0.08, 0.9, 0.84).Text = words
 	return ribbon
 end
@@ -1195,6 +1334,7 @@ function Ui.pips(
 	for index = 1, total do
 		marks[index] = patch(row, (index - 1) / total, 0, 1 / total * 0.86, 1, Ui.DARK, 0)
 		Ui.round(marks[index], 0.25, 1.5)
+		Skin.back(marks[index], "tacca", 0.7, true)
 	end
 	return function(filled)
 		for index, mark in marks do
