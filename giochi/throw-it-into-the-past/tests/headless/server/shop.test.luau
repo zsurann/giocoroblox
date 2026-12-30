@@ -212,7 +212,7 @@ end)
 -- I lanci in più per sé: dal prodotto, solo dove è permesso, e mai due volte
 b:SetAttribute("CanBuyThrows", false)
 local prompts = #headless.purchasePrompts
-for _, what in { "gift_hand4", "boost_luck", "server_luck", "season", "gift_cash2" } do
+for _, what in { "gift_hand4", "boost_luck", "server_luck", "season", "gift_cash2", "spins_3" } do
 	buy(b, what)
 end
 assert(#headless.purchasePrompts == prompts, "la fortuna si vende dove è vietata")

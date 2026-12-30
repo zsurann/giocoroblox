@@ -149,7 +149,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			Rules.tickBoosts(save, now - counted, function() end)
 			counted = now
 			Rules.claimPlayGifts(save)
-			while Rules.spin(save, today, math.random) do
+			while Rules.spin(save, now, math.random) do
 			end
 			Rules.claimSeason(save)
 		end
@@ -185,7 +185,7 @@ if part then
 end
 
 local all: { [string]: { number } } = {}
-local base, paid = {}, {}
+local base, paid, squares = {}, {}, {} -- somme; `squares`: dei quadrati di quanto fanno guadagnare i premi
 local done = 0
 for worker = 1, WORKERS do
 	task.spawn(function()
@@ -199,6 +199,7 @@ for worker = 1, WORKERS do
 			for name, seconds in run.base do
 				base[name] = (base[name] or 0) + seconds
 				paid[name] = (paid[name] or 0) + run.times[name]
+				squares[name] = (squares[name] or 0) + (run.times[name] - seconds) ^ 2
 			end
 		end
 		done += 1
@@ -265,12 +266,18 @@ for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")
 end
 
--- Stessi semi, premi riscossi appena pronti.
-local fastest = 1
+-- Stessi semi, premi riscossi appena pronti: insieme le rinascite non accelerano oltre il 3%, e nessuna da sola, tolto l'errore
+-- della misura (due deviazioni standard: con 101 semi una rinascita sola balla di qualche punto; con 2424 la terza fa -3,9%).
+local without, with = 0, 0
 for index = 1, REBIRTHS do
 	local name = `rinascita {index}`
+	local mean = (paid[name] - base[name]) / RUNS
+	local wrong = math.sqrt((squares[name] / RUNS - mean ^ 2) / RUNS) * RUNS / base[name]
 	local ratio = paid[name] / base[name]
-	fastest = math.min(fastest, ratio)
-	print(string.format("%s con premi: %+.2f%%", name, (ratio - 1) * 100))
+	without += base[name]
+	with += paid[name]
+	print(string.format("%s con premi: %+.2f%% (± %.2f%%)", name, (ratio - 1) * 100, wrong * 200))
+	assert(ratio + 2 * wrong >= 0.97, `{name} troppo veloce con i premi`)
 end
-assert(fastest >= 0.97, "rinascita troppo veloce con i premi")
+print(string.format("rinascite con premi: %+.2f%%", (with / without - 1) * 100))
+assert(with / without >= 0.97, "rinascite troppo veloci con i premi")

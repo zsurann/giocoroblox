@@ -19,12 +19,13 @@ local REMEMBER = 60 -- messaggi già visti
 local Buffs = {}
 local active: { [string]: Rules.Buff } = {}
 local settle, sync = function() end, function() end
+local handlers: { [string]: (any) -> () } = {}
 
 -- Prima si accreditano i soldi fatti fin lì, poi cambia il moltiplicatore.
 local function show(kind: string)
 	local now = workspace:GetServerTimeNow()
 	settle()
-	Rules.live[kind] = Rules.buffFactor(active[kind], now)
+	Rules.setLive(kind, Rules.buffFactor(active[kind], now))
 	local text = Rules.writeBuff(active[kind], now)
 	workspace:SetAttribute(`Buff_{kind}`, if text ~= "" then text else nil)
 	sync()
@@ -46,7 +47,12 @@ end
 function Buffs.poll()
 	local ok, problem = pcall(function()
 		for _, item in store():GetRangeAsync(Enum.SortDirection.Ascending, 20) do
-			Buffs.apply(item.value)
+			local handler = handlers[item.key] -- TIME CHAOS e l'ultimo evento; il resto sono potenziamenti
+			if handler then
+				handler(item.value)
+			else
+				Buffs.apply(item.value)
+			end
 		end
 	end)
 	if not ok then
@@ -54,8 +60,33 @@ function Buffs.poll()
 	end
 end
 
+-- Scrive per i server che si aprono dopo, se è più recente di ciò che c'è.
+function Buffs.keep(key: string, value: { at: number }, seconds: number): boolean
+	local ok, problem = pcall(function()
+		store():UpdateAsync(key, function(saved: any)
+			return if type(saved) ~= "table"
+					or type(saved.at) ~= "number"
+					or value.at > saved.at
+				then value
+				else nil :: any
+		end, math.ceil(seconds))
+	end)
+	if not ok then
+		warn("Non scritto per i server nuovi:", key, problem)
+	end
+	return ok
+end
+
+-- I moltiplicatori di TIME CHAOS, sopra i potenziamenti: stesso giro, prima i soldi fatti fin lì.
+function Buffs.chaos(factors: { [string]: number }?)
+	settle()
+	for _, kind in Config.buffs do
+		Rules.setLive(kind.id, if factors then factors[kind.id] or 1 else 1, true)
+	end
+	sync()
+end
+
 -- Ciò che si dice a tutti i server porta un numero, così arriva una volta sola.
-local handlers: { [string]: (any) -> () } = {}
 local met: { string } = {}
 function Buffs.receive(data: any)
 	if type(data) ~= "table" or type(data.id) ~= "string" or table.find(met, data.id) then
@@ -101,14 +132,7 @@ function Buffs.set(kind: string, factor: number, minutes: number, player: Player
 	if not all then
 		return Buffs.apply(buff)
 	end
-	local ok, problem = pcall(function()
-		store():UpdateAsync(kind, function(saved: any)
-			return if type(saved) ~= "table" or Rules.buffNewer(saved, buff) then buff else nil :: any
-		end, KEEP)
-	end)
-	if not ok then
-		warn("Potenziamento non scritto per i server nuovi:", problem)
-	end
+	local ok = Buffs.keep(kind, buff, KEEP)
 	return Buffs.tell("buff", buff, true) and ok
 end
 
@@ -137,7 +161,7 @@ function Buffs.start(before: () -> (), after: () -> (), others: { [string]: (any
 		while true do
 			task.wait(0.25)
 			for kind, buff in active do
-				if Rules.live[kind] ~= 1 and workspace:GetServerTimeNow() >= buff.ends then
+				if workspace:GetAttribute(`Buff_{kind}`) and workspace:GetServerTimeNow() >= buff.ends then
 					show(kind)
 				end
 			end

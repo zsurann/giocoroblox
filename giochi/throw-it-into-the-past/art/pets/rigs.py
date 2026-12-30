@@ -144,6 +144,8 @@ def legs(rig):
 
 def tail(rig, a, b=0.0):
     """Coda: `a` di lato, `b` su/giu' (le code da cetaceo hanno `coda: "x"` e battono in verticale)."""
+    if rig.m["coda"] == "ventaglio":  # ondeggia sul suo piano e si piega solo indietro: non entra mai nella testa
+        return (Z3, (min(0, b) * 0.6, a * 0.2, a * 0.6))
     return (Z3, (b, a, 0)) if rig.m["coda"] == "y" else (Z3, (a + b, 0, 0))
 
 

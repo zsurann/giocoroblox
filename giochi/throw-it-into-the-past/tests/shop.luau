@@ -19,6 +19,7 @@ local PRICES = {
 	cash_480 = 399,
 	server_luck = 199,
 	season = 399,
+	spins_3 = 49,
 }
 
 local function newcomer(): Rules.Save
@@ -60,6 +61,14 @@ for _, pass in Config.passes do
 	assert(Rules.owns(save, pass.id) and save.cash == cash, `{pass.id}: il regalo non resta com'era`)
 	-- pagato di nuovo fuori dal gioco: il suo valore in soldi
 	assert(Rules.has(save, gift) and Rules.deliver(save, gift, "b") and save.cash >= cash + Config.boost.least, pass.id)
+end
+
+-- I giri di ruota: a sorte, si ricomprano, una ricevuta vale una volta
+do
+	local save, spins = newcomer(), Config.productById.spins_3
+	assert(Rules.paidLuck(spins) and not Rules.has(save, spins))
+	assert(Rules.deliver(save, spins, "a") and not Rules.deliver(save, spins, "a") and save.presents.spins == 3)
+	assert(Rules.deliver(save, spins, "b") and save.presents.spins == 6)
 end
 
 -- I lanci in più: uno per volta o insieme, mai due volte lo stesso

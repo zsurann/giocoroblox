@@ -7,6 +7,10 @@ births-3 192
 boards 133
 book 263
 boosts 221
+chaos 460
+commands-1 450
+commands-2 420
+commands-3 420
 crack 477
 deal 380
 flair 270

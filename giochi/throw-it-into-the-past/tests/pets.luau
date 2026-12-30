@@ -9,10 +9,19 @@ for _, pal in Config.pals do
 	known[pal.id] = true
 end
 
+-- Il pavone è il premio della ruota, non il pet di un'epoca: sta fra gli esclusivi e mai in Config.pals.
+local PRIZE = "peacock"
+assert(not known[PRIZE], "il pavone è diventato il pet di un'epoca")
+local exclusive = false
+for _, pal in Config.seasonPals do
+	exclusive = exclusive or pal.id == PRIZE and pal.look == PRIZE
+end
+assert(exclusive and Pets[PRIZE] and Pets[PRIZE].id > 0, "il pavone non è fra gli esclusivi con il suo modello")
+
 local count = 0
 for id, pet in Pets do
 	count += 1
-	assert(known[id], `{id}: non è una creatura di Config.pals`)
+	assert(known[id] or id == PRIZE, `{id}: non è una creatura di Config.pals`)
 	assert(pet.names[1] == "corpo" and #pet.names == #pet.pieces and #pet.pieces <= 9, `{id}: pezzi`)
 	local seen: { [string]: boolean } = {}
 	for _, name in pet.names do

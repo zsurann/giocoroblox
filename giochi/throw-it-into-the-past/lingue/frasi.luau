@@ -86,6 +86,9 @@ end
 for _, event in { Config.guardianEvent, table.unpack(Config.events) } :: { any } do
 	add(`{event.name}!`, `{event.name}! {event.text}`)
 end
+for _, phase in Config.chaos.phases do
+	add(phase.name)
+end
 for _, level in Config.orb.levels do
 	add(`{level.name} \{1\}/\{2\}`, `{level.name} \{1\}%`)
 end

@@ -103,7 +103,7 @@ return function(size)
 					"PLAYERS",
 					"BUFFS",
 					"VFX",
-					"EVENTS",
+					"CHAOS",
 					"MESSAGES",
 					"WORLD",
 					"LOGS",

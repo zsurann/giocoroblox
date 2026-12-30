@@ -36,8 +36,8 @@ export type Presents = {
 	taken: number,
 	streak: number, -- l'ultimo premio del giorno ritirato, da 1 a 7; 0 nessuno
 	claimedDay: number,
-	spins: number, -- giri di ruota vinti, oltre a quello del giorno
-	wheelDay: number, -- quando si è usato quello del giorno
+	spins: number, -- giri di ruota vinti o comprati, oltre a quello gratis
+	wheelAt: number, -- quando si è usato l'ultimo gratis, in secondi unix
 	chests: number, -- scrigni aperti
 }
 export type Save = {
@@ -82,6 +82,7 @@ export type Save = {
 	pending: Pending?,
 	capsule: Buried?,
 	voyages: { Voyage }, -- le spedizioni in viaggio o tornate, in ordine di partenza
+	chaos: { start: number, seconds: number, golden: number, paid: boolean }, -- presenza e pacchi dell'ultimo TIME CHAOS
 	history: { PastTrade }, -- gli ultimi scambi, dal più recente
 	owned: { [string]: boolean }, -- i pass (Config.passes) come li ha detti Roblox l'ultima volta
 	powers: { [string]: boolean }, -- le epoche completate almeno una volta: il loro potere non se ne va più
@@ -199,7 +200,7 @@ function Rules.newSave(): Save
 			streak = 0,
 			claimedDay = 0,
 			spins = 0,
-			wheelDay = 0,
+			wheelAt = 0,
 			chests = 0,
 		},
 		taught = false,
@@ -214,6 +215,7 @@ function Rules.newSave(): Save
 		intents = {},
 		powers = {},
 		voyages = {},
+		chaos = { start = 0, seconds = 0, golden = 0, paid = false },
 	}
 end
 
@@ -822,8 +824,16 @@ function Rules.repair(save: Save)
 		streak = EconomyMath.sanitizeLevel(presents.streak, #Config.gifts.streak),
 		claimedDay = EconomyMath.sanitizeAmount(presents.claimedDay),
 		spins = EconomyMath.sanitizeAmount(presents.spins),
-		wheelDay = EconomyMath.sanitizeAmount(presents.wheelDay),
+		-- i salvataggi di prima segnavano il giorno
+		wheelAt = EconomyMath.sanitizeAmount(presents.wheelAt or EconomyMath.sanitizeAmount(presents.wheelDay) * 86400),
 		chests = EconomyMath.sanitizeAmount(presents.chests),
+	}
+	local chaos = if type(save.chaos) == "table" then save.chaos else {} :: any
+	save.chaos = {
+		start = EconomyMath.sanitizeAmount(chaos.start),
+		seconds = EconomyMath.sanitizeAmount(chaos.seconds),
+		golden = EconomyMath.sanitizeLevel(chaos.golden, Config.chaos.parcel.most),
+		paid = chaos.paid == true,
 	}
 	local owned, gifts, powers = save.owned, save.gifts, save.powers
 	save.owned, save.gifts, save.powers = {}, {}, {}
@@ -1124,6 +1134,81 @@ end
 
 -- Quanto moltiplicano adesso i potenziamenti accesi dall'Owner: li tengono aggiornati Buffs del server e quello del client.
 Rules.live = { cash = 1, force = 1, luck = 1, mark = 1, size = 1 } :: { [string]: number }
+
+-- Le due fonti di `Rules.live` si moltiplicano: il potenziamento acceso a mano e la fase di TIME CHAOS.
+local owned: { [string]: number }, chaotic: { [string]: number } = {}, {}
+function Rules.setLive(kind: string, factor: number, fromChaos: boolean?)
+	local source = if fromChaos then chaotic else owned
+	source[kind] = factor
+	Rules.live[kind] = (owned[kind] or 1) * (chaotic[kind] or 1)
+end
+
+-- TIME CHAOS: a che fase è uno spettacolo cominciato a `start` e lungo `duration` secondi. 0 il conto alla rovescia, nil finito;
+-- poi i secondi che mancano alla prossima. Dipende solo dall'ora, così ogni server, anche aperto a metà, è alla stessa fase.
+function Rules.chaos(start: number, duration: number, now: number): (number?, number)
+	if now < start then
+		return 0, start - now
+	elseif now >= start + duration then
+		return nil, 0
+	end
+	local length = duration / #Config.chaos.phases
+	local phase = math.min(math.floor((now - start) / length) + 1, #Config.chaos.phases)
+	return phase, start + phase * length - now
+end
+
+export type Chaos = { at: number, start: number, duration: number, by: number, stopped: boolean? }
+
+function Rules.chaosAllowed(minutes: unknown, wait: unknown): boolean
+	return table.find(Config.chaos.lengths, minutes :: any) ~= nil
+		and table.find(Config.chaos.waits, wait :: any) ~= nil
+end
+
+-- La riga di stato che arriva da un altro server si controlla come ciò che arriva da un giocatore.
+function Rules.chaosValid(row: any, now: number): boolean
+	return type(row) == "table"
+		and type(row.at) == "number"
+		and row.at <= now + 60
+		and type(row.start) == "number"
+		and row.start >= row.at - 60
+		and row.start - row.at <= Config.chaos.waits[#Config.chaos.waits] * 60 + 3600
+		and type(row.duration) == "number"
+		and table.find(Config.chaos.lengths, row.duration / 60) ~= nil
+		and type(row.by) == "number"
+end
+
+-- Un secondo di presenza, contato nel salvataggio: cambiare server non lo azzera.
+function Rules.chaosSecond(save: Save, start: number)
+	if save.chaos.start ~= start then
+		save.chaos = { start = start, seconds = 0, golden = 0, paid = false }
+	end
+	save.chaos.seconds += 1
+end
+
+-- Un pacco preso: soldi in secondi di guadagno, a volte un lancio d'oro.
+function Rules.chaosParcel(save: Save, start: number, friends: number, unit: number): (number, number)
+	local parcel = Config.chaos.parcel
+	if save.chaos.start ~= start then
+		save.chaos = { start = start, seconds = 0, golden = 0, paid = false }
+	end
+	local cash = math.floor(math.max(parcel.least, Rules.income(save, friends) * parcel.cash))
+	local golden = if unit < parcel.golden and save.chaos.golden < parcel.most then 1 else 0
+	Rules.earn(save, cash)
+	save.golden += golden
+	save.chaos.golden += golden
+	return cash, golden
+end
+
+-- Il premio di presenza, una volta per spettacolo. Falso se non tocca.
+function Rules.chaosReward(save: Save, start: number, duration: number): boolean
+	local mine = save.chaos
+	if mine.start ~= start or mine.paid or mine.seconds < duration * Config.chaos.presence then
+		return false
+	end
+	mine.paid = true
+	save.golden += Config.chaos.golden
+	save.souvenirs[`trail_{Config.chaos.trail}`] = true
+	return true
+end
 
 -- Quanta sabbia versa un giro di clessidra.
 function Rules.sand(save: Save): number
@@ -2184,18 +2269,24 @@ function Rules.claimStreak(save: Save, today: number, roll: () -> number): { Con
 	return given
 end
 
--- Quanti giri di ruota si hanno: quello gratis di oggi e quelli vinti.
-function Rules.spins(save: Save, today: number): number
-	return save.presents.spins + (if over(save.presents.wheelDay, today) then 1 else 0)
+-- Quanti secondi mancano al giro gratis. Un istante più in là di un giorno intero (più un'ora d'orologio) è rovinato: non blocca.
+function Rules.spinWait(save: Save, now: number): number
+	local left = save.presents.wheelAt + Config.gifts.wheelEvery - now
+	return if left <= 0 or left > Config.gifts.wheelEvery + 3600 then 0 else left
+end
+
+-- Quanti giri di ruota si hanno: quello gratis, se è tornato, e quelli vinti o comprati.
+function Rules.spins(save: Save, now: number): number
+	return save.presents.spins + (if Rules.spinWait(save, now) == 0 then 1 else 0)
 end
 
 -- Un giro di ruota: lo spicchio e il premio, o nil senza giri.
-function Rules.spin(save: Save, today: number, roll: () -> number): (number?, Config.Prize?)
+function Rules.spin(save: Save, now: number, roll: () -> number): (number?, Config.Prize?)
 	local presents = save.presents
-	if Rules.spins(save, today) < 1 then
+	if Rules.spins(save, now) < 1 then
 		return nil, nil
-	elseif over(presents.wheelDay, today) then
-		presents.wheelDay = today
+	elseif Rules.spinWait(save, now) == 0 then
+		presents.wheelAt = now
 	else
 		presents.spins -= 1
 	end
@@ -2205,7 +2296,10 @@ function Rules.spin(save: Save, today: number, roll: () -> number): (number?, Co
 	end
 	local index = tonumber(EconomyMath.pickWeighted(outcomes, roll())) :: number
 	local prize = Config.gifts.wheel[index].prize
-	givePrize(save, prize, "", false)
+	if prize.pal and save.souvenirs.pal_peacock then
+		prize = Config.gifts.wheelAgain
+	end
+	givePrize(save, prize, "peacock", false)
 	return index, prize
 end
 
@@ -2255,6 +2349,8 @@ function Rules.deliver(save: Save, product: Config.Product, receipt: string): bo
 		save.boosts[product.boost] = (save.boosts[product.boost] or 0) + Config.boost.seconds
 	elseif product.income then
 		Rules.earn(save, Rules.packCash(save, product.income))
+	elseif product.spins then
+		save.presents.spins += product.spins
 	elseif product.season then
 		save.season.premium = true
 	elseif product.pass then
@@ -2264,11 +2360,12 @@ function Rules.deliver(save: Save, product: Config.Product, receipt: string): bo
 	return true
 end
 
--- Fortuna, lanci in più e lanci d'oro (nella Premium): probabilità a pagamento. Dove la legge le limita non si vendono né si regalano.
+-- Fortuna, lanci in più, lanci d'oro (nella Premium) e giri di ruota: probabilità a pagamento. Dove la legge le limita non si vendono né si regalano.
 function Rules.paidLuck(product: Config.Product): boolean
 	return product.boost == "luck"
 		or product.everyone == true
 		or product.season == true
+		or product.spins ~= nil
 		or product.pass ~= nil and string.sub(product.pass, 1, 4) == "hand"
 end
 

@@ -47,6 +47,10 @@ send("spin", 8) -- lo spicchio lo sceglie il server
 send("spin")
 local spin = headless.client(a, "return _G.got[2]")
 assert(got() == 2 and spin[1] == "spin" and Config.gifts.wheel[spin[2]] and state().presents.spins == 0, "due giri")
+assert(
+	math.abs(os.time() - state().presents.wheelAt) < 30 and Rules.spins(state(), os.time()) == 0,
+	"il gratis non riparte"
+)
 
 for save in sessions do -- venti minuti dopo
 	save.presents.seconds = 20 * 60

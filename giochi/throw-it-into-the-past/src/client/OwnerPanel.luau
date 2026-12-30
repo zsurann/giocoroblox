@@ -25,10 +25,10 @@ local BODY, CARD, FIELD, GOLD = hex("3A3F58"), hex("474C68"), hex("17182B"), hex
 local BLUE, PURPLE, PINK = hex("2D9BE8"), hex("8B4FE0"), hex("DE4FB8")
 -- Nome, icona, colore, e se vale anche per gli altri server.
 local TABS: { { name: string, icon: string, color: Color3, wide: boolean?, helper: boolean? } } = {
+	{ name = "CHAOS", icon = "icon_star", color = PURPLE, wide = true }, -- TIME CHAOS e la regia a mano
 	{ name = "PLAYERS", icon = "icon_friends", color = BLUE, helper = true },
 	{ name = "BUFFS", icon = "icon_bolt", color = hex("F2A516"), wide = true },
 	{ name = "VFX", icon = "icon_fire", color = PINK, wide = true, helper = true },
-	{ name = "EVENTS", icon = "icon_star", color = PURPLE, wide = true },
 	{ name = "MESSAGES", icon = "icon_alert", color = hex("4FA83A"), wide = true, helper = true },
 	{ name = "WORLD", icon = "icon_world_luck", color = hex("EE8420") },
 	{ name = "LOGS", icon = "icon_book", color = hex("9A55E8") },
@@ -96,8 +96,10 @@ Net.Owner.OnClientEvent:Connect(
 
 -- Restano da un'apertura all'altra.
 local current, target, all = 1, player.UserId, false
+local length, wait = 30, 0 -- di TIME CHAOS, in minuti
 local object, era, mark, good, style, color = 1, 1, 1, 1, 3, 1
 local typed: { [string]: string } = { seconds = "8", count = "10", minutes = "15" }
+local friends: { string }, friendsAt = {}, -math.huge -- amici che giocano in un altro server, e quando li si è chiesti
 local goods: { Config.Product } = {}
 for _, product in Config.products do
 	if not product.everyone then
@@ -246,7 +248,7 @@ function OwnerPanel.open()
 		tell(
 			if not wide
 				then "THIS PAGE ALWAYS STAYS ON THIS SERVER"
-				elseif all then "BUFFS, VFX, EVENTS AND MESSAGES NOW GO TO EVERY SERVER"
+				elseif all then "CHAOS KEYS, BUFFS, VFX AND MESSAGES NOW GO TO EVERY SERVER"
 				else "ACTIONS STAY ON THIS SERVER",
 			true,
 			all and wide
@@ -518,6 +520,7 @@ function OwnerPanel.open()
 	end
 
 	local pages: { [string]: () -> () } = {}
+	local go: (string) -> () -- apre un'altra scheda
 	function pages.PLAYERS()
 		people("PLAYERS")
 		local into = card(called(target))
@@ -547,6 +550,42 @@ function OwnerPanel.open()
 		done(into)
 		if not owner then
 			return
+		end
+		into = card("TP SERVER: JOIN A PLAYER IN ANOTHER SERVER")
+		slots = line(into, { 5, 2 })
+		write(slots[1], "join", "Username")
+		local function join(who: string)
+			tell("SEARCHING...")
+			Net.Owner:FireServer("tpserver", nil, who)
+		end
+		key(slots[2], "TpServer", "TP SERVER", GO, function()
+			join(typed.join or "")
+		end)
+		for from = 1, #friends, 3 do
+			slots = line(into, { 1, 1, 1 })
+			for index = from, math.min(from + 2, #friends) do
+				key(slots[index - from + 1], `Join{friends[index]}`, `@{friends[index]}`, BLUE, function()
+					join(friends[index])
+				end)
+			end
+		end
+		done(into)
+		if os.clock() - friendsAt > 30 then -- Roblox tiene la risposta per 30 secondi
+			friendsAt = os.clock()
+			task.spawn(function()
+				local ok, online = pcall(player.GetFriendsOnlineAsync, player, 200)
+				local found = {}
+				for _, friend in if ok then online :: { any } else {} do
+					if friend.PlaceId == game.PlaceId and not Players:GetPlayerByUserId(friend.VisitorId) then
+						table.insert(found, friend.UserName)
+					end
+				end
+				local same = table.concat(found, " ") == table.concat(friends, " ")
+				friends = found
+				if not same and panel.Parent and TABS[current].name == "PLAYERS" and not ask then
+					draw()
+				end
+			end)
 		end
 		into = card("GIFTS")
 		slots = line(into, { 1, 1, 1, 1, 1 })
@@ -602,9 +641,14 @@ function OwnerPanel.open()
 			end
 		end)
 		done(into)
-		into = card("BANNED FROM THIS PANEL")
+		into = card("BANS")
+		slots = line(into, { 5, 3 })
+		write(slots[1], "banned", "Username or id (old bans too)")
+		key(slots[2], "UnbanName", "UNBAN", GO, function()
+			Net.Owner:FireServer("unban", nil, typed.banned or "")
+		end)
 		if next(bans) == nil then
-			say(line(into, { 1 })[1], "No bans in this server", hex("C6CCEA"))
+			say(line(into, { 1 })[1], "No bans from this server", hex("C6CCEA"))
 		end
 		for id, banned in bans do
 			slots = line(into, { 5, 2 })
@@ -677,14 +721,15 @@ function OwnerPanel.open()
 			typed[id] = typed[id] or "2"
 			slots = line(into, { 1, 1, 1, 1, 1 })
 			local quick: { [string]: UIStroke } = {}
+			local field: TextBox
 			for spot, factor in kind.quick do
 				local button = key(slots[spot], `{kind.id}{factor}`, `x{factor}`, GO, function()
-					typed[id] = tostring(factor);
-					(slots[5]:FindFirstChildOfClass("TextBox") :: TextBox).Text = tostring(factor)
+					typed[id] = tostring(factor)
+					field.Text = tostring(factor) -- `slots` intanto è la riga di START e STOP
 				end)
 				quick[tostring(factor)] = edge(button)
 			end
-			local field = write(slots[5], id, "2", 3)
+			field = write(slots[5], id, "2", 3)
 			local function chosen()
 				for factor, stroke in quick do
 					stroke.Color = if factor == field.Text then Ui.WHITE else Ui.DARK
@@ -728,9 +773,74 @@ function OwnerPanel.open()
 		done(into)
 	end
 
-	function pages.EVENTS()
-		local into = card("START AN EVENT")
+	function pages.CHAOS()
+		local into = card("TIME CHAOS")
+		local state = say(line(into, { 1 }, 0.7)[1], "OFF", nil, false, 0.8)
+		state.Name = "ChaosState"
+		local function look()
+			local text = workspace:GetAttribute("Chaos")
+			local start, duration = string.match(if type(text) == "string" then text else "", "^([%d.]+),(%d+)$")
+			local phase: number?, left = nil, 0
+			if start and duration then
+				phase, left =
+					Rules.chaos(tonumber(start) :: number, tonumber(duration) :: number, workspace:GetServerTimeNow())
+			end
+			state.TextColor3 = if phase then hex("7CFF4A") else Ui.WHITE
+			state.Text = if not phase
+				then "OFF"
+				elseif phase == 0 then `STARTS IN {Buffs.clock(left)}`
+				else `{Config.chaos.phases[phase].name} · LUCK x{Config.chaos.phases[phase].luck} · NEXT IN {Buffs.clock(
+					left
+				)}`
+		end
+		look()
+		table.insert(live, look)
+		local function choose(heading: string, id: string, list: { number }, value: number, pickIt: (number) -> ())
+			local slots = line(into, { 1.6, 1, 1, 1, 1 })
+			say(slots[1], heading, nil, true)
+			for index, minutes in list do
+				key(
+					slots[index + 1],
+					`{id}{minutes}`,
+					if minutes == 0 then "NOW" else `{minutes} MIN`,
+					if minutes == value then GO else BLUE,
+					function()
+						pickIt(minutes)
+						draw()
+					end
+				)
+			end
+		end
+		choose("LASTS", "Length", Config.chaos.lengths, length, function(minutes)
+			length = minutes
+		end)
+		choose("STARTS", "Wait", Config.chaos.waits, wait, function(minutes)
+			wait = minutes
+		end)
+		key(line(into, { 1 }, 1.7)[1], "ChaosStart", "START TIME CHAOS", GO, function()
+			local when = if wait == 0 then "now" else `in {wait} minutes`
+			confirm(`TIME CHAOS on ALL SERVERS, {when}, for {length} minutes?`, function()
+				Net.Owner:FireServer("chaos", nil, length, wait)
+			end, GO)
+		end, "icon_star")
+		key(line(into, { 1 })[1], "ChaosStop", "STOP TIME CHAOS", STOP, function()
+			confirm("Stop TIME CHAOS on ALL SERVERS? Nobody gets the presence reward.", function()
+				Net.Owner:FireServer("chaosstop")
+			end)
+		end)
+		done(into)
+		into = card("DIRECTOR")
 		badge(into)
+		local now = say(line(into, { 1 }, 0.6)[1], "", hex("C6CCEA"), true)
+		now.Name = "Now"
+		local function running()
+			local event, active, left = Rules.happening(workspace:GetServerTimeNow())
+			now.Text = if active
+				then `ON NOW: {event.name} {Buffs.clock(left)}`
+				else `NEXT EVENT: {event.name} {Buffs.clock(left)}`
+		end
+		running()
+		table.insert(live, running)
 		local events: { any } = table.clone(Config.events) :: any
 		table.insert(events, Config.guardianEvent)
 		for from = 1, #events, 3 do
@@ -742,16 +852,19 @@ function OwnerPanel.open()
 				end)
 			end
 		end
-		key(line(into, { 1 })[1], "StopEvent", "STOP THE EVENT", STOP, function()
+		local slots = line(into, { 1, 1 }, 1.2)
+		key(slots[1], "Rain", "PARCEL RAIN", ALL, function()
+			toAll("rain")
+		end, "icon_gift")
+		key(slots[2], "StopEvent", "STOP THE EVENT", STOP, function()
 			toAll("stopevent")
 		end)
-		done(into)
-		into = card("SERVER LUCK")
-		local slots = line(into, { 3, 4 })
-		key(slots[1], "ServerLuck", "LUCK x2 · 15 MIN", ALL, function()
-			Net.Owner:FireServer("luck")
-		end)
-		say(slots[2], "The same as the shop. This server only.", hex("C6CCEA"), true)
+		slots = line(into, { 1, 1 })
+		for index, name in { "VFX", "MESSAGES" } do
+			key(slots[index], `Go{name}`, `{if index == 1 then "EFFECTS" else name} ▶`, BLUE, function()
+				go(name)
+			end)
+		end
 		done(into)
 	end
 
@@ -843,10 +956,10 @@ function OwnerPanel.open()
 			)
 		end
 		done(into)
-		into = card("RESTART")
+		into = card("RESTART WARNING (DOES NOT RESTART)")
 		slots = line(into, { 5, 3 })
-		write(slots[1], "restart", "Why the server restarts")
-		key(slots[2], "Notice", "SEND NOTICE", GO, function()
+		write(slots[1], "restart", "Warning shown to this server")
+		key(slots[2], "Notice", "SEND WARNING", GO, function()
 			Net.Owner:FireServer("restart", nil, typed.restart or "")
 		end)
 		slots = line(into, { 1, 1 })
@@ -926,7 +1039,9 @@ function OwnerPanel.open()
 			slots = line(into, { 5, 2 })
 			say(slots[1], "@" .. who, nil, true)
 			key(slots[2], `Remove{id}`, "REMOVE", STOP, function()
-				Net.Owner:FireServer("removeadmin", nil, tonumber(id))
+				confirm(`REMOVE @{who} FROM THE ADMINS?`, function()
+					Net.Owner:FireServer("removeadmin", nil, tonumber(id))
+				end)
 			end)
 		end
 		done(into)
@@ -1117,6 +1232,13 @@ function OwnerPanel.open()
 			column.CanvasPosition += Vector2.new(0, top - ROW)
 		end
 	end
+	go = function(name)
+		for index, sheet in TABS do
+			if sheet.name == name then
+				tab(index)
+			end
+		end
+	end
 	local tabH = if owner and not touch then math.max(30, (H - HEAD - GAP * 2.2) / #TABS - 4) else ROW
 	local tabY = 3
 	for index, sheet in TABS do
@@ -1172,6 +1294,8 @@ function OwnerPanel.open()
 			typed.message = ""
 		elseif action == "addadmin" then
 			typed.admin = ""
+		elseif action == "unban" then
+			typed.banned = ""
 		end
 		if action == "addadmin" or action == "removeadmin" then
 			fetch("admins")

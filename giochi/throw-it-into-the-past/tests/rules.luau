@@ -1978,29 +1978,57 @@ do
 	lucky.presents.streak, lucky.presents.claimedDay = 6, 300
 	assert(#Rules.claimStreak(lucky, 301, always(gifts.chest.chance - 0.01)) == 2 and lucky.souvenirs.trail_seven)
 
-	-- la ruota: un giro al giorno più quelli vinti; esce quanto è scritto
+	-- la ruota: un giro ogni 24 ore più quelli vinti o comprati; esce quanto è scritto
 	local sum, seen = 0, {}
 	for _, slice in gifts.wheel do
 		sum += slice.weight
 	end
 	assert(sum == 100 and #gifts.wheel == 8, "le probabilità della ruota non fanno 100")
-	local spinner = Rules.newSave()
-	assert(Rules.spins(spinner, 100) == 1 and Rules.spin(spinner, 100, math.random))
-	assert(
-		Rules.spins(spinner, 100) == 0
-			and Rules.spin(spinner, 100, math.random) == nil
-			and Rules.spins(spinner, 99) == 0
-	)
-	assert(Rules.spins(spinner, 101) == 1, "il giro del giorno dopo")
+	local spinner, at = Rules.newSave(), 1.8e9 + 80000 -- di sera: il gratis non torna a mezzanotte
+	Rules.repair(spinner)
+	assert(Rules.spins(spinner, at) == 1 and Rules.spinWait(spinner, at) == 0 and Rules.spin(spinner, at, always(0.5)))
+	assert(Rules.spins(spinner, at) == 0 and Rules.spin(spinner, at, math.random) == nil)
+	assert(Rules.spinWait(spinner, at + 100) == 86300 and Rules.spins(spinner, at + 86399) == 0)
+	assert(Rules.spins(spinner, at + 86400) == 1, "il giro del giorno dopo")
+	assert(Rules.spins(spinner, at - 100000) == 1, "un istante nel futuro non blocca per sempre")
 	spinner.presents.spins = 40000
 	for _ = 1, 40000 do
-		local index = Rules.spin(spinner, 100, math.random) :: number
+		local index = Rules.spin(spinner, at, math.random) :: number
 		seen[index] = (seen[index] or 0) + 1
 	end
-	assert(Rules.spins(spinner, 100) == 0)
+	assert(Rules.spins(spinner, at) == 0)
 	for index, slice in gifts.wheel do
 		assert(math.abs(seen[index] / 400 - slice.weight) < 1.5, `spicchio {index}: {seen[index] / 400}%`)
+		assert(slice.weight > 5 or gifts.wheel[index % 8 + 1].weight > 5, `spicchio {index}: due rari vicini`)
 	end
+
+	-- il pavone: il raro della ruota, il migliore fra gli esclusivi; chi lo ha già riceve lanci d'oro
+	local lucky = Rules.newSave()
+	Rules.repair(lucky)
+	local index, prize = Rules.spin(lucky, at, always(0))
+	assert(index == 1 and (prize :: any).pal and lucky.souvenirs.pal_peacock and lucky.golden == 0)
+	lucky.presents.spins = 1
+	local again, golden = Rules.spin(lucky, at, always(0))
+	assert(again == 1 and golden == gifts.wheelAgain and lucky.golden == 40, "il pavone si vince due volte")
+	lucky.pals.peacock = 3
+	Rules.repair(lucky)
+	assert(lucky.souvenirs.pal_peacock and lucky.pals.peacock == 3, "il pavone si perde al caricamento")
+	local peacock: any
+	for _, pal in Config.seasonPals do
+		peacock = if pal.id == "peacock" then pal else peacock
+	end
+	for _, list in { Config.pals, Config.seasonPals } do
+		for _, pal in list do
+			assert(pal == peacock or Rules.palWorth(pal, 1) < peacock.base or pal.kind ~= "cash", pal.id)
+		end
+	end
+
+	-- i salvataggi di prima segnavano il giorno del giro
+	local before = Rules.newSave() :: any
+	before.presents.wheelAt, before.presents.wheelDay = nil, 20000
+	Rules.repair(before)
+	assert(before.presents.wheelAt == 20000 * 86400 and Rules.spins(before, 20000 * 86400 + 500) == 0)
+	assert(Rules.spins(before, 20001 * 86400) == 1)
 
 	-- una giornata intera, coi giri più ricchi: al massimo 90 minuti di guadagno (un potenziamento ne vale 15)
 	local function minutes(prize: Config.Prize): number
@@ -2029,7 +2057,7 @@ do
 			and old.cash == 0
 			and old.golden == 0
 	)
-	assert(Rules.streakDay(old, 100) == 1 and Rules.spins(old, 100) == 1)
+	assert(Rules.streakDay(old, 100) == 1 and Rules.spins(old, 1.8e9) == 1)
 	old.presents = {
 		day = 0 / 0,
 		seconds = -5,
@@ -2041,7 +2069,7 @@ do
 		chests = {},
 	}
 	Rules.repair(old)
-	assert(Rules.tickGifts(old, 0, 100) and old.presents.taken == 0 and Rules.spins(old, 100) == 1)
+	assert(Rules.tickGifts(old, 0, 100) and old.presents.taken == 0 and Rules.spins(old, 1.8e9) == 1)
 	assert(Rules.streakDay(old, 100) == 1 and #Rules.claimStreak(old, 100, always(0.99)) == 1)
 	old.presents = 5
 	Rules.repair(old)

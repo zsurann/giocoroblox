@@ -271,6 +271,17 @@ local function dress(part: BasePart, id: string, index: number, data: { any }, s
 	end
 end
 
+-- Un pet di Blender da solo, senza reperto: il premio della ruota, che non è di nessuna epoca.
+function Builder.pet(id: string): Model
+	local model = Instance.new("Model")
+	for index, data in Meshes.models[`pet_{id}`] do
+		local part = Builder.piece(`pet_{id}`, index)
+		dress(part, id, index, data, nil)
+		part.Parent = model
+	end
+	return model
+end
+
 -- Una creatura del tempo: l'animale della sua epoca che porta il reperto da cui è nato, fatti della stessa materia.
 -- A grandezza 1 è alta quanto un reperto. Alive legge gli attributi e muove tutti e due.
 local BODY, LOAD = 1.6, 1.9 -- grandezza dell'animale, altezza massima di ciò che porta

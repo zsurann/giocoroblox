@@ -33,7 +33,7 @@ end
 
 -- Le percentuali di adesso, con la fortuna comprata se è accesa.
 local function odds(save: Rules.Save, luck: number?): { [string]: number }
-	return EconomyMath.oddsPercent(Rules.treasureOutcomes(Rules.boost(save, "luck") * (luck or 1)))
+	return EconomyMath.oddsPercent(Rules.treasureOutcomes(Rules.boost(save, "luck") * Rules.live.luck * (luck or 1)))
 end
 
 function BagPanel.update(save: Rules.Save)

@@ -913,7 +913,21 @@ Owner.start({
 	ready = function(player)
 		return sessions[player] ~= nil
 	end,
-	luck = serverLuck,
+	change = function(player, work)
+		local session = sessions[player]
+		if not session then
+			return
+		end
+		Rules.settle(session.save, os.time(), session.friends)
+		local done = work(session.save, session.friends)
+		if done then
+			sync(player, session)
+		end
+		local profile = profiles[player]
+		if done == "save" and profile and profile:IsActive() then
+			profile:Save()
+		end
+	end,
 	settle = function()
 		for _, session in sessions do
 			Rules.settle(session.save, os.time(), session.friends)
@@ -1135,7 +1149,7 @@ Net.Gift.OnServerEvent:Connect(function(player: Player, what: unknown, a: unknow
 		local count = Rules.claimAll(save)
 		prizes = if count > 0 then { { golden = count * Config.achievementReward } } else {}
 	elseif what == "spin" then
-		local slice, prize = Rules.spin(save, today, roll)
+		local slice, prize = Rules.spin(save, os.time(), roll)
 		if slice then
 			changed = true
 			Net.Gift:FireClient(player, "spin", slice, prize) -- prima dello stato: il client fa girare la ruota

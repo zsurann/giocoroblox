@@ -66,6 +66,10 @@ local OWNERS = {
 	{ "event", nil, "storm" },
 	{ "stopevent" },
 	{ "luck" },
+	{ "chaos", nil, 10, 0 },
+	{ "chaosstop" },
+	{ "rain" },
+	{ "unban", nil, "Someone" },
 	{ "gravity", nil, 50 },
 	{ "walk", nil, 48 },
 	{ "restart", nil, "no" },
@@ -73,6 +77,7 @@ local OWNERS = {
 	{ "update" },
 	{ "code", nil, "QUACK", false },
 	{ "addadmin", nil, b.Name },
+	{ "tpserver", nil, "Someone" },
 	{ "removeadmin", nil, other },
 	{ "cash", other, 1e6 },
 	{ "golden", other },
@@ -290,4 +295,162 @@ assert(not active)
 act("gravity", nil, 50)
 act("walk", nil, 32)
 assert(workspace.Gravity == 50 and b.Character.Humanoid.WalkSpeed == 32)
+-- WALK è la velocità di tutti: chi ne ha scelta una sua la tiene, e 16 torna a seguire il server.
+local function walk(player)
+	return player.Character.Humanoid.WalkSpeed
+end
+act("speed", nil, 64)
+act("walk", nil, 24)
+assert(walk(a) == 64 and walk(b) == 24, "WALK tocca la velocità personale")
+act("speed", nil, 16)
+assert(walk(a) == 24 and a:GetAttribute("Speed") == nil)
+act("walk", nil, 16)
+assert(walk(a) == 16 and walk(b) == 16)
+
+-- UNBAN anche per ban di prima, per id o per nome. Chi è qui non è bandito.
+local unbanned = {}
+Owner.unban = function(who)
+	table.insert(unbanned, who)
+end
+headless.users[555] = { Name = "OldBan" }
+act("unban", 777)
+act("unban", nil, "888")
+act("unban", nil, "OldBan")
+assert(table.concat(unbanned, " ") == "777 888 555", table.concat(unbanned, " "))
+bad("unban", nil, "Nobody_Here")
+bad("unban", nil, "x y")
+bad("unban", nil, b.Name)
+bad("unban", other)
+assert(#unbanned == 3)
+
+-- Aiutanti: tolto, non comanda più.
+act("addadmin", nil, b.Name)
+assert(Owner.role(b) == "ADMIN")
+act("removeadmin", nil, other)
+assert(Owner.role(b) == nil and next(ask(a, "admins")) == nil)
+
+-- Il registro tiene il testo filtrato, mai quello scritto. RESTART avvisa soltanto.
+Owner.filter = function()
+	return "######"
+end
+task.wait(1.2)
+act("message", nil, "bad words", "both", 1, 8)
+task.wait(1.2)
+act("countdown", nil, "bad words", 5)
+task.wait(1.2)
+act("restart", nil, "bad words")
+local seen = 0
+for _, entry in ask(a, "logs") do
+	assert(not string.find(entry.what, "bad words"), entry.what)
+	if string.find(entry.what, "######") then
+		seen += 1
+	end
+end
+assert(seen == 3, `righe filtrate: {seen}`)
+local rained = headless.client(b, "return _G.vfx")
+act("vfx", nil, "coins")
+assert(headless.client(b, "return _G.vfx") == rained + 1)
+act("rain")
+assert(#workspace.Parcels:GetChildren() == 6, "pioggia a mano")
+
+-- UPDATE e RESTART ALL: al server arriva la richiesta giusta (la chiamata vera a Roblox è in tests/update).
+local asked = {}
+require(server.Update).request = function(everyone)
+	table.insert(asked, everyone)
+	return true, "2 SERVERS"
+end
+act("update")
+assert(headless.client(a, "return _G.phrase") == "2 SERVERS")
+act("restartall")
+assert(asked[1] == false and asked[2] == true)
+
+-- I regali del pannello PLAYERS, uno per uno, ciascuno col suo effetto.
+local function state()
+	task.wait(0.4)
+	return headless.client(b, "return _G.last")
+end
+act("pen", other)
+assert(#state().pen > 0, "BEST PEN")
+act("luck", other, 900)
+assert(state().boosts.luck >= 895, "LUCK x2")
+local best = `{Config.objects[#Config.objects].id}_`
+local function maxed()
+	for key, find in state().finds do
+		if string.sub(key, 1, #best) == best and find.size == #Config.sizes and find.mark == #Config.marks then
+			return true
+		end
+	end
+	return false
+end
+assert(state().given.force2, "il regalo non è arrivato")
+act("reset", other)
+local reset = state()
+assert(next(reset.finds) == nil and reset.given.force2, "RESET PROGRESS toglie i progressi, non gli acquisti")
+act("find", other, 1, 1, 3)
+act("wipe", other)
+local clean = state()
+assert(next(clean.finds) == nil and next(clean.given) == nil and clean.golden == Rules.newSave().golden, "DATA RESET")
+act("throw", other)
+headless.client(b, "game.ReplicatedStorage.Throw:FireServer(workspace:GetServerTimeNow())")
+task.wait(1.5)
+assert(maxed(), "BEST THROW")
+
+-- TP SERVER: solo verso chi sta giocando a questo gioco in un altro server.
+local FAR, went = 987654, nil
+headless.users[FAR] = { Name = "FarFriend" }
+Owner.travel = function(player, where)
+	went = { player, where }
+end
+Owner.where = function()
+	error("offline")
+end
+bad("tpserver", nil, "FarFriend")
+Owner.where = function()
+	return game.PlaceId + 1, "elsewhere"
+end
+bad("tpserver", nil, "FarFriend")
+Owner.where = function()
+	return game.PlaceId, "server-2"
+end
+bad("tpserver", nil, "no")
+bad("tpserver", nil, b.Name)
+bad("tpserver", other, "FarFriend")
+assert(not went, "TP SERVER parte senza una destinazione")
+act("tpserver", nil, "FarFriend")
+assert(went and went[1] == a and went[2] == "server-2", "TP SERVER")
+
+-- La coda delle scritture ha un limite: se Roblox tace a lungo restano le ultime.
+local function uses()
+	for _, code in ask(a, "codes") do
+		if code.code == "QUACK" then
+			return code.uses
+		end
+	end
+end
+local earlier = uses()
+for _ = 1, 700 do
+	Staff.used("QUACK")
+end
+assert(uses() == earlier + 500, "coda senza limite")
+
+-- Un pass in regalo a chi è uscito, per nome utente.
+headless.leave(b)
+task.wait(2)
+act("give", b.Name, "gift_vip")
+assert(headless.client(a, "return _G.phrase"):find("GIFT SENT"))
+
+-- Le letture del DataStore hanno un limite al minuto.
+headless.client(
+	a,
+	[[
+	local rs = game.ReplicatedStorage
+	rs.Owner.OnClientEvent:Connect(function(_, _, action, phrase) if action == "info" and phrase then _G.slow = phrase end end)
+	for _ = 1, 40 do
+		rs.Owner:FireServer("info", nil, "logs")
+		task.wait(0.12)
+	end
+]]
+)
+task.wait(1)
+assert(headless.client(a, "return _G.slow") == "TOO MANY REQUESTS, WAIT A MINUTE", "letture senza limite")
 print("pannello sul server ok")

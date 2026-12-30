@@ -44,7 +44,7 @@ local COLORS: { [string]: string } = {
 	season = "8A4DFF",
 }
 
-local ShopPanel = { receivedAt = 0 }
+local ShopPanel = { receivedAt = 0, onWheel = function(_: Rules.Save) end }
 local redraw: ((Rules.Save) -> ())?
 local prices: { [number]: number } = {} -- quelli veri di Roblox, che cambiano da giocatore a giocatore
 
@@ -316,7 +316,11 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 				0,
 				if Rules.paidLuck(product)
 					then function()
-						Book.open(save, Rules.multiplier(save, 0), true)
+						if product.spins then -- le sue probabilità stanno sulla ruota
+							ShopPanel.onWheel(save)
+						else
+							Book.open(save, Rules.multiplier(save, 0), true)
+						end
 					end
 					else nil
 			)
@@ -357,7 +361,7 @@ function ShopPanel.open(first: Rules.Save, tab: string?)
 			local fits = if open == "cash"
 				then product.income
 				elseif open == "season" then product.season
-				else product.boost or product.everyone and not friend
+				else product.boost or product.spins or product.everyone and not friend
 			if fits and (allowed or not Rules.paidLuck(product)) then
 				table.insert(products, product)
 			end
