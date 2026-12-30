@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 require(ReplicatedStorage.Shared.Pets) -- aggiunge a Meshes i pet fatti in Blender
 require(ReplicatedStorage.Shared.OwnerPieces) -- e i pezzi dell'Owner
+require(ReplicatedStorage.Shared.ScenePieces) -- e quelli della scoperta (capsule, mondi, cifre)
 
 local TRIES = 4
 local WAIT = 25 -- oltre, il gioco parte con blocchi semplici al posto dei modelli mancanti

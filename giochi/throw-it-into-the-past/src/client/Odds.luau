@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Alive = require(script.Parent.Alive)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Forge = require(script.Parent.OddsWorld)
 local Kit = require(script.Parent.StageKit)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
@@ -134,7 +133,6 @@ function Odds.new(parent: GuiObject, rarity: number, matter: Color3, quick: bool
 	local root = panel(parent, "Odds", 4)
 	root.Visible = false
 	local bare = grade >= 4
-	local forge = grade >= 6 and not quiet
 	local milestone = grade == 6 or grade == 9
 	local dial = panel(root, "Dial", 2)
 	if not bare then
@@ -160,7 +158,7 @@ function Odds.new(parent: GuiObject, rarity: number, matter: Color3, quick: bool
 	end
 	local title = Ui.title(root, 0, 0, 1, 1)
 	title.Name, title.AnchorPoint = "Milestone", CENTER
-	title.Position = scale(0.5, 0.069)
+	title.Position = scale(0.5, 0.042)
 	title.Visible = false
 	title.Text = if grade == 9 then "ONE IN A BILLION" else "ONE IN A MILLION"
 	title.TextColor3 = Ui.GOLD
@@ -205,28 +203,23 @@ function Odds.new(parent: GuiObject, rarity: number, matter: Color3, quick: bool
 		local since = math.max(time, 0)
 		local settle = math.max(0, since - 0.055)
 		local hit = if quiet or time < 0 then 0 else math.exp(-7 * settle) * math.cos(settle * 15)
-		-- Il quadrante cede il posto alle cifre sul palco e torna in piccolo prima del saluto.
-		local flight = if forge then smooth(span(time, 0.12, Forge.take)) else 0
-		local returning = forge and time >= Forge.take and leftToGo <= Forge.tail
-		dial.Visible = not forge or time < Forge.take or returning
-		local h = if quick then 1 elseif returning then 0.078 else 0.07 + 0.01125 * (level - 1)
+		-- Sul palco il conto lo fanno le cifre 3D (OddsWorld): mai due numeri. `leftToGo` infinito: non c'è un palco.
+		dial.Visible = quick or leftToGo == math.huge
+		local h = if quick then 1 else 0.07 + 0.01125 * (level - 1)
 		local aspect = parent.AbsoluteSize.X / math.max(parent.AbsoluteSize.Y, 1)
 		local w = if quick then 1 else math.min(0.8, width * h * 0.76 / math.max(aspect, 1))
-		local size = (1 - 0.96 * leave)
-			* (if returning then 0.7 + 0.3 * smooth(span(Forge.tail - leftToGo, 0, 0.18)) else 1 - 0.38 * flight)
+		local size = 1 - 0.96 * leave
 		local y = if milestone then 0.135 + 0.093 * (if quiet then 1 else smooth(span(time, -0.24, 0))) else 0.135
 		dial.Size = scale(w * size, h * size * (1 - 0.02 * hit))
-		dial.Position = if quick
-			then scale(0.5, 0.5)
-			else scale(0.5 - 0.44 * leave, y + (Forge.center - y) * flight - 0.035 * leave)
+		dial.Position = if quick then scale(0.5, 0.5) else scale(0.5 - 0.44 * leave, y - 0.035 * leave)
 		root.Visible = quick or leftToGo > 0.16
 		before.Position, before.Size = scale(0.22 / width, 0.18), scale(a / width, 0.64)
 		behind.Position, behind.Size = scale(1 - (b + 0.22) / width, 0.18), scale(b / width, 0.64)
 		title.Visible = time >= 0 and leftToGo > 0.35 and milestone
 		local slam = if quiet then 1 else 1 + hit * 0.065
-		title.Size = scale(0.86 * slam, 0.116 * slam)
+		title.Size = scale(0.8 * slam, 0.072 * slam)
 		local shine = smooth(span(time, 0.04, math.min(timing.glow, 1.15)))
-		local fill = smooth(span(time, 0, if forge then Forge.take else 0.65))
+		local fill = smooth(span(time, 0, 0.65))
 		local x = width - b - 0.28
 		for index, item in reels do
 			local cell, front, back = item.cell, item.front, item.back

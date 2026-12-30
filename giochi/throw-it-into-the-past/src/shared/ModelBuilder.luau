@@ -2,6 +2,7 @@
 -- Monta un modello di Meshes, o una creatura fatta di due modelli: pezzi ancorati, tinti, con il perno a terra. I pezzi mobili li muove Alive, sul client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
 
 local Config = require("./Config")
@@ -9,6 +10,7 @@ local Meshes = require("./Meshes")
 local Pets = require("./Pets")
 local Palette = require("./Palette")
 local Rules = require("./Rules")
+local ScenePieces = require("./ScenePieces")
 local glow = require("./Glow")
 local vivid = require("./Vivid")
 
@@ -92,6 +94,48 @@ function Builder.piece(name: string, index: number): BasePart
 	block.Anchored = true
 	block.CanCollide, block.CanTouch, block.CanQuery = false, false, false
 	return block
+end
+
+-- Un pezzo della scoperta (ScenePieces) a grandezza 1, con il pivot nell'origine del contratto.
+function Builder.scenePiece(name: string): BasePart
+	local data = assert(ScenePieces.pieces[name], name)
+	folder = folder or ReplicatedStorage:FindFirstChild("Meshes")
+	local source = folder and folder:FindFirstChild(`{name}_1`)
+	local part: BasePart
+	if source then
+		part = source:Clone() :: BasePart
+		local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+		if surface and data.group == "glyph" then
+			surface.AlphaMode = Enum.AlphaMode.Overlay -- la tinta passa: la da' part.Color
+		end
+	else
+		part = Instance.new("Part")
+		part.Size = Vector3.new(data.size[1], data.size[2], data.size[3])
+		part.CFrame = CFrame.new(data.center[1], data.center[2], data.center[3])
+	end
+	part.Name = name
+	part.Material = Enum.Material.SmoothPlastic
+	part.PivotOffset = part.CFrame:Inverse()
+	part.Anchored, part.CastShadow = true, false
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	return part
+end
+
+-- Scarica mesh e texture di un gruppo prima che servano.
+function Builder.warmScene(group: string)
+	folder = folder or ReplicatedStorage:FindFirstChild("Meshes")
+	local list = {}
+	for name, data in ScenePieces.pieces do
+		local source = data.group == group and folder and folder:FindFirstChild(`{name}_1`)
+		if source then
+			table.insert(list, source)
+		end
+	end
+	if #list > 0 then
+		task.spawn(function()
+			ContentProvider:PreloadAsync(list)
+		end)
+	end
 end
 
 function Builder.finish(part: BasePart, kind: string, color: Color3)
