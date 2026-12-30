@@ -1098,7 +1098,7 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 		-- la cornice d'oro sta fuori: il contenuto resta dov'era
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-		local frame = Skin.put(body, "finestra", -2, 0.72)
+		local frame = Skin.put(body, "finestra", -2, if Ui.phone() then 0.52 else 0.72)
 		frame.Position, frame.Size = UDim2.fromScale(-0.045 / aspect, -0.02), UDim2.fromScale(1 + 0.09 / aspect, 1.07)
 		Skin.dress(head, "testata")
 	end)
