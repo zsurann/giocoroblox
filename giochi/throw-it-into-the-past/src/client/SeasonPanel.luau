@@ -99,7 +99,7 @@ function SeasonPanel.open(save: Rules.Save, show: Show, premium: () -> ()): (Fra
 	end
 	local how = Ui.text(panel, 0.606, 0.18, 0.19, 0.128)
 	how.TextWrapped, how.Text = true, table.concat(ways, "   ")
-	local all = Ui.button(panel, "ClaimSeason", at(0.815, 0.18), at(0.163, 0.128), Ui.GREEN)
+	local all = Ui.button(panel, "ClaimSeason", at(0.815, 0.178), at(0.163, 0.14), Ui.GREEN)
 	Ui.title(all, 0.07, 0.17, 0.86, 0.66).Text = "CLAIM ALL"
 	local count = Ui.badge(all)
 	all.Activated:Connect(function()
