@@ -114,7 +114,7 @@ local function new(kind: string, storeName: () -> string): Board
 	local function start(here: () -> Ranks)
 		task.spawn(function()
 			local ok, problem = pcall(function()
-				MessagingService:SubscribeAsync(`Board_{kind}`, function(message)
+				MessagingService:SubscribeAsync(`Board_{kind}{Config.saves}`, function(message)
 					local rank = message.Data
 					if
 						type(rank) == "table"
@@ -147,7 +147,13 @@ local function new(kind: string, storeName: () -> string): Board
 						local last = latest[SEEN]
 						if before and (not last or rank.score >= last.score) then -- agli altri interessa solo ciò che si vede
 							local news = { userId = userId, score = rank.score, name = rank.name, store = current }
-							task.spawn(pcall, MessagingService.PublishAsync, MessagingService, `Board_{kind}`, news)
+							task.spawn(
+								pcall,
+								MessagingService.PublishAsync,
+								MessagingService,
+								`Board_{kind}{Config.saves}`,
+								news
+							)
 						end
 					end
 				end

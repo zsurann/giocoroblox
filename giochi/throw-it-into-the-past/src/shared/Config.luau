@@ -1526,7 +1526,7 @@ Config.buffs = {
 }
 Config.buffMinutes = 120
 -- In coda al nome dei salvataggi e delle classifiche: cambiarlo fa ripartire tutti da zero. I dati di prima restano su Roblox, non letti.
-Config.saves = "_2"
+Config.saves = "_3"
 Config.autosave = 10 -- secondi fra un salvataggio e l'altro; chi esce viene salvato subito
 
 return Config
