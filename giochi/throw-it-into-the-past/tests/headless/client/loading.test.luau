@@ -39,6 +39,17 @@ assert(
 	),
 	"mancano dati o comandi all'ingresso"
 )
+-- Qui diverse immagini non arrivano mai: finito di provarci non si aspetta oltre. E all'ingresso i menu non ci sono
+-- ancora: l'interfaccia si costruisce alla prima apertura (oggi circa 1100 pezzi).
+local visuals, pieces = headless.client(
+	a,
+	[[
+ local p = game.Players.LocalPlayer
+ return p:GetAttribute("LaunchVisuals") == true, #p.PlayerGui.Hud:GetDescendants()
+]]
+)
+assert(visuals, "si aspetta a vuoto una grafica che non arriva")
+assert(pieces < 1400, `{pieces} pezzi di interfaccia all'ingresso: un menu nuovo va costruito quando lo si apre`)
 assert(seen == 0 or last == 100, `caricamento finito al {last}% dopo {seen} fotogrammi`)
 print(`caricamento: {seen} fotogrammi`)
 task.wait(1)

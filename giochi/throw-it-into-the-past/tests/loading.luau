@@ -5,10 +5,17 @@ local load = require("@lune/luau").load
 
 local function join(profile, avatar, deck, visuals)
 	local now, draw, closed = 0, nil, false
+	local made, seen = {}, {} -- `seen`: la percentuale mostrata, secondo per secondo
 	local function tick()
 		now += 0.05
 		assert(now < 15, "ingresso bloccato")
 		draw(0.05)
+		for _, item in made do
+			local percent = item.Text and string.match(item.Text, "^(%d+)%%$")
+			if percent then
+				seen[math.floor(now)] = tonumber(percent)
+			end
+		end
 	end
 	local player = {
 		UserId = 7,
@@ -96,12 +103,14 @@ local function join(profile, avatar, deck, visuals)
 	env.task = { wait = tick }
 	env.Instance = {
 		new = function()
-			return {
+			local item = {
 				AbsoluteSize = { X = 844, Y = 390 },
 				Destroy = function()
 					closed = true
 				end,
 			}
+			table.insert(made, item)
+			return item
 		end,
 	}
 	env.TweenInfo = {
@@ -111,7 +120,7 @@ local function join(profile, avatar, deck, visuals)
 	}
 	load(source, { environment = env })()
 	assert(player.Loaded)
-	return player.JoinSeconds
+	return player.JoinSeconds, seen
 end
 
 assert(join(0, 0, 0, 0) < 0.2)
@@ -120,4 +129,9 @@ assert(join(0, 0, 0, 0.4) >= 0.4)
 assert(join(3, 0, 0, 0) >= 3)
 assert(join(0, 4, 0, 0) >= 4)
 assert(join(0, 0, 5, math.huge) >= 5)
-print("Ingresso: 6 scenari ok")
+local _, bar = join(12, 0, 0, 0) -- profilo lento: la barra avanza sempre, senza fingere di avere la tappa dopo
+assert(
+	bar[2] < bar[6] and bar[6] < bar[11] and bar[11] < 80,
+	`barra ferma o troppo avanti: {bar[2]} {bar[6]} {bar[11]}`
+)
+print("Ingresso: 7 scenari ok")

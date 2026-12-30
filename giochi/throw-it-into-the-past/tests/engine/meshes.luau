@@ -25,6 +25,14 @@ for name, pieces in Meshes.models do
 		end
 	end
 end
+local bare = {}
+for name in require(rs.Shared.ScenePieces).pieces do
+	local part = folder:FindFirstChild(`{name}_1`) :: any
+	if part and not part:FindFirstChildOfClass("SurfaceAppearance") and part.TextureID == "" then
+		table.insert(bare, name)
+	end
+end
+print("scoperta senza texture", #bare, table.concat(bare, " "))
 print(
 	"pezzi",
 	count,
