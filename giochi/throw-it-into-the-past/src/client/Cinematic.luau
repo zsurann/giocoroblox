@@ -713,7 +713,7 @@ local function stage(
 			-- Il ritratto: la cima (orecchie e reperto compresi) sempre sotto il numero, il nome ai piedi. Il pet occupa dal
 			-- 45% dell'altezza (rarità 1) al 62% (rarità 6).
 			local fit = child.extents * fitted
-			local under = if show.grade == 9 then 0.325 elseif show.grade == 6 then 0.312 else 0.235 -- dove finisce il numero
+			local under = if show.grade == 9 then 0.352 elseif show.grade == 6 then 0.328 else 0.235 -- dove finisce il numero
 			local fill = math.min(FILLS[rank], 0.845 - under) -- i piedi appena sopra il nome
 			local height = math.max(crest * fitted / fill, math.max(fit.X, fit.Z) * 1.1, 6)
 			-- la distanza vale per il muso, che è più vicino del centro
