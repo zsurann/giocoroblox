@@ -25,6 +25,7 @@ local Trip = require(script.Parent.Trip)
 local Ui = require(script.Parent.Ui)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 local vivid = require(ReplicatedStorage.Shared.Vivid)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
 local WHITE, GOLD, ICE = Color3.new(1, 1, 1), Color3.fromHex("FFD23F"), Color3.fromHex("7CF3FF")
@@ -151,11 +152,21 @@ local function ground(
 	radius: number,
 	thick: number,
 	color: Color3,
-	scale: number
+	scale: number,
+	material: Enum.Material
 )
 	local disc = Hall.disc(parent, "Ground", radius, thick, frame * CFrame.new(0, -thick / 2, 0), color)
 	Hall.solid(disc)
-	if not put(parent, name, frame, scale, color) then
+	Palette.skin(disc, material)
+	local model = put(parent, name, frame, scale, color)
+	if model then
+		for index, data in Meshes.models[name] do
+			local piece = model:FindFirstChild(`{name}_{index}`)
+			if piece and string.find(data[1], "^Era") then -- il piano tinto dall'epoca, non bordi e ornamenti
+				Palette.skin(piece :: BasePart, material)
+			end
+		end
+	else
 		disc.Transparency = 0
 		disc.CastShadow = false
 	end
@@ -203,6 +214,7 @@ local function raise(era: number, save: Rules.Save): Land
 	local color, grass = Color3.fromHex(info.color), vivid(Color3.fromHex(look.land))
 	local model = Instance.new("Model")
 	model.Name = "Land"
+	local soil = Palette.GROUND[info.id] or Enum.Material.Grass
 	local air = Hall.part(model, "Air", Vector3.new(130, 50, 130), center, WHITE)
 	Hall.decorative(air)
 	air.Transparency = 1
@@ -214,15 +226,29 @@ local function raise(era: number, save: Rules.Save): Land
 	end)
 	local new: Land = { era = era, center = center, model = model, shards = {}, people = {}, springs = {}, air = air }
 
-	ground(model, "land_isle", center, Lands.RADIUS, 6, grass, 1)
-	Hall.disc(model, "Path", Lands.WALK + 7, 0.3, center * CFrame.new(0, 0.05, 0), color:Lerp(WHITE, 0.55))
-	Hall.disc(model, "Path", Lands.WALK - 7, 0.3, center * CFrame.new(0, 0.12, 0), grass:Lerp(WHITE, 0.12))
-	Hall.disc(model, "Landing", 11, 0.4, center * Lands.ARRIVE * CFrame.new(0, 0.1, 0), color:Lerp(WHITE, 0.55))
-	Hall.disc(model, "Landing", 8, 0.4, center * Lands.ARRIVE * CFrame.new(0, 0.2, 0), glow(color)).Material =
-		Enum.Material.Neon
+	ground(model, "land_isle", center, Lands.RADIUS, 6, grass, 1, soil)
+	local path = Hall.disc(model, "Path", Lands.WALK + 7, 0.3, center * CFrame.new(0, 0.05, 0), color:Lerp(WHITE, 0.55))
+	Palette.skin(path, Enum.Material.Cobblestone)
+	local inner =
+		Hall.disc(model, "Path", Lands.WALK - 7, 0.3, center * CFrame.new(0, 0.12, 0), grass:Lerp(WHITE, 0.12))
+	Palette.skin(inner, soil)
+	local arrive = center * Lands.ARRIVE
+	local ring = Hall.disc(model, "Landing", 11, 0.4, arrive * CFrame.new(0, 0.1, 0), color:Lerp(WHITE, 0.55))
+	Palette.skin(ring, Enum.Material.Cobblestone)
+	local rug = Hall.disc(model, "Landing", 8, 0.4, arrive * CFrame.new(0, 0.2, 0), glow(color))
+	rug.Material = Enum.Material.Neon
+	Palette.skin(rug, Enum.Material.Fabric) -- con le materie dipinte è un tappeto, non una luce
 	local top = center * CFrame.new(0, Lands.RISE, 0)
-	Hall.disc(model, "PlateauEdge", Lands.PLATEAU, Lands.RISE, top * CFrame.new(0, -Lands.RISE / 2 - 0.4, 0), "FFC629")
-	Hall.disc(
+	local edge = Hall.disc(
+		model,
+		"PlateauEdge",
+		Lands.PLATEAU,
+		Lands.RISE,
+		top * CFrame.new(0, -Lands.RISE / 2 - 0.4, 0),
+		Palette.GOLD
+	)
+	Palette.skin(edge, Enum.Material.Metal)
+	local plateau = Hall.disc(
 		model,
 		"Plateau",
 		Lands.PLATEAU - 1.5,
@@ -230,27 +256,29 @@ local function raise(era: number, save: Rules.Save): Land
 		top * CFrame.new(0, -Lands.RISE / 2, 0),
 		grass:Lerp(WHITE, 0.22)
 	)
+	Palette.skin(plateau, soil)
 	for step = 1, 2 do -- la scalinata davanti
 		local size = Vector3.new(26, Lands.RISE * step / 3, 5)
 		local at = Lands.around(0, Lands.PLATEAU + 5.5 - step * 4, size.Y / 2)
-		Hall.part(model, "Stair", size, center * at, color:Lerp(WHITE, 0.4))
+		local stair = Hall.part(model, "Stair", size, center * at, color:Lerp(WHITE, 0.4))
+		Palette.skin(stair, Enum.Material.Cobblestone)
 	end
 	Hall.solid(Hall.disc(model, "Core", Lands.CORE, 190, top * CFrame.new(0, 95, 0), WHITE))
 	task.wait()
 	put(model, `era_{info.id}`, top, Lands.SCENE)
 	for _, at in Lands.climb(era) do
-		ground(model, "land_step", center * at, 4.2, 1.4, color, 1)
+		ground(model, "land_step", center * at, 4.2, 1.4, color, 1, soil)
 		task.wait()
 	end
 	local stones, islet = Lands.stones(era)
 	for _, at in stones do
-		ground(model, "land_step", center * at, 4.2, 1.4, color, 1)
+		ground(model, "land_step", center * at, 4.2, 1.4, color, 1, soil)
 	end
-	ground(model, "land_islet", center * islet, 14, 3, grass, 1)
+	ground(model, "land_islet", center * islet, 14, 3, grass, 1, soil)
 	put(model, `balloon_{info.id}`, center * islet * CFrame.new(-6, 0, -5), 1.6)
 	task.wait()
 	local ledge, spring = Lands.ledge(era), Lands.spring(era)
-	ground(model, "land_ledge", center * ledge, 12, 3, grass, 1)
+	ground(model, "land_ledge", center * ledge, 12, 3, grass, 1, soil)
 	-- le molle: quella sulla terrazza riporta sull'isola, l'altra porta in cielo
 	for _, each in { { ledge * CFrame.new(0, 0, -6), Vector3.new(0, 104, -44) }, { spring, Vector3.new(0, 108, 0) } } do
 		local frame = center * (each[1] :: CFrame)
@@ -267,8 +295,10 @@ local function raise(era: number, save: Rules.Save): Land
 		local key = Rules.key(Config.objects[objectIndex].id, info.id)
 		local find = save.finds[key]
 		local frame = center * at
-		Hall.disc(model, "Base", 11, 1.6, frame * CFrame.new(0, 0.6, 0), "FFC629")
-		Hall.disc(model, "Base", 9.6, 2, frame * CFrame.new(0, 1, 0), "FBF7FF")
+		local foot = Hall.disc(model, "Base", 11, 1.6, frame * CFrame.new(0, 0.6, 0), Palette.GOLD)
+		Palette.skin(foot, Enum.Material.Metal)
+		local seat = Hall.disc(model, "Base", 9.6, 2, frame * CFrame.new(0, 1, 0), Palette.SNOW)
+		Palette.skin(seat, Enum.Material.Marble)
 		if Meshes.models[key] then
 			local statue = build(key, frame * CFrame.new(0, 2, 0), 3, if find then find.mark else nil)
 			if not find then -- da scoprire: solo la sagoma
@@ -301,7 +331,7 @@ local function raise(era: number, save: Rules.Save): Land
 	for index = 1, 22 do
 		local angle, far = index * 2.4, 88 + index * 7 % 34
 		local spot = Lands.around(angle, far, 0.04 + index % 3 * 0.02)
-		Hall.decorative(
+		local patch = Hall.decorative(
 			Hall.disc(
 				model,
 				"Patch",
@@ -311,6 +341,7 @@ local function raise(era: number, save: Rules.Save): Land
 				grass:Lerp(if index % 2 == 0 then color else WHITE, 0.22)
 			)
 		)
+		Palette.skin(patch, soil)
 		local tree = Lands.around(index * 2 * math.pi / 22 + 0.07, Lands.RADIUS - 6 - index % 3 * 2.5, 0)
 		local clear = true
 		for _, taken in open do

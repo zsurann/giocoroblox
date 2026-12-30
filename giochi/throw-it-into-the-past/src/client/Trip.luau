@@ -19,6 +19,7 @@ local Sound = require(script.Parent.Sound)
 local Web = require(script.Parent.Web)
 local build = require(ReplicatedStorage.Shared.ModelBuilder).build
 local vivid = require(ReplicatedStorage.Shared.Vivid)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 local glow = require(ReplicatedStorage.Shared.Glow)
 
 local TRACK = CFrame.new(0, 4000, 0) -- si percorre verso -Z
@@ -36,21 +37,21 @@ local WHITE = Color3.new(1, 1, 1)
 
 type Look = { top: string, low: string, land: string }
 local LOOKS: { [string]: Look } = {
-	grandpa = { top = "5A3BB0", low = "FFB061", land = "D9833B" },
-	pirate = { top = "0B63B5", low = "86F5E2", land = "17A2B8" },
-	samurai = { top = "5B1F6B", low = "FFC2D4", land = "E58BA6" },
-	castle = { top = "3A2AA8", low = "D3AEFF", land = "54BF63" },
-	viking = { top = "0E3A5C", low = "9BF0D2", land = "4E7F73" },
-	pharaoh = { top = "D9602B", low = "FFE58F", land = "F2BE55" },
-	atlantis = { top = "06266B", low = "5FF0E0", land = "1F9EA8" },
-	ice = { top = "2456D6", low = "D8F6FF", land = "DDF3FF" },
-	dino = { top = "0F7F6B", low = "DCFF86", land = "46AE43" },
-	lava = { top = "2E0620", low = "FF6B2A", land = "451A1C" },
-	space = { top = "080426", low = "A834FF", land = "24104F" },
-	neon = { top = "0A0638", low = "FF3FA8", land = "2A1B6E" },
-	robot = { top = "1E88D6", low = "FFE3A8", land = "D9E3EE" },
-	mars = { top = "5A1B3A", low = "FFB27A", land = "C4532F" },
-	["end"] = { top = "3A2E7A", low = "FFF3D9", land = "F1E9FF" },
+	grandpa = { top = "5A3BB0", low = "FFB061", land = "F2953A" },
+	pirate = { top = "0B63B5", low = "86F5E2", land = "0FB5D6" },
+	samurai = { top = "5B1F6B", low = "FFC2D4", land = "F584B0" },
+	castle = { top = "3A2AA8", low = "D3AEFF", land = "45CC64" },
+	viking = { top = "2438C8", low = "96FFE4", land = "27C79A" },
+	pharaoh = { top = "D9602B", low = "FFE58F", land = "FFC243" },
+	atlantis = { top = "06266B", low = "5FF0E0", land = "0FB8BC" },
+	ice = { top = "2456D6", low = "D8F6FF", land = "D4EFFF" },
+	dino = { top = "0F7F6B", low = "DCFF86", land = "3DC438" },
+	lava = { top = "2E0620", low = "FF6B2A", land = "8A1F4E" },
+	space = { top = "080426", low = "A834FF", land = "3A1C96" },
+	neon = { top = "0A0638", low = "FF3FA8", land = "3B22B0" },
+	robot = { top = "1E88D6", low = "FFE3A8", land = "93CBFF" },
+	mars = { top = "5A1B3A", low = "FFB27A", land = "E0542A" },
+	["end"] = { top = "3A2E7A", low = "FFF3D9", land = "EBDCFF" },
 }
 
 -- Le riprese, una per epoca a rotazione: di lato, rasoterra, dall'alto, di profilo. A ogni porta la camera torna
@@ -90,7 +91,15 @@ end
 -- Le cose che sorgono da terra quando la rete si avvicina
 type Riser = { model: Model, home: CFrame, depth: number, height: number, shown: number, entry: any? }
 local risers: { Riser } = {}
-local function riser(name: string, x: number, depth: number, scale: number, land: Color3, dark: Color3?)
+local function riser(
+	name: string,
+	x: number,
+	depth: number,
+	scale: number,
+	land: Color3,
+	soil: Enum.Material,
+	dark: Color3?
+)
 	if not Meshes.models[name] then
 		return
 	end
@@ -111,6 +120,7 @@ local function riser(name: string, x: number, depth: number, scale: number, land
 			if step == 1 then land:Lerp(Color3.new(), 0.3) else land:Lerp(WHITE, 0.22)
 		)
 		hill.Shape = Enum.PartType.Cylinder
+		Palette.skin(hill, soil)
 		hill.Parent = model
 	end
 	table.insert(risers, {
@@ -140,13 +150,16 @@ function Trip.build()
 		local start = TRACK * CFrame.new(0, 0, -depth)
 		local middle = start * CFrame.new(0, 0, -SECTION / 2)
 		local land = vivid(Color3.fromHex(look.land))
+		local soil = Palette.GROUND[info.id] or Enum.Material.Grass
 		for strip = 1, 6 do -- strisce chiare e scure: fanno sentire la velocità
 			local at = start * CFrame.new(0, -17, -(strip - 0.5) * SECTION / 6)
 			local shade = if strip % 2 == 0 then land else land:Lerp(Color3.new(), 0.13)
-			block(Vector3.new(FAR * 2, 4, SECTION / 6), at, shade)
+			Palette.skin(block(Vector3.new(FAR * 2, 4, SECTION / 6), at, shade), soil)
 		end
 		block(Vector3.new(24, 1, SECTION), middle * CFrame.new(0, -14.8, 0), color:Lerp(WHITE, 0.45), true)
-		block(Vector3.new(22, 1, SECTION), middle * CFrame.new(0, -14.6, 0), color:Lerp(Color3.new(), 0.25))
+		local river =
+			block(Vector3.new(22, 1, SECTION), middle * CFrame.new(0, -14.6, 0), color:Lerp(Color3.new(), 0.25))
+		Palette.skin(river, Enum.Material.Glass, "Water")
 		for tick = 0, 11 do -- il fiume è un righello: le tacche degli anni
 			local long = tick % 4 == 0
 			local at = start * CFrame.new(0, -14, -tick * SECTION / 12)
@@ -169,13 +182,13 @@ function Trip.build()
 			block(mark, turn * CFrame.new(0, GATE - 2 - mark.Y / 2, 0), color:Lerp(WHITE, 0.5), true)
 		end
 		local left = if era % 2 == 0 then 1 else -1
-		riser(`era_{info.id}`, left * 92, depth + 0.58 * SECTION, 2.1, land)
+		riser(`era_{info.id}`, left * 92, depth + 0.58 * SECTION, 2.1, land, soil)
 		local dark = vivid(Color3.fromHex(look.top)):Lerp(Color3.new(), 0.45)
 		for index = 1, 3 do
 			local object = Config.objects[(era * 3 + index * 2) % #Config.objects + 1]
 			local far = index == 2
 			local x, scale = -left * (if far then 120 else 66), if far then 12 else 6.5
-			riser(Rules.key(object.id, info.id), x, depth + (index * 0.3 - 0.05) * SECTION, scale, land, dark)
+			riser(Rules.key(object.id, info.id), x, depth + (index * 0.3 - 0.05) * SECTION, scale, land, soil, dark)
 		end
 		task.wait() -- un'epoca per fotogramma: l'ingresso nel gioco resta fluido
 	end

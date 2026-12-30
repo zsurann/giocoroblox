@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Palette = require(ReplicatedStorage.Shared.Palette)
 
 local FLOOR = "D9CFE4" -- marmo in penombra: un pavimento bianco abbaglia
 local PITCH = 14 -- distanza tra due posti
@@ -113,6 +114,7 @@ function Hall.part(
 	block.Material = material or Enum.Material.SmoothPlastic
 	block.TopSurface = Enum.SurfaceType.Smooth
 	block.Anchored = true
+	Palette.skin(block)
 	block.Parent = parent
 	return block
 end
@@ -180,7 +182,7 @@ function Hall.lay(parent: Instance, origin: CFrame, floor: number, rest: (() -> 
 		local era = Hall.eraOfRow(floor, row)
 		local info = Config.eras[era]
 		local z = Hall.row(row)
-		local color = if info then Color3.fromHex(info.color) else Color3.fromHex("8C86A8")
+		local color = if info then Color3.fromHex(info.color) else Color3.fromHex(Palette.LILAC)
 		local shade = 0.88 + (row % 13) * 0.02
 		local pale, dark =
 			Color3.fromHex(FLOOR):Lerp(color, 0.42):Lerp(Color3.new(), 1 - shade), color:Lerp(Color3.new(), 0.35)

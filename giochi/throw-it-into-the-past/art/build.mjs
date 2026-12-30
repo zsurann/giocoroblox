@@ -29,6 +29,12 @@ const OBJECTS = { lotus: 'lotus', hourglass: 'hourglass', crown: 'crown', butter
 const ERAS = ['viking', 'samurai', 'atlantis', 'neon', 'robot', 'mars', 'end'];
 const F2 = (await import('./friends2.mjs')).friends2, pals = names => Object.fromEntries(names.map(k => ['pal_' + k, F2['pal_' + k]])); // caricati in due volte
 const HERE = new URL('.', import.meta.url).pathname, GAME = HERE + '../', MARK = 10; // le tacche dicono scala e rotazione scelte da Roblox
+// La luce dei pet, cotta nei vertici: chiara in alto, ombra viola-blu in basso e sotto le sporgenze. In lineare, come vuole glTF.
+const UNDER = [.52, .40, .80];
+export const shade = (p, n, lo, hi) => Float32Array.from(p, (_, i) => {
+  const v = i - i % 3, t = (p[v + 1] - lo) / Math.max(hi - lo, 1e-6), lit = Math.min(1, Math.max(0, .15 + .95 * t + .35 * n[v + 1]));
+  return (UNDER[i % 3] + (1 - UNDER[i % 3]) * lit) ** 2.2;
+});
 const num = v => String(+v.toFixed(3)).replace(/^-0$/, '0'), rgb = tint => { const h = parseInt(tint.split(':')[1], 16); return [h >> 16, h >> 8 & 255, h & 255].map(v => (v / 255) ** 2.2); };
 
 function size(draw) { const g = new THREE.Group(); draw(g); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); return [b.getSize(new THREE.Vector3()), b.getCenter(new THREE.Vector3())]; }
@@ -60,14 +66,15 @@ async function main() {
   fs.mkdirSync(HERE + 'out', { recursive: true }); fs.mkdirSync(GAME + 'tests/assets', { recursive: true }); let total = 0;
   for (const [file, list] of Object.entries(files)) {
     const nodes = [], cube = new THREE.BoxGeometry(.4, .4, .4), cells = Math.ceil(Math.sqrt(list.length)), step = Math.max(...list.map(([, draw, k]) => { const [s] = size(draw); return Math.max(s.x, s.z) * k; })) + 2;
-    const push = (name, g, tint, at) => { const p = Float32Array.from(g.attributes.position.array); for (let i = 0; i < p.length; i += 3) { p[i] += at[0]; p[i + 1] += at[1]; p[i + 2] += at[2]; } nodes.push({ name, positions: p, normals: Float32Array.from(g.attributes.normal.array), index: Uint32Array.from(g.index.array), color: rgb(tint) }); };
+    const push = (name, g, tint, at, span) => { const p = Float32Array.from(g.attributes.position.array); for (let i = 0; i < p.length; i += 3) { p[i] += at[0]; p[i + 1] += at[1]; p[i + 2] += at[2]; } const normals = Float32Array.from(g.attributes.normal.array); nodes.push({ name, positions: p, normals, shade: span && shade(p, normals, span[0] + at[1], span[1] + at[1]), index: Uint32Array.from(g.index.array), color: rgb(tint) }); };
     [['mark_o', 0, 0, 0], ['mark_x', MARK, 0, 0], ['mark_y', 0, MARK, 0], ['mark_z', 0, 0, MARK]].forEach(([n, ...at]) => push(n, cube, 'Paint:FFFFFF', at));
     list.forEach(([key, draw, k], m) => {
       const at = [m % cells * step, 0, -Math.floor(m / cells) * step];
       const list = pieces(draw, k); if (names[key]) stars[key] = starsOf(list);
+      const boxes = list.map(q => (q.geometry.computeBoundingBox(), q.geometry.boundingBox)), span = [Math.min(...boxes.map(q => q.min.y)), Math.max(...boxes.map(q => q.max.y))]; // una sfumatura sola per tutto il modello
       if (models[key]) throw new Error(`${key}: nome già usato`);
       models[key] = list.map((p, i) => {
-        if (p.triangles > 19000) throw new Error(`${key} ${i}: troppi triangoli`); total += p.triangles; push(`${key}_${i + 1}`, p.geometry, p.tint, at);
+        if (p.triangles > 19000) throw new Error(`${key} ${i}: troppi triangoli`); total += p.triangles; push(`${key}_${i + 1}`, p.geometry, p.tint, at, p.tint.startsWith('Neon') || p.tint.startsWith('Glass') ? undefined : span);
         const c = p.geometry.boundingBox.getCenter(new THREE.Vector3()), s = p.geometry.boundingBox.getSize(new THREE.Vector3());
         return `{"${p.tint}",${[c.x, c.y, c.z, ...[s.x, s.y, s.z].map(v => Math.max(v, .05))].map(num)}${p.motions.length ? `,{${p.motions.map(o => `{"${o.kind}",${[...o.axis, ...o.pivot, o.amount, o.speed, o.phase].map(num)}}`)}}` : ''}}`;
       });

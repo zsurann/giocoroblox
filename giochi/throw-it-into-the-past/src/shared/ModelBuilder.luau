@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = require("./Config")
 local Meshes = require("./Meshes")
 local Pets = require("./Pets")
+local Palette = require("./Palette")
 local Rules = require("./Rules")
 local glow = require("./Glow")
 local vivid = require("./Vivid")
@@ -146,15 +147,11 @@ local function assemble(
 				Color3.new(math.min(1, color.R * factor), math.min(1, color.G * factor), math.min(1, color.B * factor))
 		end
 		Builder.finish(part, kind, color)
-		if kind == "Paint" or kind == "Era" then
-			-- Stessa tinta, materia diversa a rotazione deterministica: le lastre
-			-- grandi (tetti, corpi) smettono di essere uniforme plastica.
-			part.Material = if index % 3 == 0
-				then Enum.Material.Slate
-				elseif index % 3 == 1 then Enum.Material.Concrete
-				else Enum.Material.SmoothPlastic
-		elseif kind == "Metal" then
-			part.Reflectance = 0.15 + (hash % 3) * 0.1
+		if kind == "Metal" then
+			part.Reflectance = 0.04 + (hash % 3) * 0.03 -- lucido dipinto, non a specchio
+			Palette.skin(part)
+		elseif kind == "Paint" and Palette.KIT[hex] then
+			Palette.skin(part, Palette.KIT[hex])
 		end
 		local rest = part.CFrame
 		part.Size *= scale
