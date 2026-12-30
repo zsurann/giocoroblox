@@ -14,6 +14,7 @@ local BagPanel = require(script.Parent.BagPanel)
 local OwnerPanel = require(script.Parent.OwnerPanel)
 local Offers = require(script.Parent.Offers)
 local Gifts = require(script.Parent.Gifts)
+local Wheel = require(script.Parent.Wheel)
 local ShopPanel = require(script.Parent.ShopPanel)
 local Book = require(script.Parent.Book)
 local Brake = require(script.Parent.Brake)
@@ -471,6 +472,21 @@ local brakeMark = {
 	stop = Ui.sticker(brakeButton, "icon_stop", "🛑", 0.12, 0.46, 0.76),
 }
 
+-- La ruota della fortuna, accanto al traguardo: sempre in vista, con il giro pronto o quanto manca.
+local wheelSpot = group(
+	"WheelSpot",
+	Vector2.new(1, 0),
+	UDim2.fromScale(0.772, 0.012),
+	UDim2.fromScale(0.07, 0.14),
+	UDim2.fromScale(0.45, 0),
+	0.76
+)
+local wheelButton = button(wheelSpot, "WheelIcon", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.76), PURPLE)
+Wheel.icon(wheelButton)
+local wheelClock = title(wheelSpot, -0.15, 0.76, 1.3, 0.24)
+wheelClock.Name = "WheelClock"
+local setWheelBadge = Ui.badge(wheelButton)
+
 -- Accanto ai regali il visitatore del proprio museo: solo la faccia e il tempo che resta. Cosa vorrebbe si legge toccandolo.
 local GUEST_DOTS = 12
 local guest: TextButton = make("TextButton", {
@@ -540,6 +556,7 @@ Ui.fit(function(phone)
 	put(belt, size(0.18, 0.56), size(0.16, 0.54))
 	put(column, size(0.18, 0.66), size(0.15, 0.46))
 	put(goalSpot, size(0.21, 0.135), size(0.17, 0.082))
+	put(wheelSpot, size(0.07, 0.18), size(0.07, 0.14))
 	put(stats, size(0.2, 0.19), size(0.2, 0.185))
 	put(drawer, size(0.92, 0.96), size(0.83, 0.8))
 	put(backButton, size(0.13, 0.14), size(0.11, 0.075))
@@ -962,6 +979,23 @@ local function drawGift(current: Rules.Save)
 		else "GIFTS"
 end
 
+local function drawWheel()
+	if not save then
+		return
+	end
+	local now = math.floor(workspace:GetServerTimeNow())
+	local spins = Rules.spins(save, now)
+	wheelClock.Text = if spins > 0 then "SPIN!" else Wheel.clock(Rules.spinWait(save, now))
+	wheelClock.TextColor3 = if spins > 0 then GOLD else WHITE
+	setWheelBadge(if spins > 0 then tostring(spins) else "")
+end
+task.spawn(function()
+	while true do
+		task.wait(1)
+		drawWheel()
+	end
+end)
+
 local function drawMissions(current: Rules.Save)
 	local ready = 0
 	for _, item in Config.achievements do
@@ -1103,6 +1137,8 @@ function Hud.setState(newSave: Rules.Save, newFriends: number)
 	ShopPanel.update(newSave)
 	Offers.update(newSave)
 	Gifts.update(newSave)
+	Wheel.update(newSave)
+	drawWheel()
 	Tree.update(newSave)
 	auto.button.Visible = Rules.discoveries(newSave) >= 1 and Hud.shows(newSave, "auto")
 	change(incomeLabel, `+${format(Rules.income(newSave, friends) * Rules.live.cash)}/s`)
@@ -1459,6 +1495,42 @@ Gifts.onShop = function()
 	if save then
 		ShopPanel.open(save, "season")
 	end
+end
+wheelButton.Activated:Connect(function()
+	if save then
+		Wheel.open(save)
+	end
+end)
+ShopPanel.onWheel = Wheel.open
+
+-- La ruota si presenta da sola, una volta per ingresso, quando la casa è libera: con il giro gratis sempre, senza solo se si può
+-- comprare. Vero quando ha deciso. `NoWheel`: la spengono le prove che non la riguardano.
+function Hud.greetWheel(): boolean
+	if player:GetAttribute("NoWheel") then
+		return true
+	end
+	if
+		not save
+		or not player:GetAttribute("Loaded")
+		or player:WaitForChild("PlayerGui"):FindFirstChild("Loading")
+		or mode ~= "home"
+		or Ui.window
+		or Hud.coached
+		or Hud.victory
+		or toasting
+		or News.busy()
+	then
+		return false
+	end
+	if Rules.spins(save, math.floor(workspace:GetServerTimeNow())) == 0 then
+		if player:GetAttribute("CanBuyThrows") == nil then
+			return false
+		elseif not Wheel.sells() then
+			return true
+		end
+	end
+	Wheel.open(save)
+	return true
 end
 workshop.button.Activated:Connect(function()
 	Workshop.open()

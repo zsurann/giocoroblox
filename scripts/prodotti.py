@@ -39,6 +39,7 @@ def catalogue():
         "vip": f"x{vip['cash']} cash, +{vip['slots']} pen slots, +{round((vip['sand'] - 1) * 100)}% hourglass sand, "
                f"{vip['gift'] // 60} minutes of cash every day, golden name, crown, net, trail and pad.",
         "season": "Unlocks the Premium prizes of this month's season. It ends with the month." + odds,
+        "spins_3": "3 spins on the Lucky Wheel." + odds,
         "server_luck": "x2 luck for everyone in your server, for 15 minutes." + odds,
         "boost_luck": "x2 luck for 15 minutes of play. Stops while you are away." + odds,
         "boost_cash": "x2 cash for 15 minutes of play. Stops while you are away.",

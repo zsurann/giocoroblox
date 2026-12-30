@@ -764,6 +764,11 @@ Profile.onGuide = function()
 	task.spawn(Tutorial.play)
 end
 
+-- La storia o la festa finale sono sullo schermo.
+function Tutorial.busy(): boolean
+	return Tutorial.telling or party
+end
+
 function Tutorial.wanted(): boolean
 	return lesson == 1
 end

@@ -1,4 +1,4 @@
--- I regali sul telefono, con il server vero: uno solo, tutti insieme, il premio del giorno, la ruota, la stagione, e il controller.
+-- I regali sul telefono, con il server vero: uno solo, tutti insieme, il premio del giorno, la stagione, e il controller.
 local rs = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
@@ -13,9 +13,7 @@ headless.client(
 	a,
 	[[
 	for _, gift in require(game.ReplicatedStorage.Shared.Config).gifts.play do gift.seconds = 0 end
-	_G.spins = {}
 	game.ReplicatedStorage.State.OnClientEvent:Connect(function(save) _G.save = save end)
-	game.ReplicatedStorage.Gift.OnClientEvent:Connect(function(...) table.insert(_G.spins, { ... }) end)
 ]]
 )
 task.wait(1)
@@ -65,49 +63,7 @@ press("ClaimDay")
 assert(presents().streak == 1, "il premio del giorno non arriva")
 assert(not seen("ClaimDay"), "il premio del giorno si può riprendere")
 
-press("Tab_Wheel")
-shot("ruota")
-local total = 0
-for index, slice in Config.gifts.wheel do
-	local odds = gui("local pad = hud:FindFirstChild(..., true) return pad.Odds.Text", `Slice{index}`)
-	assert(odds == `{slice.weight}%`, `spicchio {index}: probabilità {odds}`)
-	total += slice.weight
-end
-assert(total == 100, `le probabilità della ruota fanno {total}`)
--- Dove si ferma: lo spicchio più in alto è quello mandato dal server
-local function landed(what)
-	local index = gui("return _G.spins[#_G.spins][2]")
-	local high, best = math.huge, 0
-	for number = 1, #Config.gifts.wheel do
-		local y = gui(
-			[[
-			local pad = hud:FindFirstChild(..., true)
-			local at, turn = pad.Position, math.rad(pad.Parent.Rotation)
-			return (at.X.Scale - 0.5) * math.sin(turn) + (at.Y.Scale - 0.5) * math.cos(turn)
-		]],
-			`Slice{number}`
-		)
-		if y < high then
-			high, best = y, number
-		end
-	end
-	assert(best == index, `{what}: la ruota segna {best}, il server ha dato {index}`)
-	assert(gui('return hud:FindFirstChild("Prize", true).Text') ~= "", `{what}: il premio non si legge`)
-end
-local function heard()
-	return gui('local n = 0 for _, each in _G.spins do if each[1] == "spin" then n += 1 end end return n')
-end
-press("Spin")
-assert(heard() == 1, "il giro non parte")
-assert(gui('return hud:FindFirstChild("Prize", true).Text') == "", "il premio si vede prima della fine")
-shot("gira")
-press("Spin") -- salta l'attesa
-landed("salto")
-shot("premio")
-gui("Ui.calm = function() return true end")
-press("Spin") -- il giro in più arrivato con l'ultimo regalo
-assert(heard() == 2, "il secondo giro non parte")
-landed("calma")
+assert(gui('return hud:FindFirstChild("Tab_Wheel", true) == nil'), "la ruota è ancora fra i regali")
 
 press("Tab_Season pass")
 shot("stagione")

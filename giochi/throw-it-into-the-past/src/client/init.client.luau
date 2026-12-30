@@ -245,6 +245,11 @@ function Stalls.free(): boolean
 	return not (revealing or waiting or leaving or Hud.aiming or Training.on or Visit.at or Train.riding)
 end
 require(script.Buffs).free = Stalls.free
+task.spawn(function() -- la ruota, alla prima casa libera
+	repeat
+		task.wait(1)
+	until not Tutorial.busy() and Stalls.free() and Hud.greetWheel()
+end)
 Training.onThrow = function()
 	task.defer(throw)
 end

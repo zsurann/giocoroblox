@@ -1149,7 +1149,7 @@ Net.Gift.OnServerEvent:Connect(function(player: Player, what: unknown, a: unknow
 		local count = Rules.claimAll(save)
 		prizes = if count > 0 then { { golden = count * Config.achievementReward } } else {}
 	elseif what == "spin" then
-		local slice, prize = Rules.spin(save, today, roll)
+		local slice, prize = Rules.spin(save, os.time(), roll)
 		if slice then
 			changed = true
 			Net.Gift:FireClient(player, "spin", slice, prize) -- prima dello stato: il client fa girare la ruota

@@ -244,7 +244,7 @@ return function(size: Vector2)
 		local tabs = ({
 			Settings = { "Styles", "Titles", "Records" },
 			Missions = { "Achievements" },
-			Gifts = { "Daily", "Wheel", "Season pass" },
+			Gifts = { "Daily", "Season pass" },
 		})[name]
 		if tabs then
 			for _, tab in tabs do

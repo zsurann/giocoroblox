@@ -607,16 +607,19 @@ Config.gifts = {
 		{ golden = 15, cash = 20 * 60 },
 	} :: { Prize },
 	chest = { trail = "seven", chance = 0.25, sure = 4, again = { golden = 10 } :: Prize },
+	-- In ordine di spicchio, in senso orario: i rari stanno lontani fra loro. Il `pal` è del pavone, che si trova solo qui.
 	wheel = {
-		{ prize = { golden = 1 }, weight = 36 },
-		{ prize = { cash = 60 }, weight = 22 },
-		{ prize = { golden = 2 }, weight = 18 },
-		{ prize = { cash = 3 * 60 }, weight = 14 },
-		{ prize = { golden = 4 }, weight = 6 },
-		{ prize = { boost = true }, weight = 1 },
-		{ prize = { cash = 10 * 60 }, weight = 2 },
-		{ prize = { golden = 15 }, weight = 1 },
+		{ prize = { pal = true }, weight = 2 },
+		{ prize = { golden = 3 }, weight = 32 },
+		{ prize = { golden = 15 }, weight = 5 },
+		{ prize = { cash = 10 * 60 }, weight = 22 },
+		{ prize = { cash = 2 * 3600 }, weight = 3 },
+		{ prize = { golden = 5 }, weight = 16 },
+		{ prize = { boost = true }, weight = 8 },
+		{ prize = { cash = 30 * 60 }, weight = 12 },
 	} :: { { prize: Prize, weight: number } },
+	wheelAgain = { golden = 40 } :: Prize, -- a chi ha già il pavone, al suo posto
+	wheelEvery = 24 * 3600, -- secondi fra un giro gratis e l'altro
 }
 
 -- Codici regalo: la lista sta sul server (Codes.luau).
@@ -1083,6 +1086,23 @@ for _, month in Config.season.months do
 	end
 	table.insert(Config.seasonTrails, { id = month.id, name = month.name, season = true, colors = month.colors })
 end
+-- Il premio più raro della ruota: un compagno esclusivo come quelli delle stagioni, il migliore, e solo di lì.
+table.insert(
+	Config.seasonPals,
+	{
+		id = "peacock",
+		name = "FORTUNE PEACOCK",
+		era = "pirate",
+		kind = "cash",
+		base = 0.4,
+		step = 0.04,
+		species = "Peacock",
+		gait = "flap",
+		seat = { 3.05, 0, 0.62 },
+		look = "peacock", -- il suo modello di Blender, `pet_peacock`
+		mark = 6,
+	} :: Pal
+)
 -- La scia dello scrigno del settimo giorno: un ricordo come quelle delle stagioni.
 table.insert(Config.seasonTrails, {
 	id = Config.gifts.chest.trail,
@@ -1232,6 +1252,7 @@ export type Product = {
 	unlisted: boolean?, -- un pass che si compra così anche per sé
 	season: boolean?,
 	everyone: boolean?,
+	spins: number?, -- giri di ruota: a sorte
 }
 -- `season`: la Season Premium del mese in corso. `everyone`: fortuna x2 per tutto il server, con il nome di chi la offre.
 -- `least`: il pacco di soldi più piccolo, per chi è appena arrivato. `worth`: secondi di guadagno per ogni Robux a chi paga una cosa
@@ -1307,6 +1328,16 @@ Config.products = {
 		emoji = "👑",
 		text = "10 more prizes this month",
 		season = true,
+	},
+	{
+		id = "spins_3",
+		name = "3 SPINS",
+		price = 49,
+		asset = 3756242596,
+		icon = "icon_auto",
+		emoji = "🔄",
+		text = "3 spins on the Lucky Wheel",
+		spins = 3,
 	},
 } :: { Product }
 for _, pass in Config.passes do

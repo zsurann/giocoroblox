@@ -709,7 +709,10 @@ function Ui.icon(parent: Instance, name: string, mark: number?, height: number?,
 	}, parent)
 	Ui.make("UIAspectRatioConstraint", {}, viewport)
 	local beast = string.match(name, "^beast:(.+)$") -- non il reperto, ma la creatura che ne è nata
-	local model = if beast then creature(beast, CFrame.identity, 1, mark) else build(name, CFrame.identity, 1, mark)
+	local model = if beast
+		then creature(beast, CFrame.identity, 1, mark)
+		elseif string.sub(name, 1, 4) == "pet_" then Builder.pet(string.sub(name, 5)) -- ha la sua pelle
+		else build(name, CFrame.identity, 1, mark)
 	if dark then
 		viewport.Ambient, viewport.LightColor = Color3.new(), Color3.new()
 		for _, part in model:GetChildren() :: { any } do

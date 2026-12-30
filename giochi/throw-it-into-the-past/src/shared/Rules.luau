@@ -36,8 +36,8 @@ export type Presents = {
 	taken: number,
 	streak: number, -- l'ultimo premio del giorno ritirato, da 1 a 7; 0 nessuno
 	claimedDay: number,
-	spins: number, -- giri di ruota vinti, oltre a quello del giorno
-	wheelDay: number, -- quando si è usato quello del giorno
+	spins: number, -- giri di ruota vinti o comprati, oltre a quello gratis
+	wheelAt: number, -- quando si è usato l'ultimo gratis, in secondi unix
 	chests: number, -- scrigni aperti
 }
 export type Save = {
@@ -200,7 +200,7 @@ function Rules.newSave(): Save
 			streak = 0,
 			claimedDay = 0,
 			spins = 0,
-			wheelDay = 0,
+			wheelAt = 0,
 			chests = 0,
 		},
 		taught = false,
@@ -824,7 +824,8 @@ function Rules.repair(save: Save)
 		streak = EconomyMath.sanitizeLevel(presents.streak, #Config.gifts.streak),
 		claimedDay = EconomyMath.sanitizeAmount(presents.claimedDay),
 		spins = EconomyMath.sanitizeAmount(presents.spins),
-		wheelDay = EconomyMath.sanitizeAmount(presents.wheelDay),
+		-- i salvataggi di prima segnavano il giorno
+		wheelAt = EconomyMath.sanitizeAmount(presents.wheelAt or EconomyMath.sanitizeAmount(presents.wheelDay) * 86400),
 		chests = EconomyMath.sanitizeAmount(presents.chests),
 	}
 	local chaos = if type(save.chaos) == "table" then save.chaos else {} :: any
@@ -2268,18 +2269,24 @@ function Rules.claimStreak(save: Save, today: number, roll: () -> number): { Con
 	return given
 end
 
--- Quanti giri di ruota si hanno: quello gratis di oggi e quelli vinti.
-function Rules.spins(save: Save, today: number): number
-	return save.presents.spins + (if over(save.presents.wheelDay, today) then 1 else 0)
+-- Quanti secondi mancano al giro gratis. Un istante più in là di un giorno intero (più un'ora d'orologio) è rovinato: non blocca.
+function Rules.spinWait(save: Save, now: number): number
+	local left = save.presents.wheelAt + Config.gifts.wheelEvery - now
+	return if left <= 0 or left > Config.gifts.wheelEvery + 3600 then 0 else left
+end
+
+-- Quanti giri di ruota si hanno: quello gratis, se è tornato, e quelli vinti o comprati.
+function Rules.spins(save: Save, now: number): number
+	return save.presents.spins + (if Rules.spinWait(save, now) == 0 then 1 else 0)
 end
 
 -- Un giro di ruota: lo spicchio e il premio, o nil senza giri.
-function Rules.spin(save: Save, today: number, roll: () -> number): (number?, Config.Prize?)
+function Rules.spin(save: Save, now: number, roll: () -> number): (number?, Config.Prize?)
 	local presents = save.presents
-	if Rules.spins(save, today) < 1 then
+	if Rules.spins(save, now) < 1 then
 		return nil, nil
-	elseif over(presents.wheelDay, today) then
-		presents.wheelDay = today
+	elseif Rules.spinWait(save, now) == 0 then
+		presents.wheelAt = now
 	else
 		presents.spins -= 1
 	end
@@ -2289,7 +2296,10 @@ function Rules.spin(save: Save, today: number, roll: () -> number): (number?, Co
 	end
 	local index = tonumber(EconomyMath.pickWeighted(outcomes, roll())) :: number
 	local prize = Config.gifts.wheel[index].prize
-	givePrize(save, prize, "", false)
+	if prize.pal and save.souvenirs.pal_peacock then
+		prize = Config.gifts.wheelAgain
+	end
+	givePrize(save, prize, "peacock", false)
 	return index, prize
 end
 
@@ -2339,6 +2349,8 @@ function Rules.deliver(save: Save, product: Config.Product, receipt: string): bo
 		save.boosts[product.boost] = (save.boosts[product.boost] or 0) + Config.boost.seconds
 	elseif product.income then
 		Rules.earn(save, Rules.packCash(save, product.income))
+	elseif product.spins then
+		save.presents.spins += product.spins
 	elseif product.season then
 		save.season.premium = true
 	elseif product.pass then
@@ -2348,11 +2360,12 @@ function Rules.deliver(save: Save, product: Config.Product, receipt: string): bo
 	return true
 end
 
--- Fortuna, lanci in più e lanci d'oro (nella Premium): probabilità a pagamento. Dove la legge le limita non si vendono né si regalano.
+-- Fortuna, lanci in più, lanci d'oro (nella Premium) e giri di ruota: probabilità a pagamento. Dove la legge le limita non si vendono né si regalano.
 function Rules.paidLuck(product: Config.Product): boolean
 	return product.boost == "luck"
 		or product.everyone == true
 		or product.season == true
+		or product.spins ~= nil
 		or product.pass ~= nil and string.sub(product.pass, 1, 4) == "hand"
 end
 

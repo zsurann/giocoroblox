@@ -149,7 +149,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			Rules.tickBoosts(save, now - counted, function() end)
 			counted = now
 			Rules.claimPlayGifts(save)
-			while Rules.spin(save, today, math.random) do
+			while Rules.spin(save, now, math.random) do
 			end
 			Rules.claimSeason(save)
 		end
