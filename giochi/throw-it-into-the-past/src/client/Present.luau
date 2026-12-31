@@ -120,7 +120,10 @@ export type Shoot = (CFrame, number, Vector3?) -> ()
 
 -- Quanto dura il passaggio, dentro al tempo che gli lascia il server.
 function Present.seconds(throw: Net.Throw): number
-	return math.min(Rules.show(throw.era, throw.full).present, if throw.first then FIRST else AGAIN)
+	return math.min(
+		Rules.show(throw.era, throw.full, nil, nil, nil, nil, throw.quick).present,
+		if throw.first then FIRST else AGAIN
+	)
 end
 
 -- L'attraversamento. Senza `shoot` è la rete di un altro, vista dalla piazza.
@@ -297,7 +300,7 @@ function Present.guest(throw: Net.Throw)
 	if seconds == 0 then
 		return
 	end
-	local show = Rules.show(throw.era, throw.full, nil, nil, throw.clicks)
+	local show = Rules.show(throw.era, throw.full, nil, nil, throw.clicks, nil, throw.quick)
 	task.wait(show.omen + show.cross)
 	local net = Web.new(workspace, throw.era, { light = true, calm = Ui.calm() })
 	local scene = Present.cross(throw, net)

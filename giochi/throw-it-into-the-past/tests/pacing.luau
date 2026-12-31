@@ -94,8 +94,10 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 		local key, size, matter = hero.key, hero.size, hero.mark
 		local level, clicks = Rules.rollLevel(luck, golden or Rules.luckyIn(save) == 0, math.random)
 		save.dry = if level == 1 then save.dry + 1 else 0
+		local record = Rules.reach(save, aim)
 		local full = hero.isNew or math.round(hero.rarity) >= Config.show.rare or level > 1
 		clicks = if full then clicks else 0
+		local quick = full and not record and Rules.quick(save, level, rolls)
 		if clicks > 0 then -- le sfere prese in viaggio
 			local caught = 0
 			for _ = 1, clicks do
@@ -107,7 +109,7 @@ local function simulate(seed: number, rebirths: boolean, rewards: boolean?, beyo
 			Rules.record(save, key, size, matter, 0)
 		end
 		times.veloci = (times.veloci or 0) + (if full then 0 else 60)
-		now += Rules.throwShow(aim.era, full, key, size, matter, clicks, rolls).total
+		now += Rules.throwShow(aim.era, full, key, size, matter, clicks, rolls, quick).total
 		Rules.advance(save, streak, size, matter)
 		Rules.recordBest(save, key, Rules.rarity(size, matter))
 		for _, roll in rolls do -- l'officina, appena ci sono le copie
@@ -252,15 +254,21 @@ end
 
 assert(median("clessidra 2") <= 2, "la prima clessidra deve arrivare entro 2 minuti")
 assert(median("oggetto hourglass") <= 2, "il secondo oggetto deve arrivare entro 2 minuti")
+-- è un incrementale: ogni epoca del passato costa più minuti di quella prima, senza muri (mai più di tre volte tanto)
+for era = 5, Config.past do
+	local last = median(`raggiunta {era}`) - median(`raggiunta {era - 1}`)
+	local before = median(`raggiunta {era - 1}`) - median(`raggiunta {era - 2}`)
+	assert(last > before * 0.8 and last < before * 3, `epoca {era}: {last} minuti dopo {before}`)
+end
 assert(median("raggiunta 3") <= 8, "la terza epoca deve arrivare nella prima sessione")
 -- I tesori escono a sorte: il museo intero è la coda lunga, la sua metà è la meta di chi gioca.
 local half = median(`{PAST // 2} scoperte`)
 assert(half >= 120 and half <= 600, "mezzo museo del passato tra 2 e 10 ore")
--- Non è più un secondo Portale aperto dalla rinascita, ma la fine del passato: entro il primo terzo di un viaggio di 12 ore.
+-- Non è più un secondo Portale aperto dalla rinascita, ma la fine del passato: entro il primo terzo o poco più di un viaggio di 13 ore.
 assert(median(CROSSING) >= median(`raggiunta {Config.past}`), "il presente si attraversa prima dei nonni")
-assert(median(CROSSING) <= 240, "il presente si deve attraversare entro 4 ore")
-assert(median(`raggiunta {#Config.eras}`) <= 720, "l'ultima epoca in meno di 12 ore")
-assert(median(`raggiunta {#Config.eras}`) >= 480, "le quindici epoche non si finiscono in un pomeriggio")
+assert(median(CROSSING) <= 300, "il presente si deve attraversare entro 5 ore")
+assert(median(`raggiunta {#Config.eras}`) <= 900, "l'ultima epoca in meno di 15 ore")
+assert(median(`raggiunta {#Config.eras}`) >= 600, "le quindici epoche non si finiscono in un giorno")
 assert(median("rinascita 1") >= 8 and median("rinascita 1") <= 30, "prima rinascita nella prima sessione")
 for index = 2, REBIRTHS do
 	assert(median(`rinascita {index}`) <= 90, "ogni rinascita deve stare in una sessione lunga")

@@ -54,9 +54,9 @@ Config.treasureRarity = 1.6 -- ogni tesoro esce tante volte meno di quello prima
 -- fila, non l'epoca. Nel futuro la forza sale piano: finite le clessidre, ogni minuto ne dà la stessa. Da rifare quando cambiano: il conto dei tempi (tests/pacing.luau).
 Config.eras = {
 	{ id = "space", name = "Big Bang", from = 4.5e9, to = 13.8e9, income = 1, color = "E547FF", force = 5 },
-	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 6, color = "FF4F28", force = 60 },
-	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 36, color = "63D04C", force = 450 },
-	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 250, color = "72CEFF", force = 3500 },
+	{ id = "lava", name = "Lava Age", from = 230e6, to = 4.5e9, income = 6, color = "FF4F28", force = 75 },
+	{ id = "dino", name = "Dino Age", from = 1e6, to = 230e6, income = 36, color = "63D04C", force = 750 },
+	{ id = "ice", name = "Ice Age", from = 20000, to = 1e6, income = 250, color = "72CEFF", force = 8000 },
 	{
 		id = "atlantis",
 		name = "Lost Atlantis",
@@ -64,18 +64,18 @@ Config.eras = {
 		to = 20000,
 		income = 1800,
 		color = "2395FF",
-		force = 30000,
+		force = 85000,
 	},
-	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 15000, color = "F6BE3C", force = 300000 },
-	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 150000, color = "E23750", force = 3e6 },
-	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 2e6, color = "6655F9", force = 4e7 },
-	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 3e7, color = "FF567E", force = 5e8 },
-	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5e8, color = "25D4C4", force = 6e9 },
-	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 7e9, color = "F79945", force = 7e10 },
-	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 5e10, color = "FF23AF", force = 3e11 },
-	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 3.5e11, color = "FF922E", force = 8e11 },
-	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 2.5e12, color = "E44E32", force = 1.45e12 },
-	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 1.75e13, color = "FFE099", force = 2.1e12 },
+	{ id = "pharaoh", name = "Pharaoh Age", from = 1500, to = 10000, income = 15000, color = "F6BE3C", force = 1e6 },
+	{ id = "viking", name = "Viking Age", from = 1000, to = 1500, income = 150000, color = "E23750", force = 8e6 },
+	{ id = "castle", name = "Castle Age", from = 700, to = 1000, income = 2e6, color = "6655F9", force = 1.2e8 },
+	{ id = "samurai", name = "Samurai Age", from = 400, to = 700, income = 3e7, color = "FF567E", force = 1.6e9 },
+	{ id = "pirate", name = "Pirate Age", from = 200, to = 400, income = 5e8, color = "25D4C4", force = 2.2e10 },
+	{ id = "grandpa", name = "Grandpa Days", from = 10, to = 200, income = 7e9, color = "F79945", force = 2.5e11 },
+	{ id = "neon", name = "Neon City", from = 50, to = 200, income = 5e10, color = "FF23AF", force = 9e11 },
+	{ id = "robot", name = "Robot Age", from = 200, to = 2000, income = 3.5e11, color = "FF922E", force = 1.9e12 },
+	{ id = "mars", name = "Mars Colony", from = 2000, to = 1e6, income = 2.5e12, color = "E44E32", force = 3e12 },
+	{ id = "end", name = "End of Time", from = 1e6, to = 1e12, income = 1.75e13, color = "FFE099", force = 4.3e12 },
 } :: { Era }
 Config.past = 11 -- le prime sono il passato; dopo si attraversa il presente e comincia il futuro
 
@@ -97,7 +97,9 @@ Config.marks = {
 } :: { Mark }
 
 -- Quanta Forza del Tempo serve per finire l'ultima epoca. `start` è quella di chi non si è mai allenato.
-Config.force = { start = 15, last = 2.8e12 }
+Config.force = { start = 15, last = 5.7e12 }
+-- Le soglie fino alla beta 57, con in fondo la fine dell'ultima epoca: chi giocava resta alla stessa tappa (Rules.repair).
+Config.forceBefore = { 5, 60, 450, 3500, 30000, 300000, 3e6, 4e7, 5e8, 6e9, 7e10, 3e11, 8e11, 1.45e12, 2.1e12, 2.8e12 }
 Config.stages = 3 -- ogni epoca ha tre tappe: più si va a fondo, più il lancio è fortunato
 Config.stageLuck = 0.04 -- in più per ogni tappa superata
 
@@ -1370,7 +1372,8 @@ Config.palGrowth = 15 -- passi per il livello 2; il 3 ne chiede il doppio, il 4 
 
 Config.trade = { maxItems = 4, countdown = 4, askSeconds = 30, blockSeconds = 60, saveTries = 4, historySize = 20 }
 
-Config.offline = { maxHours = 8, efficiency = 0.5, rootHours = 2, rootEfficiency = 0.1 } -- `root`: per livello di DEEP ROOTS
+-- `root`: per livello di DEEP ROOTS. `window`: da quanti secondi di guadagno in poi, al rientro, si apre la finestra
+Config.offline = { maxHours = 8, efficiency = 0.5, rootHours = 2, rootEfficiency = 0.1, window = 300 }
 
 Config.maxThrowLag = 0.5 -- quanto indietro il server crede all'istante del tocco
 -- Il numero ha il suo ritmo, anche quando la stessa schiusa racconta due rarità diverse.
@@ -1409,7 +1412,24 @@ Config.show = {
 		land = 1.3,
 	},
 	copy = { flight = 0.65, tunnel = 0.2, perEra = 0.05, present = 0, breach = 0, back = 0, backPerEra = 0, land = 0.1 },
+	-- Le catture sotto 1 su `below`, dopo i primi `after` lanci (Rules.quick): stessa scena, ma svelta. `hatch` e `hold`: quanta parte
+	-- restano della schiusa e della posa finale.
+	quick = {
+		after = 10,
+		below = 1000,
+		hatch = 0.5,
+		hold = 0.65,
+		flight = 0.7,
+		tunnel = 1.9, -- una sfera ci deve stare
+		perEra = 0.1,
+		present = 2.2,
+		breach = 0.3,
+		back = 0.9,
+		backPerEra = 0.05,
+		land = 0.7,
+	},
 }
+Config.near = 0.25 -- fino a quanta forza in più manca alla prossima epoca, dopo un lancio si dice quanta
 -- Le rivelazioni, una coppia per segno del tempo (Rules.reveal). `open` è l'istante del colpo di scena, `hold` quanto resta dopo.
 Config.reveals = {
 	sand = { open = 1.55, hold = 1.4 },

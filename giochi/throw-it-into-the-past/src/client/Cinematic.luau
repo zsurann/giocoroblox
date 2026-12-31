@@ -840,7 +840,7 @@ export type Script = {
 function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web.Net?)
 	local net = thrown or Web.new(workspace, 1)
 	local key = Rules.key(throw.object, Config.eras[throw.era].id)
-	local trip = Rules.show(throw.era, throw.full, nil, nil, throw.clicks)
+	local trip = Rules.show(throw.era, throw.full, nil, nil, throw.clicks, nil, throw.quick)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		net:destroy()
@@ -893,8 +893,8 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web
 			Effects.awaiting = if throw.full then key else nil
 		end
 		local reveal = Rules.reveal(key, throw.size, throw.mark, throw.full)
-		local show =
-			Rules.show(throw.era, throw.full, reveal, Rules.rank(throw.size, throw.mark), throw.clicks, throw.rarity)
+		local rank = Rules.rank(throw.size, throw.mark)
+		local show = Rules.show(throw.era, throw.full, reveal, rank, throw.clicks, throw.rarity, throw.quick)
 		on.onStage(show.born, show.twist > 0)
 		stage(throw, net, show, on.onReveal, on.onTwist)
 		on.onLand()

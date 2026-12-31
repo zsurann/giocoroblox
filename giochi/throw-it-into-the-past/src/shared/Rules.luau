@@ -56,6 +56,7 @@ export type Save = {
 	lastSeen: number,
 	nextVisit: number, -- da quando può arrivare il prossimo visitatore: uscire e rientrare non lo affretta
 	force: number, -- la sabbia versata finora: Forza del Tempo
+	course: number, -- 1: soglie della beta 58; 0 i salvataggi di prima, da riportare alla stessa tappa (repairForce)
 	hourglass: number, -- la clessidra più grande comprata, per numero
 	trails: { [string]: boolean }, -- le scie comprate
 	allAges: boolean,
@@ -149,6 +150,7 @@ function Rules.newSave(): Save
 			versions = 0,
 			pages = 0,
 			missions = 0,
+			reach = 0, -- la tappa più lontana di sempre (Rules.reach)
 			podiums = 0,
 			fused = 0,
 			capsules = 0,
@@ -167,6 +169,7 @@ function Rules.newSave(): Save
 		lastSeen = 0,
 		nextVisit = 0,
 		force = 0,
+		course = 1,
 		hourglass = 1,
 		trails = {},
 		allAges = false,
@@ -547,6 +550,11 @@ local function repairRecords(save: Save, first: boolean)
 	stats.rebirths = math.max(stats.rebirths, save.rebirths)
 	stats.income = math.max(stats.income, Rules.income(save, 0))
 	stats.trades = math.max(stats.trades, #save.history)
+	-- chi giocava prima del record parte da dove arriva già: niente feste per tappe viste cento volte
+	stats.reach = math.min(
+		math.max(stats.reach, if stats.throws > 0 then Rules.leg(Rules.farthest(save), 1) else 0),
+		#Config.eras * Config.stages
+	)
 	stats.ages, stats.discoveries, stats.shards, stats.versions, stats.pages = 0, 0, 0, 0, 0
 	for era in Config.eras do
 		stats.shards += Rules.shards(save, era)
@@ -641,6 +649,18 @@ end
 -- Le epoche nate in mezzo alle altre non accorciano nessuno: conta l'epoca più lontana a cui si arrivava.
 local REBIRTH_SCORE, PARADOX_SCORE = 1000, 1e6 -- quanto pesano in classifica
 local FIRST_TIMELINE = "space,lava,ice,pharaoh,castle,samurai,pirate,grandpa" -- prima che il salvataggio lo scrivesse, già rinominate
+-- Le soglie sono salite: la stessa forza porterebbe più vicino. Qui diventa quella che arriva dove si arrivava prima.
+local function keepPlace(save: Save)
+	local before, power = Config.forceBefore, Rules.power(save)
+	for era = #Config.eras, 1, -1 do
+		if power >= before[era] then
+			local share = math.log(power / before[era]) / math.log(before[era + 1] / before[era])
+			local same = math.ceil(Rules.forceAt(era - 1 + share)) - Config.force.start
+			save.force = math.max(save.force, same)
+			return
+		end
+	end
+end
 local function repairForce(save: Save): boolean
 	local legacy = save :: any
 	local reach, leap = legacy.reach, legacy.leap
@@ -665,7 +685,10 @@ local function repairForce(save: Save): boolean
 				if ahead > 0 then Rules.forceAt(Config.past + 0.2 + 0.1 * ahead) - Config.force.start else 0
 			)
 		)
+	elseif save.course ~= 1 and save.force > 0 then
+		keepPlace(save)
 	end
+	save.course = 1
 	save.timeline = table.concat(names, ",")
 	return reach ~= nil
 end
@@ -1119,7 +1142,37 @@ end
 
 -- La fortuna di essere andati a fondo.
 function Rules.stageLuck(aim: Aim): number
-	return 1 + Config.stageLuck * ((aim.era - 1) * Config.stages + aim.stage - 1)
+	return Rules.legLuck(Rules.leg(aim.era, aim.stage))
+end
+
+function Rules.legLuck(leg: number): number
+	return 1 + Config.stageLuck * (leg - 1)
+end
+
+-- Le tappe in fila, dalla prima del Big Bang. Restituisce il record di prima se questo lancio lo batte, e lo aggiorna.
+function Rules.leg(era: number, stage: number): number
+	return (era - 1) * Config.stages + stage
+end
+
+function Rules.reach(save: Save, aim: Aim): number?
+	local before, now = save.lifetime.reach, Rules.leg(aim.era, aim.stage)
+	if now <= before then
+		return nil
+	end
+	save.lifetime.reach = now
+	return before
+end
+
+-- Quanto mancava alla prossima epoca: vero se bastava un PERFECT, o la forza in più che serve (0.06 è il 6%). nil se è lontana.
+function Rules.near(save: Save, era: number, perfect: boolean): (boolean | number)?
+	local nextEra, power = Config.eras[era + 1], Rules.power(save)
+	if not nextEra then
+		return nil
+	elseif power >= nextEra.force then
+		return if perfect then nil else true
+	end
+	local more = nextEra.force / power - 1
+	return if more <= Config.near then more else nil
 end
 
 -- La scia più forte che si ha: conta quella, qualunque sia indossata.
@@ -1316,12 +1369,31 @@ function Rules.stageTime(show: Show, real: number): number
 	return time - 0.14 * math.clamp((after - 0.12) / 0.16, 0, 1) * math.clamp((1.6 - after) / 1.32, 0, 1)
 end
 
+-- Il viaggio svelto: niente di raro, passati i primi lanci. Mai SUPER o JACKPOT, che hanno tante sfere.
+function Rules.quick(save: Save, level: number, rolls: { Roll }): boolean
+	for _, roll in rolls do
+		if math.round(roll.rarity) >= Config.show.quick.below then
+			return false
+		end
+	end
+	return level <= 2 and save.lifetime.throws >= Config.show.quick.after
+end
+
 -- I tempi dello spettacolo di un lancio, uguali per server e client. `full` per scoperte, rarità e viaggi fortunati; con tante sfere
 -- (`clicks`) un viaggio corto si allunga quanto basta a toccarle una per una.
-function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, clicks: number?, rarity: number?): Show
+-- `quick`: una cattura comune, più svelta; se le sfere la rendono rara, la schiusa torna intera.
+function Rules.show(
+	era: number,
+	full: boolean,
+	reveal: string?,
+	rank: number?,
+	clicks: number?,
+	rarity: number?,
+	quick: boolean?
+): Show
 	local reveals: { [string]: { open: number, hold: number } } = Config.reveals :: any
 	local scene = reveals[reveal or if full then "sand" else "copy"]
-	local timing = if full then Config.show.new else Config.show.copy
+	local timing = if not full then Config.show.copy elseif quick then Config.show.quick else Config.show.new
 	local travel = timing.tunnel + timing.perEra * math.min(era, Config.show.longest)
 	local back = timing.back + timing.backPerEra * math.min(era, Config.show.longest)
 	if clicks and clicks > 0 then
@@ -1336,8 +1408,10 @@ function Rules.show(era: number, full: boolean, reveal: string?, rank: number?, 
 	local grade = Rules.grade(math.round(rarity or 1))
 	local odds = Config.odds[grade]
 	local hatch = if full then Config.show.hatch[rank or 1] else 0
-	local born = math.max(scene.open + twist + hatch, (if full then scene.open + twist else 0) + odds.roll)
-	local done = born + math.max(scene.hold, odds.glow)
+	local swift = quick and math.round(rarity or 1) < Config.show.quick.below
+	local birth = hatch * (if swift then Config.show.quick.hatch else 1)
+	local born = math.max(scene.open + twist + birth, (if full then scene.open + twist else 0) + odds.roll)
+	local done = born + math.max(scene.hold * (if swift then Config.show.quick.hold else 1), odds.glow)
 	local omen = Config.orb.levels[Rules.levelOf(clicks or 0)].omen
 	local landAt = Config.show.windup + timing.flight + omen + tunnel + timing.breach + back + done
 	return {
@@ -1368,7 +1442,8 @@ function Rules.throwShow(
 	size: number,
 	mark: number,
 	clicks: number,
-	rest: { Roll }
+	rest: { Roll },
+	quick: boolean?
 ): Show
 	local rarity = Rules.rarity(size, mark, key)
 	local featured: number?
@@ -1378,7 +1453,8 @@ function Rules.throwShow(
 			key, size, mark, rarity = extra.key, extra.size, extra.mark, extra.rarity
 		end
 	end
-	local show = Rules.show(era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark), clicks, rarity)
+	local show =
+		Rules.show(era, full, Rules.reveal(key, size, mark, full), Rules.rank(size, mark), clicks, rarity, quick)
 	show.featured = featured
 	return show
 end

@@ -58,7 +58,7 @@ for stage = 1, Config.stages do
 end
 local yearsLabel = title(trip, 0.3, 0.165, 0.4, 0.075)
 
--- In alto a destra la fortuna, che cresce a ogni sfera
+-- In alto a destra la fortuna, che cresce a ogni tappa e a ogni sfera
 local luckCard: Frame = make("Frame", {
 	Position = UDim2.fromScale(0.785, 0.012),
 	Size = UDim2.fromScale(0.21, 0.17),
@@ -106,7 +106,9 @@ local nextOrb = 1
 local caught, taken = 0, 0 -- quanto valgono e quante sono quelle prese
 local clock = 0 -- secondi dall'inizio del viaggio
 local level = 1
-local baseLuck = 1
+local baseLuck = 1 -- della tappa più lontana di questo lancio: fin lì sale una tappa alla volta (Rules.stageLuck)
+local leg = 1
+local beaten = false -- il record è già stato festeggiato
 local shownEra, shownStage = 0, 0
 
 local function levelColor(index: number): Color3
@@ -120,7 +122,8 @@ for i = 1, Config.orb.levels[#Config.orb.levels].clicks[2] do
 	pips[i] = pip
 end
 local function showLuck()
-	local value = baseLuck * Rules.orbLuck(level, caught, #times)
+	local last = if flown then Rules.leg(flown.era, flown.stage) else leg
+	local value = baseLuck * Rules.legLuck(leg) / Rules.legLuck(last) * Rules.orbLuck(level, caught, #times)
 	luckLabel.Text = "x" .. (if value >= 1000 then TripHud.commas(value) else tostring(math.round(value * 100) / 100))
 	for i, pip in pips do
 		pip.Visible = i <= #times and #times >= 2
@@ -275,9 +278,10 @@ function TripHud.start(throw: Net.Throw)
 		remove(orb)
 	end
 	flown = throw
-	times = Rules.orbs(Rules.show(throw.era, throw.full, nil, nil, throw.clicks), throw.clicks)
+	times = Rules.orbs(Rules.show(throw.era, throw.full, nil, nil, throw.clicks, nil, throw.quick), throw.clicks)
 	level = Rules.levelOf(throw.clicks)
 	nextOrb, caught, taken, baseLuck, shownEra, shownStage = 1, 0, 0, throw.luck, 0, 0
+	leg, beaten = 1, false
 	for _, pip in pips do
 		pip.BackgroundColor3 = Ui.GREY
 	end
@@ -320,6 +324,22 @@ function TripHud.travel(era: number, years: number, changed: boolean, time: numb
 		Sound.play("tick", 1 + stage * 0.2, 0.8)
 	end
 	shownStage = stage
+	local now = Rules.leg(era, stage)
+	if now > leg and flown then
+		leg = now
+		showLuck()
+		Ui.pop(luckCard, 1.12, 0.25)
+		if flown.record and flown.record > 0 and now > flown.record and not beaten then
+			beaten = true
+			praise.Text, praise.TextColor3, praise.Visible = "NEW RECORD!", GOLD, true
+			Ui.pop(praise, 1.9, 0.35)
+			Sound.play("found", 1.2, 0.8)
+			Sound.buzz("hit")
+			task.delay(1.4, function()
+				praise.Visible = praise.Visible and praise.Text ~= "NEW RECORD!"
+			end)
+		end
+	end
 	if changed or era ~= shownEra then
 		shownEra = era
 		eraLabel.Text = string.upper(Rules.stageName(era, stage))

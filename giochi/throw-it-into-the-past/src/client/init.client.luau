@@ -16,7 +16,6 @@ require(script.Guardian)
 require(script.Thirteen)
 require(script.Facade)
 local Config = require(ReplicatedStorage.Shared.Config)
-local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Effects = require(script.Effects)
 local Flair = require(script.Flair)
 local Hud = require(script.Hud)
@@ -190,6 +189,7 @@ local function reveal(result: Net.Throw)
 	Aim.leave(false)
 	revealing = false
 	goHome()
+	Hud.near(result.era, result.perfect)
 end
 
 Net.Threw.OnClientEvent:Connect(function(result: Net.Throw)
@@ -370,7 +370,7 @@ Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offl
 		task.spawn(warmLaunch, save)
 	end
 	if offline and offline > 0 then
-		Hud.toast(`Your museum earned ${EconomyMath.formatNumber(offline)} while you were away!`)
+		Hud.welcome(offline)
 	end
 end)
 

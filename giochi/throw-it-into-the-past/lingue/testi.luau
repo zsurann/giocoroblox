@@ -396,6 +396,11 @@ Bury or dig
 Time capsule
 TIME CAPSULE
 Your museum earned ${1} while you were away!
+WELCOME BACK!
+NEW RECORD!
+Farthest trip
+{1}% more FORCE to reach {2}!
+A PERFECT reaches {1}!
 Light graphics on for smoother play: change it in SETTINGS
 THE TIME GUARDIAN IS COMING!
 OPENING THE TIME PORTAL
