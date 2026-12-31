@@ -14,6 +14,7 @@ local Effects = require(script.Parent.Effects)
 local Forge = require(script.Parent.OddsWorld)
 local Kit = require(script.Parent.StageKit)
 local Lens = require(script.Parent.Lens)
+local NameWorld = require(script.Parent.NameWorld)
 local Pen = require(script.Parent.Pen)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Overlay = require(script.Parent.Overlay)
@@ -525,6 +526,7 @@ local function stage(
 	})
 	local child = newborn(scene, throw, model, openAt, birthAt, grown)
 	local forge = Forge.prepare(scene, show.grade, math.round(throw.rarity), quiet)
+	local sign = NameWorld.prepare(scene, show.grade, throw, quiet)
 	if throw.full then
 		Overlay.bars(true)
 		scene.cue(birthAt + hold - EXIT * 0.65, function()
@@ -710,11 +712,12 @@ local function stage(
 		local far = view.distance * portrait * Lens.dolly(view.fov, fov) * (1 - push * 0.012)
 		local aim, tall = view.look, view.height
 		if time >= openAt then
-			-- Il ritratto: la cima (orecchie e reperto compresi) sempre sotto il numero, il nome ai piedi. Il pet occupa dal
-			-- 45% dell'altezza (rarità 1) al 62% (rarità 6).
+			-- Il ritratto: la cima (orecchie e reperto compresi) sempre sotto il numero, il nome ai piedi. Riserva spazio anche
+			-- al rimbalzo e alla seconda riga dei nomi lunghi.
 			local fit = child.extents * fitted
 			local under = if show.grade == 9 then 0.352 elseif show.grade == 6 then 0.328 else 0.235 -- dove finisce il numero
-			local fill = math.min(FILLS[rank], 0.845 - under) -- i piedi appena sopra il nome
+			local safe = if camera then Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 1
+			local fill = math.min(FILLS[rank], 0.76 - under) * safe -- i piedi appena sopra il nome
 			local height = math.max(crest * fitted / fill, math.max(fit.X, fit.Z) * 1.1, 6)
 			-- la distanza vale per il muso, che è più vicino del centro
 			local tight = (
@@ -727,7 +730,6 @@ local function stage(
 			far += (tight - far) * share
 			-- dall'alto: dietro il pet restano il pavimento e il mondo
 			local high = view.height + (crest * fitted * 0.5 + far * 0.26 - view.height) * share
-			local safe = if camera then Ui.gui.AbsoluteSize.Y / math.max(1, camera.ViewportSize.Y) else 1
 			local roof = 1 - safe * (1 - under) -- da 0 (in alto) a 1
 			-- la mira giusta anche guardando dal basso: conta il muso (più vicino) e un margine per la sua festa
 			local peak = 0.55 + crest * fitted * 1.04 - high
@@ -748,6 +750,7 @@ local function stage(
 			shoot(CFrame.lookAt((STAGE * CFrame.new(eye)).Position, subject), fov, subject)
 		end
 		forge(real - show.born, show.reveal - real, time)
+		sign(real - show.born, show.reveal - real, time)
 	end
 
 	local started, jump = os.clock(), 0
@@ -931,7 +934,7 @@ function Cinematic.preview(n: number, capture: ((string) -> ())?)
 	TripHud.start(throw)
 	TripHud.arrive(throw, show.born, show.twist > 0)
 	local ok, problem = pcall(stage, throw, Web.new(workspace, 1), show, function()
-		TripHud.reveal(throw, nil)
+		TripHud.reveal(throw)
 	end, function(phase)
 		TripHud.twist(throw, phase)
 	end, true, capture)

@@ -1662,11 +1662,6 @@ function Hud.strike(pressedAt: number): boolean
 	return perfect
 end
 
--- Il reperto com'era prima del lancio in corso: lo stato nuovo arriva solo alla fine dello spettacolo.
-function Hud.find(throw: Net.Throw): Rules.Find?
-	return if save then save.finds[Rules.key(throw.object, Config.eras[throw.era].id)] else nil
-end
-
 local function drawAim(time: number)
 	local fraction = Rules.cursor(workspace:GetServerTimeNow())
 	Aim.show(PowerBar.color(fraction), fraction >= Config.bar.perfect)

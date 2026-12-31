@@ -105,7 +105,7 @@ function Builder.scenePiece(name: string): BasePart
 	if source then
 		part = source:Clone() :: BasePart
 		local surface = part:FindFirstChildOfClass("SurfaceAppearance")
-		if surface and data.group == "glyph" then
+		if surface and (data.group == "glyph" or data.group == "letter") then
 			surface.AlphaMode = Enum.AlphaMode.Overlay -- la tinta passa: la da' part.Color
 		end
 	else

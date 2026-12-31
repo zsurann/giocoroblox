@@ -28,12 +28,18 @@ client([[
 		local dial, title = odds.Dial, odds.Milestone
 		local born = phase ~= "anticipation"
 		assert(not Ui.seen(dial), "due numeri")
-		assert(Ui.seen(stage.Creature) == born)
+		assert(not stage:FindFirstChild("Creature") and not stage:FindFirstChild("Matter"))
+		local reveal = workspace.Cinematic.Reveal
+		local rank = math.min(6, grade)
+		local rarities = {"Viking Age II","AMBER","CRYSTAL","COSMIC","PARADOX","ECLIPSE"}
+		assert(reveal:GetAttribute("NameText") == "CROWN RAVEN")
+		assert(reveal:GetAttribute("RarityText") == rarities[rank])
+		assert(reveal:GetAttribute("TagText") == "NEW DISCOVERY!")
 		assert(Ui.seen(title) == (born and (grade == 6 or grade == 9)))
 		local inset = screen.Y - Ui.gui.AbsoluteSize.Y
 		local titleBottom, bottom = 0, 0
 		if Ui.seen(title) then
-			assert(title.AbsoluteSize.Y > stage.Creature.AbsoluteSize.Y)
+			assert(title.AbsoluteSize.Y > 0)
 			assert(title.AbsolutePosition.Y >= stage.AbsolutePosition.Y)
 			titleBottom = title.AbsolutePosition.Y + title.AbsoluteSize.Y + inset
 			bottom = titleBottom
@@ -54,10 +60,22 @@ client([[
 		end
 		local body = { left = math.huge, right = 0, top = math.huge, bottom = 0, near = math.huge, far = 0 }
 		local number = table.clone(body)
+		local capHeight = 0
+		local signs = {name=table.clone(body),rarity=table.clone(body),tag=table.clone(body),plate=table.clone(body)}
 		local digits3d, commas, prefix = {}, 0, false
 		for _, item in workspace.Cinematic.Reveal:GetChildren() do
 			local slot = item:GetAttribute("Slot")
-			if slot and item.Transparency < 1 and item.Position.Y < 4500 then
+			local sign = signs[item:GetAttribute("Letter")]
+			if sign and item.Position.Y < 4500 then
+				assert(item:IsA("MeshPart"), item.Name)
+				project(sign,item)
+				if sign == signs.name then
+					-- Altezza della maiuscola, al netto di contorno e onda fra lettere.
+					local piece = require(game.ReplicatedStorage.Shared.ScenePieces).pieces[item.Name]
+					local depth = -camera.CFrame:PointToObjectSpace(item.Position).Z
+					capHeight = math.max(capHeight, focal*item.Size.Y/(depth*piece.size[2]))
+				end
+			elseif slot and item.Transparency < 1 and item.Position.Y < 4500 then
 				project(number, item)
 				local index, digit = slot:match("^Digit(%d+)_(%d)$")
 				if index then
@@ -96,17 +114,17 @@ client([[
 		end
 		if born then
 			assert(body.top < math.huge and bottom < body.top, `{phase}: numero fino a {bottom}, creatura da {body.top}`)
-			assert(bottom < stage.Creature.AbsolutePosition.Y + inset)
-			local discovery = false
-			for _, item in stage:GetDescendants() do
-				if item:IsA("TextLabel") and item.Text == "NEW DISCOVERY!" and Ui.seen(item) then
-					assert(bottom < item.Parent.AbsolutePosition.Y + inset)
-					discovery = true
+			if phase ~= "strike" then
+				for kind, sign in signs do
+					assert(sign.top < math.huge and sign.top > bottom and sign.bottom < screen.Y and sign.left >= 0 and sign.right <= screen.X, kind)
 				end
+				if Ui.seen(title) then assert(capHeight > 0 and title.AbsoluteSize.Y > capHeight) end
 			end
-			assert(discovery)
 		end
 		for _, item in stage:GetDescendants() do
+			if item:IsA("TextLabel") then
+				assert(not item.Text:find("cash forever") and not item.Text:find("for this find") and not item.Text:find("UPGRADE!") and not item.Text:find("BASE CASH"), item.Text)
+			end
 			if not item:IsA("TextLabel") or not Ui.seen(item) or item.Text == "" or item.MaxVisibleGraphemes == 0 then continue end
 			local low, high = item.AbsolutePosition, item.AbsolutePosition + item.AbsoluteSize
 			local parent = item.Parent
@@ -127,7 +145,7 @@ client([[
 			end
 			table.insert(boxes, { low = low, high = high, name = item:GetFullName() })
 		end
-		assert(not born or #boxes >= 2) -- prima della nascita il numero è solo in 3D (controllato sopra)
+		assert(#boxes >= (if Ui.seen(title) then 1 else 0)) -- il resto è sul palco 3D
 	end
 ]])
 for _, size in { Vector2.new(844, 390), Vector2.new(1024, 768), Vector2.new(1280, 720), Vector2.new(1920, 1080) } do

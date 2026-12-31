@@ -192,7 +192,7 @@ return function(size: Vector2)
 		_G.time = nil
 		local TripHud = require(game.Players.LocalPlayer.PlayerScripts.Client.TripHud)
 		TripHud.arrive(..., 0.5)
-		TripHud.reveal(..., Hud.find(...))
+		TripHud.reveal(...)
 	]],
 		throw
 	)

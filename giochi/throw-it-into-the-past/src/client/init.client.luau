@@ -181,7 +181,7 @@ local function reveal(result: Net.Throw)
 			TripHud.twist(result, phase)
 		end,
 		onReveal = function()
-			TripHud.reveal(result, Hud.find(result))
+			TripHud.reveal(result)
 		end,
 		onLand = TripHud.hide,
 	}, net)

@@ -28,7 +28,7 @@ const lamps = [...Array(6)].map(() => { const l = new THREE.PointLight('#fff', 0
 const mats = {}, live = {};
 function skin(name, color, texture) {
   if (maps[name] && !name.startsWith('pet_')) {
-    const src = maps[name]; if (!/^(d\d|dcomma|dtext|hand_|shard_)/.test(name)) return src;
+    const src = maps[name]; if (!/^(d\d|dcomma|dtext|hand_|shard_|[um][0-9A-F]{4}_|plate_)/.test(name)) return src;
     const cv = document.createElement('canvas'); cv.width = src.image.width; cv.height = src.image.height; const x = cv.getContext('2d');
     x.fillStyle = '#' + color; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(src.image, 0, 0);
     const t = new THREE.CanvasTexture(cv); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;

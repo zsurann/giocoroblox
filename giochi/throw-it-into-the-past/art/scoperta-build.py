@@ -20,7 +20,7 @@ spec = importlib.util.spec_from_file_location("pets_build", ART / "pets-build.py
 pets = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pets)
 
-TINTED = {"glyph"}  # texture grigia semitrasparente: il colore e' MeshPart.Color
+TINTED = {"glyph", "letter"}  # texture grigia semitrasparente: il colore e' MeshPart.Color
 
 
 def contract():
@@ -42,6 +42,9 @@ def contract():
     glyph["hand_a"] = glyph["hand_b"] = ((0, 0.75, 0), (0.45, 1.8, 0.2))
     glyph.update({f"shard_{i}": ((0, 0, 0), (1, 0.8, 0.3)) for i in (1, 2, 3)})
     out["glyph"] = glyph
+    # lettere e targa (art/scoperta/lettere.py scrive le misure)
+    letters = json.loads((ART / "scoperta/lettere.json").read_text())
+    out["letter"] = {name: ((c[0], c[1], c[2]), (s[0], s[1], s[2])) for name, (c, s) in letters.items()}
     for r in range(1, 7):
         world = {f"w{r}_{k}": ((0, h / 2, 0), (w, h, w)) for k, w, h in (("a", 3, 8), ("b", 3, 6), ("c", 2, 4), ("d", 4, 12))}
         world[f"w{r}_hero"] = ((0, 10.5, 0), (30, 21, 6))
