@@ -40,3 +40,19 @@ si possono buttare.
 
 ## Prove
 `tests/headless/client/births-1`, `-2`, `-3`, `reveals`, `odds` (contatore); poi `scripts/lean check <quelle>`.
+
+## Scritte 3D
+
+`src/client/NameWorld.luau` riceve lo stesso tempo di `OddsWorld` da `Cinematic.stage`. Traduce con `Ui.translate` e compone nome, rarità e targa. Se manca un pezzo, disegna la scritta intera su quattro SurfaceGui. Il premio resta fuori dalla scena.
+
+Dalla cartella del gioco, con Lune, bpy, Pillow, numpy e fontTools, esegui `python art/scoperta/lettere.py` e poi `python3 art/scoperta-build.py`. Le fonti sono `art/letter-sources.luau` e `src/lingue/Texts.csv`. Il primo comando genera `art/scoperta/out/letter.glb`, `lettere.json` e `src/shared/Letters.luau`. Il secondo monta `art/out/scena_letter.glb`, `ScenePieces` e la copia in `tests/assets`. Dopo un caricamento autorizzato aggiorna `letter` in `art/scoperta-assets.json` e ripeti il secondo comando. Licenze OFL in `.claude/licenses/`.
+
+| Fascia | Entrata e luce |
+| --- | --- |
+| Comune | Caduta breve, giallo |
+| Ambra, cristallo, taglie | Rimbalzo e riflesso del segno |
+| Cosmico | Gradiente viola e quattro stelle |
+| Paradosso | Rotazione oro, rosa e turchese, otto stelle |
+| Eclissi o miliardo | Dalla capsula, oro e dodici stelle |
+
+Per una variante aggiungi una riga a `STYLES`, selezionala in `Sign.tier` e aggiorna `body` per il colore. Prova `names` e `odds` anche con movimento ridotto.

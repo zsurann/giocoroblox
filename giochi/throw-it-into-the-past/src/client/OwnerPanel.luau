@@ -819,13 +819,18 @@ function OwnerPanel.open()
 		end)
 		key(line(into, { 1 }, 1.7)[1], "ChaosStart", "START TIME CHAOS", GO, function()
 			local when = if wait == 0 then "now" else `in {wait} minutes`
-			confirm(`TIME CHAOS on ALL SERVERS, {when}, for {length} minutes?`, function()
-				Net.Owner:FireServer("chaos", nil, length, wait)
-			end, GO)
+			confirm(
+				`TIME CHAOS on {if all then "ALL SERVERS" else "THIS SERVER"}, {when}, for {length} minutes?`,
+				function()
+					toAll("chaos", length, wait)
+				end,
+				GO
+			)
 		end, "icon_star")
 		key(line(into, { 1 })[1], "ChaosStop", "STOP TIME CHAOS", STOP, function()
-			confirm("Stop TIME CHAOS on ALL SERVERS? Nobody gets the presence reward.", function()
-				Net.Owner:FireServer("chaosstop")
+			local where = if all then "ALL SERVERS" else "THIS SERVER"
+			confirm(`Stop TIME CHAOS on {where}? Nobody gets the presence reward.`, function()
+				toAll("chaosstop")
 			end)
 		end)
 		done(into)

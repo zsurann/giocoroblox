@@ -7,11 +7,11 @@ local rs = game:GetService("ReplicatedStorage")
 local Config, Rules = require(rs.Shared.Config), require(rs.Shared.Rules)
 local a = Players:GetPlayers()[1]
 headless.viewport = Vector2.new(1024, 768)
+headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 require("./quick")
 local always = "require(game.ReplicatedStorage.Shared.Config).eventTiming.seconds = 900"
 Config.eventTiming.seconds = 900
 headless.client(a, always)
-headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 task.wait(1.5)
 
 local function press(player, name)
@@ -38,4 +38,20 @@ press(a, "Rebirth")
 headless.screenshot(a, { Path = "8-tablet-rinascita" })
 press(a, "Close")
 assert(a.leaderstats.Finds.Value == 1, "il lancio dal tablet non parte")
+-- forza e soldi fuori dal joystick (in basso a sinistra, alto fino a 210 px dal fondo), su ogni misura di tablet
+for _, screen in { Vector2.new(1133, 744), Vector2.new(1180, 820), Vector2.new(1366, 1024), Vector2.new(1024, 768) } do
+	headless.viewport = screen
+	task.wait(1)
+	local bottom, high = headless.client(
+		a,
+		[[
+		local hud = game.Players.LocalPlayer.PlayerGui.Hud
+		local stats = hud:FindFirstChild("Stats", true)
+		return stats.AbsolutePosition.Y + stats.AbsoluteSize.Y, workspace.CurrentCamera.ViewportSize.Y
+			- game:GetService("GuiService"):GetGuiInset().Y
+	]]
+	)
+	assert(bottom <= high - 210, `{screen}: forza e soldi sotto il joystick ({bottom} su {high})`)
+	headless.screenshot(a, { Path = `9-tablet-joystick-{screen.X}` })
+end
 print("tablet ok")

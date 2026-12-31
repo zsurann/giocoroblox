@@ -60,7 +60,7 @@ client(
 				TripHud.rewind()
 			end,
 			onStage = function(seconds) TripHud.arrive(throw, seconds) end,
-			onReveal = function() TripHud.reveal(throw, nil) end,
+			onReveal = function() TripHud.reveal(throw) end,
 			onLand = TripHud.hide,
 		}, net)
 		Aim.leave(false)

@@ -128,7 +128,7 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 
 	-- I suoni, ognuno più forte e più alto del precedente.
 	stage.cue(arrive * 0.6, function()
-		Sound.play("slam", 1, 0.9)
+		Sound.play("arrive")
 		Sound.buzz("hit")
 		Effects.shake = math.max(Effects.shake, 0.5)
 		Effects.puff(stage.origin.Position)
@@ -139,8 +139,7 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 			Sound.play("tick", 0.8 + index * 0.12, 1.2)
 		end)
 		stage.cue(at, function()
-			Sound.play("bell", 0.75 + index * 0.17, 1)
-			Sound.play("slam", 0.8 + index * 0.1, 0.55 + index * 0.08)
+			Sound.play("grade", 0.85 + index * 0.09, 0.8 + index * 0.08)
 			Sound.buzz(if index >= 3 then "boom" else "hit")
 			Effects.shake = math.max(Effects.shake, if quiet then 0 else 0.3 + index * 0.14)
 			Effects.shockwave(stage.origin * CFrame.new(0, 0.3, 0), tint, 16 + index * 5, 0.45)
@@ -158,8 +157,7 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 	end
 	stage.cue(openAt + openFor * 0.4, function()
 		local tint = TINTS[options.rank]
-		Sound.play("crack", 1.1)
-		Sound.play("sparkle", 1 + options.rank * 0.05)
+		Sound.play("hatch", 1, 0.8 + options.rank * 0.06)
 		Effects.shockwave(stage.origin * CFrame.new(0, 0.3, 0), tint, 30 + options.rank * 6, 0.6)
 		Effects.stars((stage.origin * HEART).Position, tint, 1 + options.rank * 0.25)
 		Effects.shake = math.max(Effects.shake, if quiet then 0 else 0.7)
@@ -171,7 +169,7 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 		stage.cue(twistAt + T.stop, function()
 			Lens.look("hush", hex("8FA3C7"), 0.1)
 			Sound.hush(T.length - T.stop)
-			Sound.play("tick", 0.5, 1.4)
+			Sound.play("stop")
 			options.say("stop")
 		end)
 		for beat = 1, 3 do -- solo un cuore, nel silenzio
@@ -182,8 +180,7 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 		end
 		stage.cue(twistAt + T.back, function()
 			Lens.look("burst", TINTS[options.rank], 0.25)
-			Sound.play("riser", 2.6 / (T.length - T.back), 1)
-			Sound.play("swing", 0.5)
+			Sound.play("rewind")
 			options.say("back")
 		end)
 	end
@@ -314,7 +311,12 @@ function Capsule.new(stage: Kit.Stage, options: Options): (Kit.Step, number)
 			hide(column)
 		else
 			column.parts[1].Color = tint:Lerp(WHITE, 0.3)
-			put(column, CFrame.new(0, 12, -1.5) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(1, beam, beam))
+			-- 14 stud oltre il pet, visto dalla camera: dietro al numero 3D, che sta a 10
+			local camera = workspace.CurrentCamera
+			local eye = if camera then stage.origin:PointToObjectSpace(camera.CFrame.Position) else Vector3.zAxis
+			local away = -Vector3.new(eye.X, 0, eye.Z).Unit * 14
+			local wide = beam * 1.6 -- più lontana: la allargo perché sembri la stessa
+			put(column, CFrame.new(away.X, 12, away.Z) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(1, wide, wide))
 			fade(column, 0.72)
 		end
 		local burst, from = math.huge, tint

@@ -54,7 +54,7 @@ return function(ranks)
 				end,
 				onReveal = function()
 					_G.shown = os.clock()
-					TripHud.reveal(throw, nil)
+					TripHud.reveal(throw)
 				end,
 				onLand = function()
 					TripHud.hide()

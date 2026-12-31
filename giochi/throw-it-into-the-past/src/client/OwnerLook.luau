@@ -3,11 +3,13 @@
 -- rintocco, schegge in orbita, scie, impronte e l'arrivo. Tutto sul client, senza remote.
 -- Con i pezzi di art/owner (OwnerPieces) caricati; senza, restano i pezzi vecchi. Misure per un avatar alto 5.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Alive = require(script.Parent.Alive)
+local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local OwnerPieces = require(ReplicatedStorage.Shared.OwnerPieces)
@@ -122,6 +124,7 @@ local function plate(player: Player, head: BasePart): Plate
 		StudsOffsetWorldSpace = Vector3.new(0, if mine then 2.65 else 6.55, 0),
 		MaxDistance = 80,
 		LightInfluence = 0,
+		AlwaysOnTop = mine, -- vista da dietro e in salto, la corona passerebbe davanti alle lettere
 	}, head)
 	local badge = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -182,18 +185,35 @@ end
 
 -- I pezzi veri, quando il server li ha caricati tutti: copie dei modelli, con il loro centro e il loro verso.
 type Piece = { part: BasePart, center: Vector3, turn: CFrame, size: Vector3 }
-local function fetch(): { [string]: Piece }?
+local PATIENCE = 5 -- secondi: oltre, i pezzi si mostrano anche se una texture manca
+local warming: number?, warmed = nil, false
+-- Il secondo valore dice che i pezzi ci sono ma le texture stanno arrivando: meglio niente che grigio.
+local function fetch(): ({ [string]: Piece }?, boolean?)
 	if OwnerPieces.id <= 0 then
-		return nil
+		return nil, nil
 	end
 	local folder = ReplicatedStorage:FindFirstChild("Meshes")
 	if not folder then
-		return nil
+		return nil, nil
 	end
 	for name in OwnerPieces.pieces do
 		if not folder:FindFirstChild(`{name}_1`) then
-			return nil
+			return nil, nil
 		end
+	end
+	if not warming then
+		warming = os.clock()
+		local list: { Instance } = {}
+		for name in OwnerPieces.pieces do
+			table.insert(list, folder:FindFirstChild(`{name}_1`) :: Instance)
+		end
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, list :: any)
+			warmed = true
+		end)
+	end
+	if not warmed and os.clock() - (warming :: number) < PATIENCE then
+		return nil, true
 	end
 	local made = {}
 	for name in OwnerPieces.pieces do
@@ -204,7 +224,7 @@ local function fetch(): { [string]: Piece }?
 		local short = string.sub(name, #"ownerfx_" + 1)
 		made[short] = { part = part, center = part.Position, turn = part.CFrame.Rotation, size = part.Size }
 	end
-	return made
+	return made, nil
 end
 
 -- Il pezzo al suo posto: `pivot` e' il suo perno nel mondo, `scale` la grandezza.
@@ -242,7 +262,9 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 	local body = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
 	local high = if body and body.RigType == Enum.HumanoidRigType.R15 then body.HipHeight + root.Size.Y / 2 else 3
 	local size = math.clamp(high / 3, 0.7, 1.6)
-	local wing = if mine then 0.8 else 1.25
+	-- la propria vista è da dietro: ali e aureola ridotte (gli altri le vedono grandi)
+	local wing = if mine then 0.48 else 1.25
+	local crownScale = if mine then 0.6 else 1
 
 	local old: { [string]: Alive.Entry } = {}
 	for _, name in { "owner_halo", "owner_dial", "owner_shard_1", "owner_shard_2", "owner_shard_3" } do
@@ -277,6 +299,7 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 	local last = root.Position
 	local speed, rise, ground, lifted = 0, 0, root.Position.Y - high, -1
 	local chimed, stepped, side = -1, 0, 1
+	local arrived = false
 
 	local function quietAll()
 		for _, emitter in { motes, glints[1], glints[2] } do
@@ -335,8 +358,9 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 		local running = spring(run, if quiet then 0 else math.clamp(speed / 14, 0, 1), dt)
 		local jumping = spring(jump, if quiet or not air then 0 else 1, dt)
 
+		local loading: boolean? = false
 		if not art then
-			art = fetch()
+			art, loading = fetch()
 			if art then
 				-- controluce l'oro diventa marrone: una luce calda piccola che viaggia con l'aureola (e con gli oggetti vicini)
 				local warm = Instance.new("PointLight")
@@ -357,6 +381,9 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 				table.clear(old)
 			end
 		end
+		-- più piccola ma con il bordo basso dov'era: così scende anche la targa, sotto la barra degli eventi
+		local bottom = if art then art.halo.center.Y - art.halo.size.Y / 2 else 0
+		local haloAt = HALO + (1 - crownScale) * bottom
 		-- arrivo: quadrante che si accende, aureola che scende, ali che si aprono
 		local age = if quiet then ARRIVAL else clock - born
 		local lit, drop, open = ease(age / 0.6), 1 - ease((age - 0.25) / 0.8), ease((age - 0.7) / 0.9)
@@ -401,7 +428,7 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 			cog.Rotation = if alive then (if side_ == 1 then 1 else -1) * (now * 0.9 * 57.3 + snap) % 360 else 0
 		end
 		if art then -- appena sopra la punta della corona, con lo stesso ondeggiamento
-			local tip = (HALO + art.halo.center.Y + art.halo.size.Y / 2) * size -- la punta della corona
+			local tip = (haloAt + (art.halo.center.Y + art.halo.size.Y / 2) * crownScale) * size -- la punta della corona
 			local crown = tip + drop * 5 * size + (if halo then math.sin(now * 1.55) * 0.09 else 0)
 			local height = sign.Size.Y.Scale
 			local at = crown + height / 2 + 0.15
@@ -418,15 +445,21 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 			local ahead = (eye - head.Position):Dot(back.LookVector) > 0
 			local top = CFrame.new(head.Position)
 				* back.Rotation
-				* CFrame.new(0, (HALO + drop * 5) * size + math.sin(now * 1.55) * 0.09, 0.15 * size)
+				* CFrame.new(0, (haloAt + drop * 5) * size + math.sin(now * 1.55) * 0.09, 0.15 * size)
 				* CFrame.Angles(rad(12), 0, 0)
 				* CFrame.Angles(0, if ahead then math.pi else 0, 0)
 			local showHalo = if halo and age > 0.25 then model else nil
-			put(art.halo, showHalo, top, size)
-			put(art.ring, showHalo, top * CFrame.Angles(0, rad(24), 0) * CFrame.Angles(rad(52), 0, -now * 0.9), size)
-			put(art.hand_a, showHalo, top * CFrame.Angles(0, 0, -rad(snap) - now * 0.5), size)
-			put(art.hand_b, showHalo, top * CFrame.Angles(0, 0, rad(70) - now * 0.12), size)
-			put(art.core, showHalo, top * CFrame.new(0, 0, 0.02), size * (0.9 + 0.25 * bump))
+			local haloSize = size * crownScale
+			put(art.halo, showHalo, top, haloSize)
+			put(
+				art.ring,
+				showHalo,
+				top * CFrame.Angles(0, rad(24), 0) * CFrame.Angles(rad(52), 0, -now * 0.9),
+				haloSize
+			)
+			put(art.hand_a, showHalo, top * CFrame.Angles(0, 0, -rad(snap) - now * 0.5), haloSize)
+			put(art.hand_b, showHalo, top * CFrame.Angles(0, 0, rad(70) - now * 0.12), haloSize)
+			put(art.core, showHalo, top * CFrame.new(0, 0, 0.02), haloSize * (0.9 + 0.25 * bump))
 
 			local scale = wing * size * math.max(open, 0.05)
 			local showWings = if aura and age > 0.6 then model else nil
@@ -526,7 +559,7 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 			place(left, Vector3.new(-1, -0.8, 0.8))
 			for name, entry in old do
 				local isHalo = name == "owner_halo"
-				if not (if isHalo then halo else aura) then
+				if loading or not (if isHalo then halo else aura) then
 					entry.model.Parent = nil
 					continue
 				end
@@ -562,6 +595,10 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 			for _, trail in made.trails do
 				trail.Enabled = speed > 3 or air -- da fermo il battito delle ali lascerebbe solo baffi
 			end
+		end
+		if art and visible and not arrived then
+			arrived = true
+			Sound.near("crown", head) -- piano, solo per chi è vicino
 		end
 		if art and count ~= chimed then
 			chimed = count

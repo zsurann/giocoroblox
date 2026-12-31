@@ -2,6 +2,7 @@
 
 - **Beta 53 (30/12)**: UI 3D (`Skin.luau`, `art/ui3d`), ruota della fortuna fuori dai menu (`Wheel.luau`, prodotto `spins_3`), Owner Panel rivisto con TIME CHAOS (`Chaos.luau`), RESET PROGRESS e DATA RESET anche sull'Owner. GitHub Actions fermo per pagamento: prove in locale e pubblicazione con `scripts/publish-beta.sh`.
 - **Ritmo**: `tests/pacing` ammette l'errore di misura sulla singola rinascita; con 2424 semi la seconda fa -3,4% e la terza -3,9%.
+- **Beta 56 (31/12)**: scritte 3D della scoperta (NameWorld, Letters), pulsante LANCIA col retino, suoni nuovi (lavoro/suoni/FONTI.md; la musica resta quella di prima per scelta dell'utente), difetti di Studio corretti. TIME CHAOS segue l'interruttore THIS SERVER / ALL SERVERS. Suoni ancora vecchi: swing, chirp1-4, rustle1-2, flap, gust.
 - **Beta 54 (30/12)**: scoperta del pet rifatta (`Capsule.luau`, `World.luau`, cifre 3D in `OddsWorld.luau`; regia in `art/scoperta/REGIA.md`, skill `scoperta-pet`) e aspetto dell'Owner nuovo (`OwnerLook.luau`, `art/owner`, modello 122525740677483): aureola, ali, quadrante, scie e scritta legati allo stesso rintocco ogni 12 secondi. Da guardare in Studio: colori, luci, fluidità.
 
 Storia, decisioni e incarichi fino al 27/12: `lavoro/STORIA.md` (da cercare, non da leggere tutto). Regole del gioco: `scripts/lean doc`.

@@ -105,7 +105,7 @@ function Builder.scenePiece(name: string): BasePart
 	if source then
 		part = source:Clone() :: BasePart
 		local surface = part:FindFirstChildOfClass("SurfaceAppearance")
-		if surface and data.group == "glyph" then
+		if surface and (data.group == "glyph" or data.group == "letter") then
 			surface.AlphaMode = Enum.AlphaMode.Overlay -- la tinta passa: la da' part.Color
 		end
 	else
@@ -275,10 +275,16 @@ local function dress(part: BasePart, id: string, index: number, data: { any }, s
 	part.Color, part.Material = Color3.new(1, 1, 1), Enum.Material.SmoothPlastic
 	local name = Pets[id].names[index] or ""
 	local glows: string? = if kind == "Neon" then hex else nil
+	local accent: string? = nil -- ali e coda: colore acceso, ma con la texture (il Neon le farebbe piatte)
 	if skin and skin.neon then
 		for order, prefix in APPENDAGES do
 			if string.find(name, prefix, 1, true) == 1 then
-				glows = skin.neon[order % #skin.neon + 1]
+				local lit = skin.neon[order % #skin.neon + 1]
+				if glows then
+					glows = lit
+				else
+					accent = lit
+				end
 			end
 		end
 	end
@@ -297,7 +303,7 @@ local function dress(part: BasePart, id: string, index: number, data: { any }, s
 	if not skin then
 		return
 	end
-	part.Color = Color3.fromHex(skin.color)
+	part.Color = Color3.fromHex(accent or skin.color)
 	part.Transparency, part.Reflectance = skin.transparency or 0, skin.reflectance or 0
 	local source = folder and folder:FindFirstChild(`pet_{id}_tint_{skin.tint}`)
 	if mesh and source and source:IsA("MeshPart") then

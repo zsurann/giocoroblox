@@ -8,18 +8,14 @@ local a, b = Players:GetPlayers()[1], Players:GetPlayers()[2]
 headless.viewport = Vector2.new(844, 390)
 headless.client(a, "game:GetService('UserInputService').TouchEnabled = true")
 require("./open") -- senza ready.luau: qui la ruota non si spegne
-local function watch(player)
-	headless.client(
-		player,
-		"game:GetService('ReplicatedStorage'):WaitForChild('State', 30).OnClientEvent:Connect(function(save) _G.save = save end)"
-	)
-end
-watch(a)
-watch(b)
+-- Solo il client del gioco deve ricevere il primo State in coda: da quello dipende Loaded.
 headless.client(
 	a,
 	"_G.spins = {} game:GetService('ReplicatedStorage'):WaitForChild('Gift', 30).OnClientEvent:Connect(function(...) table.insert(_G.spins, { ... }) end)"
 )
+for _, player in { a, b } do -- la schermata nasce dopo i remote
+	headless.client(player, "assert(game.Players.LocalPlayer.PlayerGui:WaitForChild('Hud', 25), 'manca la schermata')")
+end
 local function gui(player, source, ...)
 	return headless.client(
 		player,
@@ -63,6 +59,15 @@ local function appears(player, what)
 	while not seen("WheelPanel", player) do
 		assert(os.clock() < deadline, what)
 		task.wait(0.2)
+	end
+	if player == a then
+		print(
+			"Ruota visibile a",
+			os.clock(),
+			"s, ingresso durato",
+			gui(a, "return game.Players.LocalPlayer:GetAttribute('JoinSeconds')"),
+			"s"
+		)
 	end
 	task.wait(1)
 end
@@ -201,6 +206,15 @@ do
 	shot("casa-" .. name)
 	press("WheelIcon")
 	shot("finestra-" .. name)
+	-- con la cornice d'oro (5% sotto il riquadro) sta tutta nello schermo
+	local out = gui(
+		a,
+		[[
+		local panel = hud.WheelPanel:FindFirstChildOfClass("Frame")
+		return panel.AbsolutePosition.Y + panel.AbsoluteSize.Y * 1.05 - (hud.AbsolutePosition.Y + hud.AbsoluteSize.Y)
+	]]
+	)
+	assert(out <= 0, `{name}: la ruota esce in basso di {out}`)
 	press("Close")
 end
 headless.viewport = Vector2.new(844, 390)

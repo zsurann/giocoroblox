@@ -143,9 +143,9 @@ def paint(x, y, n_z, d, height):
     return np.clip(v + band + gloss * 0.3, 0.3, 1)
 
 
-def atlas(items, size=512):
+def atlas(items, size=512, cols=4):
     """items {nome: (faccia, lastra, tratti o None)} -> mesh con UV (proiezione frontale in celle) e PNG."""
-    cols, rows = 4, math.ceil(len(items) / 4)
+    rows = math.ceil(len(items) / cols)
     cell = np.array((size / cols, size / rows))
     img = np.full((size, size), 0.86)
     ink = 0.08

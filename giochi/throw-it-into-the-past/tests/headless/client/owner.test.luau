@@ -287,6 +287,16 @@ headless.screenshot(b, { Path = "owner-look-tag" })
 look(b, "game.Players.LocalPlayer.PlayerGui.TagPhoto:Destroy()")
 photo(a, Vector3.new(0, 7, 17), "owner-look-mine")
 assert(look(a, "return model.ownerfx_bone_1.Position.Y < head.Position.Y"), "le ali coprono la visuale all'Owner")
+local function sizes(viewer)
+	return look(
+		viewer,
+		"return model.ownerfx_halo_1.Size.Y, model.ownerfx_bone_1.Size.Magnitude, head.OwnerTag.AlwaysOnTop"
+	)
+end
+local myHalo, myWing, onTop = sizes(a)
+local theirHalo, theirWing = sizes(b)
+assert(math.abs(myHalo / theirHalo - 0.6) < 0.02, `aureola propria {myHalo} su {theirHalo}`)
+assert(myWing < theirWing * 0.45 and onTop, "ali grandi nella propria vista, o corona sopra le lettere")
 -- in corsa: scie accese e impronte a terra
 local walking = true
 task.spawn(function()

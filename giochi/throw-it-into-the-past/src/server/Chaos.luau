@@ -44,7 +44,8 @@ end
 
 local function clear()
 	for _, parcel in parcels do
-		parcel.model:Destroy()
+		parcel.model:SetAttribute("Gone", true) -- i client lo dissolvono prima che sparisca
+		task.delay(0.6, parcel.model.Destroy, parcel.model)
 	end
 	table.clear(parcels)
 end
@@ -151,12 +152,11 @@ local function enter(phase: number?)
 		Buffs.tell("event", { id = info.event, at = at }, false)
 	end
 	if not phase then
-		if row and row.stopped then
-			clear()
-			if was and was >= 3 then
-				Buffs.tell("event", { id = "stop", at = now() }, false)
-			end
-		elseif row and was and was > 0 then
+		clear() -- fine o STOP: via subito pacchi e crepa
+		if was and was >= 3 then
+			Buffs.tell("event", { id = "stop", at = now() }, false)
+		end
+		if row and not row.stopped and was and was > 0 then
 			pay(row)
 		end
 	end
@@ -192,12 +192,13 @@ function Chaos.hear(value: any)
 	step()
 end
 
-local function decide(new: Rules.Chaos): boolean
-	local kept = Buffs.keep("chaos", new, math.max(0, new.start - new.at) + new.duration + 900)
-	return Buffs.tell("chaos", new, true) and kept
+local function decide(new: Rules.Chaos, all: boolean): boolean
+	-- solo qui: non lo scrivo per i server nuovi
+	local kept = not all or Buffs.keep("chaos", new, math.max(0, new.start - new.at) + new.duration + 900)
+	return Buffs.tell("chaos", new, all) and kept
 end
 
-function Chaos.set(minutes: number, wait: number, by: number): (boolean, string)
+function Chaos.set(minutes: number, wait: number, by: number, all: boolean): (boolean, string)
 	if Chaos.running() then
 		return false, "TIME CHAOS IS ALREADY ON: STOP IT FIRST"
 	end
@@ -205,19 +206,25 @@ function Chaos.set(minutes: number, wait: number, by: number): (boolean, string)
 	if row then
 		at = math.max(at, row.at + 0.001)
 	end
-	local sent = decide({ at = at, start = at + wait * 60, duration = minutes * 60, by = by })
+	local sent = decide({ at = at, start = at + wait * 60, duration = minutes * 60, by = by }, all)
 	local words = if wait > 0 then `TIME CHAOS IN {wait} MIN` else "TIME CHAOS STARTED"
-	return sent, if sent then `{words} ON ALL SERVERS` else `{words} HERE. OTHER SERVERS DID NOT ANSWER`
+	return sent,
+		if sent
+			then `{words} ON {if all then "ALL SERVERS" else "THIS SERVER"}`
+			else `{words} HERE. OTHER SERVERS DID NOT ANSWER`
 end
 
-function Chaos.stop(by: number): (boolean, string)
+function Chaos.stop(by: number, all: boolean): (boolean, string)
 	if not row or not Chaos.running() then
 		return false, "TIME CHAOS IS NOT ON"
 	end
 	local stopped = table.clone(row)
 	stopped.stopped, stopped.by, stopped.at = true, by, math.max(now(), row.at + 0.001)
-	local sent = decide(stopped)
-	return sent, if sent then "TIME CHAOS STOPPED ON ALL SERVERS" else "STOPPED HERE. OTHER SERVERS DID NOT ANSWER"
+	local sent = decide(stopped, all)
+	return sent,
+		if sent
+			then `TIME CHAOS STOPPED ON {if all then "ALL SERVERS" else "THIS SERVER"}`
+			else "STOPPED HERE. OTHER SERVERS DID NOT ANSWER"
 end
 
 function Chaos.start(host: Change)

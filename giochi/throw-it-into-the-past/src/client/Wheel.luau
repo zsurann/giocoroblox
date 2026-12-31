@@ -292,7 +292,7 @@ function Wheel.open(first: Rules.Save)
 	local _, spinModel = Ui.icon(show, `pet_{pet.look}`)
 	local rare = title(panel, 0.54, 0.505, 0.44, 0.075)
 	rare.Name, rare.TextColor3 = "Rare", Ui.GOLD
-	rare.Text = `{pet.name}  {petOdds}%`
+	rare.Text = `{Ui.translate(pet.name)}  {petOdds}%`
 	local prize = title(panel, 0.54, 0.575, 0.44, 0.065)
 	prize.Name = "Prize"
 
@@ -433,7 +433,7 @@ function Wheel.open(first: Rules.Save)
 		Sound.buzz("hit")
 		draw()
 		if slice.weight > 5 then
-			Sound.play("found")
+			Sound.play("prize")
 			return
 		end
 		-- raro: raggi, lampadine a festa e monete

@@ -1,46 +1,77 @@
 --!strict
--- Effetti sintetizzati da lavoro/suoni/effects.py.
+-- Effetti, musica e ambienti: lavoro/suoni (PIANO.md, FONTI.md).
 
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
--- Un file, regioni separate da silenzio. Solo gli effetti usano questa banca.
-local BANK = "rbxassetid://94685091406538"
+-- Un file, regioni separate da silenzio, vedi lavoro/suoni/FONTI.md.
+local BANK = "rbxassetid://75618054466324"
 local REGIONS: { [string]: { number } } = {
-	click = { 0.14, 0.33, 0.4 },
-	open = { 0.47, 0.66, 0.36 },
-	close = { 0.8, 0.99, 0.36 },
-	page = { 1.13, 1.32, 0.36 },
-	switch = { 1.46, 1.65, 0.36 },
-	action = { 1.79, 1.98, 0.36 },
-	trade = { 2.12, 2.31, 0.36 },
-	gear = { 2.45, 2.64, 0.36 },
-	bag = { 2.78, 2.97, 0.36 },
-	pet = { 3.11, 3.3, 0.36 },
-	owner = { 3.44, 3.63, 0.36 },
-	focus = { 3.77, 3.96, 0.36 },
-	nope = { 4.1, 4.42, 0.45 },
-	buy = { 4.56, 5.03, 0.6 },
+	click = { 0.14, 0.3, 0.4 },
+	click2 = { 0.44, 0.6, 0.4 },
+	click3 = { 0.74, 0.9, 0.4 },
+	open = { 1.04, 1.34, 0.4 },
+	close = { 1.48, 1.78, 0.4 },
+	page = { 1.92, 2.1, 0.4 },
+	switch = { 2.24, 2.506, 0.4 },
+	action = { 2.646, 2.946, 0.45 },
+	trade = { 3.086, 3.386, 0.4 },
+	gear = { 3.526, 3.726, 0.4 },
+	bag = { 3.866, 4.186, 0.4 },
+	pet = { 4.326, 4.556, 0.4 },
+	owner = { 4.696, 4.996, 0.4 },
+	focus = { 5.136, 5.256, 0.36 },
+	nope = { 5.396, 5.776, 0.45 },
+	buy = { 5.916, 6.579, 0.6 },
+	zoom = { 6.719, 8.18, 0.65 },
+	boom = { 8.32, 9.54, 0.85 },
+	tunnel = { 9.68, 12.551, 0.6 },
+	era = { 12.691, 13.671, 0.45 },
+	riser = { 13.811, 14.915, 0.55 },
+	copy = { 15.055, 15.415, 0.45 },
+	found = { 15.555, 16.992, 0.65 },
+	jackpot = { 17.132, 19.9, 0.7 },
+	sparkle = { 20.04, 21.481, 0.45 },
+	slam = { 21.621, 22.171, 0.75 },
+	crack = { 22.311, 22.858, 0.8 },
+	shatter = { 22.998, 23.998, 0.65 },
+	heart = { 24.138, 24.902, 0.9 },
+	tick = { 25.042, 25.219, 0.45 },
+	tick2 = { 25.359, 25.54, 0.45 },
+	tick3 = { 25.68, 25.843, 0.45 },
+	bell = { 25.983, 27.327, 0.5 },
+	rubble = { 27.467, 29.101, 0.8 },
+	event = { 29.241, 31.07, 0.7 },
+	coin = { 31.21, 31.699, 0.4 },
+	coin2 = { 31.839, 32.353, 0.4 },
+	coin3 = { 32.493, 33.0, 0.4 },
+	pop = { 33.14, 33.29, 0.55 },
+	pop2 = { 33.43, 33.58, 0.55 },
+	pop3 = { 33.72, 33.87, 0.55 },
+	throw = { 34.01, 35.505, 0.7 },
+	catch = { 35.645, 36.75, 0.85 },
+	burst = { 36.89, 37.609, 0.65 },
+	arrive = { 37.749, 38.919, 0.8 },
+	grade = { 39.059, 40.279, 0.7 },
+	hatch = { 40.419, 41.784, 0.75 },
+	stop = { 41.924, 42.952, 0.8 },
+	rewind = { 43.092, 43.777, 0.7 },
+	digit = { 43.917, 44.097, 0.6 },
+	digitlast = { 44.237, 45.467, 0.8 },
+	birth1 = { 45.607, 46.986, 0.65 },
+	birth2 = { 47.126, 48.73, 0.7 },
+	birth3 = { 48.87, 50.988, 0.75 },
+	birth4 = { 51.128, 53.782, 0.8 },
+	birth5 = { 53.922, 57.128, 0.85 },
+	birth6 = { 57.268, 61.231, 0.9 },
+	prize = { 61.371, 62.849, 0.65 },
+	crown = { 62.989, 65.008, 0.5 },
+	chaos = { 65.148, 67.29, 0.85 },
+}
+-- Il lazo originale ha vinto il confronto diretto.
+local KEPT = "rbxassetid://94685091406538"
+local OLD: { [string]: { number } } = {
 	swing = { 5.17, 5.63, 0.7 },
-	zoom = { 5.77, 6.62, 0.7 },
-	boom = { 6.76, 8.09, 0.85 },
-	tunnel = { 8.23, 9.91, 0.55 },
-	era = { 10.05, 10.68, 0.4 },
-	riser = { 10.82, 11.9, 0.55 },
-	copy = { 12.04, 12.38, 0.45 },
-	found = { 12.52, 13.2, 0.65 },
-	jackpot = { 13.34, 14.86, 0.7 },
-	sparkle = { 15.0, 15.64, 0.45 },
-	slam = { 15.78, 16.33, 0.75 },
-	crack = { 16.47, 16.88, 0.8 },
-	shatter = { 17.02, 18.02, 0.65 },
-	heart = { 18.16, 18.78, 0.9 },
-	tick = { 18.92, 19.021, 0.45 },
-	bell = { 19.161, 20.241, 0.5 },
-	rubble = { 20.381, 21.721, 0.8 },
-	event = { 21.861, 22.731, 0.7 },
-	coin = { 22.871, 23.251, 0.4 },
-	pop = { 23.391, 23.541, 0.55 },
 }
 local MUSIC = 130430383169361 -- una sola musica per tutto il gioco
 
@@ -73,7 +104,7 @@ local effects = Instance.new("SoundGroup")
 effects.Name = "Effects"
 effects.Volume = 1
 effects.Parent = SoundService
--- Finché la banca privata non è caricata, usa i precedenti effetti autorizzati.
+-- Durante il caricamento usa gli effetti precedenti.
 local reserve: { [string]: number } = {
 	click = 105306727276038,
 	nope = 108693286561938,
@@ -114,29 +145,27 @@ end
 for name, clip in REGIONS do
 	add(name, BANK, clip)
 end
--- Tre suoni CC0 di SFXMint, banca costruita da lavoro/suoni/sfxmint.py. id 0 = non caricata: suonano gli effetti di prima.
-Sound.mint = {
-	id = 105557222612383,
-	clips = {
-		throw = { 0.14, 0.86, 0.65 },
-		catch = { 1, 1.66, 0.93 },
-		burst = { 1.8, 2.41, 0.6 },
-	} :: { [string]: { number } },
-}
-if Sound.mint.id ~= 0 then
-	for name, clip in Sound.mint.clips do
-		add(name, `rbxassetid://{Sound.mint.id}`, clip)
-	end
+for name, clip in OLD do
+	add(name, KEPT, clip)
 end
-
 -- Ogni suono parte da una copia, così due uguali possono sovrapporsi. `pitch` moltiplica la velocità, `loud` il volume.
-function Sound.play(name: string, pitch: number?, loud: number?)
-	local source = sources[name]
+-- Chi ha le varianti `nome2`, `nome3` le alterna.
+local turn: { [string]: number } = {}
+function Sound.play(name: string, pitch: number?, loud: number?): Sound
+	local pick = name
+	if sources[name .. "2"] then
+		turn[name] = (turn[name] or 0) % 3 + 1
+		if turn[name] > 1 then
+			pick = name .. turn[name]
+		end
+	end
+	local source = sources[pick]
 	local sound = source:Clone()
-	local ready = source.IsLoaded
+	local old = reserve[pick]
+	local ready = source.IsLoaded or not old
 	if not ready then
 		sound.PlaybackRegionsEnabled = false
-		sound.SoundId = "rbxassetid://" .. tostring(reserve[name] or reserve.click)
+		sound.SoundId = "rbxassetid://" .. tostring(old)
 	end
 	sound.PlaybackSpeed *= pitch or 1
 	sound.Volume *= loud or 1
@@ -145,9 +174,18 @@ function Sound.play(name: string, pitch: number?, loud: number?)
 	sound.TimePosition = if ready then source.PlaybackRegion.Min else 0
 	sound:Play()
 	task.delay(8, sound.Destroy, sound)
+	return sound
 end
 
--- Il suono di SFXMint se la sua banca è pronta; se no `old`, alla velocità `pitch` di sempre.
+-- Lo stesso suono nel mondo, attaccato a un pezzo: lo sente solo chi è vicino.
+function Sound.near(name: string, at: BasePart)
+	local sound = Sound.play(name)
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 8, 45
+	sound.Parent = at
+end
+
+-- Il lancio o la presa se la banca è pronta; se no `old`, alla velocità `pitch` di sempre.
 function Sound.moment(name: string, old: string, pitch: number)
 	local source = sources[name]
 	if source and source.IsLoaded then
@@ -157,30 +195,30 @@ function Sound.moment(name: string, old: string, pitch: number)
 	end
 end
 
--- L'ambiente (Ambient), sintetizzato da lavoro/suoni/ambiente.py. Un numero 0 si salta.
+-- L'ambiente (Ambient), vedi lavoro/suoni/FONTI.md. Un numero 0 si salta.
 -- I letti girano senza stacco, uno per file: { numero, volume }. I suoni brevi stanno tutti in una banca, come gli effetti.
 Sound.beds = {
-	plaza = { 105328910224393, 0.3 },
-	water = { 102896267534659, 0.4 },
-	portal = { 127259845238803, 0.32 },
-	space = { 127111029545313, 0.3 },
-	lava = { 134619735593081, 0.3 },
-	dino = { 94752409147717, 0.3 },
-	ice = { 115675081812176, 0.3 },
-	atlantis = { 86217568026016, 0.3 },
-	pharaoh = { 90780566317620, 0.3 },
-	viking = { 120725051791933, 0.3 },
-	castle = { 118835289190618, 0.3 },
-	samurai = { 104141927007601, 0.3 },
-	pirate = { 128354623894745, 0.3 },
-	grandpa = { 101983827292997, 0.3 },
-	neon = { 91053383629340, 0.3 },
-	robot = { 87843648666194, 0.3 },
-	mars = { 119961807773922, 0.3 },
-	["end"] = { 115750163491972, 0.3 },
+	plaza = { 88930051640439, 0.3 },
+	water = { 98630452323441, 0.4 },
+	portal = { 115991859688061, 0.32 },
+	space = { 93669325309473, 0.3 },
+	lava = { 85261132044047, 0.3 },
+	dino = { 97277056377020, 0.3 },
+	ice = { 89056280750283, 0.3 },
+	atlantis = { 110102994746012, 0.3 },
+	pharaoh = { 84193979709692, 0.3 },
+	viking = { 85849194945088, 0.3 },
+	castle = { 112589630772770, 0.3 },
+	samurai = { 103738051925848, 0.3 },
+	pirate = { 81689728430386, 0.3 },
+	grandpa = { 137346508143826, 0.3 },
+	neon = { 112028124440738, 0.3 },
+	robot = { 110274613466839, 0.3 },
+	mars = { 81515786258202, 0.3 },
+	["end"] = { 104388290988484, 0.3 },
 } :: { [string]: { number } }
 Sound.wild = {
-	id = 102485355859486,
+	id = 127321353608972,
 	clips = {
 		chirp1 = { 0.14, 0.42, 0.4 },
 		chirp2 = { 0.56, 0.99, 0.4 },
@@ -188,13 +226,13 @@ Sound.wild = {
 		chirp4 = { 1.755, 2.315, 0.36 },
 		rustle1 = { 2.455, 2.836, 0.4 },
 		rustle2 = { 2.976, 3.484, 0.4 },
-		rustle3 = { 3.624, 3.956, 0.4 },
-		creak1 = { 4.096, 4.646, 0.32 },
-		creak2 = { 4.786, 5.486, 0.32 },
-		flap = { 5.626, 6.216, 0.45 },
-		splash = { 6.356, 6.716, 0.4 },
-		gust = { 6.856, 8.156, 0.45 },
-		knock = { 8.296, 8.606, 0.45 },
+		rustle3 = { 3.624, 4.456, 0.4 },
+		creak1 = { 4.596, 5.437, 0.32 },
+		creak2 = { 5.577, 6.473, 0.32 },
+		flap = { 6.613, 7.203, 0.45 },
+		splash = { 7.343, 8.677, 0.4 },
+		gust = { 8.817, 10.117, 0.45 },
+		knock = { 10.257, 10.787, 0.45 },
 	} :: { [string]: { number } },
 }
 

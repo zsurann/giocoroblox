@@ -49,7 +49,7 @@ end
 
 task.wait(4)
 assert(not see(b).on)
-assert(Chaos.set(0.4, 0.1, a.UserId))
+assert(Chaos.set(0.4, 0.1, a.UserId, false))
 local seen = until_(function(s)
 	return s.on and string.find(s.phase, "TIME CHAOS IN") ~= nil
 end, "conto alla rovescia")
@@ -85,12 +85,20 @@ task.wait(1)
 photo("finale")
 -- Fermato prima della fine: sparisce senza festa.
 task.wait(5)
-assert(Chaos.set(10, 0, a.UserId))
+assert(Chaos.set(10, 0, a.UserId, false))
 until_(function(s)
 	return s.on
 end, "riavvio")
 task.wait(5)
-assert(Chaos.stop(a.UserId))
+-- in mira, viaggio e scoperta la barra si toglie
+local hudMode = "require(game.Players.LocalPlayer.PlayerScripts.Client.Hud).setMode(...)"
+headless.client(b, hudMode, "show")
+task.wait(0.5)
+assert(not see(b).on, "la barra resta sopra il lancio")
+headless.client(b, hudMode, "home")
+task.wait(0.5)
+assert(see(b).on, "la barra non torna")
+assert(Chaos.stop(a.UserId, false))
 task.wait(0.6)
 seen = see(b)
 assert(not seen.on and seen.title ~= "COMPLETE!", "festa dopo STOP")

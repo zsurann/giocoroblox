@@ -16,7 +16,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 
-local make, round, text, title = Ui.make, Ui.round, Ui.text, Ui.title
+local make, round, title = Ui.make, Ui.round, Ui.title
 local DARK, GOLD, PINK, WHITE = Ui.DARK, Ui.GOLD, Ui.PINK, Ui.WHITE
 local PRAISE = {
 	"GOT IT!",
@@ -270,6 +270,7 @@ function TripHud.grab()
 end
 
 function TripHud.start(throw: Net.Throw)
+	Ui.staged = true
 	for _, orb in table.clone(orbs) do
 		remove(orb)
 	end
@@ -381,25 +382,7 @@ end
 -- Il palco: prima il conto delle probabilità, poi il reperto
 local stage = layer("Stage")
 local counter: Odds.Counter?
-local nameLabel = title(stage, 0.19, 0.846, 0.62, 0.06)
-nameLabel.Name, nameLabel.ZIndex = "Creature", 4
-local oddsBelow = title(stage, 0.19, 0.91, 0.35, 0.044)
-oddsBelow.Name = "Matter"
-local tag: Frame = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.68, 0.932),
-	Size = UDim2.fromScale(0.24, 0.042),
-	Rotation = -1,
-	ZIndex = 5,
-}, stage)
-round(tag, 0.35, 3)
-Ui.gloss(tag, 0.35)
-local tagText = text(tag, 0.06, 0.12, 0.88, 0.76)
-local gainLabel = title(stage, 0.19, 0.956, 0.62, 0.043)
-gainLabel.TextColor3 = Color3.fromHex("7CFF6B")
-for _, item in { nameLabel, oddsBelow, tag, gainLabel } do
-	make("UIScale", {}, item)
-end
+local revealed = false
 
 -- Gli altri oggetti dello stesso lancio: una colonna di cartoline a destra del protagonista, una dopo l'altra.
 local pile: Frame = make("Frame", {
@@ -496,13 +479,12 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 	for _, orb in table.clone(orbs) do
 		remove(orb)
 	end
-	nameLabel.Visible, tag.Visible, gainLabel.Visible = false, false, false
+	revealed = false
 	if counter then
 		counter.root:Destroy()
 	end
 	local current = Odds.new(stage, throw.rarity, Color3.fromHex(Rules.color(throw.size, throw.mark)))
 	counter = current
-	oddsBelow.Visible = false
 	stage.Visible = true
 	clearRest()
 	veil.Visible, whisper.Visible = false, false
@@ -513,7 +495,7 @@ function TripHud.arrive(throw: Net.Throw, seconds: number, twist: boolean)
 			if not driven and counter == current then
 				standalone = true
 				Effects.animate(seconds, function(progress, time)
-					if counter == current and not tag.Visible then
+					if counter == current and not revealed then
 						TripHud.count(throw, progress, time - seconds, math.huge)
 					end
 				end)
@@ -554,48 +536,20 @@ function TripHud.twist(_: Net.Throw, phase: "stop" | "back")
 	end
 end
 
--- Il colpo di scena: nome, "1 in N" e cosa ci si guadagna. `old` è il reperto com'era prima del lancio.
-function TripHud.reveal(throw: Net.Throw, old: Rules.Find?)
-	local key = Rules.key(throw.object, Config.eras[throw.era].id)
-	local rare = Rules.title(throw.size, throw.mark)
-	local color = Color3.fromHex(Rules.color(throw.size, throw.mark))
+-- Il colpo di scena: il numero si posa e arrivano gli altri reperti. Nome, rarità ed etichetta sono in 3D (NameWorld).
+function TripHud.reveal(throw: Net.Throw)
+	revealed = true
 	if counter and (not driven or standalone) then
 		local current = counter
 		task.spawn(Effects.animate, Config.odds[Rules.grade(math.round(throw.rarity))].glow, function(_, time)
 			current.step(time, math.huge)
 		end)
 	end
-	tagText.Text = if throw.starter
-		then "STARTER GIFT"
-		elseif throw.isNew then "NEW DISCOVERY!"
-		elseif math.round(throw.rarity) >= Config.show.rare then "RARE!"
-		else `COPY x{throw.copies}`
-	tag.BackgroundColor3 = if throw.isNew then PINK elseif throw.full then color:Lerp(DARK, 0.25) else Ui.BLUE
-	nameLabel.Text = string.upper(if throw.full then Rules.creatureName(key) else Meshes.names[key])
-	nameLabel.TextColor3 = color:Lerp(WHITE, 0.25)
-	oddsBelow.Text = if rare == "" then Rules.stageName(throw.era, throw.stage) else rare
-	oddsBelow.TextColor3 = color
-	local gain = if old
-		then math.max(Config.sizes[throw.size].income / Config.sizes[old.size].income, 1) * math.max(
-			Config.marks[throw.mark].income / Config.marks[old.mark].income,
-			1
-		)
-		else 1
-	gainLabel.Text = if throw.starter
-		then `BIG CRYSTAL+  •  x{Config.sizes[throw.size].income * Config.marks[throw.mark].income} BASE CASH`
-		elseif throw.isNew then `+{Config.discoveryBonus * 100}% cash forever`
-		elseif gain > 1 then `UPGRADE! This find now earns x{EconomyMath.formatNumber(gain)}`
-		else `+{Config.copyBonus * 100}% for this find`
-	nameLabel.Visible, tag.Visible, gainLabel.Visible = true, true, true
-	oddsBelow.Visible = true
-	Ui.pop(nameLabel, 0.5, 0.36)
-	Ui.pop(oddsBelow, 0.6, 0.4)
-	Ui.pop(tag, 0.1, 0.7)
-	Ui.pop(gainLabel, 0.2, 0.8)
 	showRest(throw)
 end
 
 function TripHud.hide()
+	Ui.staged = false
 	trip.Visible, stage.Visible = false, false
 	if counter then
 		counter.root:Destroy()

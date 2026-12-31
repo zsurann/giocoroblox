@@ -218,7 +218,7 @@ x{1} CASH, always
 +{1}% hourglass sand
 Daily cash: 30 minutes
 Daily cash: 30 minutes (${1})
-✔ YOURS
+✓ YOURS
 SOON  {1}
 HOURGLASSES
 TRAILS

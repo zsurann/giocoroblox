@@ -115,13 +115,18 @@ function Forge.prepare(scene: Kit.Stage, grade: number, n: number, quiet: boolea
 		local come = back(span(after + roll, 0, 0.3))
 		local last = glyphs[#glyphs].order
 		local gap = math.min(0.45, (after + remaining) * 0.35) / last -- all'uscita del pet le cifre battono una per una
-		local base = hex(Config.odds[reached].color)
+		-- il grado più basso è crema: in 3D si perde sugli sfondi chiari, qui è blu acceso
+		local base = hex(if reached == 1 then "2F7BFF" else Config.odds[reached].color)
 		for index, one in glyphs do
 			local final = one.order == last
 			local since = after - (one.order - 1) * gap
 			if after >= 0 and since >= 0 and one.order > landed then
 				landed = one.order
-				Sound.play(if final then "slam" else "pop", 0.8 + 0.5 * one.order / last, if final then 1 else 0.6)
+				Sound.play(
+					if final then "digitlast" else "digit",
+					0.8 + 0.5 * one.order / last,
+					if final then 1 else 0.6
+				)
 				Sound.buzz(if final and grade >= 5 then "boom" else "tap")
 				if not quiet and (grade >= 6 or final) then
 					Effects.shake = math.max(Effects.shake, if final then 0.3 + grade * 0.06 else 0.25)

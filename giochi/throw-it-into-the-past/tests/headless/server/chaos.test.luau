@@ -74,7 +74,19 @@ Staff.admins[tostring(b.UserId)] = nil
 for _, wrong in { { 11, 0 }, { 10, 3 }, { "10", 0 } } do
 	assert(send(a, "chaos", nil, wrong[1], wrong[2]) ~= true, "durata o attesa sbagliata")
 end
+-- decide l'interruttore: su THIS SERVER niente scritto per gli altri, su ALL SERVERS sì
+local map = game:GetService("MemoryStoreService"):GetSortedMap("OwnerBuffs" .. Config.saves)
+local function everywhere(action, a_, b_)
+	local ok, phrase = send(a, action, nil, a_, b_, nil, nil, true)
+	assert(ok == true, `rifiutato {action}: {tostring(phrase)}`)
+	return phrase
+end
+assert(everywhere("chaos", 10, 5) == "TIME CHAOS IN 5 MIN ON ALL SERVERS" and map:GetAsync("chaos"), "non va a tutti")
+everywhere("chaosstop")
+task.wait(0.5)
+map:RemoveAsync("chaos")
 act("chaos", nil, 10, 5)
+assert(map:GetAsync("chaos") == nil, "solo qui, ma scritto per tutti")
 assert(workspace:GetAttribute("Chaos") and Rules.live.luck == 1)
 assert(send(a, "chaos", nil, 10, 0) ~= true, "due spettacoli insieme")
 act("chaosstop")
@@ -129,6 +141,8 @@ wait_(function()
 end, 5, "non finisce")
 task.wait(1)
 quiet("finito")
+local left = Rules.eventAt(workspace:GetServerTimeNow())
+assert(#parcels() == 0 and not (left and left.id == "crack"), "alla fine restano pacchi o crepa")
 for index, player in { a, b } do
 	local save = state(player)
 	assert(save.souvenirs.trail_chaos, "manca la scia")
@@ -146,7 +160,6 @@ end
 for _, parcel in parcels() do
 	parcel:Destroy()
 end
-local map = game:GetService("MemoryStoreService"):GetSortedMap("OwnerBuffs" .. Config.saves)
 local now = workspace:GetServerTimeNow()
 map:SetAsync("chaos", { at = now, start = now - 13, duration = 24, by = a.UserId }, 600)
 Buffs.poll()
@@ -155,7 +168,7 @@ assert(Rules.live.luck == 5 and Rules.live.size == 3, "il server nuovo non è al
 golden = state(b).golden
 local rain = select(2, send(a, "rain"))
 assert(rain == "PARCEL RAIN STARTED ON THIS SERVER" and #parcels() > 0, "pioggia a mano")
-act("chaosstop")
+everywhere("chaosstop")
 task.wait(0.8)
 quiet("STOP")
 assert(#parcels() == 0 and Rules.guardianAt(workspace:GetServerTimeNow()) ~= "here", "STOP lascia pacchi o Guardiano")

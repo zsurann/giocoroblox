@@ -8,6 +8,9 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+-- Per primo: crea i remote che i client aspettano; sotto ci sono chiamate ai servizi che possono durare.
+local Net = require(ReplicatedStorage.Shared.Net)
+
 -- Sovrapponi i download dei modelli alla lettura della configurazione.
 local Update = require(script.Update)
 if not pcall(Update.listen) then
@@ -26,7 +29,6 @@ local EconomyMath = require(ReplicatedStorage.Shared.EconomyMath)
 local Invites = require(script.Invites)
 local Lands = require(ReplicatedStorage.Shared.Lands)
 local Ledger = require(script.Ledger)
-local Net = require(ReplicatedStorage.Shared.Net)
 local Owner = require(script.Owner)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Rules = require(ReplicatedStorage.Shared.Rules)

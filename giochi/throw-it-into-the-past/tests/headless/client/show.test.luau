@@ -61,9 +61,23 @@ for name, view in { phone = Vector2.new(844, 390), pc = Vector2.new(1280, 720) }
 	task.wait(1.35)
 	headless.screenshot(a, { Path = `show-{name}-conto` })
 	task.wait(0.4)
-	client([[TripHud.reveal(..., nil)]], throw)
+	client(
+		[[
+		local throw = ...
+		TripHud.reveal(throw)
+		local root = Instance.new("Folder", workspace.Cinematic)
+		local camera = workspace.CurrentCamera
+		local update = require(client.NameWorld).prepare({root=root, origin=camera.CFrame*CFrame.new(0,0,-18)}, 4, throw, false)
+		update(1.4, 1, 1.4)
+		assert(root:GetAttribute("NameText") == "ORRERY SCARAB")
+		assert(root:GetAttribute("TagText") == "NEW DISCOVERY!")
+		assert(root:GetAttribute("RarityText") == "HUGE PARADOX")
+		_G.sign = root
+	]],
+		throw
+	)
 	task.wait(1)
 	headless.screenshot(a, { Path = `show-{name}-nome` })
-	client([[TripHud.hide()]])
+	client([[_G.sign:Destroy() TripHud.hide()]])
 end
 print("scritte ok")

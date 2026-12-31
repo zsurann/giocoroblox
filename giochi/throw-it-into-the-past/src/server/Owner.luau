@@ -201,6 +201,8 @@ local WIDE = {
 	vfx = true,
 	event = true,
 	stopevent = true,
+	chaos = true,
+	chaosstop = true,
 	buff = true,
 	stopbuff = true,
 	stopbuffs = true,
@@ -388,12 +390,12 @@ local function run(
 		elseif action == "vfx" and type(a) == "string" and EFFECTS[a] and b == nil and c == nil and d == nil then
 			return told(Buffs.tell("vfx", { name = a }, all), `{string.upper(a)} STARTED`, all)
 		elseif action == "chaos" and c == nil and d == nil and Rules.chaosAllowed(a, b) then
-			return Chaos.set(a :: number, b :: number, player.UserId)
+			return Chaos.set(a :: number, b :: number, player.UserId, all)
 		elseif b ~= nil or c ~= nil or d ~= nil then
 			return false, nil
 		end
 		if action == "chaosstop" and a == nil then
-			return Chaos.stop(player.UserId)
+			return Chaos.stop(player.UserId, all)
 		elseif action == "rain" and a == nil then
 			return told(Buffs.tell("rain", { at = workspace:GetServerTimeNow() }, all), "PARCEL RAIN STARTED", all)
 		elseif action == "unban" and type(a) == "string" then
