@@ -1113,12 +1113,11 @@ function Ui.shell(panel: Frame, title: string, color: Color3, icon: string, emoj
 	Ui.thickness(words:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.8)
 	words.Text = title
 	words.TextXAlignment = Enum.TextXAlignment.Left
-	local side = if Ui.phone() then 0.155 else 0.143 -- sul telefono almeno 44 px, per un dito
 	local cross = Ui.button(
 		panel,
 		"Close",
-		UDim2.fromScale(1 - (side + 0.01) / aspect, 0.01),
-		UDim2.fromScale(side / aspect, side),
+		UDim2.fromScale(1 - 0.153 / aspect, 0.01),
+		UDim2.fromScale(0.143 / aspect, 0.143),
 		Ui.RED
 	)
 	cross.ZIndex = 5
@@ -1207,11 +1206,12 @@ function Ui.panel(
 	}, Ui.gui)
 	openPanel = shade
 	GuiService.TouchControlsEnabled = false -- joystick e salto starebbero sopra ai tasti della finestra
+	-- la cornice d'oro sporge del 5% sotto: sul telefono la finestra sta un po' più su, senza rimpicciolire i tasti
+	local home = UDim2.fromScale(0.5, if Ui.phone() then 0.47 else 0.5)
 	local panel: Frame = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		-- la cornice d'oro sporge del 5% sotto: sul telefono resta comunque nello schermo
-		Size = if Ui.phone() then UDim2.fromScale(0.46, 0.445) else UDim2.fromScale(0.415, 0.47),
+		Position = home,
+		Size = if Ui.phone() then UDim2.fromScale(0.46, 0.48) else UDim2.fromScale(0.415, 0.47),
 		BackgroundTransparency = 1,
 	}, shade)
 	local scale = Ui.make("UIScale", {}, panel)
@@ -1239,7 +1239,7 @@ function Ui.panel(
 		-- arriva dal fondo, un po' storta, e atterra con un rimbalzo
 		scale.Scale, panel.Rotation, panel.Position = 0.55, -5, UDim2.fromScale(0.5, 0.56)
 		Ui.tween(scale, 0.34, Enum.EasingStyle.Back, { Scale = 1 })
-		Ui.tween(panel, 0.34, Enum.EasingStyle.Back, { Rotation = 0, Position = UDim2.fromScale(0.5, 0.5) })
+		Ui.tween(panel, 0.34, Enum.EasingStyle.Back, { Rotation = 0, Position = home })
 		task.delay(0.35, Ui.depth, panel)
 		task.defer(Ui.cascade, panel) -- quando chi l'ha aperta l'ha riempita
 	end
