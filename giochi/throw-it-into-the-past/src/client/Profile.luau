@@ -365,10 +365,11 @@ local function records(page: Frame): (Rules.Save) -> ()
 			if save.best > 0 then `1 in {format(math.round(save.best))}` else "—",
 			if Rules.parse(save.bestKey) then Rules.creatureName(save.bestKey) else "Rarest find"
 		)
+		local reach = math.max(stats.reach, 1)
 		tile(
-			"icon_book",
-			`{stats.discoveries}/{#Config.objects * (if Rules.crossed(save) then #Config.eras else Config.past)}`,
-			"Discoveries"
+			"icon_reach",
+			string.upper(Rules.stageName((reach - 1) // Config.stages + 1, (reach - 1) % Config.stages + 1)),
+			"Farthest trip"
 		)
 		tile("icon_bolt", `${format(stats.income)}`, "Best cash / sec")
 		tile("icon_cash", `${format(stats.cash)}`, "Lifetime cash")

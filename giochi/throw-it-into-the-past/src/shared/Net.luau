@@ -56,6 +56,8 @@ export type Throw = {
 	mark: number,
 	isNew: boolean,
 	full: boolean, -- scoperta o rarità: spettacolo intero
+	quick: boolean?, -- cattura comune: spettacolo svelto (Rules.quick)
+	record: number?, -- la tappa più lontana di prima, se questo lancio la supera
 	golden: boolean,
 	copies: number,
 	rarity: number, -- 1 su `rarity`

@@ -22,7 +22,7 @@ end
 do
 	local order = "space lava dino ice atlantis pharaoh viking castle samurai pirate grandpa neon robot mars end"
 	local income = { 1, 6, 36, 250, 1800, 15000, 150000, 2e6, 3e7, 5e8, 7e9 }
-	local force = { 5, 60, 450, 3500, 30000, 300000, 3e6, 4e7, 5e8, 6e9, 7e10 }
+	local force = { 5, 75, 750, 8000, 85000, 1e6, 8e6, 1.2e8, 1.6e9, 2.2e10, 2.5e11 }
 	assert(Config.past == 11 and #string.split(order, " ") == #Config.eras)
 	for place, id in string.split(order, " ") do
 		local era, before = Config.eras[place], Config.eras[place - 1]
@@ -35,6 +35,66 @@ do
 				or (if place > Config.past then era.from == before.to else era.to == before.from)
 		)
 	end
+end
+
+-- Le soglie nuove non riportano indietro nessuno: stessa epoca e stessa tappa di prima, una volta sola.
+for era = 1, #Config.eras do
+	for _, share in { 0, 0.4, 0.9 } do
+		local from, to = Config.forceBefore[era], Config.forceBefore[era + 1]
+		local save = Rules.newSave()
+		save.course, save.force = 0, math.ceil(from * (to / from) ^ share)
+		local power = Rules.power(save)
+		if power >= to then
+			continue
+		end
+		local depth = era - 1 + math.log(power / from) / math.log(to / from)
+		Rules.repair(save)
+		assert(Rules.depth(Rules.power(save)) >= depth - 1e-6, `{era} {share}: riportato indietro`)
+		assert(Rules.depth(Rules.power(save)) <= depth + 0.35, `{era} {share}: portato troppo avanti`)
+		local after = save.force
+		Rules.repair(save)
+		assert(save.force == after, "convertito due volte")
+	end
+end
+
+-- Il viaggio svelto: dopo i primi lanci, senza rarità né sfere a mazzi; più corto dell'intero e mai per ciò che è raro.
+do
+	local save = Rules.newSave()
+	local common =
+		{ object = "lotus", key = "lotus_lava", size = 1, mark = 1, rarity = 2, isNew = true, units = { 0, 0 } }
+	local rare = table.clone(common)
+	rare.rarity = Config.show.quick.below
+	assert(not Rules.quick(save, 1, { common }), "i primi lanci si guardano interi")
+	save.lifetime.throws = Config.show.quick.after
+	assert(Rules.quick(save, 2, { common }) and not Rules.quick(save, 3, { common }))
+	assert(not Rules.quick(save, 1, { common, rare }))
+	for era = 1, #Config.eras do
+		for clicks = 0, 3 do
+			local whole, swift =
+				Rules.show(era, true, "sand", 1, clicks, 2), Rules.show(era, true, "sand", 1, clicks, 2, true)
+			assert(swift.total < whole.total - 2 and swift.landAt < swift.total and swift.reveal > swift.born)
+			assert(swift.total < 13, `viaggio svelto lungo {era} {clicks}: {swift.total}`)
+			assert(#Rules.orbs(swift, clicks) == clicks)
+			for _, orb in Rules.orbs(swift, clicks) do
+				assert(orb.at > 0 and orb.at + Config.orb.seconds < swift.tunnel + swift.breach + swift.back + 1e-6)
+			end
+		end
+	end
+	local whole = Rules.show(3, true, "sand", 3, 1, 5000)
+	assert(Rules.show(3, true, "sand", 3, 1, 5000, true).born == whole.born, "una rarità ha la sua schiusa intera")
+
+	-- Il record: si batte una tappa alla volta, e resta dopo la rinascita.
+	assert(Rules.reach(save, { era = 1, stage = 2, years = 1, perfect = false, frame = false }) == 0)
+	assert(Rules.reach(save, { era = 1, stage = 2, years = 1, perfect = false, frame = false }) == nil)
+	assert(Rules.reach(save, { era = 2, stage = 1, years = 1, perfect = false, frame = false }) == 2)
+	assert(save.lifetime.reach == Rules.leg(2, 1))
+	-- Quanto mancava: vero se bastava un PERFECT, altrimenti la forza in più, e niente se è lontana.
+	save.force = Config.eras[3].force - Config.force.start
+	assert(Rules.near(save, 2, false) == true and Rules.near(save, 2, true) == nil)
+	save.force = Config.eras[3].force / 1.1 - Config.force.start
+	assert(math.abs(Rules.near(save, 2, true) - 0.1) < 1e-9)
+	save.force = Config.eras[3].force / 2 - Config.force.start
+	assert(Rules.near(save, 2, true) == nil and Rules.near(save, #Config.eras, true) == nil)
 end
 
 -- La forza porta lontano su una linea sola: sempre di più, un'epoca alla volta, e forceAt è il contrario di depth.

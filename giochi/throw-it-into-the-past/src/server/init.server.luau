@@ -49,6 +49,7 @@ type Trip = {
 	perfect: boolean,
 	isNew: boolean,
 	full: boolean,
+	quick: boolean, -- lo spettacolo svelto, deciso al lancio (Rules.quick)
 	luck: number,
 	units: { number }, -- i numeri del sorteggio
 	rest: { Rules.Roll }, -- gli altri oggetti dello stesso lancio
@@ -82,9 +83,9 @@ type Session = {
 }
 
 ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Config.autosave) -- 6 scritture al minuto a testa: Roblox ne concede 20
--- Reconcile riempie i campi che mancano: un salvataggio vecchio deve restare al formato 0, se no Rules.repair non lo converte.
+-- Reconcile riempie i campi che mancano: un salvataggio vecchio deve restare a formato e soglie 0, se no Rules.repair non lo converte.
 local template = Rules.newSave()
-template.format = 0
+template.format, template.course = 0, 0
 local store = ProfileStore.New(`PlayerData{Config.saves}`, template :: any)
 local profiles: { [Player]: any } = {}
 local sessions: { [Player]: Session } = {}
@@ -728,7 +729,9 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, pressedAt: unknown, wan
 	save.dry = if level == 1 then math.min(save.dry + 1, Config.orb.pity) else 0
 	local full = bestNext or isNew or math.round(rarity) >= Config.show.rare or level > 1
 	clicks = if full then clicks else 0
-	local show = Rules.throwShow(aim.era, full, key, size, mark, clicks, rolls)
+	local record = Rules.reach(save, aim) -- una tappa mai vista si guarda per intero
+	local quick = full and not bestNext and not record and Rules.quick(save, level, { hero, table.unpack(rolls) })
+	local show = Rules.throwShow(aim.era, full, key, size, mark, clicks, rolls, quick)
 	local trip: Trip = {
 		startedAt = os.clock(),
 		show = show,
@@ -740,6 +743,7 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, pressedAt: unknown, wan
 		perfect = aim.perfect,
 		isNew = isNew,
 		full = full,
+		quick = quick,
 		luck = luck,
 		units = hero.units,
 		rest = rolls,
@@ -776,6 +780,8 @@ Net.Throw.OnServerEvent:Connect(function(player: Player, pressedAt: unknown, wan
 		mark = mark,
 		isNew = isNew,
 		full = full,
+		quick = quick or nil,
+		record = record,
 		golden = golden,
 		copies = save.finds[key].copies,
 		rarity = rarity,
@@ -830,7 +836,7 @@ Net.Orb.OnServerEvent:Connect(function(player: Player, index: unknown, seen: unk
 		trip.size, trip.mark = size, mark
 		Rules.record(save, trip.key, size, mark, 0)
 		Rules.recordBest(save, trip.key, Rules.rarity(size, mark, trip.key))
-		trip.show = Rules.throwShow(trip.era, true, trip.key, size, mark, trip.clicks, trip.rest)
+		trip.show = Rules.throwShow(trip.era, true, trip.key, size, mark, trip.clicks, trip.rest, trip.quick)
 		session.nextThrow = trip.startedAt + trip.show.total - Config.cooldownSlack
 	end
 	Net.Orb:FireClient(

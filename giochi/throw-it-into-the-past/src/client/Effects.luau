@@ -517,7 +517,7 @@ function Effects.fly(throw: Net.Throw, net: Web.Net?, follow: ((Vector3, Vector3
 	end
 	local nextRing = 0.14
 	before = 0
-	animate(Rules.show(throw.era, throw.full).flight, function(progress, time)
+	animate(Rules.show(throw.era, throw.full, nil, nil, nil, nil, throw.quick).flight, function(progress, time)
 		local at = flightAt(progress)
 		local position, direction = Web.path(from, to, at)
 		local heading = CFrame.lookAt(position, position + direction)

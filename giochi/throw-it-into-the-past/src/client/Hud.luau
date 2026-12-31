@@ -9,6 +9,7 @@ local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(script.Parent.Aim)
+local Away = require(script.Parent.Away)
 local Boards = require(script.Parent.Boards)
 local BagPanel = require(script.Parent.BagPanel)
 local OwnerPanel = require(script.Parent.OwnerPanel)
@@ -548,6 +549,7 @@ Ui.fit(function(phone)
 	for _, bar in { top, toastPill } :: { GuiObject } do
 		put(bar, size(0.43, 0.1), ROW)
 	end
+	toastPill.AnchorPoint = Vector2.zero -- Ui.pop lo sposta al centro: senza, ruotando lo schermo la targhetta scivola
 	toastPill.Position = size(0.5 - toastPill.Size.X.Scale / 2, 0.012 + Ui.topRoom)
 	for frame, spot in
 		{
@@ -731,6 +733,33 @@ local function upgrade(current: Rules.Save, cash: number)
 	end
 end
 local trainedForce, trainedThrows = 0, 0 -- la forza e i lanci all'ultimo allenamento
+
+-- Appena tornati da un lancio: quanto mancava all'epoca dopo. La stessa frase non si ripete di fila.
+local nearTold = ""
+function Hud.near(era: number, perfect: boolean)
+	local near = save and not Hud.brake and not Hud.coached and Rules.near(save, era, perfect)
+	if not save or not near then
+		return
+	end
+	local name = Rules.eraName(save, era + 1)
+	local words = if near == true
+		then `A PERFECT reaches {name}!`
+		else `{math.max(1, math.ceil(near :: number * 100))}% more FORCE to reach {name}!`
+	if words ~= nearTold then
+		nearTold = words
+		Hud.toast(words)
+	end
+end
+
+-- Quanto ha reso il museo da spento: poco è un avviso, il resto una finestra (Hud.greetWheel).
+Hud.earnedAway = nil :: number?
+function Hud.welcome(earned: number)
+	if save and earned >= Rules.income(save, 0) * Config.offline.window then
+		Hud.earnedAway = earned
+	else
+		Hud.toast(`Your museum earned ${format(earned)} while you were away!`)
+	end
+end
 
 -- Il prossimo passo e il tasto che lo fa, se è in vista.
 local function hint(current: Rules.Save, cash: number): (string, GuiObject?)
@@ -1515,6 +1544,7 @@ ShopPanel.onWheel = Wheel.open
 
 -- La ruota si presenta da sola, una volta per ingresso, quando la casa è libera: con il giro gratis sempre, senza solo se si può
 -- comprare. Vero quando ha deciso. `NoWheel`: la spengono le prove che non la riguardano.
+-- Se intanto il museo ha reso, la finestra al rientro è quella dei guadagni: una sola, mai due di fila.
 function Hud.greetWheel(): boolean
 	if player:GetAttribute("NoWheel") then
 		return true
@@ -1531,6 +1561,15 @@ function Hud.greetWheel(): boolean
 		or News.busy()
 	then
 		return false
+	end
+	if Hud.earnedAway then
+		Away(Hud.earnedAway, function()
+			Ui.pop(cashLabel, 1.35, 0.4)
+			Ui.sparks(cashLabel, GOLD)
+			Flair.collected(GOLD)
+		end)
+		Hud.earnedAway = nil
+		return true
 	end
 	if Rules.spins(save, math.floor(workspace:GetServerTimeNow())) == 0 then
 		if player:GetAttribute("CanBuyThrows") == nil then
