@@ -124,7 +124,7 @@ local function join(profile, avatar, deck, visuals)
 end
 
 assert(join(0, 0, 0, 0) < 0.2)
-assert(join(0, 0, 0, math.huge) < 1.05)
+assert(join(0, 0, 0, math.huge) < 4.25)
 assert(join(0, 0, 0, 0.4) >= 0.4)
 assert(join(3, 0, 0, 0) >= 3)
 assert(join(0, 4, 0, 0) >= 4)

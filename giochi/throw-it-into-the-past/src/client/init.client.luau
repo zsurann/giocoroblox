@@ -313,10 +313,15 @@ task.spawn(function()
 	end
 end)
 
--- Solo la rete equipaggiata, il foglio delle icone e quello dei tasti.
--- Le altre mesh e i suoni vengono scaricati da Roblox quando servono.
+-- Prima di giocare: la rete equipaggiata, le icone, i tasti e la prima scoperta. Il resto arriva in sottofondo.
 local function warmLaunch(save: Rules.Save)
 	local items: { Instance } = {}
+	local scenesReady = false
+	local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
+	task.spawn(function()
+		pcall(Builder.fetchScenes, { "pod", "capsule_1", "world_1", "glyph", "letter" })
+		scenesReady = true
+	end)
 	local meshes = ReplicatedStorage:FindFirstChild("Meshes")
 	local models = require(ReplicatedStorage.Shared.Meshes).models
 	if meshes then
@@ -339,7 +344,11 @@ local function warmLaunch(save: Rules.Save)
 	end)
 	image:Destroy()
 	skin:Destroy()
+	while not scenesReady do
+		task.wait()
+	end
 	player:SetAttribute("LaunchVisuals", true) -- finito, anche se qualcosa non è arrivato: aspettare non serve più
+	pcall(Builder.warmRest)
 end
 
 Net.State.OnClientEvent:Connect(function(save: Rules.Save, friends: number, offline: number?)

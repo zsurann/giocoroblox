@@ -90,7 +90,7 @@ local function step()
 	local row: Frame = Ui.make("Frame", {
 		Name = "StaffBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.012),
+		Position = UDim2.fromScale(0.5, 0.012 + Ui.topRoom),
 		BackgroundTransparency = 1,
 		ZIndex = 40,
 	}, Ui.gui)

@@ -849,6 +849,18 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web
 	local start = camera.CFrame
 	Effects.awaiting = if throw.full then key else nil
 	local home = back or start
+	-- le creature possibili di questo lancio aspettano lontano, fuori vista: così nascono con le texture già pronte
+	local waiting: { Model } = {}
+	local function ready(object: string, mark: number)
+		local copy = Builder.creature(Rules.key(object, Config.eras[throw.era].id), CFrame.new(0, 3000, 0), 1, mark)
+		copy.Parent = workspace
+		table.insert(waiting, copy)
+	end
+	ready(throw.object, throw.mark)
+	local better = throw.rest and throw.featured and throw.rest[throw.featured]
+	if better then
+		ready(better.object, better.mark)
+	end
 	local ok, problem = pcall(function()
 		flight(throw, net, start, on.onOmen)
 		if trip.omen > 0 then
@@ -890,6 +902,9 @@ function Cinematic.play(throw: Net.Throw, back: CFrame?, on: Script, thrown: Web
 			landing(throw, show.total - show.landAt, home)
 		end
 	end)
+	for _, copy in waiting do
+		copy:Destroy()
+	end
 	net:destroy() -- già scoppiata, oppure lo spettacolo si è interrotto
 	Effects.awaiting = nil
 	Overlay.lines(0)

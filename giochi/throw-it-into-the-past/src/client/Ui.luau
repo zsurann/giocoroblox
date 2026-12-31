@@ -898,6 +898,7 @@ end
 local openPanel: GuiObject?
 Ui.onOpen = nil :: (() -> ())? -- si sta aprendo una finestra
 Ui.window = nil :: Frame? -- la finestra aperta
+Ui.topRoom = 0 -- quanto spazio in alto occupa TIME CHAOS (Hud.makeRoom)
 Ui.staged = false -- una scoperta è in scena: gli avvisi aspettano
 Ui.back = nil :: (() -> ())? -- come si chiude
 Ui.turnPage = nil :: ((step: number) -> ())? -- pagina prima (-1) o dopo (1), se ne ha

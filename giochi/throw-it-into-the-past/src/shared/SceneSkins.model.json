@@ -1,0 +1,405 @@
+{
+	"ClassName": "Folder",
+	"Children": [
+		{
+			"Name": "boltpup_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://102073794045179",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "boltpup_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://107263071227664",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "boltpup_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://114831910319488",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "dragonet_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://105967029427970",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "dragonet_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://93047286549730",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "dragonet_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://118924232302653",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "eternal_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://94083799471107",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "eternal_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://113946573667625",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "eternal_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://91491293292919",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "glyph",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://83629431147600",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "hologato_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://79753649110227",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "hologato_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://75353426470795",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "hologato_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://117617783335153",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "kitsune_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://76088242155171",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "kitsune_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://118512986575143",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "kitsune_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://114413131981286",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "letter",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://112770107055143",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "mammoth_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://122521943599904",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "mammoth_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://103051118021635",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "mammoth_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://112273939076746",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "martian_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://86515671944062",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "martian_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://70939956919864",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "martian_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://139643893736017",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "nebula_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://87441855885440",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "nebula_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://133964703969801",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "nebula_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://138683340082068",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "parrot_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://76201282968655",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "parrot_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://139025263156262",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "parrot_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://90495016367305",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "peacock_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://115315501489244",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "peacock_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://120130091915965",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "peacock_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://123076164095504",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "raptor_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://80977757412420",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "raptor_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://104540888205837",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "raptor_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://70620631859726",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "raven_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://100418477697233",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "raven_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://77694788153296",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "raven_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://77839253675709",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "salamander_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://108339605629505",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "salamander_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://90917825850072",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "salamander_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://114064115918606",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "scarab_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://119458730358628",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "scarab_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://117045391107595",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "scarab_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://118659127132896",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "seahorse_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://88468995901923",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "seahorse_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://95403357227409",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "seahorse_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://95925985688000",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "ticktock_1",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://109497860619765",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "ticktock_2",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://101602450110357",
+				"AlphaMode": "Overlay"
+			}
+		},
+		{
+			"Name": "ticktock_3",
+			"ClassName": "SurfaceAppearance",
+			"Properties": {
+				"ColorMap": "rbxassetid://94322587334684",
+				"AlphaMode": "Overlay"
+			}
+		}
+	]
+}

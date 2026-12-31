@@ -123,7 +123,7 @@ local function step()
 	local banner = draw(news, mine)
 	shown = banner
 	News.onShow(true)
-	Ui.tween(banner, 0.5, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.52, 0.02) })
+	Ui.tween(banner, 0.5, Enum.EasingStyle.Back, { Position = UDim2.fromScale(0.52, 0.02 + Ui.topRoom) })
 	Ui.letters(banner:FindFirstChild("Find") :: TextLabel, "drop")
 	Sound.play("sparkle", if mine then 1.1 else 1.4, if mine then 1 else 0.5)
 	if mine and not Ui.calm() then
