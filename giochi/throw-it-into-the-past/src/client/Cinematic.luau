@@ -564,11 +564,12 @@ local function stage(
 		Effects.shake = if quiet then 0 else 0.36 + rank * 0.06
 		Effects.party(confettiSpot.Position, 0.7)
 		Effects.stars(confettiSpot.Position, bright, 1.6 + rank * 0.4)
-		Sound.play("boom", 1.2)
 		Sound.buzz("boom")
-		Sound.play(if rank >= 3 then "jackpot" elseif throw.isNew then "found" else "copy")
-		if throw.full then
-			Sound.play("sparkle")
+		if rank >= 3 or throw.isNew then
+			Sound.play(`birth{rank}`) -- più è raro, più è grande
+		else
+			Sound.play("boom", 1.2)
+			Sound.play("copy")
 		end
 		onReveal()
 	end

@@ -433,7 +433,7 @@ function Wheel.open(first: Rules.Save)
 		Sound.buzz("hit")
 		draw()
 		if slice.weight > 5 then
-			Sound.play("found")
+			Sound.play("prize")
 			return
 		end
 		-- raro: raggi, lampadine a festa e monete

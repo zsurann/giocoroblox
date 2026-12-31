@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Alive = require(script.Parent.Alive)
+local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 local Meshes = require(ReplicatedStorage.Shared.Meshes)
 local OwnerPieces = require(ReplicatedStorage.Shared.OwnerPieces)
@@ -298,6 +299,7 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 	local last = root.Position
 	local speed, rise, ground, lifted = 0, 0, root.Position.Y - high, -1
 	local chimed, stepped, side = -1, 0, 1
+	local arrived = false
 
 	local function quietAll()
 		for _, emitter in { motes, glints[1], glints[2] } do
@@ -593,6 +595,10 @@ function OwnerLook.wear(player: Player, head: BasePart, root: BasePart)
 			for _, trail in made.trails do
 				trail.Enabled = speed > 3 or air -- da fermo il battito delle ali lascerebbe solo baffi
 			end
+		end
+		if art and visible and not arrived then
+			arrived = true
+			Sound.near("crown", head) -- piano, solo per chi è vicino
 		end
 		if art and count ~= chimed then
 			chimed = count

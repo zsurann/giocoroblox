@@ -122,7 +122,11 @@ function Forge.prepare(scene: Kit.Stage, grade: number, n: number, quiet: boolea
 			local since = after - (one.order - 1) * gap
 			if after >= 0 and since >= 0 and one.order > landed then
 				landed = one.order
-				Sound.play(if final then "slam" else "pop", 0.8 + 0.5 * one.order / last, if final then 1 else 0.6)
+				Sound.play(
+					if final then "digitlast" else "digit",
+					0.8 + 0.5 * one.order / last,
+					if final then 1 else 0.6
+				)
 				Sound.buzz(if final and grade >= 5 then "boom" else "tap")
 				if not quiet and (grade >= 6 or final) then
 					Effects.shake = math.max(Effects.shake, if final then 0.3 + grade * 0.06 else 0.25)
