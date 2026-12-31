@@ -280,12 +280,7 @@ local function lay()
 	end
 end
 lay()
--- Le promozioni accese stanno a destra della colonna: partono da una guida invisibile nella sua metà.
-Offers.start(make("Frame", {
-	BackgroundTransparency = 1,
-	Position = UDim2.fromScale(0.56, 0.345), -- dalla seconda riga: accanto alla prima passano gli avvisi
-	Size = UDim2.fromScale(0.45, 1),
-}, column))
+Offers.start(column)
 -- A destra, sopra il tasto di salto dei telefoni: il visitatore.
 local belt = group(
 	"Belt",
@@ -538,9 +533,10 @@ Ui.fit(function(phone)
 		frame.Size = if phone then small else large
 	end
 	local size = UDim2.fromScale
+	local tablet = not phone and UserInputService.TouchEnabled
 	put(dock, size(0.68, 0.27), size(0.61, 0.15))
 	put(belt, size(0.18, 0.56), size(0.16, 0.54))
-	put(column, size(0.18, 0.66), size(0.15, 0.46))
+	put(column, size(0.18, 0.53), size(0.15, if tablet then 0.43 else 0.46)) -- sotto ci stanno anche i bonus accesi, prima del joystick
 	put(goalSpot, size(0.21, 0.135), size(0.17, 0.082))
 	put(stats, size(0.2, 0.19), size(0.2, 0.185))
 	put(drawer, size(0.92, 0.96), size(0.83, 0.8))
@@ -554,10 +550,10 @@ Ui.fit(function(phone)
 	for frame, spot in
 		{
 			[belt] = size(0.99, if phone then 0.165 else 0.11),
-			[column] = size(0.01, if phone then 0.04 else 0.17),
+			[column] = size(0.01, if phone then 0.04 elseif tablet then 0.13 else 0.17),
 			[stats] = if phone
 				then size(0.2, 0.7) -- a destra della terza riga di tasti: sotto c'è il joystick
-				elseif UserInputService.TouchEnabled then size(0.108, 0.69) -- anche il tablet ha lì il joystick
+				elseif tablet then size(0.17, 0.65) -- anche il tablet ha lì il joystick
 				else size(0.01, 0.985),
 		}
 	do
