@@ -8,7 +8,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local VISUAL_BUDGET = 0.8
+local VISUAL_BUDGET = 4 -- al massimo: con le texture già in memoria finisce subito
 local MARKS, STARS, RINGS = 60, 16, 5
 local NIGHT, GOLD, WHITE = Color3.fromHex("0D0628"), Color3.fromHex("FFC61A"), Color3.new(1, 1, 1)
 local INK = Color3.fromHex("1B1433")

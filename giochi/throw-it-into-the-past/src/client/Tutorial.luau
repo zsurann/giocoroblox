@@ -473,6 +473,7 @@ end
 
 local powerBar = Ui.gui:FindFirstChild("PowerBar", true) :: GuiObject
 local toastPill = Ui.gui:FindFirstChild("Toast", true) :: GuiObject
+local ownerBanner = Ui.gui:FindFirstChild("OwnerBanner", true) :: GuiObject
 local save: Rules.Save?
 local lesson: number? -- il passo di adesso, nil se non c'è tutorial
 local words, stage = "", 0
@@ -635,7 +636,7 @@ local function draw(step: number)
 			target = Training.next
 		end
 	elseif Hud.atHome() then
-		put(0, if toastPill.Visible then 0.16 else 0.015, 0.5) -- sotto agli avvisi, se ce ne sono
+		put(0, (if toastPill.Visible or ownerBanner.Visible then 0.16 else 0.015) + Ui.topRoom, 0.5) -- sotto agli avvisi, se ce ne sono
 		doing.TextColor3 = WHITE
 		if now == 1 then
 			say("THROW THE NET!", 1)

@@ -17,7 +17,9 @@ local Present = require(script.Parent.Present)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sound = require(script.Parent.Sound)
 local Web = require(script.Parent.Web)
-local build = require(ReplicatedStorage.Shared.ModelBuilder).build
+local Builder = require(ReplicatedStorage.Shared.ModelBuilder)
+local Pets = require(ReplicatedStorage.Shared.Pets)
+local build = Builder.build
 local vivid = require(ReplicatedStorage.Shared.Vivid)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local glow = require(ReplicatedStorage.Shared.Glow)
@@ -135,8 +137,45 @@ end
 
 local sky: { { part: Part, offset: CFrame, height: number } } = {}
 local sun: { { part: Part, offset: CFrame, spin: number? } } = {}
--- L'ombra da prendere: due bolle scure e due occhi, uguale per ogni creatura
-local prey: { { part: Part, offset: CFrame } } = {}
+-- L'ombra da prendere: una volpe di notte con gli occhi accesi, uguale per ogni creatura (cosa si prende resta un segreto)
+local SHAPE = "kitsune"
+type Prey = { model: Model, entry: Alive.Entry, head: BasePart, eyes: { { part: Part, offset: CFrame } } }
+local prey: Prey
+local function shadow(): Prey
+	local model = Builder.pet(SHAPE)
+	model.Name = "Prey"
+	model:SetAttribute("Pet", SHAPE)
+	local names = Pets[SHAPE].names
+	local head = model:FindFirstChild(`pet_{SHAPE}_{table.find(names, "testa")}`) :: BasePart
+	for index, name in names do
+		local part = model:FindFirstChild(`pet_{SHAPE}_{index}`) :: BasePart
+		if part:IsA("MeshPart") then
+			part.TextureID = ""
+		end
+		part.Color, part.CastShadow = Color3.fromHex("24135E"), false
+		part.Transparency = if name == "palpebre" then 1 else 0
+	end
+	local eyes = {}
+	for side = -1, 1, 2 do
+		local at = CFrame.new(side * 0.5, 2.3, 1.22) * CFrame.Angles(0, side * 0.35, side * -0.15)
+		local part = block(Vector3.one, at, Color3.fromHex("FFD23F"), true)
+		local oval = Instance.new("SpecialMesh")
+		oval.MeshType, oval.Scale = Enum.MeshType.Sphere, Vector3.new(0.5, 0.72, 0.3)
+		oval.Parent = part
+		part.Parent = model
+		table.insert(eyes, { part = part, offset = CFrame.identity })
+	end
+	model.WorldPivot = CFrame.identity
+	model:ScaleTo(PREY * 0.42)
+	for _, eye in eyes do -- da qui seguono la testa
+		eye.offset = head.CFrame:ToObjectSpace(eye.part.CFrame)
+	end
+	local rim = Instance.new("Highlight") -- il bordo freddo la stacca da ogni epoca
+	rim.FillTransparency, rim.OutlineColor = 1, Color3.fromHex("7DF0FF")
+	rim.DepthMode = Enum.HighlightDepthMode.Occluded
+	rim.Parent = model
+	return { model = model, entry = Alive.entry(model), head = head, eyes = eyes }
+end
 local weather: ParticleEmitter
 local built = false
 
@@ -240,19 +279,7 @@ function Trip.build()
 	weather.SpreadAngle = Vector2.new(12, 12)
 	weather.Lifetime = NumberRange.new(1, 1.6)
 	weather.Size = NumberSequence.new(0.6, 2.4)
-	for index, size in { 1.7, 1.15, 0.2, 0.2 } do
-		local eye = index > 2
-		local ball = block(Vector3.one * PREY * size, TRACK, Color3.fromHex(if eye then "FFE58A" else "12082E"), eye)
-		ball.Shape = Enum.PartType.Ball
-		prey[index] = {
-			part = ball,
-			offset = CFrame.new(
-				if eye then (index - 3.5) * PREY * 0.42 else 0,
-				PREY * (if eye then 0.62 elseif index == 2 then 0.5 else -0.1),
-				PREY * (if eye then 0.5 else 0)
-			),
-		}
-	end
+	prey = shadow()
 	built = true
 end
 
@@ -374,9 +401,7 @@ function Trip.run(
 	for _, item in risers do
 		item.shown = -1 -- ogni viaggio li rimette a posto
 	end
-	for _, piece in prey do
-		piece.part.Parent = if throw.full then world else nil
-	end
+	prey.model.Parent = if throw.full then world else nil
 	local passed = 0
 	local far = 0 -- quanto è lontana l'epoca che si attraversa: più lontano, colpi più grandi
 	local punch = if Lens.calm then 0 else 1 -- con meno movimento il campo visivo non scatta
@@ -443,9 +468,13 @@ function Trip.run(
 		local free = 1 - smooth(share / 0.4)
 		local hop = math.abs(math.sin(time * 5.2)) * 1.6 * free
 		local center = TRACK * CFrame.new(math.sin(time * 2.6) * 6 * free, hop - 8.5, -depthOf(lair))
-		local squash = 1 + 0.08 * math.sin(time * 9)
-		for index, piece in prey do
-			piece.part.CFrame = center * (piece.offset + Vector3.new(0, (squash - 1) * index, 0))
+		-- trotta di lato guardando chi arriva; sotto la rete si volta e resta di sasso
+		Alive.play(prey.entry, if free > 0.3 then "passo" else "idle", time)
+		local turn = math.cos(time * 2.6) * 0.6 * free
+		Alive.drive(prey.entry, center * CFrame.new(0, -5.5, 0) * CFrame.Angles(0, turn, 0), time)
+		Alive.flush()
+		for _, eye in prey.eyes do
+			eye.part.CFrame = prey.head.CFrame * eye.offset
 		end
 		return center * CFrame.Angles(0.35, 0, 0)
 	end
@@ -617,9 +646,7 @@ function Trip.run(
 			local here, pulled, beats = throw.era, false, 0
 			local clock = total -- l'ora del mondo: quasi ferma, poi corre
 			local pullFor = cast.back - HANG - OUT
-			for _, piece in prey do
-				piece.part.Parent = nil -- adesso è nella rete, dove tutte le ombre sono uguali
-			end
+			prey.model.Parent = nil -- adesso è nella rete, dove tutte le ombre sono uguali
 			cast.begin()
 			Lens.look("haul", AMBER, 0.3)
 			before = 0

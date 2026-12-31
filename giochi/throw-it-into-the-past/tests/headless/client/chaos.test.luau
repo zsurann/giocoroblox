@@ -26,8 +26,8 @@ local function see(player)
 		return {
 			on = banner.Visible,
 			phase = banner.Phase.Text,
-			boost = banner.Boost.Text,
-			more = banner.More.Text,
+			boost = banner:FindFirstChild("Boost", true).Text,
+			more = banner:FindFirstChild("More", true).Text,
 			title = title and title.Big.Text,
 		}
 	]]

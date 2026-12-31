@@ -11,6 +11,7 @@ local Hud = require(script.Parent.Hud)
 local Net = require(ReplicatedStorage.Shared.Net)
 local News = require(script.Parent.News)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Skin = require(script.Parent.Skin)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
 
@@ -19,32 +20,47 @@ local PHASES = Config.chaos.phases
 local HIGH = 40 -- da quanto in alto cade un pacco
 local BOOSTS = { { "luck", "LUCK" }, { "cash", "CASH" }, { "mark", "MARKS" }, { "size", "SIZE" } }
 
+local TOP = 0.01
+
 local Chaos = {}
 
 local banner: Frame = Ui.make("Frame", {
 	Name = "ChaosBanner",
 	AnchorPoint = Vector2.new(0.5, 0),
-	-- sotto la riga degli eventi, stretto: ruota e scritta OWNER restano scoperte
-	Size = UDim2.fromScale(0.34, 0.045),
-	BackgroundColor3 = Ui.DARK,
+	-- la riga più in alto è sua, sopra a tutto (la guida è a 42): gli altri avvisi scendono sotto (Hud.makeRoom)
+	Position = UDim2.fromScale(0.5, TOP),
+	BackgroundColor3 = Ui.PURPLE,
 	Visible = false,
-	ZIndex = 7,
+	ZIndex = 46,
 }, Ui.gui)
 Ui.round(banner, 0.5, 3)
-local under = 0.086
-Ui.fit(function(phone) -- sul telefono la riga degli eventi è più alta
-	under = if phone then 0.118 else 0.086
-	banner.Position = UDim2.fromScale(0.5, under)
+Skin.dress(banner, "pillola") -- la stessa pelle 3D dei tasti
+local room = 0
+Ui.fit(function(phone)
+	banner.Size = if phone then UDim2.fromScale(0.52, 0.125) else UDim2.fromScale(0.46, 0.078)
+	room = TOP + banner.Size.Y.Scale
 end)
-local function words(name: string, x: number, w: number, tint: Color3?): TextLabel
-	local label = Ui.title(banner, x, 0.14, w, 0.72)
-	label.Name, label.ZIndex, label.TextColor3 = name, 8, tint or Ui.WHITE
+Ui.sticker(banner, "icon_bolt", "⚡", 0.045, 0.46, 1.15).ZIndex = 3
+local function words(parent: Frame, name: string, x: number, y: number, w: number, h: number, tint: Color3): TextLabel
+	local label = Ui.title(parent, x, y, w, h)
+	label.Name, label.ZIndex, label.TextColor3 = name, 3, tint
 	return label
 end
-local title = words("Phase", 0.03, 0.46)
-local first = words("Boost", 0.5, 0.17, Ui.GOLD)
-local second = words("More", 0.68, 0.15, Ui.LIME)
-local clock = words("Clock", 0.84, 0.13)
+local title = words(banner, "Phase", 0.1, 0.2, 0.32, 0.54, Ui.WHITE)
+-- I potenziamenti stanno ognuno nella sua targhetta scura: si leggono su qualunque colore di fase.
+local function chip(name: string, x: number, tint: Color3): (Frame, TextLabel)
+	local plate: Frame = Ui.make("Frame", {
+		Position = UDim2.fromScale(x, 0.17),
+		Size = UDim2.fromScale(0.195, 0.6),
+		BackgroundColor3 = Ui.NIGHT,
+		ZIndex = 2,
+	}, banner)
+	Ui.round(plate, 0.4, 2)
+	return plate, words(plate, name, 0.05, 0.1, 0.9, 0.8, tint)
+end
+local firstPlate, first = chip("Boost", 0.44, Ui.GOLD)
+local secondPlate, second = chip("More", 0.645, Ui.LIME)
+local clock = words(banner, "Clock", 0.85, 0.22, 0.12, 0.5, Ui.WHITE)
 
 local function time(seconds: number): string
 	local left = math.max(0, math.ceil(seconds))
@@ -76,17 +92,17 @@ local function card(over: string, name: string, color: Color3)
 	local box: Frame = Ui.make("Frame", {
 		Name = "ChaosTitle",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, under), -- copre il banner per un attimo, e non scende verso il centro
-		Size = UDim2.fromScale(0.36, 0.1),
-		Visible = Hud.atHome(),
-		BackgroundColor3 = Ui.DARK,
-		ZIndex = 9,
+		Position = UDim2.fromScale(0.5, TOP), -- copre il banner per un attimo, e non scende verso il centro
+		Size = banner.Size + UDim2.fromScale(0, 0.035),
+		Visible = banner.Visible,
+		BackgroundColor3 = Ui.NIGHT,
+		ZIndex = 47,
 	}, Ui.gui)
-	Ui.round(box, 0.25, 4)
+	Ui.round(box, 0.3, 4)
 	local small = Ui.title(box, 0, 0.04, 1, 0.28)
-	small.Text, small.ZIndex = over, 9
+	small.Text, small.ZIndex = over, 3
 	local big = Ui.title(box, 0.02, 0.32, 0.96, 0.64)
-	big.Name, big.Text, big.TextColor3, big.ZIndex = "Big", name, color, 9
+	big.Name, big.Text, big.TextColor3, big.ZIndex = "Big", name, color, 3
 	if not Ui.calm() then
 		Ui.pop(box, 1.35, 0.5)
 		frame(color)
@@ -172,8 +188,10 @@ local function look()
 		shown = phase
 	end
 	-- in mira, in viaggio e sulla scoperta si toglie: lì sopra c'è l'avanzamento dell'epoca
-	local home = Hud.atHome()
+	-- con una finestra aperta anche: coprirebbe il titolo e la X
+	local home = Hud.atHome() and not Ui.window and not Ui.isPanelOpen()
 	banner.Visible = phase ~= nil and home
+	Hud.makeRoom(if phase then room else 0)
 	local shownCard = Ui.gui:FindFirstChild("ChaosTitle") :: Frame?
 	if shownCard then
 		shownCard.Visible = home
@@ -183,8 +201,9 @@ local function look()
 	end
 	if phase == 0 then
 		title.Text = `TIME CHAOS IN {time(left)}`
-		title.Size = UDim2.fromScale(0.94, 0.72)
-		first.Text, second.Text, clock.Text = "", "", ""
+		title.Size, title.TextColor3 = UDim2.fromScale(0.84, 0.54), Ui.WHITE
+		banner.BackgroundColor3 = Ui.PURPLE
+		firstPlate.Visible, secondPlate.Visible, clock.Text = false, false, ""
 		local seconds = math.ceil(left)
 		if seconds <= 10 and seconds ~= lastTick then
 			lastTick = seconds
@@ -194,8 +213,8 @@ local function look()
 		return
 	end
 	local phaseInfo = PHASES[phase]
-	title.Text, title.Size = phaseInfo.name, UDim2.fromScale(0.46, 0.72)
-	title.TextColor3 = Color3.fromHex(phaseInfo.color):Lerp(Ui.WHITE, 0.3)
+	title.Text = phaseInfo.name
+	banner.BackgroundColor3 = Color3.fromHex(phaseInfo.color):Lerp(Ui.DARK, 0.2)
 	local boosts = {}
 	for _, boost in BOOSTS do
 		local factor = (phaseInfo :: any)[boost[1]]
@@ -204,6 +223,10 @@ local function look()
 		end
 	end
 	first.Text, second.Text = boosts[1] or "", boosts[2] or ""
+	firstPlate.Visible, secondPlate.Visible = boosts[1] ~= nil, boosts[2] ~= nil
+	-- con un potenziamento solo il nome si allarga fino alla targhetta
+	firstPlate.Position = UDim2.fromScale(if boosts[2] then 0.44 else 0.645, 0.17)
+	title.Size = UDim2.fromScale(if boosts[2] then 0.32 else 0.52, 0.54)
 	clock.Text = time(ends - now)
 end
 

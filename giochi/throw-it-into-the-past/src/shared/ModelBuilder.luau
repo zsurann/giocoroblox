@@ -96,6 +96,16 @@ function Builder.piece(name: string, index: number): BasePart
 	return block
 end
 
+-- Cifre, lettere e materie dei pet hanno texture trasparenti dove passa la tinta. TextureID ignora l'alfa e lì mostra nero:
+-- serve una SurfaceAppearance Overlay, che in gioco non si può creare. Stanno già pronte in SceneSkins, una per texture.
+local function overlay(part: BasePart, name: string)
+	local skins = ReplicatedStorage.Shared:FindFirstChild("SceneSkins")
+	local skin = skins and skins:FindFirstChild(name)
+	if skin and part:IsA("MeshPart") then
+		skin:Clone().Parent = part
+	end
+end
+
 -- Un pezzo della scoperta (ScenePieces) a grandezza 1, con il pivot nell'origine del contratto.
 function Builder.scenePiece(name: string): BasePart
 	local data = assert(ScenePieces.pieces[name], name)
@@ -104,10 +114,7 @@ function Builder.scenePiece(name: string): BasePart
 	local part: BasePart
 	if source then
 		part = source:Clone() :: BasePart
-		local surface = part:FindFirstChildOfClass("SurfaceAppearance")
-		if surface and (data.group == "glyph" or data.group == "letter") then
-			surface.AlphaMode = Enum.AlphaMode.Overlay -- la tinta passa: la da' part.Color
-		end
+		overlay(part, data.group)
 	else
 		part = Instance.new("Part")
 		part.Size = Vector3.new(data.size[1], data.size[2], data.size[3])
@@ -121,20 +128,46 @@ function Builder.scenePiece(name: string): BasePart
 	return part
 end
 
--- Scarica mesh e texture di un gruppo prima che servano.
-function Builder.warmScene(group: string)
+-- Scarica mesh e texture dei gruppi e aspetta che ci siano. Un pezzo per gruppo resta parcheggiato lontano nel mondo:
+-- scaricare non basta, la texture arriva alla scheda video solo quando un pezzo in scena la usa (se no per 1-2 s è nera).
+local parked: { [string]: boolean } = {}
+function Builder.fetchScenes(groups: { string })
 	folder = folder or ReplicatedStorage:FindFirstChild("Meshes")
 	local list = {}
 	for name, data in ScenePieces.pieces do
-		local source = data.group == group and folder and folder:FindFirstChild(`{name}_1`)
+		local source = table.find(groups, data.group) and folder and folder:FindFirstChild(`{name}_1`)
 		if source then
 			table.insert(list, source)
+			if not parked[data.group] then
+				parked[data.group] = true
+				local sample = Builder.scenePiece(name)
+				sample.Name = "Warm"
+				sample.CFrame = CFrame.new(0, 3000, 0)
+				sample.Parent = workspace
+			end
 		end
 	end
 	if #list > 0 then
-		task.spawn(function()
-			ContentProvider:PreloadAsync(list)
-		end)
+		ContentProvider:PreloadAsync(list)
+	end
+end
+function Builder.warmScene(group: string)
+	task.spawn(Builder.fetchScenes, { group })
+end
+
+-- In sottofondo, un gruppo alla volta: tutto ciò che resta delle scoperte, poi un pezzo per ogni pet.
+function Builder.warmRest()
+	for rank = 2, 6 do
+		Builder.fetchScenes({ `capsule_{rank}`, `world_{rank}` })
+	end
+	for _, pal in Config.pals do
+		local name = `pet_{pal.id}`
+		if Meshes.models[name] and not parked[name] then
+			parked[name] = true
+			local sample = Builder.piece(name, 1)
+			sample.Name, sample.CFrame, sample.Parent = "Warm", CFrame.new(0, 3000, 0), workspace
+			ContentProvider:PreloadAsync({ sample })
+		end
 	end
 end
 
@@ -254,14 +287,13 @@ end
 type Skin = {
 	tint: number,
 	color: string,
-	transparency: number?,
 	reflectance: number?,
 	neon: { string }?,
 	light: string?,
 }
 local SKINS: { [number]: Skin } = {
-	[2] = { tint = 1, color = "FF9A1F", transparency = 0.22, reflectance = 0.15 }, -- ambra: dorata e traslucida
-	[3] = { tint = 1, color = "55D6FF", transparency = 0.12, reflectance = 0.3 },
+	[2] = { tint = 1, color = "FF9A1F", reflectance = 0.15 }, -- mai trasparenti: la tinta (Overlay) si spegne e restano neri
+	[3] = { tint = 1, color = "55D6FF", reflectance = 0.3 },
 	[4] = { tint = 1, color = "8A45FF", light = "B060FF" },
 	[5] = { tint = 2, color = "1B1730", neon = { "FF3D9A", "3DF0FF" } }, -- nero, con ali e coda al neon
 	[6] = { tint = 3, color = "17121F", reflectance = 0.1, neon = { "FFC43D" }, light = "FFB52E" }, -- sole nero, corona d'oro
@@ -304,20 +336,11 @@ local function dress(part: BasePart, id: string, index: number, data: { any }, s
 		return
 	end
 	part.Color = Color3.fromHex(accent or skin.color)
-	part.Transparency, part.Reflectance = skin.transparency or 0, skin.reflectance or 0
+	part.Reflectance = skin.reflectance or 0
 	local source = folder and folder:FindFirstChild(`pet_{id}_tint_{skin.tint}`)
 	if mesh and source and source:IsA("MeshPart") then
 		mesh.TextureID = source.TextureID
-		local old, new =
-			mesh:FindFirstChildOfClass("SurfaceAppearance"), source:FindFirstChildOfClass("SurfaceAppearance")
-		if old then
-			old:Destroy()
-		end
-		if new then
-			local copy = new:Clone()
-			copy.AlphaMode = Enum.AlphaMode.Overlay
-			copy.Parent = mesh
-		end
+		overlay(mesh, `{id}_{skin.tint}`)
 	end
 end
 

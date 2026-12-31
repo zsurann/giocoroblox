@@ -253,6 +253,15 @@ local function side(name: string, color: Color3, picture: string, emoji: string,
 	Ui.thickness(made.caption:FindFirstChildOfClass("UIStroke") :: UIStroke, 2.4)
 	return made
 end
+-- La ruota della fortuna è la prima in alto a sinistra: sempre in vista, con il giro pronto o quanto manca.
+local wheel = side("WheelIcon", PURPLE, "icon_star", "", "")
+wheel.icon.Visible = false
+local wheelButton, wheelClock = wheel.button, wheel.caption
+Wheel.icon(wheelButton)
+local wheelArt = wheelButton:GetChildren()[#wheelButton:GetChildren()] :: Frame
+wheelArt.Position, wheelArt.Size = UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.74, 0.74)
+wheelClock.Name = "WheelClock"
+local setWheelBadge = Ui.badge(wheelButton)
 local shop = side("PassShop", Ui.PINK, "icon_shop", "👑", "SHOP")
 local book = side("Book", Ui.BLUE, "icon_book", "📖", "BOOK")
 local penButton = side("PenButton", Ui.TEAL, "icon_pets", "🐾", "PETS")
@@ -262,7 +271,7 @@ local menu = side("Menu", TILE, "icon_menu", "☰", "MENU")
 -- Due per riga, senza buchi per quelli non ancora arrivati
 local function lay()
 	local place = 0
-	for _, item in { shop, book, penButton, gift, menu } do
+	for _, item in { wheel, shop, book, penButton, gift, menu } do
 		if item.button.Visible then
 			item.button.Position = UDim2.fromScale(0.24 + place % 2 * 0.52, 0.1585 + place // 2 * 0.341)
 			place += 1
@@ -273,7 +282,7 @@ lay()
 -- Le promozioni accese stanno a destra della colonna: partono da una guida invisibile nella sua metà.
 Offers.start(make("Frame", {
 	BackgroundTransparency = 1,
-	Position = UDim2.fromScale(0.56, 0),
+	Position = UDim2.fromScale(0.56, 0.345), -- dalla seconda riga: accanto alla prima passano gli avvisi
 	Size = UDim2.fromScale(0.45, 1),
 }, column))
 -- A destra, sopra il tasto di salto dei telefoni: il visitatore.
@@ -463,21 +472,6 @@ local brakeMark = {
 	stop = Ui.sticker(brakeButton, "icon_stop", "🛑", 0.12, 0.46, 0.76),
 }
 
--- La ruota della fortuna, accanto al traguardo: sempre in vista, con il giro pronto o quanto manca.
-local wheelSpot = group(
-	"WheelSpot",
-	Vector2.new(1, 0),
-	UDim2.fromScale(0.772, 0.012),
-	UDim2.fromScale(0.07, 0.14),
-	UDim2.fromScale(0.45, 0),
-	0.76
-)
-local wheelButton = button(wheelSpot, "WheelIcon", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.76), PURPLE)
-Wheel.icon(wheelButton)
-local wheelClock = title(wheelSpot, -0.15, 0.76, 1.3, 0.24)
-wheelClock.Name = "WheelClock"
-local setWheelBadge = Ui.badge(wheelButton)
-
 -- Accanto ai regali il visitatore del proprio museo: solo la faccia e il tempo che resta. Cosa vorrebbe si legge toccandolo.
 local GUEST_DOTS = 12
 local guest: TextButton = make("TextButton", {
@@ -547,7 +541,6 @@ Ui.fit(function(phone)
 	put(belt, size(0.18, 0.56), size(0.16, 0.54))
 	put(column, size(0.18, 0.66), size(0.15, 0.46))
 	put(goalSpot, size(0.21, 0.135), size(0.17, 0.082))
-	put(wheelSpot, size(0.07, 0.18), size(0.07, 0.14))
 	put(stats, size(0.2, 0.19), size(0.2, 0.185))
 	put(drawer, size(0.92, 0.96), size(0.83, 0.8))
 	put(backButton, size(0.13, 0.14), size(0.11, 0.075))
@@ -555,13 +548,13 @@ Ui.fit(function(phone)
 	for _, bar in { top, toastPill } :: { GuiObject } do
 		put(bar, size(0.43, 0.1), ROW)
 	end
-	toastPill.Position = size(0.5 - toastPill.Size.X.Scale / 2, 0.012)
+	toastPill.Position = size(0.5 - toastPill.Size.X.Scale / 2, 0.012 + Ui.topRoom)
 	for frame, spot in
 		{
 			[belt] = size(0.99, if phone then 0.165 else 0.11),
 			[column] = size(0.01, if phone then 0.04 else 0.17),
 			[stats] = if phone
-				then size(0.108, 0.7)
+				then size(0.2, 0.7) -- a destra della terza riga di tasti: sotto c'è il joystick
 				elseif UserInputService.TouchEnabled then size(0.108, 0.69) -- anche il tablet ha lì il joystick
 				else size(0.01, 0.985),
 		}
@@ -624,6 +617,22 @@ Ui.sticker(banner, "icon_owner", "👑", 0.054, 0.44, 1.16).Rotation = -12
 local bannerText = title(banner, 0.12, 0.13, 0.82, 0.74)
 bannerText.TextColor3, bannerText.ZIndex = GOLD, 3
 local bannerScale: UIScale = make("UIScale", {}, banner)
+-- TIME CHAOS prende la riga più in alto: avvisi, consigli ed eventi scendono di `room`, e poi risalgono.
+function Hud.makeRoom(room: number)
+	if room == Ui.topRoom then
+		return
+	end
+	local move = UDim2.fromScale(0, room - Ui.topRoom)
+	Ui.topRoom = room
+	toastPill.Position += move
+	banner.Position += move
+	for _, each in groups do
+		if each.frame == top then
+			each.home += move
+			top.Position = if mode == "home" then each.home else each.away
+		end
+	end
+end
 local function nextToast()
 	if toasting or mode ~= "home" or #toasts == 0 or News.busy() then
 		return
