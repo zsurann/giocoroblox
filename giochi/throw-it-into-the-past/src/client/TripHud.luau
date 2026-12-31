@@ -223,7 +223,7 @@ local function spawn(index: number, time: number)
 		Selectable = false, -- con il controller si prende con A o R2
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(side + math.random(-3, 3) / 100, 0.5 + math.random(-6, 6) / 100),
+		Position = UDim2.fromScale(side + math.random(-3, 3) / 100, 0.64 + math.random(-2, 2) / 100), -- sotto le scritte e STOP
 		Size = UDim2.fromScale(ball * GREEN_AT, ball * GREEN_AT), -- si tocca tutto l'alone
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		ZIndex = 5,

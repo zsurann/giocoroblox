@@ -1,5 +1,5 @@
 --!strict
--- Accanto alla colonna dei tasti: i potenziamenti accesi, con i secondi che restano, e ogni tanto un'offerta sola, quando serve
+-- Sotto la colonna dei tasti i potenziamenti accesi, col tempo che resta; accanto, ogni tanto, un'offerta sola, quando serve
 -- davvero (recinto pieno, soldi che non bastano). Si chiude con un tocco e da sola; mai due di fila, mai la stessa due volte.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,24 +23,29 @@ local current: Rules.Save?
 -- `column` è la colonna dei tasti a sinistra: ciò che sta qui entra ed esce con lei.
 function Offers.start(column: Frame)
 	home = column
-	local shelf = Ui.make("Frame", { -- in fila verso il basso, solo quelli accesi: in alto al centro ci sono gli avvisi
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(1.12, 0),
-		Size = UDim2.fromScale(2.1, 0.34),
-	}, column)
-	Ui.make("UIListLayout", { Padding = UDim.new(0.05, 0), SortOrder = Enum.SortOrder.Name }, shelf)
+	local shelf =
+		Ui.make("Frame", { -- due per riga come i tasti, solo quelli accesi; ci entra anche quello del creatore (Buffs)
+			Name = "Boosts",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromScale(0, 1.03),
+			Size = UDim2.fromScale(1, 0.25),
+		}, column)
+	Ui.make("UIGridLayout", {
+		CellSize = UDim2.fromScale(0.48, 0.46),
+		CellPadding = UDim2.fromScale(0.04, 0.08),
+		SortOrder = Enum.SortOrder.Name,
+	}, shelf)
 	for _, product in Config.products do
 		local kind = product.boost or if product.everyone then "everyone" else nil
 		if kind then
 			local frame = Ui.make("Frame", {
 				Name = `Boost_{kind}`,
-				Size = UDim2.fromScale(1, 0.29),
 				BackgroundColor3 = if kind == "luck" then Ui.PURPLE elseif kind == "everyone" then Ui.TEAL else Ui.GREEN,
 				Visible = false,
 			}, shelf) :: Frame
 			Ui.round(frame, 0.5, 2.5)
-			Ui.sticker(frame, product.icon, product.emoji, 0.14, 0.5, 1.2)
-			local label = Ui.title(frame, 0.27, 0.12, 0.68, 0.76)
+			Ui.sticker(frame, product.icon, product.emoji, 0.17, 0.5, 1.1)
+			local label = Ui.title(frame, 0.34, 0.14, 0.6, 0.72)
 			pills[kind] = { frame = frame, label = label }
 		end
 	end
@@ -63,7 +68,7 @@ function Offers.tick()
 			Ui.pop(pill.frame, 0.3, 0.4)
 		end
 		pill.frame.Visible = left > 0
-		pill.label.Text = `{if kind == "everyone" then "ALL " else ""}x{Config.boost.factor}  {ShopPanel.clock(left)}`
+		pill.label.Text = ShopPanel.clock(left)
 	end
 end
 
@@ -80,14 +85,15 @@ local function close()
 end
 
 local function offer(id: string, why: string, name: string, what: string, icon: string, emoji: string)
-	if card or seen[id] or count >= MOST or os.clock() - last < PAUSE then
+	-- con TIME CHAOS gli avvisi scendono dove starebbe l'offerta
+	if card or Ui.topRoom > 0 or seen[id] or count >= MOST or os.clock() - last < PAUSE then
 		return
 	end
 	seen[id], count, last = true, count + 1, os.clock()
 	local frame = Ui.make("Frame", {
 		Name = "Offer",
-		Position = UDim2.fromScale(1.12, 0.37),
-		Size = UDim2.fromScale(4.4, 0.47),
+		Position = UDim2.fromScale(1.06, 0.25), -- sotto gli avvisi in alto e sopra i conti dei telefoni
+		Size = UDim2.fromScale(1.98, 0.47),
 		BackgroundColor3 = Ui.NIGHT,
 		ZIndex = 6,
 	}, home) :: Frame

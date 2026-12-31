@@ -1,6 +1,6 @@
 --!strict
 -- Ciò che tutti vedono quando chi comanda usa il pannello: il messaggio in alto, gli effetti, il fascio di luce in piazza col tempo
--- che resta, e una sola icona piccola accanto a MENU. Qui sta anche la finestra per scrivere al creatore.
+-- che resta, e una sola icona piccola tra i bonus accesi, sotto i tasti. Qui sta anche la finestra per scrivere al creatore.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -299,12 +299,12 @@ local function drawIcon()
 			end
 		end
 	end
-	local column = Ui.gui:FindFirstChild("Column", true)
-	if not icon and column then
-		local made = Ui.button(column, "Buff", UDim2.fromScale(1.12, 0.72), UDim2.fromScale(1, 0.28), Ui.GREEN)
-		iconTime = Ui.title(made, 0.05, 0.64, 0.9, 0.28)
+	local shelf = Ui.gui:FindFirstChild("Boosts", true)
+	if not icon and shelf then
+		local made = Ui.button(shelf, "Buff", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Ui.GREEN)
+		iconTime = Ui.title(made, 0.34, 0.14, 0.6, 0.72)
 		iconTime.ZIndex = 4
-		iconCount = Ui.badge(made)
+		iconCount = Ui.badge(Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 2.2) }, made)) -- il tasto è basso: il numero si misura su un quadro più alto
 		made.Activated:Connect(function()
 			if shown > 0 then
 				visit(shown)
@@ -322,7 +322,7 @@ local function drawIcon()
 		if iconArt then
 			iconArt:Destroy()
 		end
-		iconArt = Ui.sticker(icon, kind.icon, "⭐", 0.5, 0.33, 0.7)
+		iconArt = Ui.sticker(icon, kind.icon, "⭐", 0.17, 0.5, 1.1)
 		icon.BackgroundColor3 = Color3.fromHex(kind.color):Lerp(Ui.DARK, 0.25)
 		Ui.pop(icon, 0.4)
 	end
